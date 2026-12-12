@@ -2,6 +2,50 @@
 
 All notable changes to Sway Things, written for users. git-cliff drafts each section from the Conventional Commits.
 
+## 0.11.0 (2026-12-13)
+
+Network connects to WPA-Enterprise (802.1X) Wi-Fi and adds WireGuard, OpenConnect and OpenVPN connections, from a form
+or a file; Keyboard Shortcuts binds touchpad gestures; a new Accessibility page switches high contrast, animations and
+more; and the sidebar is regrouped, with every page built from the same components and texts reviewed against one
+writing guide.
+
+### Pages
+
+- **Network:**
+  - _Connect_ on a WPA-Enterprise (802.1X) network opens a dialog for the sign-in method (PEAP, TTLS or TLS), the user
+    name, the password or certificate and key, and how the server is checked. A wrong password is asked for again.
+  - _Add VPN…_ makes a WireGuard connection from a form, with a key pair generated for you and its public key to copy to
+    the server, and an OpenConnect or OpenVPN connection when its NetworkManager plugin is installed.
+  - _Import from File…_ fills the WireGuard form from a `.conf` file, leaving out the commands it never runs, and
+    imports OpenVPN, vpnc and Libreswan files.
+  - Signing in to a VPN offers to remember the user name, the group and the password, each with a box of its own;
+    _Forget Sign-In_ in the VPN's menu forgets them, and _Remove…_ deletes the VPN.
+- **Keyboard Shortcuts:** a _Touchpad Gestures_ section lists every swipe, pinch and hold with what it does, adds and
+  changes them like shortcuts, and offers the three-finger swipes between workspaces in one click.
+- **Accessibility:** a new page that switches high contrast, status shapes, animations, hidden scrollbars and the
+  blinking text cursor of GTK apps, and links to the cursor size, text size and key repeat on their pages. A note says
+  when no Settings portal passes them on to newer GTK apps.
+- **Sidebar:** six groups, Devices, Connections, Screens, Appearance, Desktop and System. Power & Lock is split into
+  Power & Battery (power mode, batteries, the lid and the power button) and Lock Screen (idle, locking and its style).
+- **Every page:** messages, notes, steps, dialogs, cards, badges, tabs and lists look and behave the same everywhere; a
+  row's reset and _This machine only_ sit beside its title. The texts follow one writing guide, and paths, commands and
+  variable names show in a monospace font. The Wallpaper page fits a narrow window.
+
+### Command line
+
+- `sway-things open` takes `power-battery` and `lock-screen`; `power-lock` is gone.
+
+### Bug reports
+
+- The prompt of a command to copy is readable in the light theme.
+- The checkup's findings end with a period again.
+
+### Packages
+
+- Same distributions as 0.10: openSUSE Tumbleweed, Fedora 43 and 44, Debian 13 and Ubuntu 26.04 from the openSUSE Build
+  Service; Fedora Rawhide and Debian unstable on a best-effort basis. No new requirements. OpenConnect and OpenVPN
+  connections need their NetworkManager plugin.
+
 ## 0.10.0 (2026-12-06)
 
 Keyboard Shortcuts shows, adds and edits binding modes such as the resize mode and prints a cheat sheet; workspaces get

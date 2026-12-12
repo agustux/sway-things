@@ -21,6 +21,7 @@
   { "id": "lock-screen", "name": "Lock Screen" },
   { "id": "brightness-night-light", "name": "Brightness & Night Light" },
   { "id": "region-time", "name": "Region & Time" },
+  { "id": "accessibility", "name": "Accessibility" },
   { "id": "environment", "name": "Environment" },
   { "id": "about", "name": "About & Maintenance" }
 ]
