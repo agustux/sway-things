@@ -702,6 +702,38 @@ mod tests {
     }
 
     #[test]
+    fn a_boolean_is_decoded_true_and_false() {
+        let message = Message::request(0x000B, 1)
+            .with(
+                tag::PRINTER,
+                "printer-is-shared",
+                vec![Value::Boolean(true)],
+            )
+            .with(
+                tag::PRINTER,
+                "printer-is-accepting-jobs",
+                vec![Value::Boolean(false)],
+            );
+        let decoded = Message::decode(&message.encode()).unwrap();
+        let get = |name| decoded.get(tag::PRINTER, name).and_then(Attribute::bool);
+        assert_eq!(get("printer-is-shared"), Some(true));
+        assert_eq!(get("printer-is-accepting-jobs"), Some(false));
+        // Another type is no boolean.
+        let named = Message::request(0x000B, 1).with(
+            tag::PRINTER,
+            "printer-name",
+            vec![Value::Name("a".to_owned())],
+        );
+        let decoded = Message::decode(&named.encode()).unwrap();
+        assert_eq!(
+            decoded
+                .get(tag::PRINTER, "printer-name")
+                .and_then(Attribute::bool),
+            None
+        );
+    }
+
+    #[test]
     fn collections_round_trip() {
         let size = Value::Collection(vec![
             Attribute {

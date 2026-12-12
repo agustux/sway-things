@@ -900,4 +900,51 @@ mod tests {
         assert_eq!(lpoptions_default("Dest Office\n"), None);
         assert_eq!(lpoptions_default("DefaultX y\n"), None);
     }
+
+    #[test]
+    fn every_job_state_of_ipp_is_read() {
+        for (ipp, state) in [
+            (3, JobState::Pending),
+            (4, JobState::Held),
+            (5, JobState::Processing),
+            (6, JobState::Stopped),
+            (7, JobState::Canceled),
+            (8, JobState::Aborted),
+            (9, JobState::Completed),
+        ] {
+            assert_eq!(JobState::from_ipp(ipp), state, "{ipp}");
+        }
+    }
+
+    #[test]
+    fn temporary_printers_are_listed_only_while_they_hold_a_job() {
+        let named = |name: &str, temporary: bool| Printer {
+            name: name.to_owned(),
+            temporary,
+            ..printer(PrinterState::Idle, &[])
+        };
+        let job = |id: i32, printer: &str| Job {
+            id,
+            printer: printer.to_owned(),
+            title: String::new(),
+            owner: String::new(),
+            state: JobState::Pending,
+            created: None,
+        };
+        let snapshot = Snapshot {
+            printers: vec![
+                named("Office", false),
+                named("Phone", true),
+                named("Laptop", true),
+            ],
+            jobs: vec![job(1, "office"), job(2, "Laptop"), job(3, "Office")],
+            ..Snapshot::default()
+        };
+        // CUPS's names are case-insensitive.
+        let ids: Vec<i32> = snapshot.jobs_of("Office").map(|job| job.id).collect();
+        assert_eq!(ids, [1, 3]);
+        assert_eq!(snapshot.jobs_of("Phone").count(), 0);
+        let listed: Vec<&str> = snapshot.listed().map(|p| p.name.as_str()).collect();
+        assert_eq!(listed, ["Office", "Laptop"]);
+    }
 }

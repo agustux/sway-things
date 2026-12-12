@@ -588,6 +588,67 @@ mod tests {
         assert!(reader.feed(&vec![b'a'; MAX_RESPONSE + 128 * 1024]).is_err());
     }
 
+    /// A header of exactly `size` bytes, with `field` and a padding field.
+    fn head_of(field: &str, size: usize) -> Vec<u8> {
+        let start = format!("HTTP/1.1 200 OK\r\n{field}\r\nX-Pad: ");
+        let pad = size - start.len() - "\r\n\r\n".len();
+        format!("{start}{}\r\n\r\n", "a".repeat(pad)).into_bytes()
+    }
+
+    #[test]
+    fn an_answer_of_exactly_the_limit_is_read_and_one_byte_more_is_not() {
+        // The largest header and the largest body, in one read.
+        let head = head_of(&format!("Content-Length: {MAX_RESPONSE}"), 64 * 1024);
+        let answer = [head, vec![b'b'; MAX_RESPONSE]].concat();
+        let response = parse(&answer, false).unwrap().unwrap();
+        assert_eq!(response.body.len(), MAX_RESPONSE);
+        let more = [answer.as_slice(), b"b"].concat();
+        assert!(parse(&more, false).is_err());
+    }
+
+    #[test]
+    fn a_body_growing_past_the_limit_over_several_reads_is_refused() {
+        let mut reader = Reader::default();
+        assert_eq!(reader.feed(b"HTTP/1.1 200 OK\r\n\r\n").unwrap(), None);
+        let piece = vec![b'b'; MAX_RESPONSE / 4];
+        for _ in 0..4 {
+            assert_eq!(reader.feed(&piece).unwrap(), None);
+        }
+        assert!(reader.feed(b"b").is_err());
+        // Up to the limit, the stream's end ends the body.
+        let mut reader = Reader::default();
+        assert_eq!(reader.feed(b"HTTP/1.1 200 OK\r\n\r\n").unwrap(), None);
+        for _ in 0..4 {
+            assert_eq!(reader.feed(&piece).unwrap(), None);
+        }
+        assert_eq!(reader.finish().unwrap().unwrap().body.len(), MAX_RESPONSE);
+    }
+
+    #[test]
+    fn chunks_that_each_fit_are_refused_together_past_the_limit() {
+        let chunked = |sizes: &[usize]| {
+            let mut answer = b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n".to_vec();
+            for &size in sizes {
+                answer.extend(format!("{size:x}\r\n").bytes());
+                answer.extend(vec![b'c'; size]);
+                answer.extend(b"\r\n");
+            }
+            answer.extend(b"0\r\n\r\n");
+            parse(&answer, false)
+        };
+        let half = MAX_RESPONSE / 2;
+        assert_eq!(
+            chunked(&[half, half]).unwrap().unwrap().body.len(),
+            MAX_RESPONSE
+        );
+        assert_eq!(
+            chunked(&[MAX_RESPONSE]).unwrap().unwrap().body.len(),
+            MAX_RESPONSE
+        );
+        assert!(chunked(&[MAX_RESPONSE, 1]).is_err());
+        assert!(chunked(&[half, half, 1]).is_err());
+    }
+
     #[test]
     fn garbage_is_an_error() {
         assert!(parse(b"SSH-2.0\r\n\r\n", false).is_err());
