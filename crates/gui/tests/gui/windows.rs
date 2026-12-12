@@ -21,6 +21,10 @@ pub(crate) fn check_windows() -> Vec<(String, Outcome)> {
             "windows page: apps get an opacity of their own and lose it".to_owned(),
             check_app_opacity(),
         ),
+        (
+            "windows page: blur that shows nothing leads to the opacity".to_owned(),
+            check_blur_note(),
+        ),
     ]
 }
 
@@ -171,6 +175,11 @@ pub(crate) fn check_workspace_gaps() -> Outcome {
     Ok(())
 }
 
+/// SwayFX 0.5, the oldest one supported.
+const SWAYFX_0_5: &str = r#"{"human_readable": "swayfx version 0.5 (based on sway 1.10)", "variant": "sway", "major": 0, "minor": 5, "patch": 0,
+    "sway_original_version": "1.10",
+    "loaded_config_file_name": ""}"#;
+
 const APP_OPACITY: &str = "app_rule.opacity";
 
 /// The apps in the list of apps with an opacity of their own, in order.
@@ -218,9 +227,61 @@ fn check_app_reset(fixture: &Fixture, list: &gtk::Box) -> Outcome {
     )
 }
 
+/// While blur is on and nothing is see-through, a note below the switch leads to the opacity; an
+/// opacity for all windows takes it away, and an app added then starts at it.
+pub(crate) fn check_blur_note() -> Outcome {
+    let sway = obedient_with_inputs(SWAYFX_0_5, "[]");
+    let fixture = live_fixture(&sway, "version = 1\n\n[effects]\nblur = true\n")?;
+    let window = open(&fixture, Page::Windows)?;
+    let content = window
+        .content()
+        .ok_or_else(|| "  no content pane".to_owned())?;
+    let button = all::<gtk::Button>(&content)
+        .into_iter()
+        .find(|button| button.label().as_deref() == Some("Set Opacity…"))
+        .ok_or("  no button that leads to the opacity")?;
+    // Not whether it is on screen: a narrow window may show the sidebar alone.
+    let note = button
+        .ancestor(gtk::Box::static_type())
+        .and_then(|line| line.parent())
+        .filter(|note| note.has_css_class("st-notes"))
+        .ok_or("  the button isn't in a note")?;
+    ensure(
+        note.is_visible(),
+        "  the note doesn't show while all is opaque",
+    )?;
+    button.emit_clicked();
+    fixture
+        .model
+        .set("windows.opacity", None, Value::Decimal(0.9));
+    wait_for_model(&fixture.model)?;
+    ensure(
+        !note.is_visible(),
+        "  the note still shows with see-through windows",
+    )?;
+    let entry = all::<gtk::Entry>(&content)
+        .into_iter()
+        .find(|entry| {
+            entry
+                .placeholder_text()
+                .is_some_and(|text| text.contains("app_id"))
+        })
+        .ok_or("  no field for an app_id or class")?;
+    entry.set_text("foot");
+    entry.emit_activate();
+    wait_for_model(&fixture.model)?;
+    let state = fixture.model.state().ok_or("  no state")?;
+    ensure(
+        state.get(APP_OPACITY, Some("foot")) == Some(&Value::Decimal(0.9)),
+        "  an added app doesn't start at the opacity of all windows",
+    )?;
+    window.destroy();
+    Ok(())
+}
+
 /// A stored app has its row; one typed into the picker starts opaque and reaches its open
-/// windows; the reset button of an app sets it opaque and keeps it listed; a removed one is made
-/// opaque again.
+/// windows; the reset button of an app sets it opaque and keeps it listed; a removed one gets the
+/// opacity of all windows again.
 pub(crate) fn check_app_opacity() -> Outcome {
     let sway = obedient_with_inputs(SWAY_1_10, "[]");
     let stored = "version = 1\n\n[app_rule.foot]\nopacity = 0.8\n";
@@ -282,7 +343,7 @@ pub(crate) fn check_app_opacity() -> Outcome {
             button.icon_name().as_deref() == Some("window-close-symbolic")
                 && button
                     .tooltip_text()
-                    .is_some_and(|tip| tip.contains("opaque"))
+                    .is_some_and(|tip| tip.contains("opacity of all windows"))
         })
         .ok_or_else(|| "  no remove button".to_owned())?;
     remove.emit_clicked();

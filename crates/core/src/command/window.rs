@@ -419,6 +419,25 @@ pub fn opacity(value: f64) -> Result<SwayCmd, WindowError> {
     Ok(SwayCmd::new("opacity").float(value).runtime_only())
 }
 
+/// `for_window [all] opacity <value>`: the opacity of every window that opens from now on.
+///
+/// # Errors
+///
+/// [`WindowError::OutOfRange`] outside 0 … 1 or for NaN.
+pub fn every_opacity(value: f64) -> Result<SwayCmd, WindowError> {
+    Ok(SwayCmd::for_window(Criteria::all(), opacity(value)?)?)
+}
+
+/// `[all] opacity <value>`: the opacity of every open window. sway reports a failure while none
+/// is open. Only works over IPC.
+///
+/// # Errors
+///
+/// [`WindowError::OutOfRange`] outside 0 … 1 or for NaN.
+pub fn open_every_opacity(value: f64) -> Result<SwayCmd, WindowError> {
+    Ok(SwayCmd::with_criteria(Criteria::all(), opacity(value)?)?)
+}
+
 /// Builds the per-app rules of one app. An app is named by one identifier that matches the
 /// `app_id` of its Wayland windows and the `class` of its Xwayland ones, so each rule comes twice.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
