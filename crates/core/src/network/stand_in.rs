@@ -198,6 +198,8 @@ pub const DISCONNECTED: u32 = 30;
 pub const UNAVAILABLE: u32 = 20;
 /// The security flags of a WPA2 Personal access point in the template (`KEY_MGMT_PSK`).
 pub const WPA2: u32 = 0x100;
+/// The security flags of a WPA2 Enterprise access point (`KEY_MGMT_802_1X`).
+pub const WPA2_ENTERPRISE: u32 = 0x200;
 /// The security flags of an open access point.
 pub const OPEN: u32 = 0;
 
@@ -272,7 +274,8 @@ agent.GetSecrets(
 ";
 
 /// The test helper `SecretsReply()`: "" while the agent hasn't answered, else `ok:` and the
-/// password (for a VPN its secrets as `key=value`, sorted and joined by `;`), or `error:` and
+/// password (for a VPN or 802.1X its secrets as `key=value`, sorted and joined by `;`), or
+/// `error:` and
 /// the D-Bus error.
 const SECRETS_REPLY: &str = "\
 replies = getattr(self, 'secrets', [])
@@ -283,6 +286,11 @@ elif isinstance(replies[0], dbus.exceptions.DBusException):
 elif 'vpn' in replies[0]:
     pairs = []
     for key, value in sorted(replies[0]['vpn']['secrets'].items()):
+        pairs.append(str(key) + '=' + str(value))
+    ret = 'ok:' + ';'.join(pairs)
+elif '802-1x' in replies[0]:
+    pairs = []
+    for key, value in sorted(replies[0]['802-1x'].items()):
         pairs.append(str(key) + '=' + str(value))
     ret = 'ok:' + ';'.join(pairs)
 else:

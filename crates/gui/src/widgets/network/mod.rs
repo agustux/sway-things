@@ -15,6 +15,7 @@
 
 mod actions;
 pub(crate) mod dialogs;
+mod enterprise;
 mod prompts;
 mod rows;
 mod scan;

@@ -13,6 +13,7 @@
 //! are NetworkManager's own, which it keeps across reboots.
 
 mod agent;
+pub mod enterprise;
 mod nm;
 mod openconnect;
 #[cfg(any(test, feature = "test-support"))]
@@ -26,7 +27,7 @@ use std::fmt;
 use crate::i18n::Text;
 use crate::msg;
 
-pub use agent::{AgentEvent, SecretPrompt, SignIn, VpnPrompt};
+pub use agent::{AgentEvent, Secret, SecretPrompt, SignIn, VpnPrompt};
 pub use nm::NetworkManager;
 pub use openconnect::SignInStep;
 pub use vpn::VpnField;
@@ -159,12 +160,10 @@ impl Security {
         matches!(self, Self::Personal | Self::Wpa3Personal)
     }
 
-    /// Whether the page can connect to it by itself, without nm-connection-editor.
+    /// Whether the page can connect to it by itself, without nm-connection-editor: WEP is
+    /// left to it. 802.1X networks need [`NetworkManager::connect_enterprise`].
     pub fn supported(self) -> bool {
-        matches!(
-            self,
-            Self::Open | Self::EnhancedOpen | Self::Personal | Self::Wpa3Personal
-        )
+        self != Self::Wep
     }
 
     /// The security of an access point with these flags (`Flags`, `WpaFlags`, `RsnFlags`).
@@ -614,8 +613,8 @@ pub fn check_ssid(ssid: &str) -> Result<(), InputError> {
 }
 
 /// Checks `password` for a network with `security`, as NetworkManager does: WPA Personal takes 8
-/// to 63 bytes or 64 hexadecimal digits, WPA3 Personal anything but nothing. Other kinds take no
-/// password.
+/// to 63 bytes or 64 hexadecimal digits, WPA3 Personal and an 802.1X account anything but
+/// nothing. Other kinds take no password.
 ///
 /// # Errors
 ///
@@ -633,7 +632,9 @@ pub fn check_password(security: Security, password: &str) -> Result<(), InputErr
                 Ok(())
             }
         }
-        Security::Wpa3Personal if password.is_empty() => Err(InputError::EmptyPassword),
+        Security::Wpa3Personal | Security::Enterprise if password.is_empty() => {
+            Err(InputError::EmptyPassword)
+        }
         _ => Ok(()),
     }
 }
@@ -770,7 +771,7 @@ mod tests {
         assert_eq!(Security::from_flags(1, 0, 0x2000), Security::Enterprise);
         assert!(Security::Personal.needs_password());
         assert!(!Security::EnhancedOpen.needs_password());
-        assert!(!Security::Enterprise.supported() && !Security::Wep.supported());
+        assert!(Security::Enterprise.supported() && !Security::Wep.supported());
     }
 
     #[test]
@@ -870,6 +871,11 @@ mod tests {
         );
         assert_eq!(check_password(Security::Wpa3Personal, "short"), Ok(()));
         assert_eq!(check_password(Security::Open, ""), Ok(()));
+        assert_eq!(
+            check_password(Security::Enterprise, ""),
+            Err(InputError::EmptyPassword)
+        );
+        assert_eq!(check_password(Security::Enterprise, "x"), Ok(()));
     }
 
     #[test]

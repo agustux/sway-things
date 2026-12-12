@@ -36,6 +36,8 @@ pub(super) const IDENTIFIER: &str = "io.github.mowi12.SwayThings";
 
 /// The setting with a Wi-Fi network's password.
 const WIRELESS_SECURITY: &str = "802-11-wireless-security";
+/// The setting with an 802.1X network's secrets.
+const EAP: &str = "802-1x";
 /// The setting with a VPN's secrets.
 const VPN: &str = "vpn";
 /// `NM_SECRET_AGENT_CAPABILITY_VPN_HINTS`: the agent passes NetworkManager's hints on to the VPN
@@ -49,6 +51,30 @@ const REQUEST_NEW: u32 = 0x2;
 /// The settings of a connection, as NetworkManager sends them.
 pub(super) type Settings = HashMap<String, HashMap<String, OwnedValue>>;
 
+/// What a [`SecretPrompt`] asks for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Secret {
+    /// The password of a WPA or WPA2 Personal network.
+    Personal,
+    /// The password of a WPA3 Personal (SAE) network, which may be of any length.
+    Wpa3Personal,
+    /// The password of the user's account on an 802.1X network (PEAP, TTLS).
+    Account,
+    /// The password of the private key of the user's certificate on an 802.1X network (TLS).
+    KeyPassword,
+}
+
+impl Secret {
+    /// The setting and the key NetworkManager wants the answer under.
+    fn key(self) -> (&'static str, &'static str) {
+        match self {
+            Self::Personal | Self::Wpa3Personal => (WIRELESS_SECURITY, "psk"),
+            Self::Account => (EAP, "password"),
+            Self::KeyPassword => (EAP, "private-key-password"),
+        }
+    }
+}
+
 /// A question from NetworkManager: the password of a Wi-Fi network.
 #[derive(Debug)]
 pub struct SecretPrompt {
@@ -61,8 +87,8 @@ pub struct SecretPrompt {
     pub ssid: Vec<u8>,
     /// Whether the password NetworkManager had was wrong (or there was none to try).
     pub retry: bool,
-    /// Whether it is a WPA3 Personal (SAE) network, which takes passwords of any length.
-    pub wpa3: bool,
+    /// What it asks for.
+    pub secret: Secret,
     /// Where the answer goes.
     reply: Sender<String>,
 }
@@ -420,22 +446,38 @@ impl Agent {
 struct Question {
     network: String,
     ssid: Vec<u8>,
-    wpa3: bool,
+    secret: Secret,
 }
 
 /// The question about `settings` for the secrets of `setting`, or `None` if the agent leaves
 /// it to others.
 fn question(settings: &Settings, setting: &str, flags: u32) -> Option<Question> {
-    if setting != WIRELESS_SECURITY || flags & ALLOW_INTERACTION == 0 {
+    if flags & ALLOW_INTERACTION == 0 {
         return None;
     }
-    let key_mgmt = settings
-        .get(WIRELESS_SECURITY)?
-        .get("key-mgmt")
-        .and_then(|value| <&str>::try_from(value).ok())?;
-    let wpa3 = match key_mgmt {
-        "wpa-psk" => false,
-        "sae" => true,
+    let text = |setting: &str, key: &str| {
+        settings
+            .get(setting)?
+            .get(key)
+            .and_then(|value| <&str>::try_from(value).ok())
+    };
+    let secret = match setting {
+        WIRELESS_SECURITY => match text(WIRELESS_SECURITY, "key-mgmt")? {
+            "wpa-psk" => Secret::Personal,
+            "sae" => Secret::Wpa3Personal,
+            _ => return None,
+        },
+        EAP => {
+            let methods = settings
+                .get(EAP)?
+                .get("eap")
+                .and_then(|value| <Vec<String>>::try_from(value.try_clone().ok()?).ok())?;
+            match methods.first().map(String::as_str)? {
+                "peap" | "ttls" => Secret::Account,
+                "tls" => Secret::KeyPassword,
+                _ => return None,
+            }
+        }
         _ => return None,
     };
     let ssid: Vec<u8> = settings
@@ -455,7 +497,7 @@ fn question(settings: &Settings, setting: &str, flags: u32) -> Option<Question> 
     Some(Question {
         network,
         ssid,
-        wpa3,
+        secret,
     })
 }
 
@@ -473,8 +515,8 @@ mod dbus {
     use zbus::{Connection, interface};
 
     use super::{
-        Agent, AgentError, AgentEvent, REQUEST_NEW, SecretPrompt, Settings, VPN, WIRELESS_SECURITY,
-        canceled, from_nm, no_secrets, question,
+        Agent, AgentError, AgentEvent, REQUEST_NEW, SecretPrompt, Settings, VPN, canceled, from_nm,
+        no_secrets, question,
     };
 
     #[interface(name = "org.freedesktop.NetworkManager.SecretAgent")]
@@ -508,7 +550,7 @@ mod dbus {
                 network: question.network,
                 ssid: question.ssid,
                 retry: flags & REQUEST_NEW != 0,
-                wpa3: question.wpa3,
+                secret: question.secret,
                 reply,
             };
             self.events
@@ -516,11 +558,12 @@ mod dbus {
                 .await
                 .map_err(|_| canceled())?;
             let password = answer.recv().await.map_err(|_| canceled())?;
-            let psk = OwnedValue::try_from(zbus::zvariant::Value::from(password))
+            let value = OwnedValue::try_from(zbus::zvariant::Value::from(password))
                 .map_err(|error| AgentError::ZBus(error.into()))?;
+            let (setting, key) = question.secret.key();
             Ok(HashMap::from([(
-                WIRELESS_SECURITY.to_owned(),
-                HashMap::from([("psk".to_owned(), psk)]),
+                setting.to_owned(),
+                HashMap::from([(key.to_owned(), value)]),
             )]))
         }
 
@@ -633,20 +676,41 @@ mod tests {
             Some(Question {
                 network: "Home".to_owned(),
                 ssid: b"Home\n".to_vec(),
-                wpa3: false
+                secret: Secret::Personal
             })
         );
         let sae = settings("sae", b"", "Hidden one");
         assert_eq!(
             question(&sae, WIRELESS_SECURITY, ALLOW_INTERACTION | REQUEST_NEW)
-                .map(|q| (q.network, q.wpa3)),
-            Some(("Hidden one".to_owned(), true))
+                .map(|q| (q.network, q.secret)),
+            Some(("Hidden one".to_owned(), Secret::Wpa3Personal))
         );
         // Not allowed to ask, another setting, another kind of network.
         assert_eq!(question(&home, WIRELESS_SECURITY, 0), None);
-        assert_eq!(question(&home, "802-1x", ALLOW_INTERACTION), None);
+        assert_eq!(question(&home, EAP, ALLOW_INTERACTION), None);
         let eap = settings("wpa-eap", b"Work", "Work");
         assert_eq!(question(&eap, WIRELESS_SECURITY, ALLOW_INTERACTION), None);
+    }
+
+    #[test]
+    fn enterprise_passwords_are_asked_for_by_method() {
+        let with_eap = |method: &str| {
+            let mut work = settings("wpa-eap", b"eduroam", "eduroam");
+            work.insert(
+                EAP.to_owned(),
+                HashMap::from([(
+                    "eap".to_owned(),
+                    OwnedValue::try_from(Value::from(vec![method])).unwrap(),
+                )]),
+            );
+            question(&work, EAP, ALLOW_INTERACTION | REQUEST_NEW).map(|q| q.secret)
+        };
+        assert_eq!(with_eap("peap"), Some(Secret::Account));
+        assert_eq!(with_eap("ttls"), Some(Secret::Account));
+        assert_eq!(with_eap("tls"), Some(Secret::KeyPassword));
+        assert_eq!(with_eap("fast"), None);
+        assert_eq!(Secret::Account.key(), (EAP, "password"));
+        assert_eq!(Secret::KeyPassword.key(), (EAP, "private-key-password"));
     }
 
     #[test]
@@ -657,7 +721,7 @@ mod tests {
             network: String::new(),
             ssid: Vec::new(),
             retry: false,
-            wpa3: false,
+            secret: Secret::Personal,
             reply,
         };
         prompt.answer("secret".to_owned());
@@ -669,7 +733,7 @@ mod tests {
             network: String::new(),
             ssid: Vec::new(),
             retry: true,
-            wpa3: false,
+            secret: Secret::Personal,
             reply,
         });
         assert!(answer.is_closed());
