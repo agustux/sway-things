@@ -149,6 +149,7 @@ pub(crate) fn check_network() -> Outcome {
     check_network_vpn_agent(&page, &stand_in)?;
 
     check_network_wired_vpn(&page, &stand_in)?;
+    check_network_wireguard(&page, &stand_in)?;
 
     page.wifi_switch().set_active(false);
     ensure(
@@ -182,7 +183,7 @@ pub(crate) fn check_network_wifi_off(page: &NetworkPage, stand_in: &NmStandIn) -
         "  the known networks still show while Wi-Fi is off",
     )?;
     ensure(
-        page.rows("wired").len() == 1 && page.rows("vpns").len() == 1,
+        page.rows("wired").len() == 1 && !page.rows("vpns").is_empty(),
         "  the wired and VPN sections went with Wi-Fi",
     )?;
 
@@ -670,5 +671,159 @@ pub(crate) fn check_network_openconnect() -> Outcome {
         "  the dialog stayed open after signing in",
     )?;
     window.destroy();
+    Ok(())
+}
+
+/// The widget named `name` in `window`.
+fn named<T: IsA<gtk::Widget>>(window: &gtk::Window, name: &str) -> Result<T, String> {
+    all::<gtk::Widget>(window.upcast_ref())
+        .into_iter()
+        .find(|widget| widget.widget_name() == name)
+        .and_then(|widget| widget.downcast::<T>().ok())
+        .ok_or_else(|| format!("  no {name} in the dialog"))
+}
+
+/// Adding a WireGuard VPN on `page`: "Add VPN…" offers the kinds, the form checks its fields,
+/// says what is routed and makes a key pair, and the connection reaches NetworkManager. Then
+/// [`check_network_wireguard_import`].
+pub(crate) fn check_network_wireguard(page: &NetworkPage, stand_in: &NmStandIn) -> Outcome {
+    ensure(page.add_vpn_row().is_visible(), "  no \"Add VPN…\" row")?;
+    page.add_vpn_row().activate();
+    ensure(
+        run_until(Duration::from_secs(5), || page.open_dialog().is_some()),
+        "  \"Add VPN…\" opened nothing",
+    )?;
+    let picker = page.open_dialog().ok_or("  no dialog")?;
+    find::<gtk::ListBox>(picker.upcast_ref())
+        .and_then(|list| list.row_at_index(0))
+        .ok_or("  the dialog offers no kind")?
+        .activate();
+    ensure(
+        run_until(Duration::from_secs(5), || {
+            page.open_dialog().is_some_and(|dialog| dialog != picker)
+        }),
+        "  choosing WireGuard opened no form",
+    )?;
+    let form = page.open_dialog().ok_or("  no form")?;
+    let add = button_labeled(form.upcast_ref(), "Add").ok_or("  the form has no Add")?;
+    ensure(!add.is_sensitive(), "  an empty form can be added")?;
+    let text = |name: &str, value: &str| -> Outcome {
+        named::<gtk::Editable>(&form, name)?.set_text(value);
+        Ok(())
+    };
+    text("name", "Office WG")?;
+    button_labeled(form.upcast_ref(), "Generate")
+        .ok_or("  no Generate")?
+        .emit_clicked();
+    let public = named::<gtk::Label>(&form, "public-key")?;
+    ensure(
+        public.text().len() == 44 && public.is_visible(),
+        &format!("  no public key after Generate: {:?}", public.text()),
+    )?;
+    text("addresses", "10.44.0.2/24")?;
+    text("peer-key", "xTIBA5rboUvnH4htodjb6e697QjLERt1NAB4mZqp8Dg=")?;
+    text("endpoint", "vpn.example.org")?;
+    ensure(
+        !add.is_sensitive(),
+        "  an endpoint without a port was taken",
+    )?;
+    ensure(
+        labels_in_window(&form)
+            .iter()
+            .any(|label| label.starts_with("The endpoint is a host and a port")),
+        "  no error at the endpoint",
+    )?;
+    text("endpoint", "vpn.example.org:51820")?;
+    let routing = named::<gtk::Label>(&form, "routing")?;
+    ensure(
+        routing.text() == "All traffic goes through this VPN",
+        &format!("  routing for the default: {:?}", routing.text()),
+    )?;
+    text("allowed-ips", "10.44.0.0/24")?;
+    ensure(
+        routing.text() == "Only 10.44.0.0/24 goes through this VPN",
+        &format!("  routing for one network: {:?}", routing.text()),
+    )?;
+    ensure(add.is_sensitive(), "  a complete form can't be added")?;
+    add.emit_clicked();
+    ensure(
+        run_until(Duration::from_secs(5), || {
+            page.rows("vpns").iter().any(|(name, status, on)| {
+                name == "Office WG" && status == "WireGuard \u{b7} Off" && on == "off"
+            })
+        }),
+        &format!(
+            "  the WireGuard VPN didn't show: {:?}; error: {}",
+            page.rows("vpns"),
+            page.error_text()
+        ),
+    )?;
+    ensure(page.open_dialog().is_none(), "  the form stayed open")?;
+    let calls = async_io::block_on(
+        stand_in.calls("/org/freedesktop/NetworkManager/Settings", "AddConnection"),
+    )
+    .map_err(|error| format!("  {error}"))?;
+    let sent = format!("{calls:?}");
+    ensure(
+        sent.contains("wg-office-wg") && sent.contains("vpn.example.org:51820"),
+        &format!("  the connection didn't reach NetworkManager: {sent}"),
+    )?;
+
+    check_network_wireguard_import(page)
+}
+
+/// Importing a WireGuard file on `page`: the form is filled and lists what is left out; a broken
+/// file says which line.
+pub(crate) fn check_network_wireguard_import(page: &NetworkPage) -> Outcome {
+    let dir = tempfile::tempdir().map_err(|error| format!("  {error}"))?;
+    let file = dir.path().join("lanparty (1).conf");
+    std::fs::write(
+        &file,
+        "[Interface]\nPrivateKey = yAnz5TF+lXXJte14tji3zlMNq+hd2rYUIgJBgB3fBmk=\n\
+         Address = 10.0.0.2/24\nPostUp = rm -rf ~\n\
+         [Peer]\nPublicKey = xTIBA5rboUvnH4htodjb6e697QjLERt1NAB4mZqp8Dg=\n\
+         AllowedIPs = 10.0.0.0/24\nEndpoint = 192.0.2.1:51820\n\
+         [Peer]\nPublicKey = yAnz5TF+lXXJte14tji3zlMNq+hd2rYUIgJBgB3fBmk=\n",
+    )
+    .map_err(|error| format!("  {error}"))?;
+    page.import_wireguard_file(file);
+    ensure(
+        run_until(Duration::from_secs(5), || page.open_dialog().is_some()),
+        "  the import opened no form",
+    )?;
+    let form = page.open_dialog().ok_or("  no form")?;
+    ensure(
+        named::<gtk::Editable>(&form, "name")?.text() == "lanparty (1)",
+        "  the file name didn't suggest the name",
+    )?;
+    let labels = labels_in_window(&form);
+    for expected in [
+        "These lines of the file are left out and never run: PostUp",
+        "Other Peers (1)",
+        "The file holds your private key. You can delete it once the VPN works.",
+    ] {
+        ensure(
+            labels.iter().any(|label| label == expected),
+            &format!("  the imported form lacks {expected:?}: {labels:?}"),
+        )?;
+    }
+    ensure(
+        button_labeled(form.upcast_ref(), "Import").is_some_and(|b| b.is_sensitive()),
+        "  the imported file can't be imported",
+    )?;
+    button_labeled(form.upcast_ref(), "Cancel")
+        .ok_or("  no Cancel")?
+        .emit_clicked();
+    ensure(page.open_dialog().is_none(), "  Cancel left the form open")?;
+
+    let broken = dir.path().join("page.conf");
+    std::fs::write(&broken, "<html>\n").map_err(|error| format!("  {error}"))?;
+    page.import_wireguard_file(broken);
+    ensure(
+        run_until(Duration::from_secs(5), || {
+            page.error_text().contains("Line 1")
+        }),
+        &format!("  a broken file gave {:?}", page.error_text()),
+    )?;
     Ok(())
 }
