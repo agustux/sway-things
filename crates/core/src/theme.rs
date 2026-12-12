@@ -284,6 +284,55 @@ mod tests {
         assert!(darkened.luminance() < yellow.luminance());
     }
 
+    /// Whether `a` and `b` agree to well below a step of 1/255.
+    fn close(a: f64, b: f64) -> bool {
+        (a - b).abs() < 1e-9
+    }
+
+    #[test]
+    fn a_color_converts_to_hue_saturation_and_lightness() {
+        for (color, (hue, saturation, lightness)) in [
+            (Rgb::from_u8(0xff, 0, 0), (0.0, 1.0, 0.5)),
+            (Rgb::from_u8(0, 0xff, 0), (1.0 / 3.0, 1.0, 0.5)),
+            (Rgb::from_u8(0, 0, 0xff), (2.0 / 3.0, 1.0, 0.5)),
+            (Rgb::from_u8(0x80, 0x80, 0x80), (0.0, 0.0, 128.0 / 255.0)),
+            // Blue dominant with red and green apart, so every term of the hue counts:
+            // hsl(206°, 50%, 31%).
+            (
+                Rgb::from_u8(0x28, 0x55, 0x77),
+                (271.0 / 474.0, 79.0 / 159.0, 159.0 / 510.0),
+            ),
+        ] {
+            let (h, s, l) = color.to_hsl();
+            assert!(
+                close(h, hue) && close(s, saturation) && close(l, lightness),
+                "{color}: ({h}, {s}, {l})"
+            );
+        }
+    }
+
+    #[test]
+    fn a_color_survives_the_round_trip_through_hue_saturation_and_lightness() {
+        for (r, g, b) in [
+            (0xff, 0x00, 0x00),
+            (0x00, 0xff, 0x00),
+            (0x00, 0x00, 0xff),
+            (0x80, 0x80, 0x80),
+            (0x28, 0x55, 0x77),
+            (0xf0, 0xc6, 0x74),
+            (0x3b, 0x6e, 0x4f),
+            (0xc0, 0x40, 0xa0),
+        ] {
+            let color = Rgb::from_u8(r, g, b);
+            let (hue, saturation, lightness) = color.to_hsl();
+            let back = Rgb::from_hsl(hue, saturation, lightness);
+            assert!(
+                close(back.r, color.r) && close(back.g, color.g) && close(back.b, color.b),
+                "{color} came back as {back}"
+            );
+        }
+    }
+
     #[test]
     fn every_accent_is_readable_on_light_and_dark() {
         for (r, g, b) in [

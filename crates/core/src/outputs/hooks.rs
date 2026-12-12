@@ -38,6 +38,8 @@ pub struct HookEnv {
     /// Whether the laptop's lid is closed (logind's `LidClosed`), which the command line reads
     /// for `hook displays` and `hook lid`; `None` if it can't be told.
     pub lid_closed: Option<bool>,
+    /// The `wl-mirror` processes of the pictures.
+    pub programs: mirror::Programs,
 }
 
 impl HookEnv {
@@ -47,6 +49,7 @@ impl HookEnv {
             paths: Paths::from_env().ok(),
             kanshi: KanshiFiles::from_env().filter(|_| kanshi::installed()),
             lid_closed: None,
+            programs: mirror::Programs::Session,
         }
     }
 
@@ -197,7 +200,9 @@ pub(crate) async fn workspaces(
     if let Some(mut profiles) = profiles {
         // A picture of this combination that went (its window closed, say) comes back.
         // Its IPC errors are those of a picture that doesn't start: the placement stands.
-        crate::best_effort::repeated_later(mirror::heal(client, &mut profiles, problems).await);
+        crate::best_effort::repeated_later(
+            mirror::heal(client, &env.programs, &mut profiles, problems).await,
+        );
         // kanshi just applied a profile, maybe a copy of the user's own made before they
         // changed it: the copies are made again, and kanshi reads them if they changed (and
         // runs this hook once more, which then finds them as they are).
@@ -228,7 +233,7 @@ pub(crate) async fn mirror(
     }
     // The workspaces of a display that shows another one's picture go to that one first, noted
     // so they come back when it shows its own content again.
-    let started = mirror::start(client, &mut profiles, problems).await?;
+    let started = mirror::start(client, &env.programs, &mut profiles, problems).await?;
     // Last: kanshi runs this hook again after reading its file, and finds everything noted.
     let _ = refresh_kanshi(env, &profiles).await;
     Ok(started)
@@ -391,7 +396,7 @@ async fn remember_new_combination(
     // the pictures start here too, in case kanshi doesn't run its hooks (or isn't there).
     let _ = refresh_kanshi(env, &profiles).await;
     let mut problems = Vec::new();
-    mirror::start(client, &mut profiles, &mut problems).await?;
+    mirror::start(client, &env.programs, &mut profiles, &mut problems).await?;
     Ok(match problems.into_iter().next() {
         Some(problem) => NewDisplay::RememberedWith(problem),
         None => NewDisplay::Remembered,

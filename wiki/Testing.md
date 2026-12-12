@@ -49,7 +49,9 @@ window on a display.
   app (Signal under Xwayland, Zulip and KeePassXC with reverse-DNS names, a Chrome app, Firefox's `firefox-esr`), the
   `con_id` criteria and `seat - cursor set`
 - GSettings (a choice to an enum key, a decimal to a double key, what GSettings has shown without a stored value, a
-  reset, the hook)
+  reset, the hook). The real store `Gio` turns a value of each type into the variant of its key and back against a test
+  schema compiled into a temporary directory, on a memory backend, and refuses a wrong type and a value out of range;
+  without `glib-compile-schemas` that test is skipped
 - The doctor against sample setups for each finding (a working setup, the include line missing, partial or unknown,
   lines after it, conflicts per setting and device, problems of the settings files, files missing, out of date after a
   switch from SwayFX to sway, changed outside, foreign or rejected, no sway to validate with, compositors it can't use,
@@ -70,12 +72,12 @@ window on a display.
   choices, progress lines, and its result read as nmcli reads it
 - Printers: the IPP encoding (requests as RFC 8010 shows them, several values and groups, collections, text with a
   language, broken messages, nesting too deep; round trips and arbitrary or cut-off bytes as property tests), HTTP
-  answers (a length, chunked, interim, cut off, garbage), where CUPS is found (local only; its socket while it exists,
-  else `localhost:631`), a socket without access told apart from a CUPS that is off, printers and jobs from their
-  attributes (reasons, supplies, colors, names cleaned), state in words, queue names made from a model, addresses typed
-  by the user, Avahi's TXT records and service URIs, the test page's cross-reference table, the group to suggest when
-  CUPS refuses a change (the first of `lpadmin`, `wheel` and `sys` that exists), and the user's default from
-  `~/.cups/lpoptions`
+  answers (a length, chunked, interim, cut off, garbage, exactly the size limit and one byte more, a body or chunks
+  growing past it), where CUPS is found (local only; its socket while it exists, else `localhost:631`), a socket without
+  access told apart from a CUPS that is off, printers and jobs from their attributes (reasons, supplies, colors, names
+  cleaned), state in words, queue names made from a model, addresses typed by the user, Avahi's TXT records and service
+  URIs, the test page's cross-reference table, the group to suggest when CUPS refuses a change (the first of `lpadmin`,
+  `wheel` and `sys` that exists), and the user's default from `~/.cups/lpoptions`
 - Scanners: the lines of `scanimage -f` and `-L` (sane-airscan eSCL and WSD, escl through ipp-usb, USB and network
   backends, a webcam, none, a backend's noise, a broken line, a device twice, names with control characters), how a
   scanner is connected and its title, the options of `-A` (SANE's test backend, sane-airscan with a feeder, a vendor
@@ -93,6 +95,10 @@ window on a display.
   manager by `os-release`, and `doctor`'s _Environment_ findings; the output chooser's lines for each choice (none
   without its tool or display, no output name that isn't a plain word), the first launcher installed, the file
   xdg-desktop-portal-wlr reads in its order, and its file wanted only where the user has none
+- Displays: the geometry of a drop (the places next to a display, the nearer of two slots), which display a new one can
+  show, the names offered for workspaces, the displays that show a picture, kanshi's words, the outputs settling after
+  the lid and the focus given back from a picture (against the stand-in for sway), and the `hook mirror` and a picture
+  set and ended on the page against the stand-in for sway and a stand-in for `wl-mirror` (`mirror::Programs`)
 - The bar: JSON with comments as waybar reads it (comments, trailing commas, `\x`, arbitrary text), waybar's default bar
   as the defaults, the config and stylesheet made from the settings (values that can't break out of the CSS), only our
   files written, the module store, the import of a rich config modeled on a real one (nested drawers, instances, images,

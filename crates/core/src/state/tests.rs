@@ -4,14 +4,16 @@
 use std::collections::BTreeSet;
 use std::fs;
 use std::path::Path;
+use std::sync::LazyLock;
 
 use tempfile::TempDir;
 
+use super::file::SettingsFile;
 use super::{ChangedKey, Changes, ProblemKind, State, StateError};
 use crate::command::{Color, Target};
 use crate::include::WriteAccess;
 use crate::paths::{Layer, Paths};
-use crate::registry::{Registry, Value, ValueError, Values};
+use crate::registry::{Page, Registry, Setting, Value, ValueError, Values};
 
 const TOUCHPAD: &str = "1267:12377:ELAN1300:00_04F3:3059_Touchpad";
 const TAP: &str = "input.touchpad.tap";
@@ -702,6 +704,51 @@ opacity = 0.05
         "{}",
         fixture.text(Layer::Shared)
     );
+}
+
+/// Settings whose keys start like the tables of collections, workspaces and apps but that hold
+/// one value for the whole session. The built-in registry has none of these.
+static GLOBAL_UNDER_A_TABLE_NAME: LazyLock<Registry> = LazyLock::new(|| {
+    Registry::new(
+        ["collection.global", "workspace.global", "app_rule.global"]
+            .map(|key| Setting::toggle(key, Page::Workspaces, false).build())
+            .into(),
+    )
+});
+
+#[test]
+fn a_setting_in_a_table_of_another_kind_names_that_table() {
+    let file = SettingsFile::parse(
+        r#"
+[collection.Nature]
+global = true
+
+[workspace."3: mail"]
+global = true
+
+[app_rule.foot]
+global = true
+"#,
+        &GLOBAL_UNDER_A_TABLE_NAME,
+    );
+    assert_eq!(
+        file.problems(),
+        [
+            ProblemKind::NotPerCollection {
+                key: "collection.global",
+                collection: "Nature".to_owned(),
+            },
+            ProblemKind::NotPerWorkspace {
+                key: "workspace.global",
+                workspace: "3: mail".to_owned(),
+            },
+            ProblemKind::NotPerApp {
+                key: "app_rule.global",
+                app: "foot".to_owned(),
+            },
+        ]
+    );
+    assert!(file.values().is_empty() && file.devices().is_empty());
 }
 
 #[test]

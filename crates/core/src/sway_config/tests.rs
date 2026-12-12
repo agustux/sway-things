@@ -897,6 +897,25 @@ fn the_sample_and_generated_configs_parse() {
     assert_eq!(find(&["output", "DP-99"], "disable").as_deref(), Some(""));
 }
 
+#[test]
+fn a_hex_escape_reads_its_digits_like_sway() {
+    // sway takes one or two decimal digits and reads the first one as times 0x10, not as hex.
+    for (input, expected) in [
+        (&b"a\\x41b"[..], &b"aAb"[..]),
+        (b"\\x7", b"\x07"),
+        (b"\\x4z", b"\x04z"),
+        (b"\\x19", b"\x19"),
+        (b"\\x123", b"\x123"),
+    ] {
+        assert_eq!(
+            line::unescape_string(input).as_deref(),
+            Some(expected),
+            "{}",
+            String::from_utf8_lossy(input)
+        );
+    }
+}
+
 proptest! {
     /// The arguments of a line are what the independent port of sway's parser gives, which the
     /// command builders are tested against.

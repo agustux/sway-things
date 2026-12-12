@@ -173,6 +173,20 @@ impl Gio {
         gio::SettingsBackend::default().type_().name() != "GMemorySettingsBackend"
     }
 
+    /// The value a variant read from a key holds: a text, a whole number, a decimal or a switch.
+    fn value_of(variant: &gio::glib::Variant) -> Option<Value> {
+        variant
+            .str()
+            .map(|text| Value::Text(text.to_owned()))
+            .or_else(|| {
+                variant
+                    .get::<i32>()
+                    .map(|number| Value::Integer(number.into()))
+            })
+            .or_else(|| variant.get::<f64>().map(Value::Decimal))
+            .or_else(|| variant.get::<bool>().map(Value::Bool))
+    }
+
     /// `value` as the variant `key` holds, checked against the key's range (an enum's values).
     fn variant(
         key: GSettingsKey,
@@ -233,17 +247,7 @@ impl GSettingsStore for Gio {
             return None;
         }
         let settings = gio::Settings::new_full(&schema, gio::SettingsBackend::NONE, None::<&str>);
-        let variant = settings.value(key.key);
-        variant
-            .str()
-            .map(|text| Value::Text(text.to_owned()))
-            .or_else(|| {
-                variant
-                    .get::<i32>()
-                    .map(|number| Value::Integer(number.into()))
-            })
-            .or_else(|| variant.get::<f64>().map(Value::Decimal))
-            .or_else(|| variant.get::<bool>().map(Value::Bool))
+        Self::value_of(&settings.value(key.key))
     }
 }
 
@@ -417,3 +421,123 @@ impl fmt::Display for GSettingsError {
 }
 
 impl std::error::Error for GSettingsError {}
+
+#[cfg(test)]
+mod tests {
+    use gio::prelude::*;
+
+    use super::{GSettingsError, GSettingsKey, Gio, Value};
+
+    const SCHEMA: &str = "org.swaythings.Test";
+
+    /// A schema with a key of each type the settings use, and an enum.
+    const SCHEMA_XML: &str = r#"<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <enum id="org.swaythings.Test.Style">
+    <value nick="default" value="0"/>
+    <value nick="prefer-dark" value="1"/>
+  </enum>
+  <schema id="org.swaythings.Test" path="/org/swaythings/test/">
+    <key name="theme" type="s"><default>'Adwaita'</default></key>
+    <key name="size" type="i">
+      <range min="8" max="96"/>
+      <default>24</default>
+    </key>
+    <key name="scale" type="d"><default>1.0</default></key>
+    <key name="animations" type="b"><default>true</default></key>
+    <key name="style" enum="org.swaythings.Test.Style"><default>'default'</default></key>
+  </schema>
+</schemalist>
+"#;
+
+    fn key(name: &'static str) -> GSettingsKey {
+        GSettingsKey {
+            schema: SCHEMA,
+            key: name,
+        }
+    }
+
+    /// The test schema, compiled into `dir`; `None` without `glib-compile-schemas`.
+    fn schema(dir: &tempfile::TempDir) -> Option<gio::SettingsSchema> {
+        std::fs::write(
+            dir.path().join("org.swaythings.Test.gschema.xml"),
+            SCHEMA_XML,
+        )
+        .unwrap();
+        let Ok(status) = std::process::Command::new("glib-compile-schemas")
+            .arg(dir.path())
+            .status()
+        else {
+            eprintln!("skipped: glib-compile-schemas isn't installed");
+            return None;
+        };
+        assert!(status.success());
+        let source = gio::SettingsSchemaSource::from_directory(dir.path(), None, false).unwrap();
+        Some(source.lookup(SCHEMA, false).unwrap())
+    }
+
+    #[test]
+    fn values_go_to_gsettings_as_the_type_of_their_key_and_come_back() {
+        let dir = tempfile::tempdir().unwrap();
+        let Some(schema) = schema(&dir) else {
+            return;
+        };
+        // Kept in memory: nothing reaches the desktop's dconf.
+        let backend = gio::memory_settings_backend_new();
+        let settings = gio::Settings::new_full(&schema, Some(&backend), None::<&str>);
+        for (name, value) in [
+            ("theme", Value::Text("Adwaita-dark".to_owned())),
+            ("style", Value::Choice("prefer-dark".to_owned())),
+            ("size", Value::Integer(48)),
+            ("scale", Value::Decimal(1.25)),
+            ("animations", Value::Bool(false)),
+        ] {
+            let variant = Gio::variant(key(name), &schema.key(name), &value).unwrap();
+            settings.set_value(name, &variant).unwrap();
+            let back = Gio::value_of(&settings.value(name));
+            // A choice reads back as the text it is stored as.
+            let expected = match value {
+                Value::Choice(text) => Value::Text(text),
+                other => other,
+            };
+            assert_eq!(back, Some(expected), "{name}");
+        }
+    }
+
+    #[test]
+    fn a_value_of_another_type_or_out_of_range_is_refused() {
+        let dir = tempfile::tempdir().unwrap();
+        let Some(schema) = schema(&dir) else {
+            return;
+        };
+        let variant =
+            |name: &'static str, value: Value| Gio::variant(key(name), &schema.key(name), &value);
+        for (name, value) in [
+            ("theme", Value::Integer(1)),
+            ("size", Value::Text("48".to_owned())),
+            ("size", Value::Decimal(48.0)),
+            ("scale", Value::Bool(true)),
+            ("animations", Value::Integer(1)),
+        ] {
+            assert_eq!(
+                variant(name, value.clone()),
+                Err(GSettingsError::WrongType { key: key(name) }),
+                "{name}: {value:?}"
+            );
+        }
+        // Past the range of the key, or of the integer it holds.
+        assert_eq!(
+            variant("size", Value::Integer(200)),
+            Err(GSettingsError::Rejected { key: key("size") })
+        );
+        assert_eq!(
+            variant("size", Value::Integer(i64::from(i32::MAX) + 1)),
+            Err(GSettingsError::WrongType { key: key("size") })
+        );
+        // Not a value of the enum.
+        assert_eq!(
+            variant("style", Value::Choice("blue".to_owned())),
+            Err(GSettingsError::Rejected { key: key("style") })
+        );
+    }
+}

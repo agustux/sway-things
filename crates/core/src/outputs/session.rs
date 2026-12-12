@@ -49,6 +49,8 @@ pub struct Session {
     /// started before rejected its whole config over it and gave up, so it is started once the
     /// file is there ([`Session::keep_kanshi_file`]).
     kanshi_file_missing: bool,
+    /// The `wl-mirror` processes of the pictures.
+    programs: crate::outputs::mirror::Programs,
 }
 
 /// Why an operation of the displays couldn't be done.
@@ -476,6 +478,7 @@ impl Session {
                 key: "displays.mirror",
             });
         };
+        let programs = &self.programs;
         let outputs = Outputs::new(&client.outputs().await.map_err(DisplaysError::Ipc)?);
         let Some(captured) = Profile::stored(&outputs, live.state) else {
             return Ok(());
@@ -518,7 +521,7 @@ impl Session {
         // The workspaces of a display that shows another one's picture go to that one first, so
         // they stay within reach; noted (and saved before kanshi reads the profiles again and runs
         // its own hook), so they come back. Best effort, like the mirror itself.
-        repeated_later(crate::outputs::mirror::gather_workspaces(client, profiles).await);
+        repeated_later(crate::outputs::mirror::gather_workspaces(client, programs, profiles).await);
         // Saved onto the file as it is now: kanshi's hook may have noted workspaces in it while
         // sway was asked.
         let noted = profiles
@@ -557,7 +560,7 @@ impl Session {
         );
         // Idempotent: kanshi's own `hook mirror` after the reload changes nothing more.
         repeated_later(
-            crate::outputs::mirror::apply_keeping_focus(client, profiles, &outputs).await,
+            crate::outputs::mirror::apply_keeping_focus(client, programs, profiles, &outputs).await,
         );
         // Its own content again: its workspaces come back.
         if ending {
@@ -567,7 +570,7 @@ impl Session {
             );
         }
         // No workspace named after a picture that ended stays behind on its display.
-        repeated_later(crate::outputs::mirror::leave_ended(client, profiles).await);
+        repeated_later(crate::outputs::mirror::leave_ended(client, programs, profiles).await);
         // The display takes workspaces again, or no longer: placed anew. sway keeps the lists of
         // displays it was told before until it reloads, so the workspaces that aren't open
         // follow then.
@@ -600,7 +603,7 @@ impl Session {
             return Ok(0);
         };
         let mut problems = Vec::new();
-        let started = crate::outputs::mirror::heal(client, profiles, &mut problems)
+        let started = crate::outputs::mirror::heal(client, &self.programs, profiles, &mut problems)
             .await
             .map_err(DisplaysError::Ipc);
         if let Some(problem) = problems.into_iter().next() {
@@ -689,14 +692,14 @@ impl Session {
             return Ok(forgotten);
         };
         // The pictures end, their displays go back among the others and take their workspaces.
-        crate::outputs::mirror::apply_unblocked(profiles, &outputs).await;
+        crate::outputs::mirror::apply_unblocked(&self.programs, profiles, &outputs).await;
         for (target, gathered, place) in &pictures {
             repeated_later(
                 crate::outputs::mirror::give_back_workspaces(client, target, gathered, *place)
                     .await,
             );
         }
-        repeated_later(crate::outputs::mirror::leave_ended(client, profiles).await);
+        repeated_later(crate::outputs::mirror::leave_ended(client, &self.programs, profiles).await);
         // kanshi reads the file without the profile: another one that matches applies.
         self.problem = Self::write_kanshi(self.kanshi_files.as_ref(), profiles, places, lid).await;
         if let Some(client) = live.client.as_deref_mut() {
@@ -714,6 +717,12 @@ impl Session {
     #[cfg(test)]
     pub(crate) fn set_profiles(&mut self, profiles: Profiles) {
         self.profiles = Some(profiles);
+    }
+
+    /// Finds, starts and ends the pictures' `wl-mirror` processes through `programs`.
+    #[cfg(test)]
+    pub(crate) fn set_programs(&mut self, programs: crate::outputs::mirror::Programs) {
+        self.programs = programs;
     }
 
     /// The setups of the displays remembered per combination, if they could be loaded.
@@ -897,6 +906,7 @@ impl<'a> DisplaySync<'a> {
             paths: Some(self.live.state.paths().clone()),
             kanshi: self.session.kanshi_files().cloned(),
             lid_closed: None,
+            programs: self.session.programs.clone(),
         };
         let Some(client) = self.live.client.as_deref_mut() else {
             return Ok(super::hooks::Ran::Done);

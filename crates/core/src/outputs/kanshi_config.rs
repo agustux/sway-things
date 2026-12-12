@@ -715,6 +715,30 @@ mod tests {
     }
 
     #[test]
+    fn a_quote_after_a_bare_word_starts_a_word_of_its_own() {
+        // kanshi reads `Foo'Bar'` as the two words `Foo` and `Bar`, so the criteria are `Foo`.
+        let found = profiles("profile desk {\n    output Foo'Bar' enable\n}\n");
+        assert_eq!(found[0].outputs, ["Foo"]);
+    }
+
+    #[test]
+    fn an_escaped_brace_or_quote_in_a_line_is_text() {
+        let text = "profile desk {\n    exec echo \\{ \\\" x\n    output eDP-1 enable\n}\n\
+                    include a\\{b\n";
+        let items = parse(text);
+        let found = profiles(text);
+        assert_eq!(found.len(), 1);
+        let statements: Vec<&str> = found[0]
+            .statements
+            .iter()
+            .map(|statement| statement.text.as_str())
+            .collect();
+        assert_eq!(statements, ["exec echo \\{ \\\" x", "output eDP-1 enable"]);
+        assert_eq!(found[0].outputs, ["eDP-1"]);
+        assert!(items.contains(&Item::Include("include a\\{b".to_owned())));
+    }
+
+    #[test]
     fn only_a_line_that_does_nothing_but_place_workspaces_is_left_out() {
         use super::classify;
         for command in [

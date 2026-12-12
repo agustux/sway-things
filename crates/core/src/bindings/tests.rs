@@ -147,6 +147,63 @@ fn labels_read_like_people_read_them() {
     assert_eq!(shown("bindsym --whole-window button4 x"), ["Scroll Up"]);
 }
 
+#[test]
+fn every_named_key_has_its_label() {
+    for (name, label) in [
+        ("Return", "Enter"),
+        ("space", "Space"),
+        ("Escape", "Esc"),
+        ("BackSpace", "Backspace"),
+        ("Delete", "Delete"),
+        ("Insert", "Insert"),
+        ("Tab", "Tab"),
+        ("Home", "Home"),
+        ("End", "End"),
+        ("Prior", "Page Up"),
+        ("Next", "Page Down"),
+        ("Left", "Left"),
+        ("Right", "Right"),
+        ("Up", "Up"),
+        ("Down", "Down"),
+        ("Print", "Print"),
+        ("XF86AudioRaiseVolume", "Volume Up"),
+        ("XF86AudioLowerVolume", "Volume Down"),
+        ("XF86AudioMute", "Mute"),
+        ("XF86AudioMicMute", "Microphone Mute"),
+        ("XF86MonBrightnessUp", "Brightness Up"),
+        ("XF86MonBrightnessDown", "Brightness Down"),
+        ("XF86AudioPlay", "Play"),
+        ("XF86AudioPause", "Pause"),
+        ("XF86AudioStop", "Stop"),
+        ("XF86AudioNext", "Next Track"),
+        ("XF86AudioPrev", "Previous Track"),
+        ("minus", "-"),
+        ("equal", "="),
+        ("plus", "+"),
+        ("comma", ","),
+        ("period", "."),
+        ("slash", "/"),
+        ("backslash", "\\"),
+        ("semicolon", ";"),
+        ("apostrophe", "'"),
+        ("grave", "`"),
+        ("bracketleft", "["),
+        ("bracketright", "]"),
+        ("exclam", "!"),
+        ("asterisk", "*"),
+    ] {
+        assert_eq!(keys::key_label(name).english(), label, "{name}");
+    }
+}
+
+#[test]
+fn the_no_warn_option_is_read() {
+    let warned = line("bindsym --no-warn Mod4+Return exec foot");
+    assert!(warned.flags.no_warn);
+    assert_eq!(warned.keys, "Mod4+Return");
+    assert!(!line("bindsym Mod4+Return exec foot").flags.no_warn);
+}
+
 struct Us;
 
 impl Keymap for Us {
@@ -284,8 +341,28 @@ fn swayosd_commands_are_described_with_their_display() {
             "Play or pause, with an on-screen display",
         ),
         (
+            "exec swayosd-client --playerctl play",
+            "Play or pause, with an on-screen display",
+        ),
+        (
+            "exec swayosd-client --playerctl pause",
+            "Play or pause, with an on-screen display",
+        ),
+        (
+            "exec swayosd-client --playerctl next",
+            "Next track, with an on-screen display",
+        ),
+        (
             "exec swayosd-client --playerctl prev",
             "Previous track, with an on-screen display",
+        ),
+        (
+            "exec swayosd-client --playerctl previous",
+            "Previous track, with an on-screen display",
+        ),
+        (
+            "exec swayosd-client --playerctl stop",
+            "Stop playing, with an on-screen display",
         ),
     ] {
         assert_eq!(described(command).as_deref(), Some(text), "{command}");
@@ -319,6 +396,17 @@ fn commands_are_described_and_grouped() {
         Some("Move the window to workspace 4")
     );
     assert_eq!(described("exec \"foot\"").as_deref(), Some("Run foot"));
+    // The words sway gives a meaning are not names of workspaces.
+    for (command, text) in [
+        ("workspace next", "Go to the next workspace"),
+        ("workspace next_on_output", "Go to the next workspace"),
+        ("workspace prev", "Go to the previous workspace"),
+        ("workspace prev_on_output", "Go to the previous workspace"),
+        ("workspace back_and_forth", "Go back to the last workspace"),
+        ("workspace mail", "Go to workspace mail"),
+    ] {
+        assert_eq!(described(command).as_deref(), Some(text), "{command}");
+    }
     for (command, text) in [
         (
             "exec wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+",
@@ -380,6 +468,18 @@ fn commands_are_described_and_grouped() {
     assert_eq!(category("exec swaylock -f"), Category::System);
     assert_eq!(category("reload"), Category::System);
     assert_eq!(category("nop"), Category::Other);
+}
+
+#[test]
+fn commands_split_at_separators_outside_quotes_like_sway() {
+    let count = |command: &str| BindCommand::new(command).unwrap().parts().len();
+    // Inside either quotes, `;` and `,` are text.
+    assert_eq!(count("exec notify-send \"a; b, c\""), 1);
+    assert_eq!(count("exec notify-send 'a; b, c'"), 1);
+    // A quote of the other kind inside quotes neither opens nor closes them.
+    assert_eq!(count("exec notify-send 'say \"hi'; kill"), 2);
+    assert_eq!(count("exec notify-send \"it's\"; kill"), 2);
+    assert_eq!(count("focus left, kill; fullscreen"), 3);
 }
 
 fn config(text: &str) -> Vec<crate::sway_config::Directive> {

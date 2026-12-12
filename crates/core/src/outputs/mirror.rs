@@ -80,6 +80,151 @@ pub fn installed() -> bool {
     crate::delegate::find_program("wl-mirror", std::env::var_os("PATH").as_deref()).is_some()
 }
 
+/// The `wl-mirror` processes of the pictures: found, started and ended, one caller at a time
+/// through the locks of the session. The app and the hooks use those of this session
+/// ([`Programs::Session`]); a test sees only its own.
+#[derive(Debug, Clone, Default)]
+pub enum Programs {
+    /// The processes of this user in this session, read in `/proc` and started with `setsid`;
+    /// the locks in `$XDG_RUNTIME_DIR`.
+    #[default]
+    Session,
+    /// Processes that are only noted, with locks in a directory of their own.
+    #[cfg(test)]
+    StandIn(std::sync::Arc<StandIn>),
+}
+
+impl Programs {
+    /// Whether `wl-mirror` can be started.
+    fn installed(&self) -> bool {
+        match self {
+            Self::Session => installed(),
+            #[cfg(test)]
+            Self::StandIn(_) => true,
+        }
+    }
+
+    /// The pictures running: the process number and the arguments of each `wl-mirror` with our
+    /// title.
+    fn running(&self) -> Vec<(String, Vec<String>)> {
+        match self {
+            Self::Session => running(),
+            #[cfg(test)]
+            Self::StandIn(stand_in) => stand_in.noted().running.clone(),
+        }
+    }
+
+    /// Starts `wl-mirror` with `arguments`; whether it started.
+    ///
+    /// # Blocking
+    ///
+    /// Waits for `setsid`.
+    fn start(&self, arguments: &[String]) -> bool {
+        match self {
+            Self::Session => {
+                // `setsid -f` starts it in a session of its own and returns at once, so it
+                // neither ends with the caller nor stays behind as a child that is never waited
+                // for.
+                Command::new("setsid")
+                    .arg("-f")
+                    .arg("wl-mirror")
+                    .args(arguments)
+                    .stdin(Stdio::null())
+                    .stdout(Stdio::null())
+                    .stderr(Stdio::null())
+                    .status()
+                    .is_ok_and(|status| status.success())
+            }
+            #[cfg(test)]
+            Self::StandIn(stand_in) => {
+                let mut noted = stand_in.noted();
+                noted.next += 1;
+                let pid = noted.next.to_string();
+                noted.running.push((pid, arguments.to_vec()));
+                noted.started.push(arguments.to_vec());
+                true
+            }
+        }
+    }
+
+    /// Ends the processes `pids`.
+    ///
+    /// # Blocking
+    ///
+    /// Waits for `kill`.
+    fn end(&self, pids: &[String]) {
+        match self {
+            Self::Session => kill(pids),
+            #[cfg(test)]
+            Self::StandIn(stand_in) => {
+                let mut noted = stand_in.noted();
+                noted.running.retain(|(pid, _)| !pids.contains(pid));
+                noted.ended.extend_from_slice(pids);
+            }
+        }
+    }
+
+    /// The directory of the locks that keep callers apart; `None` without one.
+    fn lock_dir(&self) -> Option<std::path::PathBuf> {
+        match self {
+            Self::Session => std::env::var_os("XDG_RUNTIME_DIR")
+                .filter(|dir| !dir.is_empty())
+                .map(std::path::PathBuf::from),
+            #[cfg(test)]
+            Self::StandIn(stand_in) => Some(stand_in.dir.path().to_owned()),
+        }
+    }
+}
+
+/// Pictures that are only noted, for tests: nothing is started or ended.
+#[cfg(test)]
+#[derive(Debug)]
+pub struct StandIn {
+    dir: tempfile::TempDir,
+    noted: std::sync::Mutex<Noted>,
+}
+
+/// What a [`StandIn`] noted.
+#[cfg(test)]
+#[derive(Debug, Default, Clone)]
+pub struct Noted {
+    /// The pictures running, by process number, with their arguments.
+    pub running: Vec<(String, Vec<String>)>,
+    /// The arguments of each picture started.
+    pub started: Vec<Vec<String>>,
+    /// The process numbers of the pictures ended.
+    pub ended: Vec<String>,
+    next: u32,
+}
+
+#[cfg(test)]
+impl StandIn {
+    /// Programs that only note what they would run, and the stand-in to read that from.
+    ///
+    /// # Panics
+    ///
+    /// If the directory of the locks can't be made.
+    pub fn programs() -> (Programs, std::sync::Arc<Self>) {
+        let stand_in = std::sync::Arc::new(Self {
+            dir: tempfile::tempdir().unwrap(),
+            noted: std::sync::Mutex::new(Noted::default()),
+        });
+        (
+            Programs::StandIn(std::sync::Arc::clone(&stand_in)),
+            stand_in,
+        )
+    }
+
+    /// What was noted so far.
+    ///
+    /// # Panics
+    ///
+    /// If a test panicked while it held the notes.
+    pub fn noted(&self) -> std::sync::MutexGuard<'_, Noted> {
+        self.noted.lock().unwrap()
+    }
+}
+
 /// Has the mirrors run that the profile of the combination of `outputs` asks for: ends the
 /// mirrors Sway Things started in this session that it doesn't ask for, and starts those that
 /// don't run yet, so running it twice changes nothing. Returns how many it started. A mirror
@@ -89,15 +234,18 @@ pub fn installed() -> bool {
 /// # Blocking
 ///
 /// Waits for `setsid` and `kill` to start and end the mirrors.
-pub fn apply(profiles: &Profiles, outputs: &Outputs) -> usize {
+pub fn apply(programs: &Programs, profiles: &Profiles, outputs: &Outputs) -> usize {
     // One at a time in a session: a kanshi hook and the app can run at once, and a mirror
     // started by one shows in `/proc` only a moment later. Whoever comes second leaves it to
     // the first, which has the same profiles.
-    let Ok(_lock) = crate::session::Lock::take("sway-things-mirror.lock") else {
+    let Some(_lock) = programs
+        .lock_dir()
+        .and_then(|dir| crate::session::Lock::take_in(&dir, "sway-things-mirror.lock"))
+    else {
         return 0;
     };
-    let wanted = wanted(profiles, outputs);
-    let running = running();
+    let wanted = wanted(programs, profiles, outputs);
+    let running = programs.running();
     // Not wanted, or a second copy of one that is: ended.
     let mut kept: Vec<&Vec<String>> = Vec::new();
     let unwanted: Vec<String> = running
@@ -112,23 +260,13 @@ pub fn apply(profiles: &Profiles, outputs: &Outputs) -> usize {
         })
         .map(|(pid, _)| pid.clone())
         .collect();
-    kill(&unwanted);
+    Programs::end(programs, &unwanted);
     let mut started = 0;
     for arguments in wanted
         .iter()
         .filter(|arguments| !running.iter().any(|(_, have)| have == *arguments))
     {
-        // `setsid -f` starts it in a session of its own and returns at once, so it neither
-        // ends with the caller nor stays behind as a child that is never waited for.
-        let spawned = Command::new("setsid")
-            .arg("-f")
-            .arg("wl-mirror")
-            .args(arguments)
-            .stdin(Stdio::null())
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .status();
-        if spawned.is_ok_and(|status| status.success()) {
+        if Programs::start(programs, arguments) {
             started += 1;
         }
     }
@@ -137,17 +275,17 @@ pub fn apply(profiles: &Profiles, outputs: &Outputs) -> usize {
 
 /// [`apply`] on a thread of the blocking pool, so an async caller doesn't wait for `setsid` and
 /// `kill` on its executor.
-pub async fn apply_unblocked(profiles: &Profiles, outputs: &Outputs) -> usize {
-    let (profiles, outputs) = (profiles.clone(), outputs.clone());
-    blocking::unblock(move || apply(&profiles, &outputs)).await
+pub async fn apply_unblocked(programs: &Programs, profiles: &Profiles, outputs: &Outputs) -> usize {
+    let (programs, profiles, outputs) = (programs.clone(), profiles.clone(), outputs.clone());
+    blocking::unblock(move || apply(&programs, &profiles, &outputs)).await
 }
 
 /// Whether a picture the profile of the combination of `outputs` asks for doesn't run: its
 /// `wl-mirror` ended (it crashed, or its window was closed) or never started. Reads `/proc`;
 /// nothing is started.
-pub fn missing(profiles: &Profiles, outputs: &Outputs) -> bool {
-    let running = running();
-    wanted(profiles, outputs)
+pub fn missing(programs: &Programs, profiles: &Profiles, outputs: &Outputs) -> bool {
+    let running = programs.running();
+    wanted(programs, profiles, outputs)
         .iter()
         .any(|arguments| !running.iter().any(|(_, have)| have == arguments))
 }
@@ -164,6 +302,7 @@ pub fn missing(profiles: &Profiles, outputs: &Outputs) -> bool {
 /// The IPC errors of asking sway and of the commands.
 pub(crate) async fn start(
     client: &mut crate::ipc::Client,
+    programs: &Programs,
     profiles: &mut Profiles,
     problems: &mut Vec<Text>,
 ) -> Result<usize, crate::ipc::IpcError> {
@@ -173,18 +312,24 @@ pub(crate) async fn start(
     // One at a time in a session, the hooks and the app alike: each notes the workspaces it
     // moves in `displays.toml`, so the profiles are read again once it is this one's turn. A
     // holder that doesn't finish is waited for at most fifteen seconds.
-    let _turn = crate::session::Lock::wait_for(
-        "sway-things-mirror-start.lock",
-        std::time::Duration::from_secs(15),
-    )
-    .await;
+    let _turn = match programs.lock_dir() {
+        Some(dir) => {
+            crate::session::Lock::wait_for_in(
+                &dir,
+                "sway-things-mirror-start.lock",
+                std::time::Duration::from_secs(15),
+            )
+            .await
+        }
+        None => None,
+    };
     if profiles.path().exists() {
         if let Ok(fresh) = Profiles::load(profiles.path()) {
             *profiles = fresh;
         }
     }
     // Noted also when a command failed: the workspaces that did move find their way back.
-    let gathered = gather_workspaces(client, profiles).await;
+    let gathered = gather_workspaces(client, programs, profiles).await;
     if !matches!(gathered, Ok(0)) {
         let path = profiles.path().to_owned();
         best_effort(profiles.save(), problems, |error| not_saved(&path, &error));
@@ -192,8 +337,8 @@ pub(crate) async fn start(
     gathered?;
     let found = Outputs::new(&client.outputs().await?);
     best_effort::repeated_later(client.run(&no_focus_command()).await);
-    let started = apply_keeping_focus(client, profiles, &found).await?;
-    best_effort::repeated_later(leave_ended(client, profiles).await);
+    let started = apply_keeping_focus(client, programs, profiles, &found).await?;
+    best_effort::repeated_later(leave_ended(client, programs, profiles).await);
     Ok(started)
 }
 
@@ -205,6 +350,7 @@ pub(crate) async fn start(
 /// The IPC errors of asking sway and of the command.
 pub(crate) async fn apply_keeping_focus(
     client: &mut crate::ipc::Client,
+    programs: &Programs,
     profiles: &Profiles,
     outputs: &Outputs,
 ) -> Result<usize, crate::ipc::IpcError> {
@@ -216,7 +362,7 @@ pub(crate) async fn apply_keeping_focus(
         .find(|open| open.focused && open.name != workspace_name(&open.output))
         .map(|open| open.name);
     let windows = pictures_shown(&client.tree().await?);
-    let started = apply_unblocked(profiles, outputs).await;
+    let started = apply_unblocked(programs, profiles, outputs).await;
     if started > 0 {
         if let Some(focused) = focused {
             keep_focus(client, &focused, windows + started).await?;
@@ -290,6 +436,7 @@ async fn keep_focus(
 /// The IPC errors of asking sway and of the commands.
 pub(crate) async fn heal(
     client: &mut crate::ipc::Client,
+    programs: &Programs,
     profiles: &mut Profiles,
     problems: &mut Vec<Text>,
 ) -> Result<usize, crate::ipc::IpcError> {
@@ -297,10 +444,10 @@ pub(crate) async fn heal(
         return Ok(0);
     }
     let found = Outputs::new(&client.outputs().await?);
-    if !missing(profiles, &found) {
+    if !missing(programs, profiles, &found) {
         return Ok(0);
     }
-    start(client, profiles, problems).await
+    start(client, programs, profiles, problems).await
 }
 
 /// The problem that the workspaces moved for a picture couldn't be noted in `path`: they don't
@@ -326,6 +473,7 @@ fn not_saved(path: &std::path::Path, error: &std::io::Error) -> Text {
 /// The IPC errors of asking sway and of the commands.
 pub(crate) async fn gather_workspaces(
     client: &mut crate::ipc::Client,
+    programs: &Programs,
     profiles: &mut Profiles,
 ) -> Result<usize, crate::ipc::IpcError> {
     let outputs = Outputs::new(&client.outputs().await?);
@@ -338,13 +486,13 @@ pub(crate) async fn gather_workspaces(
         return Ok(0);
     };
     let open = client.workspaces().await?;
-    let running = running();
+    let running = programs.running();
     let mut placement = std::collections::BTreeMap::new();
     let mut gathered: Vec<(String, Vec<String>)> = Vec::new();
     // Each display that shows a picture: its connector, where it goes apart, and whether the
     // picture starts now.
     let mut apart: Vec<Apart> = Vec::new();
-    for (target, source, _) in startable(profile, &outputs) {
+    for (target, source, _) in startable(programs, profile, &outputs) {
         let shown = running.iter().any(|(_, arguments)| {
             arguments
                 .windows(2)
@@ -533,6 +681,7 @@ pub(crate) async fn give_back_workspaces(
 /// The IPC errors of asking sway and of the commands.
 pub(crate) async fn leave_ended(
     client: &mut crate::ipc::Client,
+    programs: &Programs,
     profiles: &Profiles,
 ) -> Result<usize, crate::ipc::IpcError> {
     let outputs = Outputs::new(&client.outputs().await?);
@@ -543,7 +692,7 @@ pub(crate) async fn leave_ended(
         .collect();
     // The displays whose picture runs on: theirs stay.
     let kept: Vec<&str> = profiles.of(&names).map_or_else(Vec::new, |profile| {
-        startable(profile, &outputs)
+        startable(programs, profile, &outputs)
             .into_iter()
             .map(|(target, _, _)| target.name())
             .collect()
@@ -615,7 +764,7 @@ fn leaving(
 
 /// The arguments of `wl-mirror` for each mirror the profile of the combination of `outputs`
 /// asks for.
-fn wanted(profiles: &Profiles, outputs: &Outputs) -> Vec<Vec<String>> {
+fn wanted(programs: &Programs, profiles: &Profiles, outputs: &Outputs) -> Vec<Vec<String>> {
     let names: Vec<&str> = outputs
         .iter()
         .filter(|output| output.is_connected())
@@ -624,7 +773,7 @@ fn wanted(profiles: &Profiles, outputs: &Outputs) -> Vec<Vec<String>> {
     let Some(profile) = profiles.of(&names) else {
         return Vec::new();
     };
-    startable(profile, outputs)
+    startable(programs, profile, outputs)
         .into_iter()
         .map(|(target, source, mirror)| {
             vec![
@@ -646,6 +795,7 @@ fn wanted(profiles: &Profiles, outputs: &Outputs) -> Vec<Vec<String>> {
 /// mirror takes (the workspaces of its display, its place among the others) is taken only for
 /// these, so a picture that can't start leaves its display as it is.
 fn startable<'a>(
+    programs: &Programs,
     profile: &'a super::profiles::Profile,
     outputs: &'a Outputs,
 ) -> Vec<(
@@ -653,7 +803,7 @@ fn startable<'a>(
     &'a crate::sway_outputs::Output,
     &'a Mirror,
 )> {
-    if !installed() {
+    if !programs.installed() {
         return Vec::new();
     }
     profile
@@ -719,6 +869,32 @@ fn kill(pids: &[String]) {
 #[cfg(test)]
 mod tests {
     use super::Scaling;
+
+    #[test]
+    fn the_focus_goes_back_to_the_workspace_a_picture_took_it_from() {
+        use crate::ipc::stand_in::{FakeSway, SWAY_1_10, message};
+        use crate::ipc::wire;
+        // The picture's window took the focus: its workspace on DP-1 has it.
+        const OPEN: &str = r#"[
+          {"id": 1, "num": 3, "name": "3", "layout": "splith", "visible": true,
+           "focused": false, "urgent": false, "representation": null,
+           "orientation": "horizontal", "output": "eDP-1",
+           "rect": {"x": 0, "y": 0, "width": 0, "height": 0}},
+          {"id": 2, "num": -1, "name": "Mirror DP-1", "layout": "splith", "visible": true,
+           "focused": true, "urgent": false, "representation": null,
+           "orientation": "horizontal", "output": "DP-1",
+           "rect": {"x": 0, "y": 0, "width": 0, "height": 0}}
+        ]"#;
+        let sway = FakeSway::with_version(SWAY_1_10, |kind, _| match kind {
+            wire::GET_WORKSPACES => message(kind, OPEN),
+            _ => message(kind, r#"[{"success": true}]"#),
+        });
+        async_io::block_on(super::keep_focus(&mut sway.connect(), "3", 1)).unwrap();
+        assert_eq!(
+            sway.commands(),
+            [r#"workspace --no-auto-back-and-forth "3""#]
+        );
+    }
 
     #[test]
     fn a_display_goes_apart_and_gets_its_workspace_only_when_the_picture_starts() {

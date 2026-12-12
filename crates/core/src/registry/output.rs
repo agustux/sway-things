@@ -374,6 +374,12 @@ mod tests {
             );
         }
         assert!(matches!(read(&["0x1080"]), Err(ReadError::Unsupported(_))));
+        // The rate is kept in millihertz, as a u32.
+        assert!(read(&["1920x1080@4294967Hz"]).is_ok());
+        assert!(matches!(
+            read(&["1920x1080@4294968Hz"]),
+            Err(ReadError::Unsupported(_))
+        ));
     }
 
     #[test]
