@@ -152,6 +152,7 @@ Printers:
 - [x] 🟡 Changes as a member of CUPS's administrator group, else through cups-pk-helper (polkit); without either, say
       what to install or which group to join
 - [x] 🟢 "Advanced…" → `system-config-printer`, else CUPS's web interface (printers that need a driver)
+- [x] 🟢 Without CUPS: the command that installs it or that starts it, to copy
 - [ ] 🟡 Default options: paper size, two-sided, color or grayscale, from what the printer supports
 - [x] 🟢 Live updates through a CUPS subscription instead of reading every 2 s
 - **Maybe:** 🟡 choosing drivers natively (system-config-printer's D-Bus service), classes, CUPS's server settings

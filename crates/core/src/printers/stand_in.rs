@@ -36,8 +36,6 @@ use crate::pushln;
 /// The error of a stand-in.
 pub type Error = Box<dyn std::error::Error + Send + Sync>;
 
-/// Where the distributions keep `cupsd`.
-const CUPSD: [&str; 3] = ["/usr/sbin/cupsd", "/usr/bin/cupsd", "/sbin/cupsd"];
 /// Where they keep CUPS's filters and backends.
 const SERVER_BIN: [&str; 4] = [
     "/usr/lib/cups",
@@ -140,7 +138,7 @@ impl StandIn {
         printers_conf: &str,
         cupsd_conf: &str,
     ) -> Result<Self, Error> {
-        let cupsd = CUPSD
+        let cupsd = super::CUPSD
             .iter()
             .map(Path::new)
             .find(|path| path.exists())

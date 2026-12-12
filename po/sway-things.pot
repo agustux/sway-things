@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-13 12:12+0100\n"
+"POT-Creation-Date: 2026-12-13 16:12+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -17010,13 +17010,23 @@ msgid "no CUPS"
 msgstr ""
 
 #: crates/gui/src/widgets/printers/mod.rs
+msgid "CUPS isn't installed"
+msgstr ""
+
+#: crates/gui/src/widgets/printers/mod.rs
+msgid ""
+"CUPS is the service that prints. Install it with this command. This page "
+"updates automatically."
+msgstr ""
+
+#: crates/gui/src/widgets/printers/mod.rs
 msgid "CUPS isn't running"
 msgstr ""
 
 #: crates/gui/src/widgets/printers/mod.rs
 msgid ""
-"The printing service isn't running. Start it with `systemctl start "
-"cups.socket`. This page updates automatically."
+"CUPS is the service that prints. This command makes it ready now and after "
+"every restart. This page updates automatically."
 msgstr ""
 
 #: crates/gui/src/widgets/printers/mod.rs

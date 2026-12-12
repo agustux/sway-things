@@ -29,7 +29,7 @@ All of it lives in `crates/gui/src/style.css` (structure only, colors from the G
 | Status icon | `message::icon`, `message::set_icon` | the sign of a kind alone, centered on its line; decoration unless it gets a tooltip and an accessible label |
 | Badge | `badge::badge` | outline or accent (a hint for the moment, such as what a drop does); an optional icon; attention (warning outline and icon) |
 | Note under a row | a setting row's own note in its text column; a page's notes in `message::notes` below the row | plain secondary text or messages; the row of the notes shows only while they say something |
-| Empty state | `Placeholder::new`, `Placeholder::sized`, `Placeholder::failed` | page (64 px icon, `title-2`) or list (48 px icon, `title-3`); `failed` with the error sign for what can't be read; `set` changes what it says |
+| Empty state | `Placeholder::new`, `Placeholder::sized`, `Placeholder::failed` | page (64 px icon, `title-2`) or list (48 px icon, `title-3`); `failed` with the error sign for what can't be read; `set` changes what it says, `add_command` puts a command that helps below it |
 | Framed list | `list::section_list`, `list::section` | regular rows (12 / 16 px), or compact ones (6 / 12 px) with `list::compact` for pickers in dialogs |
 | Leading icon of a row | `list::icon_tile` | a 32 px tile with 8 px corners and a 16 px icon; app icons are drawn at 32 px without a tile |
 | ⋮ menu | `menu::Menu` | items with `item`, or own buttons with `add`; `menu::style_item` styles an item of another popover |

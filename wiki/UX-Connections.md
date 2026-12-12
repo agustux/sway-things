@@ -177,8 +177,9 @@ when something did, at once when it comes on screen and after every action.
   either.
 - **Advanced…:** in the header: system-config-printer when it is installed, else CUPS's web interface in the browser
   (`http://localhost:631/`, or the port the page reaches CUPS on).
-- **Not available:** a placeholder in place of the printers while CUPS isn't running (with
-  `systemctl start cups.socket`); the page updates by itself. A CUPS whose socket the user may not open gets a
+- **Not available:** a placeholder in place of the printers while CUPS isn't running or isn't installed, each with its
+  command to copy: `sudo systemctl enable --now cups.socket`, which also makes it ready after every restart, or the one
+  that installs it on this distribution. The page updates by itself. A CUPS whose socket the user may not open gets a
   placeholder with that reason instead, since starting it wouldn't help. A CUPS set up to use a print server on another
   computer gets a placeholder saying so: the page only manages the printers of this computer. The scanners stay either
   way.
