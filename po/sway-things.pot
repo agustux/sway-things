@@ -4996,14 +4996,14 @@ msgstr ""
 #: crates/core/src/registry/bar.rs crates/core/src/registry/input.rs
 #: crates/core/src/registry/windows.rs
 #: crates/core/src/sway_config/bindings/keys.rs
-#: crates/gui/src/widgets/shortcuts/editor.rs
+#: crates/gui/src/widgets/shortcuts/action.rs
 msgid "Left"
 msgstr ""
 
 #: crates/core/src/registry/bar.rs crates/core/src/registry/input.rs
 #: crates/core/src/registry/windows.rs
 #: crates/core/src/sway_config/bindings/keys.rs
-#: crates/gui/src/widgets/shortcuts/editor.rs
+#: crates/gui/src/widgets/shortcuts/action.rs
 msgid "Right"
 msgstr ""
 
@@ -11026,17 +11026,17 @@ msgid "Run {command}"
 msgstr ""
 
 #: crates/core/src/sway_config/bindings/command.rs
-#: crates/gui/src/widgets/shortcuts/editor.rs
+#: crates/gui/src/widgets/shortcuts/action.rs
 msgid "Close the window"
 msgstr ""
 
 #: crates/core/src/sway_config/bindings/command.rs
-#: crates/gui/src/widgets/shortcuts/editor.rs
+#: crates/gui/src/widgets/shortcuts/action.rs
 msgid "Toggle fullscreen"
 msgstr ""
 
 #: crates/core/src/sway_config/bindings/command.rs
-#: crates/gui/src/widgets/shortcuts/editor.rs
+#: crates/gui/src/widgets/shortcuts/action.rs
 msgid "Toggle floating"
 msgstr ""
 
@@ -11496,12 +11496,12 @@ msgid "Page Down"
 msgstr ""
 
 #: crates/core/src/sway_config/bindings/keys.rs
-#: crates/gui/src/widgets/shortcuts/editor.rs
+#: crates/gui/src/widgets/shortcuts/action.rs
 msgid "Up"
 msgstr ""
 
 #: crates/core/src/sway_config/bindings/keys.rs
-#: crates/gui/src/widgets/shortcuts/editor.rs
+#: crates/gui/src/widgets/shortcuts/action.rs
 msgid "Down"
 msgstr ""
 
@@ -17417,31 +17417,31 @@ msgstr ""
 msgid "Open Config in Editor"
 msgstr ""
 
-#: crates/gui/src/widgets/shortcuts/editor.rs
+#: crates/gui/src/widgets/shortcuts/action.rs
 msgid "Open an app"
 msgstr ""
 
-#: crates/gui/src/widgets/shortcuts/editor.rs
+#: crates/gui/src/widgets/shortcuts/action.rs
 msgid "Run a command"
 msgstr ""
 
-#: crates/gui/src/widgets/shortcuts/editor.rs
+#: crates/gui/src/widgets/shortcuts/action.rs
 msgid "Focus a window"
 msgstr ""
 
-#: crates/gui/src/widgets/shortcuts/editor.rs
+#: crates/gui/src/widgets/shortcuts/action.rs
 msgid "Move the window"
 msgstr ""
 
-#: crates/gui/src/widgets/shortcuts/editor.rs
+#: crates/gui/src/widgets/shortcuts/action.rs
 msgid "Go to a workspace"
 msgstr ""
 
-#: crates/gui/src/widgets/shortcuts/editor.rs
+#: crates/gui/src/widgets/shortcuts/action.rs
 msgid "Move the window to a workspace"
 msgstr ""
 
-#: crates/gui/src/widgets/shortcuts/editor.rs
+#: crates/gui/src/widgets/shortcuts/action.rs
 msgid "Sway command"
 msgstr ""
 

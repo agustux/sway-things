@@ -17,6 +17,7 @@
 //! focus keeps it (the same binding, or the row after one that is gone), and stays where it was
 //! on screen.
 
+mod action;
 mod editor;
 mod mode_dialog;
 mod osd;

@@ -27,32 +27,14 @@ use gtk::prelude::*;
 use sway_things_core::bindings::ours::{self, BINDINGS};
 use sway_things_core::bindings::{DEFAULT_MODE, Listing, Row, RowKind, edit};
 use sway_things_core::registry::Value;
-use sway_things_core::sway_config::bindings::{
-    Action, BindCommand, Direction, Keymap, Line, MAX_WORKSPACE, Modifiers,
-};
+use sway_things_core::sway_config::bindings::{Action, BindCommand, Keymap, Line, Modifiers};
 
+use super::action::ActionPicker;
 use super::{GdkKeymap, parts};
 use crate::i18n::{Msg, msg, tr, trf};
 use crate::model::Model;
 use crate::style;
 use crate::widgets::message;
-
-/// The kinds of action the dialog offers, in the order of its drop-down.
-const ACTIONS: [Msg; 10] = [
-    msg!("Open an app"),
-    msg!("Run a command"),
-    msg!("Focus a window"),
-    msg!("Move the window"),
-    msg!("Go to a workspace"),
-    msg!("Move the window to a workspace"),
-    msg!("Close the window"),
-    msg!("Toggle fullscreen"),
-    msg!("Toggle floating"),
-    msg!("Sway command"),
-];
-
-/// The directions, in the order of their drop-down.
-const DIRECTIONS: [Msg; 4] = [msg!("Left"), msg!("Right"), msg!("Up"), msg!("Down")];
 
 /// The most keys the dialog lists as in use with the modifiers held.
 const MAX_TAKEN: usize = 48;
@@ -146,13 +128,7 @@ pub struct Editor {
     edit_part: gtk::Box,
     mode_caption: gtk::Label,
     mode: gtk::DropDown,
-    action: gtk::DropDown,
-    stack: gtk::Stack,
-    command: gtk::Entry,
-    sway: gtk::Entry,
-    direction: gtk::DropDown,
-    workspace: gtk::SpinButton,
-    app: gtk::DropDown,
+    action: ActionPicker,
     locked_screen: gtk::CheckButton,
     to_code: gtk::CheckButton,
     clashes: gtk::Box,
@@ -184,8 +160,6 @@ struct Editing {
     status: Option<(Status, String)>,
     /// The setting that owns the binding, for the button that opens it.
     owner: Option<&'static str>,
-    /// The command lines of the apps of the drop-down.
-    apps: Vec<String>,
     /// The modes of the mode drop-down, the default one first.
     modes: Vec<String>,
     model: Option<Model>,
@@ -322,8 +296,7 @@ impl Editor {
 
     /// Sets the action to run `command` (`Run a command`).
     pub fn set_run(&self, command: &str) {
-        self.action.set_selected(1);
-        self.command.set_text(command);
+        self.action.set_run(command);
         self.refresh();
     }
 
@@ -335,8 +308,7 @@ impl Editor {
 
     /// Sets the action to the sway command `command`.
     pub fn set_sway(&self, command: &str) {
-        self.action.set_selected(9);
-        self.sway.set_text(command);
+        self.action.set_sway(command);
         self.refresh();
     }
 
@@ -355,10 +327,6 @@ impl Editor {
             .build();
         window.add_css_class("st-dialog");
         window.add_css_class("st-shortcut-dialog");
-        let action = gtk::DropDown::from_strings(&ACTIONS.map(tr));
-        let direction = gtk::DropDown::from_strings(&DIRECTIONS.map(tr));
-        let workspace = gtk::SpinButton::with_range(1.0, f64::from(MAX_WORKSPACE), 1.0);
-        let (app, apps) = parts::apps();
         let (status, status_text) = parts::status_line(message::Kind::Success);
         let (locked, locked_text) = parts::status_line(message::Kind::Info);
         let editor = Self {
@@ -377,13 +345,7 @@ impl Editor {
             edit_part: gtk::Box::new(gtk::Orientation::Vertical, 8),
             mode_caption: caption(msg!("Mode")),
             mode: gtk::DropDown::from_strings(&[]),
-            action,
-            stack: gtk::Stack::new(),
-            command: gtk::Entry::new(),
-            sway: gtk::Entry::new(),
-            direction,
-            workspace,
-            app,
+            action: ActionPicker::new(),
             locked_screen: gtk::CheckButton::with_label(tr(msg!("Also on the lock screen"))),
             to_code: gtk::CheckButton::with_label(tr(msg!(
                 "The same key in every keyboard layout"
@@ -396,7 +358,6 @@ impl Editor {
             cancel: gtk::Button::with_label(tr(msg!("Cancel"))),
             save: gtk::Button::with_label(tr(msg!("Save"))),
             state: Rc::new(RefCell::new(Editing {
-                apps,
                 model: Some(model.clone()),
                 keymap,
                 ..Editing::default()
@@ -444,20 +405,6 @@ impl Editor {
         );
         self.taken.set_visible(false);
         // What it does and the options.
-        self.command.set_placeholder_text(Some("foot -e htop"));
-        self.command.set_activates_default(true);
-        self.sway.set_placeholder_text(Some("layout toggle split"));
-        self.sway.add_css_class("monospace");
-        self.sway.set_activates_default(true);
-        self.stack.add_named(&self.app, Some("app"));
-        self.stack.add_named(&self.command, Some("command"));
-        self.stack.add_named(&self.direction, Some("direction"));
-        self.stack.add_named(&self.workspace, Some("workspace"));
-        self.stack
-            .add_named(&gtk::Box::new(gtk::Orientation::Vertical, 0), Some("none"));
-        self.stack.add_named(&self.sway, Some("sway"));
-        self.stack.set_vhomogeneous(false);
-        self.stack.set_hhomogeneous(false);
         let options = gtk::Box::new(gtk::Orientation::Vertical, 2);
         options.set_margin_top(4);
         options.append(&self.locked_screen);
@@ -466,8 +413,8 @@ impl Editor {
         self.edit_part.append(&self.mode_caption);
         self.edit_part.append(&self.mode);
         self.edit_part.append(&caption(msg!("Action")));
-        self.edit_part.append(&self.action);
-        self.edit_part.append(&self.stack);
+        self.edit_part.append(self.action.kind());
+        self.edit_part.append(self.action.part());
         self.edit_part.append(&options);
         self.details.add_css_class("st-shortcut-details");
         // The buttons: those that remove or put back at the start, the others at the end.
@@ -516,17 +463,13 @@ impl Editor {
             move || editor.refresh()
         };
         let refresh = Rc::new(refresh);
-        for dropdown in [&self.mode, &self.action, &self.direction, &self.app] {
+        {
             let refresh = refresh.clone();
-            dropdown.connect_selected_notify(move |_| refresh());
-        }
-        for entry in [&self.command, &self.sway] {
-            let refresh = refresh.clone();
-            entry.connect_changed(move |_| refresh());
+            self.mode.connect_selected_notify(move |_| refresh());
         }
         {
             let refresh = refresh.clone();
-            self.workspace.connect_value_changed(move |_| refresh());
+            self.action.connect_changed(move || refresh());
         }
         for check in [&self.locked_screen, &self.to_code] {
             let refresh = refresh.clone();
@@ -674,7 +617,7 @@ impl Editor {
         let (Some(row), Some(listing)) = (row, listing) else {
             self.window.set_title(Some(tr(msg!("Add Shortcut"))));
             self.heading.set_text(tr(msg!("Add Shortcut")));
-            self.action.set_selected(1);
+            self.action.set_run("");
             self.details.set_visible(false);
             self.remove.set_visible(false);
             self.restore.set_visible(false);
@@ -742,7 +685,7 @@ impl Editor {
         self.locked_screen.set_active(base.flags.locked);
         self.to_code.set_active(base.flags.to_code);
         if let Some(command) = &base.command {
-            self.show_action(command);
+            self.action.show(command);
         }
         let mut editing = self.state.borrow_mut();
         editing.keys = Some(base.keys.clone());
@@ -785,86 +728,6 @@ impl Editor {
             .unwrap_or_else(|| DEFAULT_MODE.to_owned())
     }
 
-    /// Sets the action of the drop-downs to what `command` does.
-    fn show_action(&self, command: &str) {
-        let action = BindCommand::new(command).map_or_else(
-            |_| Action::Sway(command.to_owned()),
-            |command| Action::of(&command),
-        );
-        let direction = |direction: Direction| {
-            Direction::ALL
-                .iter()
-                .position(|known| *known == direction)
-                .and_then(|index| u32::try_from(index).ok())
-                .unwrap_or(0)
-        };
-        let selected = match action {
-            Action::Run(line) => {
-                let app = self.state.borrow().apps.iter().position(|app| *app == line);
-                if let Some(app) = app.and_then(|app| u32::try_from(app).ok()) {
-                    self.app.set_selected(app);
-                    0
-                } else {
-                    self.command.set_text(&line);
-                    1
-                }
-            }
-            Action::Focus(to) => {
-                self.direction.set_selected(direction(to));
-                2
-            }
-            Action::Move(to) => {
-                self.direction.set_selected(direction(to));
-                3
-            }
-            Action::Workspace(number) => {
-                self.workspace.set_value(f64::from(number));
-                4
-            }
-            Action::MoveToWorkspace(number) => {
-                self.workspace.set_value(f64::from(number));
-                5
-            }
-            Action::Close => 6,
-            Action::Fullscreen => 7,
-            Action::Floating => 8,
-            Action::Sway(text) => {
-                self.sway.set_text(&text);
-                9
-            }
-        };
-        self.action.set_selected(selected);
-    }
-
-    /// The action the drop-downs say.
-    fn action(&self) -> Option<Action> {
-        let direction = Direction::ALL
-            .get(usize::try_from(self.direction.selected()).unwrap_or(0))
-            .copied()
-            .unwrap_or(Direction::Left);
-        #[expect(
-            clippy::cast_possible_truncation,
-            clippy::cast_sign_loss,
-            reason = "the spin button holds whole numbers from 1 to MAX_WORKSPACE"
-        )]
-        let workspace = self.workspace.value() as u32;
-        Some(match self.action.selected() {
-            0 => {
-                let index = usize::try_from(self.app.selected()).ok()?;
-                Action::Run(self.state.borrow().apps.get(index)?.clone())
-            }
-            1 => Action::Run(self.command.text().to_string()),
-            2 => Action::Focus(direction),
-            3 => Action::Move(direction),
-            4 => Action::Workspace(workspace),
-            5 => Action::MoveToWorkspace(workspace),
-            6 => Action::Close,
-            7 => Action::Fullscreen,
-            8 => Action::Floating,
-            _ => Action::Sway(self.sway.text().to_string()),
-        })
-    }
-
     /// The binding the dialog makes, or why it can't make one.
     fn line(&self) -> Result<Line, String> {
         let mode = self.chosen_mode();
@@ -873,6 +736,7 @@ impl Editor {
             return Err(tr(msg!("Press the keys of the shortcut")).to_owned());
         };
         let action = self
+            .action
             .action()
             .ok_or_else(|| tr(msg!("Pick an app")).to_owned())?;
         // The command of the binding being changed stays as written while what it does stays.
@@ -924,15 +788,6 @@ impl Editor {
 
     /// Shows the keys, the line below them and whether the binding can be saved.
     fn refresh(&self) {
-        let page = match self.action.selected() {
-            0 => "app",
-            1 => "command",
-            2 | 3 => "direction",
-            4 | 5 => "workspace",
-            6..=8 => "none",
-            _ => "sway",
-        };
-        self.stack.set_visible_child_name(page);
         self.show_keys();
         self.show_taken();
         let (read_only, capturing, has_keys, unchanged) = {
