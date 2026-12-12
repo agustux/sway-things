@@ -160,6 +160,11 @@ bindings = [
   "bindsym --to-code --no-repeat $mod+Shift+p exec 'notify-send \"a b\" $HOME'",
   "bindcode --release Mod4+38 focus left",
 ]
+gestures = [
+  "unbindgesture swipe:4:up => bindgesture swipe:4:up fullscreen",
+  "bindgesture swipe:3:left workspace next",
+  "bindgesture swipe:3:right workspace prev",
+]
 
 [shortcuts.media]
 volume = true

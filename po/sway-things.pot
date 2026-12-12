@@ -1604,6 +1604,23 @@ msgid ""
 "endpoint is unofficial and may change or stop working at any time."
 msgstr ""
 
+#: crates/core/src/bindings/gestures.rs crates/gui/src/widgets/shortcuts/mod.rs
+msgid "Read after Sway Things' file, so it can only be changed in your config"
+msgstr ""
+
+#: crates/core/src/bindings/gestures.rs
+msgid "In a mode, so it can only be changed in your config"
+msgstr ""
+
+#: crates/core/src/bindings/gestures.rs
+msgid "Has more than one direction, so it can only be changed in your config"
+msgstr ""
+
+#: crates/core/src/bindings/gestures.rs
+msgid ""
+"Has options this page doesn't set, so it can only be changed in your config"
+msgstr ""
+
 #: crates/core/src/bindings/ours.rs crates/core/src/registry/shortcuts.rs
 msgid "Volume keys"
 msgstr ""
@@ -7480,7 +7497,8 @@ msgid "Off ignores the touchpad until it is turned on again"
 msgstr ""
 
 #. TRANSLATORS: A kind of input device in the system details.
-#: crates/core/src/registry/input.rs crates/core/src/system/hardware.rs
+#: crates/core/src/registry/input.rs crates/core/src/registry/shortcuts.rs
+#: crates/core/src/system/hardware.rs
 msgid "touchpad"
 msgstr ""
 
@@ -9564,6 +9582,36 @@ msgstr ""
 
 #: crates/core/src/registry/shortcuts.rs
 msgid "popup"
+msgstr ""
+
+#: crates/core/src/registry/shortcuts.rs
+msgid "Touchpad Gestures"
+msgstr ""
+
+#: crates/core/src/registry/shortcuts.rs
+msgid "Touchpad gestures"
+msgstr ""
+
+#: crates/core/src/registry/shortcuts.rs
+msgid ""
+"The gestures Sway Things binds, and the gestures of your config it removes "
+"or changes, as sway lines: bindgesture swipe:3:left workspace next"
+msgstr ""
+
+#: crates/core/src/registry/shortcuts.rs
+msgid "bindgesture"
+msgstr ""
+
+#: crates/core/src/registry/shortcuts.rs
+msgid "gesture"
+msgstr ""
+
+#: crates/core/src/registry/shortcuts.rs
+msgid "swipe"
+msgstr ""
+
+#: crates/core/src/registry/shortcuts.rs
+msgid "pinch"
 msgstr ""
 
 #: crates/core/src/registry/shortcuts.rs crates/gui/src/widgets/page_view.rs
@@ -17671,10 +17719,6 @@ msgstr ""
 #: crates/gui/src/widgets/shortcuts/mod.rs
 #, rust-format
 msgid "{app}, chosen on Apps & Autostart"
-msgstr ""
-
-#: crates/gui/src/widgets/shortcuts/mod.rs
-msgid "Read after Sway Things' file, so it can only be changed in your config"
 msgstr ""
 
 #: crates/gui/src/widgets/shortcuts/mod.rs

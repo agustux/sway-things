@@ -18,7 +18,7 @@ use crate::command::SwayCmd;
 use crate::state::State;
 use crate::sway_config::Directive;
 use crate::sway_config::bindings::keys::Modifiers;
-use crate::sway_config::bindings::{Identity, Line, LineError};
+use crate::sway_config::bindings::{GestureError, Identity, Line, LineError};
 
 /// The bindings in effect in every mode, in the order sway read them.
 fn in_effect(table: &Table) -> Vec<(Identity, &Line)> {
@@ -78,6 +78,21 @@ pub fn commands(
         }
     }
     Ok(commands)
+}
+
+/// The IPC commands that change the gestures of a running sway, as [`commands`] does for the
+/// keys ([`super::gestures::live_commands`]).
+///
+/// # Errors
+///
+/// A [`GestureError`] if a gesture that changes can't be sent exactly.
+pub fn gesture_commands(
+    directives: &[Directive],
+    position: Option<usize>,
+    before: &State,
+    now: &State,
+) -> Result<Vec<SwayCmd>, GestureError> {
+    super::gestures::live_commands(directives, position, before, now)
 }
 
 /// Unbinds `line` after a placeholder of the same keys, so the unbind can't fail.

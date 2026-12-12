@@ -315,6 +315,9 @@ pub enum ValueError {
     NotACollectionName,
     /// The text isn't a binding line Sway Things can write (`bindsym $mod+Return exec foot`).
     NotABinding(crate::sway_config::bindings::LineErrorKind),
+    /// The text isn't a gesture line Sway Things can write (`bindgesture swipe:3:left workspace
+    /// next`).
+    NotAGesture(crate::sway_config::bindings::GestureErrorKind),
     /// The text isn't keys Sway Things can bind (`Print`, `$mod+Shift+v`).
     NotAKey,
     /// The keys would type a character: a key that types needs Super, Ctrl or Alt.
@@ -418,6 +421,7 @@ impl ValueError {
             )
             .into(),
             Self::NotABinding(kind) => kind.text(),
+            Self::NotAGesture(kind) => kind.text(),
             Self::NotAVariable(error) => error.text(),
             Self::NotAnOutputName => {
                 msg!("must be the name of a display like DP-1: letters, digits, '.', '_' and '-'")

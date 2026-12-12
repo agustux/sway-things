@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Sway Things contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Generates the key binding fixtures in `ci/integration/` from the builders and checks that the
+//! Generates the key binding and gesture fixtures in `ci/integration/` from the builders and checks that the
 //! committed files are up to date. `scripts/check-integration.sh` feeds them to a real sway:
 //! `bindings.conf` must pass `sway --validate` on its own, and every command in
 //! `bindings-ipc.txt` must succeed, in order: the unbinds follow their placeholders.
@@ -12,9 +12,10 @@
 mod common;
 
 use common::{Result, push_line};
+use sway_things_core::bindings::gestures::{self, GestureItem};
 use sway_things_core::bindings::ours::{self, GROUPS};
 use sway_things_core::command::{SwayCmd, Target};
-use sway_things_core::sway_config::bindings::{Action, Line, Modifiers};
+use sway_things_core::sway_config::bindings::{Action, GestureLine, Line, Modifiers};
 
 /// Items as `shortcuts.bindings` stores them: every option, quotes, `;`, `$` and criteria in
 /// commands, keycodes, mouse buttons, a device and a layout group, and lines of modes: an unbind
@@ -37,6 +38,18 @@ const ITEMS: &[&str] = &[
     "mode \"two words\" bindsym Escape mode \"default\"",
     "mode \"ünï cödé ✓\" bindsym Return mode \"default\"",
     "bindsym $mod+r mode \"two words\"",
+];
+
+/// Items as `shortcuts.gestures` stores them: an unbind (after its placeholder), every type,
+/// fingers, combined directions, `--exact`, a device, a command with quotes, and a mode.
+const GESTURES: &[&str] = &[
+    "unbindgesture swipe:4:up",
+    "bindgesture swipe:3:left workspace next",
+    "bindgesture swipe:3:right workspace prev",
+    "bindgesture --exact pinch:2:inward+up move up",
+    "bindgesture --input-device=1267:12345:Elan_Touchpad hold:3 exec 'notify-send \"held; long\"'",
+    "bindgesture pinch:outward fullscreen",
+    "mode \"two words\" bindgesture swipe:right mode \"default\"",
 ];
 
 fn lines() -> Result<Vec<SwayCmd>> {
@@ -63,6 +76,20 @@ fn lines() -> Result<Vec<SwayCmd>> {
                 commands.push(line.sway_cmd(Modifiers::SUPER, true)?);
             }
         }
+    }
+    for item in GESTURES {
+        let GestureItem::Line(line) = gestures::parse_gesture_strict(item)? else {
+            return Err("a change in GESTURES".into());
+        };
+        if line.unbind {
+            let placeholder = GestureLine {
+                unbind: false,
+                command: Some("nop".to_owned()),
+                ..line.clone()
+            };
+            commands.push(placeholder.sway_cmd(true)?);
+        }
+        commands.push(line.sway_cmd(false)?);
     }
     Ok(commands)
 }

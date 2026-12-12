@@ -12,7 +12,7 @@ use crate::sway_config::bindings::Origin;
 use crate::sway_outputs::Displays as SetUpBy;
 
 /// The bindings of the Keyboard Shortcuts page in `50-bindings.conf`
-/// ([`crate::bindings::ours::file_lines`]). An item that can't be written becomes a comment.
+/// ([`crate::bindings::ours::file_lines`]), then its gestures. An item that can't be written becomes a comment.
 pub(super) struct Bindings;
 
 impl Participant for Bindings {
@@ -51,8 +51,41 @@ impl Participant for Bindings {
                 };
                 (ConfigFile::Bindings, line)
             })
+            .chain(gesture_lines(ctx.state))
             .collect()
     }
+}
+
+/// The gesture lines of `50-bindings.conf`, after the keys' ([`crate::bindings::gestures`]).
+fn gesture_lines(state: &State) -> Vec<(ConfigFile, Line)> {
+    use crate::bindings::gestures::{self, GESTURES};
+    let items = gestures::items(state);
+    gestures::file_lines(state)
+        .into_iter()
+        .map(|file_line| {
+            let item = match file_line.origin {
+                Origin::Item(index) => items.get(index),
+                _ => None,
+            };
+            let source = Source::of(vec![GESTURES]);
+            let text = file_line
+                .command()
+                .map_err(|error| match item {
+                    Some(item) => format!("{item}: {}", error.text().english()),
+                    None => error.text().english(),
+                })
+                .and_then(|command| {
+                    command
+                        .render(Target::Config)
+                        .map_err(|error| error.to_string())
+                });
+            let line = match text {
+                Ok(text) => Line::plain(text, source),
+                Err(reason) => Line::comment(reason, source),
+            };
+            (ConfigFile::Bindings, line)
+        })
+        .collect()
 }
 
 /// The runner of the XDG autostart entries and the entries of the Apps & Autostart page in
