@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-13 10:28+0100\n"
+"POT-Creation-Date: 2026-12-13 12:12+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -14401,6 +14401,12 @@ msgstr ""
 #: crates/gui/src/widgets/displays/canvas/labels.rs
 #, rust-format
 msgid "Display {number}, {label}, {details}, at {x}, {y}"
+msgstr ""
+
+#: crates/gui/src/widgets/displays/kanshi_note.rs
+msgid ""
+"Run this in a terminal. It puts the line at the top and keeps a copy of your "
+"config next to it."
 msgstr ""
 
 #: crates/gui/src/widgets/displays/kanshi_note.rs

@@ -154,14 +154,16 @@ after workspaces), and of an include after ours whose file may hold profiles, wh
 hooks by that name. `doctor` reports the file missing, out of date or someone else's; the Displays page and
 `sway-things set` say when it is someone else's, since nothing set reaches kanshi then. With kanshi installed, `doctor`
 reports a kanshi config without our include or with something before it (with `KanshiFiles::how_to_include`: in words,
-to put the include line at the top, above the user's profiles, and take a line further down that includes ours away;
-Sway Things gives no command to paste, since the user changes their own file), a file of someone else's in the place of
-ours, and a profile of the user's before the include that covers a remembered combination (`kanshi::user_profiles`, with
-`output *` as one more display and `...output *` as any number), since kanshi applies the first that matches. A file
-included before ours isn't read: it counts as standing above the line. The Displays page and `sway-things set` warn of a
-profile that wins for the displays connected now (`kanshi::overriding`), and the page of anything above the line. The
-rows of the displays have no reset button and no machine toggle meanwhile: the values stand for the combination, not for
-every machine.
+to put the include line at the top, above the user's profiles, and take a line further down that includes ours away), a
+file of someone else's in the place of ours, and a profile of the user's before the include that covers a remembered
+combination (`kanshi::user_profiles`, with `output *` as one more display and `...output *` as any number), since kanshi
+applies the first that matches. A file included before ours isn't read: it counts as standing above the line. The note
+on the Displays page gives a command for it (`KanshiFiles::include_command`), which the user runs: it copies the config,
+puts the line first and takes an include of ours further down away. Where a pattern such as `*.conf` includes ours, no
+command can tell which other files it is for, so the note gives the line. The Displays page and `sway-things set` warn
+of a profile that wins for the displays connected now (`kanshi::overriding`), and the page of anything above the line.
+The rows of the displays have no reset button and no machine toggle meanwhile: the values stand for the combination, not
+for every machine.
 
 ## Workspace placement
 
