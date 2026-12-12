@@ -112,7 +112,16 @@ click away in the binding's dialog.
   the search build the list again without moving the page: the row that had the focus keeps it (the same binding, or the
   row after a removed one) and stays where it was on screen (a removal keeps the scroll position, so the rows after it
   move up). The Workspaces map does the same for the number clicked.
-- **Later:** touchpad gestures (`bindgesture`).
+- **Touchpad Gestures:** a section after the shortcuts, with a line per gesture: what it does on the left, the gesture
+  in words on the right (_Swipe left with 3 fingers_, _Pinch in_), a lock for one that can't be changed here and ↶ for
+  the user's gesture that Sway Things changed or removes. While no gesture is bound, a line offers _Swipe left or right
+  with three fingers to go to the next or previous workspace_ with _Add Gestures_. _Add Gesture…_ and a click on a line
+  open a dialog: _Type_ (swipe, pinch or hold), _Fingers_ (3 to start with, the range of the type or _Any number_),
+  _Direction_ (_Any direction_ to start with; up, down, left or right for a swipe, in, out or turning for a pinch, none
+  for a hold) and _Action_ as in the shortcut dialog. A line says which gesture saving takes the place of. _Remove_ and
+  _Back to Your Config's Gesture_ sit at the start of the buttons. A gesture in a mode, for one device, with several
+  directions or `--exact` is shown with a lock and opens the dialog to look at. Gestures are changed like bindings,
+  never in the user's file, and apply without a reload.
 
 ## Apps & Autostart
 

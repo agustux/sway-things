@@ -75,6 +75,13 @@
   PDF, into a new hidden file next to the one picked in a `gtk::FileDialog` that is then renamed over it. `begin-print`
   lays the blocks out with Pango (pangocairo draws them) and `paginate` puts them in two columns per page, keeping a
   heading with its first line; `balanced` shortens the columns of a one-page sheet.
+- **Touchpad gestures** (`shortcuts/gestures.rs`, `gesture_dialog.rs`): a section after the shortcuts with a
+  `GestureList`: the line that offers the suggested swipes (`bindings::gestures::add_suggested`) while no gesture is in
+  effect, a `ListBox` of the rows of `Model::gestures` (the core's `GestureListing`) rebuilt when it or whether the
+  include line is there changes, and _Add Gesture…_. A row shows what the gesture does and the gesture in words, a lock
+  (`GestureRow::lock`) and the ↶ button (`gestures::restore`). The `GestureDialog` has drop-downs of the type, the
+  fingers of its range and the directions that fit it, the `ActionPicker` the shortcut dialog uses too, the line that
+  says which gesture it takes the place of, and stores through `gestures::save` and `gestures::remove`.
 - **Screenshots & Clipboard page** (`crates/gui/src/widgets/capture.rs`): rows from the registry, with the page's parts
   through `page_view/parts.rs`. A row of keys gets a `KeyButton` in place of its text field (bound to the field's
   sensitivity), which listens like the Keyboard Shortcuts dialog's field (`EventControllerKey` in the capture phase,
