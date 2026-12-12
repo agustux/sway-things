@@ -9,7 +9,7 @@ mod snapshot;
 
 use crate::dbus::Endpoint;
 use std::collections::HashMap;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
 use async_channel::Receiver;
@@ -23,6 +23,7 @@ pub(super) use self::snapshot::value_bytes;
 use self::snapshot::{snapshot, state_reason, text};
 use super::agent::{self, Agent, AgentEvent, Settings, VpnState};
 use super::enterprise::Enterprise;
+use super::new_vpn::{Importer, NewVpn};
 use super::wireguard::{self, WireGuard};
 use super::{
     ActiveState, Device, Error, Network, Security, Snapshot, check_password, check_ssid, clean,
@@ -609,6 +610,83 @@ impl NetworkManager {
     /// for tests, with fake plugins.
     pub fn use_vpn_plugin_dirs(&self, dirs: Vec<PathBuf>) {
         self.vpn.use_dirs(dirs);
+    }
+
+    /// Makes [`import_vpn`](Self::import_vpn) run `program` instead of the installed nmcli; for
+    /// tests, with a fake one.
+    pub fn use_nmcli(&self, program: PathBuf) {
+        self.vpn.use_nmcli(program);
+    }
+
+    /// Whether the plugin of the VPN `service` is installed: NetworkManager can then connect
+    /// such a VPN.
+    ///
+    /// # Blocking
+    ///
+    /// Reads the directories of NetworkManager's VPN plugins.
+    pub fn has_vpn_plugin(&self, service: &str) -> bool {
+        super::vpn::find_plugin(&self.vpn.dirs(), service).is_some()
+    }
+
+    /// Adds `vpn` as a saved connection for every user, switched off; its path.
+    ///
+    /// # Errors
+    ///
+    /// [`Error::Failed`] with what is wrong if [`NewVpn::check`] refuses it or if NetworkManager
+    /// does, [`Error::Denied`] if polkit says no, [`Error::Unavailable`] while NetworkManager
+    /// isn't running.
+    pub async fn add_vpn(&self, vpn: &NewVpn) -> Result<String, Error> {
+        vpn.check()
+            .map_err(|(_, error)| Error::Failed(error.text()))?;
+        let uuid = gio::glib::uuid_string_random();
+        let data: HashMap<String, String> = vpn.data().into_iter().collect();
+        let settings: NewSettings<'static> = HashMap::from([
+            (
+                "connection",
+                HashMap::from([
+                    ("id", Value::from(vpn.name().to_owned())),
+                    ("uuid", Value::from(uuid.as_str().to_owned())),
+                    ("type", Value::from("vpn")),
+                    ("autoconnect", Value::from(false)),
+                ]),
+            ),
+            (
+                "vpn",
+                HashMap::from([
+                    ("service-type", Value::from(vpn.service())),
+                    ("data", Value::from(data)),
+                ]),
+            ),
+            ("ipv4", HashMap::from([("method", Value::from("auto"))])),
+            ("ipv6", HashMap::from([("method", Value::from("auto"))])),
+        ]);
+        let reply = self
+            .connection
+            .call_method(
+                Some(SERVICE),
+                SETTINGS_PATH,
+                Some(SETTINGS),
+                "AddConnection",
+                &(settings,),
+            )
+            .await
+            .map_err(failure)?;
+        let path: OwnedObjectPath = reply.body().deserialize().map_err(failure)?;
+        Ok(path.to_string())
+    }
+
+    /// Imports the VPN file at `path` with the plugin `importer`, through `nmcli connection
+    /// import`; NetworkManager then has it, switched off.
+    ///
+    /// # Errors
+    ///
+    /// [`Error::Failed`] without nmcli or without the plugin, or with nmcli's message (untrusted
+    /// text) if it can't import the file.
+    pub async fn import_vpn(&self, importer: Importer, path: &Path) -> Result<(), Error> {
+        let program = self.vpn.nmcli().ok_or_else(|| {
+            Error::Failed(msg!("Importing a VPN needs nmcli, which isn't installed").into())
+        })?;
+        super::new_vpn::import(&program, importer, path).await
     }
 
     /// Makes the agent sign in to OpenConnect VPNs with `program` instead of the installed

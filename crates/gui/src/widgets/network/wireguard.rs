@@ -8,157 +8,30 @@
 //! shows as plain text, and from there, checked, to NetworkManager.
 
 use std::cell::Cell;
-use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
+use gtk::glib;
 use gtk::prelude::*;
-use gtk::{gio, glib};
 use sway_things_core::network::NetworkManager;
-use sway_things_core::network::wireguard::{
-    self, ALL_TRAFFIC, FieldError, Import, Peer, Routing, WireGuard,
-};
+use sway_things_core::network::wireguard::{self, ALL_TRAFFIC, Import, Peer, Routing, WireGuard};
 
 use super::dialogs::Dialog;
+use super::form::{Input, entry, error_label, input, labeled, named, secret};
 use crate::i18n::{msg, tr, trf};
 use crate::style;
 use crate::widgets::message;
 
-/// The largest `.conf` file read: real ones are a few hundred bytes.
-const MAX_FILE: u64 = 1024 * 1024;
-
-/// The kinds of VPN the page can add.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Kind {
-    /// A WireGuard connection, typed in.
-    WireGuard,
-    /// A WireGuard connection from a `.conf` file.
-    ImportWireGuard,
-}
-
-/// Asks which kind of VPN to add; `done` gets it, or `None`.
-pub fn choose_kind(
-    parent: Option<&gtk::Window>,
-    done: impl FnOnce(Option<Kind>) + 'static,
-) -> Dialog<Kind> {
-    let (dialog, content) = Dialog::new(parent, tr(msg!("Add VPN")), done);
-    let list = gtk::ListBox::new();
-    list.add_css_class("boxed-list");
-    list.set_selection_mode(gtk::SelectionMode::None);
-    let kinds = [
-        (
-            Kind::WireGuard,
-            tr(msg!("WireGuard")),
-            tr(msg!("Fill in the keys and addresses")),
-        ),
-        (
-            Kind::ImportWireGuard,
-            tr(msg!("Import WireGuard File…")),
-            tr(msg!("A .conf file from whoever runs the server")),
-        ),
-    ];
-    for (_, title, subtitle) in kinds {
-        let title = gtk::Label::new(Some(title));
-        title.set_xalign(0.0);
-        let subtitle = gtk::Label::new(Some(subtitle));
-        subtitle.set_xalign(0.0);
-        subtitle.add_css_class(style::DIM);
-        let text = gtk::Box::new(gtk::Orientation::Vertical, 2);
-        text.set_hexpand(true);
-        text.append(&title);
-        text.append(&subtitle);
-        let arrow = gtk::Image::from_icon_name("go-next-symbolic");
-        arrow.set_accessible_role(gtk::AccessibleRole::Presentation);
-        let line = gtk::Box::new(gtk::Orientation::Horizontal, 12);
-        line.set_margin_top(10);
-        line.set_margin_bottom(10);
-        line.set_margin_start(12);
-        line.set_margin_end(12);
-        line.append(&text);
-        line.append(&arrow);
-        let row = gtk::ListBoxRow::new();
-        row.set_child(Some(&line));
-        row.update_property(&[gtk::accessible::Property::Label(&title.text())]);
-        list.append(&row);
-    }
-    let answer = dialog.clone();
-    list.connect_row_activated(move |_, row| {
-        let kind = usize::try_from(row.index())
-            .ok()
-            .and_then(|index| kinds.get(index))
-            .map(|(kind, _, _)| *kind);
-        answer.finish(kind);
-    });
-    content.append(&list);
-    dialog.buttons(&content, None);
-    dialog.window().present();
-    if let Some(first) = list.row_at_index(0) {
-        first.grab_focus();
-    }
-    dialog
-}
-
-/// Asks for a `.conf` file; `done` gets its path.
-pub fn choose_file(parent: Option<&gtk::Window>, done: impl FnOnce(PathBuf) + 'static) {
-    let filter = gtk::FileFilter::new();
-    filter.set_name(Some(tr(msg!("WireGuard files"))));
-    filter.add_suffix("conf");
-    let filters = gio::ListStore::new::<gtk::FileFilter>();
-    filters.append(&filter);
-    let chooser = gtk::FileDialog::builder()
-        .title(tr(msg!("Import WireGuard File")))
-        .modal(true)
-        .filters(&filters)
-        .accept_label(tr(msg!("Import")))
-        .build();
-    chooser.open(parent, gio::Cancellable::NONE, move |result| {
-        if let Some(path) = result.ok().and_then(|file| file.path()) {
-            done(path);
-        }
-    });
-}
-
-/// Reads the WireGuard file at `path` off the main loop: what it holds with the suggested name,
+/// The WireGuard file named `file_name` with the `text`: what it holds with the suggested name,
 /// or the message why it can't be used.
-pub async fn read_file(path: PathBuf) -> Result<Import, String> {
-    let file_name = path
-        .file_name()
-        .map(|name| name.to_string_lossy().into_owned())
-        .unwrap_or_default();
-    let read = gio::spawn_blocking(move || read_text(&path))
-        .await
-        .unwrap_or_else(|_| Err(tr(msg!("The file couldn't be read")).to_owned()))?;
-    let mut import = wireguard::parse(&read).map_err(|error| {
+pub fn imported(file_name: &str, text: &str) -> Result<Import, String> {
+    let mut import = wireguard::parse(text).map_err(|error| {
         trf(
             msg!("“{file}” can't be imported: {error}"),
             &[("file", &file_name), ("error", &error.text().translated())],
         )
     })?;
-    import.wireguard.name = wireguard::suggested_name(&file_name);
+    import.wireguard.name = wireguard::suggested_name(file_name);
     Ok(import)
-}
-
-/// The text of the file at `path`, if it is a regular file of at most [`MAX_FILE`] bytes.
-///
-/// # Blocking
-///
-/// Reads the file.
-fn read_text(path: &Path) -> Result<String, String> {
-    use std::io::Read;
-    let error = |error: std::io::Error| {
-        trf(
-            msg!("The file couldn't be read: {error}"),
-            &[("error", &error)],
-        )
-    };
-    // Before opening: opening a FIFO waits for a writer.
-    let metadata = std::fs::metadata(path).map_err(error)?;
-    if !metadata.is_file() || metadata.len() > MAX_FILE {
-        return Err(tr(msg!("This isn't a WireGuard file")).to_owned());
-    }
-    let file = std::fs::File::open(path).map_err(error)?;
-    let mut bytes = Vec::new();
-    file.take(MAX_FILE).read_to_end(&mut bytes).map_err(error)?;
-    String::from_utf8(bytes).map_err(|_| tr(msg!("This isn't a WireGuard file")).to_owned())
 }
 
 /// What the form starts with.
@@ -193,30 +66,6 @@ impl Start {
             wireguard: import.wireguard,
             ignored: import.ignored,
             imported: true,
-        }
-    }
-}
-
-/// A field of the form: its entry and the error below it.
-#[derive(Clone)]
-struct Input {
-    entry: gtk::Editable,
-    error: gtk::Label,
-}
-
-impl Input {
-    /// The entry's text.
-    fn text(&self) -> String {
-        self.entry.text().trim().to_owned()
-    }
-
-    /// Shows `error` below the field, or nothing. An empty field shows none: it only keeps
-    /// "Add" off.
-    fn show(&self, error: Option<FieldError>) {
-        let error = error.filter(|_| !self.text().is_empty());
-        self.error.set_visible(error.is_some());
-        if let Some(error) = error {
-            self.error.set_text(&error.text().translated());
         }
     }
 }
@@ -619,64 +468,4 @@ fn other_peers(fields: &gtk::Box, peers: &[Peer]) {
         line.add_css_class("monospace");
         fields.append(&line);
     }
-}
-
-/// `field` with the widget name `name`, by which tests find it.
-fn named(field: gtk::Editable, name: &str) -> gtk::Editable {
-    field.set_widget_name(name);
-    field
-}
-
-/// An entry with `text`.
-fn entry(text: &str) -> gtk::Editable {
-    let entry = gtk::Entry::builder().activates_default(true).build();
-    entry.set_text(text);
-    entry.upcast()
-}
-
-/// A password entry with `text`, for a key.
-fn secret(text: &str) -> gtk::Editable {
-    let entry = gtk::PasswordEntry::builder()
-        .show_peek_icon(true)
-        .activates_default(true)
-        .build();
-    entry.set_text(text);
-    entry.upcast()
-}
-
-/// Puts `field`, labeled `label`, with `hint` below it if given and room for its error, into
-/// `fields`.
-fn input(fields: &gtk::Box, label: &str, field: gtk::Editable, hint: Option<&str>) -> Input {
-    labeled(fields, label, &field);
-    if let Some(hint) = hint {
-        let hint = gtk::Label::new(Some(hint));
-        hint.set_xalign(0.0);
-        hint.add_css_class(style::DIM);
-        fields.append(&hint);
-    }
-    let error = error_label(fields);
-    Input {
-        entry: field,
-        error,
-    }
-}
-
-/// An error message below a field, hidden.
-fn error_label(fields: &gtk::Box) -> gtk::Label {
-    let error = gtk::Label::new(None);
-    error.set_visible(false);
-    fields.append(&message::wrap(message::Kind::Error, &error));
-    error
-}
-
-/// Puts `label` above `field` in `fields`, labeling it for screen readers.
-fn labeled(fields: &gtk::Box, label: &str, field: &impl IsA<gtk::Widget>) {
-    let label = gtk::Label::new(Some(label));
-    label.set_xalign(0.0);
-    label.add_css_class(style::DIM);
-    field
-        .upcast_ref::<gtk::Widget>()
-        .update_relation(&[gtk::accessible::Relation::LabelledBy(&[label.upcast_ref()])]);
-    fields.append(&label);
-    fields.append(field);
 }

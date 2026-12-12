@@ -261,6 +261,8 @@ pub(super) struct VpnState {
     dirs: RwLock<Option<Vec<PathBuf>>>,
     /// The openconnect program instead of the installed one.
     openconnect: RwLock<Option<PathBuf>>,
+    /// The nmcli program instead of the installed one.
+    nmcli: RwLock<Option<PathBuf>>,
     /// Why the agent couldn't answer for a connection (by path): no auth dialog, no
     /// openconnect, a failed sign-in.
     failures: Mutex<HashMap<String, Error>>,
@@ -272,7 +274,7 @@ impl VpnState {
         *self.dirs.write().unwrap_or_else(PoisonError::into_inner) = Some(dirs);
     }
 
-    fn dirs(&self) -> Vec<PathBuf> {
+    pub(super) fn dirs(&self) -> Vec<PathBuf> {
         self.dirs
             .read()
             .unwrap_or_else(PoisonError::into_inner)
@@ -286,6 +288,20 @@ impl VpnState {
             .openconnect
             .write()
             .unwrap_or_else(PoisonError::into_inner) = Some(program);
+    }
+
+    /// Runs `program` instead of the installed nmcli.
+    pub(super) fn use_nmcli(&self, program: PathBuf) {
+        *self.nmcli.write().unwrap_or_else(PoisonError::into_inner) = Some(program);
+    }
+
+    /// The nmcli to run, if there is one.
+    pub(super) fn nmcli(&self) -> Option<PathBuf> {
+        self.nmcli
+            .read()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
+            .or_else(super::new_vpn::find_nmcli)
     }
 
     fn openconnect(&self) -> Option<PathBuf> {

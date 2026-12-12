@@ -15,6 +15,7 @@ use std::time::{Duration, Instant};
 use async_io::{Timer, block_on};
 use futures_lite::{StreamExt, future};
 use sway_things_core::network::enterprise::{Enterprise, ServerCheck};
+use sway_things_core::network::new_vpn;
 use sway_things_core::network::stand_in::{self, FakeDialog, FakeSignIn, StandIn};
 use sway_things_core::network::wireguard::{Peer, WireGuard};
 use sway_things_core::network::{
@@ -711,6 +712,86 @@ fn wired_and_vpn_connections_are_switched() -> Result<()> {
 
         nm.disconnect_device(&eth).await?;
         until(&nm, |s| s.active_of(&wired).is_none()).await?;
+        Ok(())
+    })
+}
+
+#[test]
+#[ignore = "needs dbus-daemon and python-dbusmock; run scripts/check-integration.sh"]
+fn openconnect_and_openvpn_connections_are_added_and_files_imported() -> Result<()> {
+    use sway_things_core::network::new_vpn::{
+        Authentication, IMPORTERS, NewVpn, OpenConnect, OpenVpn, Protocol,
+    };
+    run(async {
+        let (stand_in, nm, _) = with_wifi().await?;
+        let uni = NewVpn::OpenConnect(OpenConnect {
+            name: "Uni".to_owned(),
+            server: "vpn.example.org".to_owned(),
+            protocol: Protocol::Pulse,
+        });
+        let path = nm.add_vpn(&uni).await?;
+        let data = connection_data(&stand_in, &path).await?;
+        assert_eq!(
+            (
+                data["gateway"].as_str(),
+                data["protocol"].as_str(),
+                data["cookie-flags"].as_str()
+            ),
+            ("vpn.example.org", "pulse", "2")
+        );
+        let office = NewVpn::OpenVpn(OpenVpn {
+            name: "Office".to_owned(),
+            server: "vpn.example.org:1194".to_owned(),
+            ca: "/etc/office/ca.crt".to_owned(),
+            authentication: Authentication::Password,
+            username: "ada".to_owned(),
+            ..OpenVpn::default()
+        });
+        let path = nm.add_vpn(&office).await?;
+        let data = connection_data(&stand_in, &path).await?;
+        assert_eq!(
+            (data["username"].as_str(), data["password-flags"].as_str()),
+            ("ada", "2")
+        );
+        until(&nm, |snapshot| {
+            snapshot
+                .connections
+                .iter()
+                .any(|connection| connection.path == path && connection.name == "Office")
+        })
+        .await?;
+        // A VPN with a wrong field isn't sent.
+        let unnamed = NewVpn::OpenVpn(OpenVpn::default());
+        assert!(matches!(
+            nm.add_vpn(&unnamed).await,
+            Err(NetError::Failed(_))
+        ));
+
+        // The plugins: the fake one for OpenVPN is there, OpenConnect's isn't.
+        let dir = tempfile::tempdir()?;
+        stand_in::fake_vpn_plugin(dir.path(), FakeDialog::Missing)?;
+        nm.use_vpn_plugin_dirs(vec![dir.path().to_owned()]);
+        assert!(nm.has_vpn_plugin(new_vpn::OPENVPN));
+        assert!(!nm.has_vpn_plugin(new_vpn::OPENCONNECT));
+
+        // Importing runs nmcli with the type and the file, and shows its error.
+        let file = dir.path().join("office.ovpn");
+        nm.use_nmcli(stand_in::fake_nmcli(dir.path(), false)?);
+        nm.import_vpn(IMPORTERS[0], &file).await?;
+        assert_eq!(
+            std::fs::read_to_string(dir.path().join("nmcli-args.txt"))?,
+            format!(
+                "connection\nimport\ntype\nopenvpn\nfile\n{}\n",
+                file.display()
+            )
+        );
+        nm.use_nmcli(stand_in::fake_nmcli(dir.path(), true)?);
+        match nm.import_vpn(IMPORTERS[0], &file).await {
+            Err(NetError::Failed(text)) => {
+                assert_eq!(text.english(), "failed to import the file.");
+            }
+            other => return Err(format!("not a failure: {other:?}").into()),
+        }
         Ok(())
     })
 }

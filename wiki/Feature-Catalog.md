@@ -102,6 +102,8 @@ Native basics, delegate advanced cases. Backend: PulseAudio API via pipewire-pul
 - [x] 🟢 Captive portal note with the login page
 - [x] 🟢 Switches for the wired devices and the VPN and WireGuard connections
 - [x] 🟡 Add WireGuard connections: import a .conf file or fill in a form
+- [x] 🟡 Add OpenConnect and OpenVPN connections from a form, and import the files of installed VPN plugins (OpenVPN,
+      vpnc, Libreswan) through nmcli
 - [x] 🟢 Remove a VPN
 - [x] 🟡 WPA-Enterprise (802.1X) dialog: PEAP and TTLS with MSCHAPv2 or PAP, TLS with certificates, a CA file
 - [x] 🟡 Ask for VPN passwords through the VPN plugin's dialog

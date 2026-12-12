@@ -201,9 +201,11 @@ no new patterns for blind spots this watch covers.
   a saved network, asks for the password of a new one (refusing a short one) and sends it, answers the agent's "Wrong
   password" question and the fields of a fake VPN plugin's dialog, walks through a fake openconnect's sign-in (username,
   password, the server's TOTP question) in one dialog, offers to remember the user name (off until chosen) but not the
-  TOTP and keeps the sign-in for when the VPN is up, shows _Forget Sign-In_ for a VPN with a remembered sign-in,
-  switches the cable and the VPN on, shows an unplugged cable without a switch, shows the captive portal note with its
-  button, and stops scanning once Wi-Fi is off; test windows reach no NetworkManager but the stand-in.
+  TOTP and keeps the sign-in for when the VPN is up, shows _Forget Sign-In_ for a VPN with a remembered sign-in, offers
+  the installed VPN plugin only, adds an OpenVPN connection once its authentication's fields are filled in, imports an
+  OpenVPN file through a fake nmcli and names a missing plugin and an unknown file, switches the cable and the VPN on,
+  shows an unplugged cable without a switch, shows the captive portal note with its button, and stops scanning once
+  Wi-Fi is off; test windows reach no NetworkManager but the stand-in.
 - Printers: without rights and without cups-pk-helper, the error names cups-pk-helper and the group; _Add Printer…_
   checks the address and adds the fake printer by it, and closes by its button, Escape and the window's close request
   and opens again with its content; without CUPS the page shows its placeholder.

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-12 21:42+0100\n"
+"POT-Creation-Date: 2026-12-12 22:21+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1075,7 +1075,8 @@ msgstr ""
 msgid "What mpd plays"
 msgstr ""
 
-#: crates/core/src/bar/catalog.rs crates/gui/src/widgets/network/wireguard.rs
+#: crates/core/src/bar/catalog.rs crates/gui/src/widgets/network/plugin_vpn.rs
+#: crates/gui/src/widgets/network/wireguard.rs
 msgid "Server"
 msgstr ""
 
@@ -3325,7 +3326,7 @@ msgstr ""
 msgid "{file} can't be written: {error}"
 msgstr ""
 
-#: crates/core/src/network/enterprise.rs
+#: crates/core/src/network/enterprise.rs crates/core/src/network/new_vpn.rs
 msgid "The user name is empty"
 msgstr ""
 
@@ -3333,11 +3334,11 @@ msgstr ""
 msgid "The password is empty"
 msgstr ""
 
-#: crates/core/src/network/enterprise.rs
+#: crates/core/src/network/enterprise.rs crates/core/src/network/new_vpn.rs
 msgid "Choose a file"
 msgstr ""
 
-#: crates/core/src/network/enterprise.rs
+#: crates/core/src/network/enterprise.rs crates/core/src/network/new_vpn.rs
 msgid "Choose the file again"
 msgstr ""
 
@@ -3458,6 +3459,39 @@ msgstr ""
 msgid "The VPN connection ended (reason {reason})"
 msgstr ""
 
+#: crates/core/src/network/new_vpn.rs crates/gui/src/widgets/network/dialogs.rs
+#: crates/gui/src/widgets/network/enterprise.rs
+msgid "Password"
+msgstr ""
+
+#: crates/core/src/network/new_vpn.rs
+msgid "Certificates"
+msgstr ""
+
+#: crates/core/src/network/new_vpn.rs
+msgid "Password and certificates"
+msgstr ""
+
+#: crates/core/src/network/new_vpn.rs crates/core/src/network/wireguard.rs
+msgid "The name is empty"
+msgstr ""
+
+#: crates/core/src/network/new_vpn.rs
+msgid "The server is empty"
+msgstr ""
+
+#: crates/core/src/network/new_vpn.rs
+msgid "A server has no spaces, like vpn.example.org"
+msgstr ""
+
+#: crates/core/src/network/new_vpn.rs
+msgid "nmcli couldn't be run"
+msgstr ""
+
+#: crates/core/src/network/new_vpn.rs
+msgid "nmcli couldn't import the file"
+msgstr ""
+
 #: crates/core/src/network/nm.rs
 msgid "This network doesn't sign in with 802.1X"
 msgstr ""
@@ -3468,6 +3502,10 @@ msgstr ""
 
 #: crates/core/src/network/nm.rs
 msgid "NetworkManager stopped"
+msgstr ""
+
+#: crates/core/src/network/nm.rs
+msgid "Importing a VPN needs nmcli, which isn't installed"
 msgstr ""
 
 #: crates/core/src/network/nm.rs
@@ -3509,10 +3547,6 @@ msgstr ""
 #: crates/core/src/network/wireguard.rs
 #, rust-format
 msgid "Line {line} has an invalid number"
-msgstr ""
-
-#: crates/core/src/network/wireguard.rs
-msgid "The name is empty"
 msgstr ""
 
 #: crates/core/src/network/wireguard.rs
@@ -10627,6 +10661,7 @@ msgstr ""
 #: crates/core/src/registry/workspaces.rs
 #: crates/gui/src/widgets/bluetooth/mod.rs
 #: crates/gui/src/widgets/environment/variables.rs
+#: crates/gui/src/widgets/network/plugin_vpn.rs
 #: crates/gui/src/widgets/network/wireguard.rs
 #: crates/gui/src/widgets/shortcuts/mode_dialog.rs
 msgid "Name"
@@ -12000,6 +12035,7 @@ msgstr ""
 
 #: crates/gui/src/widgets/app_picker.rs crates/gui/src/widgets/apps/dialogs.rs
 #: crates/gui/src/widgets/bar/dialog.rs
+#: crates/gui/src/widgets/network/plugin_vpn.rs
 #: crates/gui/src/widgets/network/wireguard.rs
 #: crates/gui/src/widgets/printers/dialogs.rs
 #: crates/gui/src/widgets/shortcuts/mode_dialog.rs
@@ -13234,6 +13270,7 @@ msgid "Program"
 msgstr ""
 
 #: crates/gui/src/widgets/bar/script.rs
+#: crates/gui/src/widgets/network/plugin_vpn.rs
 msgid "Choose…"
 msgstr ""
 
@@ -13315,6 +13352,7 @@ msgid ""
 msgstr ""
 
 #: crates/gui/src/widgets/bar/status.rs
+#: crates/gui/src/widgets/network/add_vpn.rs
 #: crates/gui/src/widgets/network/wireguard.rs
 #: crates/gui/src/widgets/page_view/backup.rs
 msgid "Import"
@@ -15032,6 +15070,11 @@ msgstr ""
 
 #: crates/gui/src/widgets/network/actions.rs
 #, rust-format
+msgid "“{file}” isn't a WireGuard, OpenVPN, vpnc or Libreswan file"
+msgstr ""
+
+#: crates/gui/src/widgets/network/actions.rs
+#, rust-format
 msgid "Couldn't connect the cable: {error}"
 msgstr ""
 
@@ -15117,6 +15160,77 @@ msgstr ""
 msgid "Couldn't turn networking on: {error}"
 msgstr ""
 
+#: crates/gui/src/widgets/network/actions.rs
+#, rust-format
+msgid "Importing “{file}” needs NetworkManager's {plugin} plugin"
+msgstr ""
+
+#: crates/gui/src/widgets/network/actions.rs
+#, rust-format
+msgid "Couldn't import “{file}”: {error}"
+msgstr ""
+
+#: crates/gui/src/widgets/network/add_vpn.rs
+msgid "WireGuard"
+msgstr ""
+
+#: crates/gui/src/widgets/network/add_vpn.rs
+msgid "Fill in the keys and addresses"
+msgstr ""
+
+#: crates/gui/src/widgets/network/add_vpn.rs
+msgid "OpenConnect"
+msgstr ""
+
+#: crates/gui/src/widgets/network/add_vpn.rs
+msgid "Cisco AnyConnect, GlobalProtect, Fortinet and others"
+msgstr ""
+
+#: crates/gui/src/widgets/network/add_vpn.rs
+msgid "OpenVPN"
+msgstr ""
+
+#: crates/gui/src/widgets/network/add_vpn.rs
+msgid "Fill in the server and the certificates"
+msgstr ""
+
+#: crates/gui/src/widgets/network/add_vpn.rs
+msgid "Import from File…"
+msgstr ""
+
+#: crates/gui/src/widgets/network/add_vpn.rs
+msgid "A file from whoever runs the server"
+msgstr ""
+
+#: crates/gui/src/widgets/network/add_vpn.rs
+msgid "Add VPN"
+msgstr ""
+
+#: crates/gui/src/widgets/network/add_vpn.rs
+msgid "VPN files"
+msgstr ""
+
+#: crates/gui/src/widgets/network/add_vpn.rs
+msgid "All files"
+msgstr ""
+
+#: crates/gui/src/widgets/network/add_vpn.rs
+msgid "Import VPN File"
+msgstr ""
+
+#: crates/gui/src/widgets/network/add_vpn.rs
+msgid "The file couldn't be read"
+msgstr ""
+
+#: crates/gui/src/widgets/network/add_vpn.rs
+#, rust-format
+msgid "The file couldn't be read: {error}"
+msgstr ""
+
+#: crates/gui/src/widgets/network/add_vpn.rs
+msgid "This isn't a VPN file"
+msgstr ""
+
 #: crates/gui/src/widgets/network/dialogs.rs
 msgid "WPA & WPA2 Personal"
 msgstr ""
@@ -15172,11 +15286,6 @@ msgstr ""
 
 #: crates/gui/src/widgets/network/dialogs.rs
 msgid "Its settings and keys are removed from this computer for all users"
-msgstr ""
-
-#: crates/gui/src/widgets/network/dialogs.rs
-#: crates/gui/src/widgets/network/enterprise.rs
-msgid "Password"
 msgstr ""
 
 #: crates/gui/src/widgets/network/dialogs.rs
@@ -15375,6 +15484,70 @@ msgstr ""
 #: crates/gui/src/widgets/network/mod.rs
 #, rust-format
 msgid "More actions for {network}"
+msgstr ""
+
+#: crates/gui/src/widgets/network/plugin_vpn.rs
+msgid "Add OpenConnect VPN"
+msgstr ""
+
+#: crates/gui/src/widgets/network/plugin_vpn.rs
+msgid "For example vpn.example.org"
+msgstr ""
+
+#: crates/gui/src/widgets/network/plugin_vpn.rs
+msgid "Protocol"
+msgstr ""
+
+#: crates/gui/src/widgets/network/plugin_vpn.rs
+msgid "The server asks for your user name and password when the VPN connects"
+msgstr ""
+
+#: crates/gui/src/widgets/network/plugin_vpn.rs
+msgid "Add OpenVPN Connection"
+msgstr ""
+
+#: crates/gui/src/widgets/network/plugin_vpn.rs
+msgid "For example vpn.example.org:1194"
+msgstr ""
+
+#: crates/gui/src/widgets/network/plugin_vpn.rs
+msgid "CA Certificate"
+msgstr ""
+
+#: crates/gui/src/widgets/network/plugin_vpn.rs
+msgid "Authentication"
+msgstr ""
+
+#: crates/gui/src/widgets/network/plugin_vpn.rs
+msgid "User Name"
+msgstr ""
+
+#: crates/gui/src/widgets/network/plugin_vpn.rs
+msgid "The password is asked when the VPN connects"
+msgstr ""
+
+#: crates/gui/src/widgets/network/plugin_vpn.rs
+msgid "Certificate"
+msgstr ""
+
+#: crates/gui/src/widgets/network/plugin_vpn.rs
+#: crates/gui/src/widgets/network/wireguard.rs
+msgid "Private Key"
+msgstr ""
+
+#: crates/gui/src/widgets/network/plugin_vpn.rs
+msgid "Its password, if it has one, is asked when the VPN connects"
+msgstr ""
+
+#: crates/gui/src/widgets/network/plugin_vpn.rs
+#: crates/gui/src/widgets/network/wireguard.rs
+msgid "Adding…"
+msgstr ""
+
+#: crates/gui/src/widgets/network/plugin_vpn.rs
+#: crates/gui/src/widgets/network/wireguard.rs
+#, rust-format
+msgid "Couldn't add the VPN: {error}"
 msgstr ""
 
 #: crates/gui/src/widgets/network/prompts.rs
@@ -15617,49 +15790,8 @@ msgid "WPA Enterprise (802.1X)"
 msgstr ""
 
 #: crates/gui/src/widgets/network/wireguard.rs
-msgid "Add VPN"
-msgstr ""
-
-#: crates/gui/src/widgets/network/wireguard.rs
-msgid "WireGuard"
-msgstr ""
-
-#: crates/gui/src/widgets/network/wireguard.rs
-msgid "Fill in the keys and addresses"
-msgstr ""
-
-#: crates/gui/src/widgets/network/wireguard.rs
-msgid "Import WireGuard File…"
-msgstr ""
-
-#: crates/gui/src/widgets/network/wireguard.rs
-msgid "A .conf file from whoever runs the server"
-msgstr ""
-
-#: crates/gui/src/widgets/network/wireguard.rs
-msgid "WireGuard files"
-msgstr ""
-
-#: crates/gui/src/widgets/network/wireguard.rs
-msgid "Import WireGuard File"
-msgstr ""
-
-#: crates/gui/src/widgets/network/wireguard.rs
-msgid "The file couldn't be read"
-msgstr ""
-
-#: crates/gui/src/widgets/network/wireguard.rs
 #, rust-format
 msgid "“{file}” can't be imported: {error}"
-msgstr ""
-
-#: crates/gui/src/widgets/network/wireguard.rs
-#, rust-format
-msgid "The file couldn't be read: {error}"
-msgstr ""
-
-#: crates/gui/src/widgets/network/wireguard.rs
-msgid "This isn't a WireGuard file"
 msgstr ""
 
 #: crates/gui/src/widgets/network/wireguard.rs
@@ -15668,15 +15800,6 @@ msgstr ""
 
 #: crates/gui/src/widgets/network/wireguard.rs
 msgid "Add WireGuard VPN"
-msgstr ""
-
-#: crates/gui/src/widgets/network/wireguard.rs
-msgid "Adding…"
-msgstr ""
-
-#: crates/gui/src/widgets/network/wireguard.rs
-#, rust-format
-msgid "Couldn't add the VPN: {error}"
 msgstr ""
 
 #: crates/gui/src/widgets/network/wireguard.rs
@@ -15734,10 +15857,6 @@ msgstr ""
 
 #: crates/gui/src/widgets/network/wireguard.rs
 msgid "Make a new key pair"
-msgstr ""
-
-#: crates/gui/src/widgets/network/wireguard.rs
-msgid "Private Key"
 msgstr ""
 
 #: crates/gui/src/widgets/network/wireguard.rs

@@ -222,6 +222,10 @@ pub(crate) fn check_network_pages() -> Vec<(String, Outcome)> {
             check_network_openconnect(),
         ),
         (
+            "network: adding and importing the VPNs of plugins".to_owned(),
+            check_network_plugin_vpns(),
+        ),
+        (
             "network: scanning only with the Search button".to_owned(),
             check_network_manual(false),
         ),
@@ -874,6 +878,136 @@ pub(crate) fn check_network_enterprise(page: &NetworkPage, stand_in: &NmStandIn)
     )
 }
 
+/// Adding the VPNs of plugins: "Add VPN…" offers the installed plugin (a fake OpenVPN) and
+/// not the missing one, the OpenVPN form asks for what its authentication needs and adds the
+/// VPN, and importing runs nmcli for an OpenVPN file, names a missing plugin and refuses a file
+/// it doesn't know.
+pub(crate) fn check_network_plugin_vpns() -> Outcome {
+    let (stand_in, _) = network_stand_in()?;
+    let dir = tempfile::tempdir().map_err(|error| format!("  {error}"))?;
+    nm_stand_in::fake_vpn_plugin(dir.path(), nm_stand_in::FakeDialog::Missing)
+        .map_err(|error| format!("  {error}"))?;
+    let page = NetworkPage::new(&NetworkBus::Address(stand_in.address().to_owned()));
+    page.use_vpn_plugin_dirs(vec![dir.path().to_owned()]);
+    page.use_nmcli(nm_stand_in::fake_nmcli(dir.path(), false).map_err(|e| format!("  {e}"))?);
+    let window = gtk::Window::new();
+    window.set_child(Some(&page));
+    window.present();
+    settle(&window)?;
+    ensure(
+        run_until(Duration::from_secs(10), || page.bus_name().is_some()),
+        "  the page didn't reach NetworkManager",
+    )?;
+    page.add_vpn_row().activate();
+    ensure(
+        run_until(Duration::from_secs(5), || page.open_dialog().is_some()),
+        "  \"Add VPN…\" opened nothing",
+    )?;
+    let picker = page.open_dialog().ok_or("  no dialog")?;
+    let kinds = labels_in_window(&picker);
+    ensure(
+        kinds.contains(&"OpenVPN".to_owned()) && !kinds.contains(&"OpenConnect".to_owned()),
+        &format!("  the kinds offered: {kinds:?}"),
+    )?;
+    find::<gtk::ListBox>(picker.upcast_ref())
+        .and_then(|list| list.row_at_index(1))
+        .ok_or("  the dialog offers no second kind")?
+        .activate();
+    ensure(
+        run_until(Duration::from_secs(5), || {
+            page.open_dialog().is_some_and(|dialog| dialog != picker)
+        }),
+        "  choosing OpenVPN opened no form",
+    )?;
+    check_openvpn_form(&page)?;
+
+    let ovpn = dir.path().join("office.ovpn");
+    std::fs::write(&ovpn, "client\nremote vpn.example.org 1194\n")
+        .map_err(|error| format!("  {error}"))?;
+    page.import_file(ovpn.clone());
+    let args = dir.path().join("nmcli-args.txt");
+    ensure(
+        run_until(Duration::from_secs(5), || {
+            std::fs::read_to_string(&args).is_ok_and(|text| {
+                text == format!(
+                    "connection\nimport\ntype\nopenvpn\nfile\n{}\n",
+                    ovpn.display()
+                )
+            })
+        }),
+        "  the OpenVPN file didn't go to nmcli",
+    )?;
+    let pcf = dir.path().join("cisco.pcf");
+    std::fs::write(&pcf, "[main]\nHost=vpn.example.org\n").map_err(|e| format!("  {e}"))?;
+    page.import_file(pcf);
+    ensure(
+        run_until(Duration::from_secs(5), || {
+            page.error_text()
+                .contains("needs NetworkManager's Cisco VPN (vpnc) plugin")
+        }),
+        &format!("  a missing plugin gave {:?}", page.error_text()),
+    )?;
+    let notes = dir.path().join("notes.txt");
+    std::fs::write(&notes, "hello\n").map_err(|error| format!("  {error}"))?;
+    page.import_file(notes);
+    ensure(
+        run_until(Duration::from_secs(5), || {
+            page.error_text()
+                .contains("isn't a WireGuard, OpenVPN, vpnc or Libreswan file")
+        }),
+        &format!("  an unknown file gave {:?}", page.error_text()),
+    )?;
+    window.destroy();
+    Ok(())
+}
+
+/// The OpenVPN form open on `page`: Add waits for the fields its authentication needs, then
+/// the VPN shows switched off.
+fn check_openvpn_form(page: &NetworkPage) -> Outcome {
+    let form = page.open_dialog().ok_or("  no form")?;
+    let add = button_labeled(form.upcast_ref(), "Add").ok_or("  the form has no Add")?;
+    ensure(!add.is_sensitive(), "  an empty form can be added")?;
+    let text = |name: &str, value: &str| -> Outcome {
+        named::<gtk::Editable>(&form, name)?.set_text(value);
+        Ok(())
+    };
+    text("name", "Office VPN")?;
+    text("server", "vpn.example.org:1194")?;
+    text("ca", "/etc/office/ca.crt")?;
+    ensure(
+        !add.is_sensitive(),
+        "  a password VPN without a user name can be added",
+    )?;
+    text("username", "ada")?;
+    ensure(add.is_sensitive(), "  a complete form can't be added")?;
+    let authentication = named::<gtk::DropDown>(&form, "authentication")?;
+    authentication.set_selected(1);
+    ensure(
+        !add.is_sensitive() && !named::<gtk::Editable>(&form, "username")?.is_mapped(),
+        "  certificates were taken without their files, or the user name stayed",
+    )?;
+    text("certificate", "/etc/office/ada.crt")?;
+    text("key", "/etc/office/ada.key")?;
+    ensure(add.is_sensitive(), "  the certificates can't be added")?;
+    add.emit_clicked();
+    ensure(
+        run_until(Duration::from_secs(5), || {
+            page.rows("vpns").iter().any(|(name, status, on)| {
+                name == "Office VPN" && status == "OpenVPN \u{b7} Off" && on == "off"
+            })
+        }),
+        &format!(
+            "  the OpenVPN connection didn't show: {:?}; error: {}",
+            page.rows("vpns"),
+            page.error_text()
+        ),
+    )?;
+    ensure(
+        run_until(Duration::from_secs(5), || page.open_dialog().is_none()),
+        "  the form stayed open",
+    )
+}
+
 /// Importing a WireGuard file on `page`: the form is filled and lists what is left out; a broken
 /// file says which line.
 pub(crate) fn check_network_wireguard_import(page: &NetworkPage) -> Outcome {
@@ -888,7 +1022,7 @@ pub(crate) fn check_network_wireguard_import(page: &NetworkPage) -> Outcome {
          [Peer]\nPublicKey = yAnz5TF+lXXJte14tji3zlMNq+hd2rYUIgJBgB3fBmk=\n",
     )
     .map_err(|error| format!("  {error}"))?;
-    page.import_wireguard_file(file);
+    page.import_file(file);
     ensure(
         run_until(Duration::from_secs(5), || page.open_dialog().is_some()),
         "  the import opened no form",
@@ -919,11 +1053,11 @@ pub(crate) fn check_network_wireguard_import(page: &NetworkPage) -> Outcome {
     ensure(page.open_dialog().is_none(), "  Cancel left the form open")?;
 
     let broken = dir.path().join("page.conf");
-    std::fs::write(&broken, "<html>\n").map_err(|error| format!("  {error}"))?;
-    page.import_wireguard_file(broken);
+    std::fs::write(&broken, "[Interface]\nPrivateKey\n").map_err(|error| format!("  {error}"))?;
+    page.import_file(broken);
     ensure(
         run_until(Duration::from_secs(5), || {
-            page.error_text().contains("Line 1")
+            page.error_text().contains("Line 2")
         }),
         &format!("  a broken file gave {:?}", page.error_text()),
     )?;

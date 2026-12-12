@@ -3,19 +3,23 @@
 
 //! What the rows do: connect, switch on and off, forget, edit and show the details of a network,
 //! a cable or a VPN, with the dialogs that ask first.
-use gtk::glib;
 use gtk::prelude::*;
 use gtk::subclass::prelude::*;
+use gtk::{gio, glib};
 use sway_things_core::delegate;
 use sway_things_core::network::{
-    ActiveState, Device, DeviceState, Network, NetworkManager, Security, band, signal_level,
+    ActiveState, Device, DeviceState, Network, NetworkManager, Security, band, new_vpn,
+    signal_level,
 };
 
 use super::dialogs::PasswordSpec;
 use super::text::{
     device_details, failed, hex, ip_details, security_name, signal_quality, vpn_kind,
 };
-use super::{HIDDEN, NetworkPage, Target, dialogs, enterprise, refresh, set_running, wireguard};
+use super::{
+    HIDDEN, NetworkPage, Target, add_vpn, dialogs, enterprise, plugin_vpn, refresh, set_running,
+    wireguard,
+};
 use crate::i18n::{msg, tr, trf};
 
 impl NetworkPage {
@@ -221,25 +225,58 @@ impl NetworkPage {
         self.imp().dialog.replace(Some(dialog.window().clone()));
     }
 
-    /// Asks which kind of VPN to add, then for its settings.
+    /// Asks which kind of VPN to add, then for its settings: WireGuard, the plugins' that are
+    /// installed, or a file.
     pub(super) fn ask_add_vpn(&self) {
+        let Some(nm) = self.imp().nm.borrow().clone() else {
+            return;
+        };
+        let weak = self.downgrade();
+        glib::spawn_future_local(async move {
+            let installed = gio::spawn_blocking(move || {
+                [
+                    (add_vpn::Kind::OpenConnect, new_vpn::OPENCONNECT),
+                    (add_vpn::Kind::OpenVpn, new_vpn::OPENVPN),
+                ]
+                .into_iter()
+                .filter(|(_, service)| nm.has_vpn_plugin(service))
+                .map(|(kind, _)| kind)
+                .collect::<Vec<_>>()
+            })
+            .await
+            .unwrap_or_default();
+            let Some(page) = weak.upgrade() else {
+                return;
+            };
+            let mut kinds = vec![add_vpn::Kind::WireGuard];
+            kinds.extend(installed);
+            kinds.push(add_vpn::Kind::Import);
+            page.choose_vpn_kind(kinds);
+        });
+    }
+
+    /// Asks which of the `kinds` of VPN to add, then for its settings.
+    fn choose_vpn_kind(&self, kinds: Vec<add_vpn::Kind>) {
         let window = self.root().and_downcast::<gtk::Window>();
         let weak = self.downgrade();
-        let dialog = wireguard::choose_kind(window.as_ref(), move |kind| {
+        let dialog = add_vpn::choose_kind(window.as_ref(), kinds, move |kind| {
             let Some(page) = weak.upgrade() else {
                 return;
             };
             page.imp().dialog.replace(None);
             match kind {
-                Some(wireguard::Kind::WireGuard) => {
+                Some(add_vpn::Kind::WireGuard) => {
                     page.ask_wireguard(&wireguard::Start::empty());
                 }
-                Some(wireguard::Kind::ImportWireGuard) => {
+                Some(kind @ (add_vpn::Kind::OpenConnect | add_vpn::Kind::OpenVpn)) => {
+                    page.ask_plugin_vpn(kind);
+                }
+                Some(add_vpn::Kind::Import) => {
                     let window = page.root().and_downcast::<gtk::Window>();
                     let weak = page.downgrade();
-                    wireguard::choose_file(window.as_ref(), move |path| {
+                    add_vpn::choose_file(window.as_ref(), move |path| {
                         if let Some(page) = weak.upgrade() {
-                            page.import_wireguard_file(path);
+                            page.import_file(path);
                         }
                     });
                 }
@@ -249,17 +286,74 @@ impl NetworkPage {
         self.imp().dialog.replace(Some(dialog.window().clone()));
     }
 
-    /// Reads the WireGuard file at `path` and opens the form with what it holds; an unreadable
-    /// file's error shows at the top. The file chooser calls it, and tests do.
-    pub fn import_wireguard_file(&self, path: std::path::PathBuf) {
+    /// Opens the form of an OpenConnect or OpenVPN connection.
+    fn ask_plugin_vpn(&self, kind: add_vpn::Kind) {
+        let Some(nm) = self.imp().nm.borrow().clone() else {
+            return;
+        };
+        self.show_error("");
+        let window = self.root().and_downcast::<gtk::Window>();
         let weak = self.downgrade();
-        glib::spawn_future_local(async move {
-            let read = wireguard::read_file(path).await;
+        let refresh_nm = nm.clone();
+        let done = move |added: Option<()>| {
             let Some(page) = weak.upgrade() else {
                 return;
             };
-            match read {
-                Ok(import) => page.ask_wireguard(&wireguard::Start::imported(import)),
+            page.imp().dialog.replace(None);
+            if added.is_some() {
+                let weak = page.downgrade();
+                glib::spawn_future_local(async move {
+                    refresh(&weak, &refresh_nm).await;
+                });
+            }
+        };
+        let dialog = if kind == add_vpn::Kind::OpenConnect {
+            plugin_vpn::openconnect(window.as_ref(), nm, done)
+        } else {
+            plugin_vpn::openvpn(window.as_ref(), nm, done)
+        };
+        self.imp().dialog.replace(Some(dialog.window().clone()));
+    }
+
+    /// Imports the VPN file at `path`: a WireGuard file opens the form with what it holds,
+    /// another goes to the plugin it is for, through nmcli. What goes wrong shows at the top.
+    /// The file chooser calls it, and tests do.
+    pub fn import_file(&self, path: std::path::PathBuf) {
+        let Some(nm) = self.imp().nm.borrow().clone() else {
+            return;
+        };
+        self.show_error("");
+        let weak = self.downgrade();
+        glib::spawn_future_local(async move {
+            let read = add_vpn::read_file(path.clone()).await;
+            let result = match read {
+                Ok((name, text)) => match new_vpn::file_kind(&name, &text) {
+                    Some(new_vpn::FileKind::WireGuard) => match wireguard::imported(&name, &text) {
+                        Ok(import) => {
+                            if let Some(page) = weak.upgrade() {
+                                page.ask_wireguard(&wireguard::Start::imported(import));
+                            }
+                            return;
+                        }
+                        Err(error) => Err(error),
+                    },
+                    Some(new_vpn::FileKind::Plugin(importer)) => {
+                        import_with(&nm, importer, &name, path).await
+                    }
+                    None => Err(trf(
+                        msg!("“{file}” isn't a WireGuard, OpenVPN, vpnc or Libreswan file"),
+                        &[("file", &name)],
+                    )),
+                },
+                Err(error) => Err(error),
+            };
+            let Some(page) = weak.upgrade() else {
+                return;
+            };
+            match result {
+                Ok(()) => {
+                    refresh(&weak, &nm).await;
+                }
                 Err(error) => page.show_error(&error),
             }
         });
@@ -620,4 +714,30 @@ impl NetworkPage {
             refresh(&weak, &nm).await;
         });
     }
+}
+
+/// Imports the file `name` at `path` with the plugin `importer` through `nm`, if the plugin is
+/// installed; why not, to show.
+async fn import_with(
+    nm: &NetworkManager,
+    importer: new_vpn::Importer,
+    name: &str,
+    path: std::path::PathBuf,
+) -> Result<(), String> {
+    let checking = nm.clone();
+    let installed = gio::spawn_blocking(move || checking.has_vpn_plugin(importer.service))
+        .await
+        .unwrap_or(false);
+    if !installed {
+        return Err(trf(
+            msg!("Importing “{file}” needs NetworkManager's {plugin} plugin"),
+            &[("file", &name), ("plugin", &importer.label)],
+        ));
+    }
+    nm.import_vpn(importer, &path).await.map_err(|error| {
+        trf(
+            msg!("Couldn't import “{file}”: {error}"),
+            &[("file", &name), ("error", &error.text().translated())],
+        )
+    })
 }
