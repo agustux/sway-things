@@ -46,8 +46,8 @@ connection give a snapshot of the devices (with their IP configuration), access 
 Wi-Fi networks are the access points of one SSID merged, sorted by signal level (the four bars) so small changes don't
 reorder them. The actions are D-Bus calls: `WirelessEnabled` and `Enable` (polkit), `RequestScan`, `ActivateConnection`
 (a saved connection, the best one for a device with "/", a VPN), `AddAndActivateConnection` for a new or hidden network,
-`Disconnect`, `DeactivateConnection` and `Delete`, and `AddConnection` of the settings object for a new WireGuard
-connection. The page asks for a scan every 15 s while it is on screen and Wi-Fi is on, or with
+`Disconnect`, `DeactivateConnection` and `Delete`, and `AddConnection` of the settings object for a new WireGuard,
+OpenConnect or OpenVPN connection. The page asks for a scan every 15 s while it is on screen and Wi-Fi is on, or with
 `app.wifi_search = "manual"` for one after _Search_, which waits until the device's `LastScan` moves on (at most 15 s).
 A new connection is built as `nmcli device wifi connect` builds it: no `connection.permissions` (every user), the
 password with `psk-flags` 0 (kept by NetworkManager), `key-mgmt` from the access point's flags (`wpa-psk`, `sae`,
@@ -63,12 +63,21 @@ domains, plus `autoconnect` off and an interface name of its own (`wg-` and the 
 taken by a device or another connection). Its `.conf` file is read by our own parser, as nmcli's importer refuses any
 file whose name isn't an interface name and saves without a preview: unknown keys and the `wg-quick` ones (`PreUp`,
 `PostUp`, `Table`, `SaveConfig`, `FwMark`) are listed and left out, never run. A new private key comes from the OS's
-random bytes (`getrandom`), clamped as `wg genkey` does, its public key from X25519 (`x25519-dalek`). `wait_connected`
-follows an active connection until it is up, or reports why it ended: the device's state reason, or for a VPN the reason
-of its `StateChanged` signal; `connect_vpn` subscribes to that signal before it activates the VPN, because
-NetworkManager asks our agent for the secrets at once and a VPN that fails then can end before `ActivateConnection`
-returns. The change stream takes every signal of NetworkManager under `/org/freedesktop` and `NameOwnerChanged`, without
-traffic counters, `LastSeen`/`LastScan` and NetworkManager's old duplicate `PropertiesChanged` signals. Our secret agent
+random bytes (`getrandom`), clamped as `wg genkey` does, its public key from X25519 (`x25519-dalek`). OpenConnect and
+OpenVPN connections (`network::new_vpn`) are saved for every user with `autoconnect` off and only the `vpn` data needed
+to reach the server: OpenConnect's `gateway` and `protocol`, with the flags 2 for `cookie`, `gateway`, `gwcert` and
+`resolve` as the plugin's editor writes them; OpenVPN's `remote`, `connection-type` (`password`, `tls`, `password-tls`),
+`ca`, and `username` or `cert` and `key`, with `password-flags` and `cert-pass-flags` 2, so passwords are asked when the
+VPN connects. `has_vpn_plugin` looks for the plugin's `.name` file as the agent does. Any other VPN file goes to
+`nmcli connection import type <type> file <path>` (an argument array; nmcli found in `/usr/bin`, `/bin`,
+`/usr/local/bin`), whose error is shown as plain text; `new_vpn::file_kind` tells the type from the file: an
+`[Interface]` section is WireGuard's (read by our parser), `.pcf` or a `[main]` section vpnc's, `.ovpn` or OpenVPN's
+directives (`client`, `remote`, `dev`, `proto`) OpenVPN's, a `conn` section Libreswan's. `wait_connected` follows an
+active connection until it is up, or reports why it ended: the device's state reason, or for a VPN the reason of its
+`StateChanged` signal; `connect_vpn` subscribes to that signal before it activates the VPN, because NetworkManager asks
+our agent for the secrets at once and a VPN that fails then can end before `ActivateConnection` returns. The change
+stream takes every signal of NetworkManager under `/org/freedesktop` and `NameOwnerChanged`, without traffic counters,
+`LastSeen`/`LastScan` and NetworkManager's old duplicate `PropertiesChanged` signals. Our secret agent
 (`org.freedesktop.NetworkManager.SecretAgent` at its fixed path, registered as `io.github.mowi12.SwayThings` with the
 capability `VPN_HINTS`) is registered while the page is on screen and until a connection it started has finished, and
 again when the owner of `org.freedesktop.NetworkManager` changes (NetworkManager forgets agents when it restarts). It
