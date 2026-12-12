@@ -12,6 +12,10 @@
 //! what Sway Things made of it. _Remove_ and _Back to Your Config's Binding_ sit at the start
 //! of the buttons.
 //!
+//! Saving on keys that another binding has asks what happens to that one ([`Answer`]): _Choose New
+//! Keys…_ saves, then opens the dialog again for the old binding, without keys; _Replace_ leaves
+//! it without any.
+//!
 //! A binding that can't be changed here opens the same dialog without the parts that change it:
 //! why it can't, its details, and a button to the setting that owns it, if one does. The binding
 //! of a setting of another page (the terminal, the launcher, a screenshot key) shows only its
@@ -112,6 +116,27 @@ enum Status {
     Error,
 }
 
+/// What happens to the binding whose keys a new one takes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Answer {
+    /// Nothing is saved; the dialog stays open.
+    Cancel,
+    /// The new binding takes its place, and its action has no keys any more.
+    Replace,
+    /// The new binding takes its place, and it gets other keys.
+    NewKeys,
+}
+
+/// The question that is open, and the binding it is about.
+#[derive(Debug)]
+struct Question {
+    old: Line,
+    /// What it does, in words.
+    what: String,
+    /// Closes the question when it is answered another way.
+    open: gtk::gio::Cancellable,
+}
+
 /// The dialog's widgets and what it edits.
 #[derive(Debug, Clone)]
 pub struct Editor {
@@ -164,6 +189,8 @@ struct Editing {
     owner: Option<&'static str>,
     /// The modes of the mode drop-down, the default one first.
     modes: Vec<String>,
+    /// The question about the binding that has the keys, while it is open.
+    question: Option<Question>,
     model: Option<Model>,
     keymap: Rc<Option<GdkKeymap>>,
 }
@@ -216,6 +243,44 @@ impl Editor {
         editor
     }
 
+    /// Opens the dialog for `old`, a binding whose keys another one took: a new binding that does
+    /// the same (`what`) with the same options, without keys yet.
+    fn open_moved(
+        parent: &gtk::Window,
+        model: &Model,
+        old: Line,
+        what: &str,
+        keymap: Rc<Option<GdkKeymap>>,
+    ) -> Self {
+        let editor = Self::open(parent, model, None, keymap);
+        let title = trf(
+            msg!("New Keys for \u{201c}{what}\u{201d}"),
+            &[("what", &what)],
+        );
+        editor.window.set_title(Some(&title));
+        editor.heading.set_text(&title);
+        editor.locked_text.set_text(tr(msg!(
+            "The shortcut you just saved has its keys now. If you cancel, it stays without keys."
+        )));
+        editor.locked.set_visible(true);
+        let mode = editor
+            .state
+            .borrow()
+            .modes
+            .iter()
+            .position(|mode| *mode == old.mode)
+            .and_then(|index| u32::try_from(index).ok());
+        editor.mode.set_selected(mode.unwrap_or(0));
+        editor.locked_screen.set_active(old.flags.locked);
+        editor.to_code.set_active(old.flags.to_code);
+        if let Some(command) = &old.command {
+            editor.action.show(command);
+        }
+        editor.state.borrow_mut().base = Some(old);
+        editor.refresh();
+        editor
+    }
+
     /// The dialog opened last, while it is open: the one a click on a row or _Add Shortcut…_
     /// opened, for tests.
     pub fn last_opened() -> Option<Self> {
@@ -226,6 +291,16 @@ impl Editor {
     /// The dialog's window.
     pub fn window(&self) -> &gtk::Window {
         &self.window
+    }
+
+    /// Whether the dialog asks what happens to the binding that has the keys.
+    pub fn asks(&self) -> bool {
+        self.state.borrow().question.is_some()
+    }
+
+    /// The title, for tests.
+    pub fn heading(&self) -> String {
+        self.heading.text().to_string()
     }
 
     /// The field that takes the keys.
@@ -502,7 +577,7 @@ impl Editor {
         self.capture
             .connect_clicked(move |_| editor.start_capture());
         let editor = self.clone();
-        self.save.connect_clicked(move |_| editor.store());
+        self.save.connect_clicked(move |_| editor.save_or_ask());
         let editor = self.clone();
         self.remove.connect_clicked(move |_| editor.remove_row());
         let editor = self.clone();
@@ -538,6 +613,9 @@ impl Editor {
         let editor = self.clone();
         self.window.connect_close_request(move |_| {
             editor.listen(false);
+            if let Some(question) = editor.take_question() {
+                question.open.cancel();
+            }
             glib::Propagation::Proceed
         });
         let editor = self.clone();
@@ -1046,10 +1124,101 @@ impl Editor {
         (texts, blocked)
     }
 
-    /// Stores the binding and closes the dialog.
-    fn store(&self) {
+    /// Stores the binding, or asks first what happens to the one that has its keys.
+    fn save_or_ask(&self) {
+        if self.asks() {
+            return;
+        }
         let Ok(line) = self.line() else {
             return;
+        };
+        let replaced = self.listing().and_then(|listing| {
+            let editing = self.state.borrow();
+            let keymap = (*editing.keymap)
+                .as_ref()
+                .map(|keymap| keymap as &dyn Keymap);
+            let skip = editing
+                .row
+                .as_ref()
+                .and_then(|row| listing.rows().iter().position(|other| other == row));
+            let old = listing.replaced_by(&line, keymap, skip)?;
+            Some((old.line.clone(), super::title_of(old).0))
+        });
+        match replaced {
+            Some((old, what)) => self.ask(old, &what),
+            None => {
+                self.store();
+            }
+        }
+    }
+
+    /// Asks what happens to `old`, which does `what` and has the keys.
+    fn ask(&self, old: Line, what: &str) {
+        let open = gtk::gio::Cancellable::new();
+        self.state.borrow_mut().question = Some(Question {
+            old,
+            what: what.to_owned(),
+            open: open.clone(),
+        });
+        let dialog = gtk::AlertDialog::builder()
+            .message(trf(
+                msg!("These keys belong to \u{201c}{what}\u{201d}"),
+                &[("what", &what)],
+            ))
+            .detail(tr(msg!(
+                "Choose new keys for it, or replace it and leave it without keys"
+            )))
+            .buttons([
+                tr(msg!("Cancel")),
+                tr(msg!("Replace")),
+                tr(msg!("Choose New Keys…")),
+            ])
+            .cancel_button(0)
+            .default_button(2)
+            .modal(true)
+            .build();
+        let editor = self.clone();
+        dialog.choose(Some(&self.window), Some(&open), move |answer| {
+            editor.answer(match answer {
+                Ok(1) => Answer::Replace,
+                Ok(2) => Answer::NewKeys,
+                _ => Answer::Cancel,
+            });
+        });
+    }
+
+    /// The open question, which is open no longer.
+    fn take_question(&self) -> Option<Question> {
+        self.state.borrow_mut().question.take()
+    }
+
+    /// Answers the open question; nothing without one.
+    pub fn answer(&self, answer: Answer) {
+        let Some(question) = self.take_question() else {
+            return;
+        };
+        question.open.cancel();
+        if answer == Answer::Cancel {
+            return;
+        }
+        // The main window, before the dialog is gone.
+        let parent = self.window.transient_for();
+        let (model, keymap) = {
+            let editing = self.state.borrow();
+            (editing.model.clone(), editing.keymap.clone())
+        };
+        if !self.store() || answer != Answer::NewKeys {
+            return;
+        }
+        if let (Some(parent), Some(model)) = (parent, model) {
+            Self::open_moved(&parent, &model, question.old, &question.what, keymap);
+        }
+    }
+
+    /// Stores the binding and closes the dialog. Says whether it did.
+    fn store(&self) -> bool {
+        let Ok(line) = self.line() else {
+            return false;
         };
         let (model, row, keymap) = {
             let editing = self.state.borrow();
@@ -1059,10 +1228,10 @@ impl Editor {
                 editing.keymap.clone(),
             )
         };
-        let Some(model) = model else { return };
+        let Some(model) = model else { return false };
         let keymap = (*keymap).as_ref().map(|keymap| keymap as &dyn Keymap);
         let Some(listing) = model.bindings(keymap) else {
-            return;
+            return false;
         };
         let items = model.binding_items();
         let new = match &row {
@@ -1070,13 +1239,13 @@ impl Editor {
             Some(row) => {
                 let Some(index) = listing.rows().iter().position(|other| other == row) else {
                     self.changed_meanwhile();
-                    return;
+                    return false;
                 };
                 if owned::keys_setting(&row.kind).is_some() {
                     let keys = self.state.borrow().keys.clone().unwrap_or_default();
                     store_changes(&model, owned::rekey(&listing, &items, index, &keys, keymap));
                     self.window.close();
-                    return;
+                    return true;
                 }
                 edit::change(&listing, &items, index, &line, keymap)
             }
@@ -1085,6 +1254,7 @@ impl Editor {
             model.set(BINDINGS, None, Value::List(new));
         }
         self.window.close();
+        true
     }
 
     /// Removes the binding and closes the dialog: the binding of another page's setting through

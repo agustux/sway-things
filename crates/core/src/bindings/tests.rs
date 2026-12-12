@@ -919,6 +919,36 @@ fn the_binding_that_does_an_action_is_found() {
 }
 
 #[test]
+fn the_binding_a_new_one_replaces_is_named() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut state = state(&dir);
+    set_items(&mut state, &["bindsym $mod+x exec \"firefox\""]);
+    let locations = locations();
+    let status = status(USER, &locations);
+    let path = locations.path(crate::registry::ConfigFile::Bindings);
+    let listing = Listing::new(&status, &state, &path, None);
+    let replaced = |text: &str, skip: Option<usize>| {
+        listing
+            .replaced_by(&ours::parse_item(text).unwrap(), None, skip)
+            .and_then(|row| row.line.command.clone())
+    };
+    // One of the user's and one of Sway Things.
+    let menu = replaced("bindsym $mod+d exec foot", None);
+    assert_eq!(menu.as_deref(), Some("exec menu"));
+    assert!(replaced("bindsym $mod+x exec foot", None).is_some());
+    // Free keys, the same command, and a line after the include that can't be replaced.
+    assert_eq!(replaced("bindsym $mod+z exec foot", None), None);
+    assert_eq!(replaced("bindsym $mod+d exec menu", None), None);
+    assert_eq!(replaced("bindsym $mod+f exec foot", None), None);
+    // The binding being edited isn't replaced by itself.
+    let own = listing
+        .rows()
+        .iter()
+        .position(|row| row.line.command.as_deref() == Some("exec menu"));
+    assert_eq!(replaced("bindsym $mod+d exec foot", own), None);
+}
+
+#[test]
 fn the_listing_shows_changes_removals_and_clashes() {
     let dir = tempfile::tempdir().unwrap();
     let mut state = state(&dir);

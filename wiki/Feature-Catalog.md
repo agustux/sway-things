@@ -395,7 +395,7 @@ include.
       `unbindsym` + a new `bindsym` in our include (no edit of the user's file)
 - [x] 🟢 Locking the screen, the notification panel and Do Not Disturb as actions, with a row on the pages they belong
       to
-- [x] 🟡 Conflict detection between bindings
+- [x] 🟡 Conflict detection between bindings; saving on keys in use asks whether the old binding gets new keys
 - [x] 🟡 Main modifier (`$mod`) for **our generated** bindings. Sway substitutes variables when a line is read, so this
       doesn't rebind hand-written lines; the page explains this
 - [x] 🟢 Media keys: volume, mute, brightness, play/pause/next (`wpctl`, `brightnessctl`, `playerctl`)

@@ -479,6 +479,23 @@ impl Listing {
         }
     }
 
+    /// The binding that a new one `line` takes the place of, so that nothing runs its command any
+    /// more: one in effect on the same keys that Sway Things can replace and that does something
+    /// else. `skip` is the row being edited.
+    pub fn replaced_by(
+        &self,
+        line: &Line,
+        keymap: Option<&dyn Keymap>,
+        skip: Option<usize>,
+    ) -> Option<&Row> {
+        let identity = ours::resolve(line, self.modifier).identity(keymap);
+        self.users_of(line, keymap, skip).into_iter().find(|row| {
+            row.editable()
+                && row.line.identity(keymap) == identity
+                && row.line.command != line.command
+        })
+    }
+
     /// The rows in effect that `line` (in its mode) would clash with: the same binding for sway,
     /// a keysym and a keycode binding of the same key, or one that differs only in `--locked`.
     /// `skip` is the row being edited, which the new binding replaces.
