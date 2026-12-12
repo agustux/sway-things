@@ -13,6 +13,7 @@
 //! are NetworkManager's own, which it keeps across reboots.
 
 mod agent;
+pub mod enterprise;
 mod nm;
 mod openconnect;
 #[cfg(any(test, feature = "test-support"))]
@@ -614,8 +615,8 @@ pub fn check_ssid(ssid: &str) -> Result<(), InputError> {
 }
 
 /// Checks `password` for a network with `security`, as NetworkManager does: WPA Personal takes 8
-/// to 63 bytes or 64 hexadecimal digits, WPA3 Personal anything but nothing. Other kinds take no
-/// password.
+/// to 63 bytes or 64 hexadecimal digits, WPA3 Personal and an 802.1X account anything but
+/// nothing. Other kinds take no password.
 ///
 /// # Errors
 ///
@@ -633,7 +634,9 @@ pub fn check_password(security: Security, password: &str) -> Result<(), InputErr
                 Ok(())
             }
         }
-        Security::Wpa3Personal if password.is_empty() => Err(InputError::EmptyPassword),
+        Security::Wpa3Personal | Security::Enterprise if password.is_empty() => {
+            Err(InputError::EmptyPassword)
+        }
         _ => Ok(()),
     }
 }
@@ -870,6 +873,11 @@ mod tests {
         );
         assert_eq!(check_password(Security::Wpa3Personal, "short"), Ok(()));
         assert_eq!(check_password(Security::Open, ""), Ok(()));
+        assert_eq!(
+            check_password(Security::Enterprise, ""),
+            Err(InputError::EmptyPassword)
+        );
+        assert_eq!(check_password(Security::Enterprise, "x"), Ok(()));
     }
 
     #[test]

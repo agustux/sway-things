@@ -22,6 +22,7 @@ use zbus::{Connection, MatchRule, Message, MessageStream};
 pub(super) use self::snapshot::value_bytes;
 use self::snapshot::{snapshot, state_reason, text};
 use super::agent::{self, Agent, AgentEvent, Settings, VpnState};
+use super::enterprise::Enterprise;
 use super::wireguard::{self, WireGuard};
 use super::{
     ActiveState, Device, Error, Network, Security, Snapshot, check_password, check_ssid, clean,
@@ -364,6 +365,35 @@ impl NetworkManager {
         check_ssid(ssid).map_err(Error::Invalid)?;
         let settings = wifi_settings(ssid.as_bytes(), security, password, true)?;
         self.add_and_activate(&settings, device, NONE).await
+    }
+
+    /// Connects `device` to the WPA Enterprise (802.1X) `network` with `enterprise`, as a new
+    /// connection only for the user of this session, its secrets kept by NetworkManager. Returns
+    /// the path of the active connection, to pass to [`wait_connected`](Self::wait_connected).
+    ///
+    /// # Errors
+    ///
+    /// [`Error::Failed`] with what is wrong if [`Enterprise::check`] refuses it, for a network
+    /// that isn't 802.1X, or if NetworkManager refuses; otherwise as
+    /// [`connect_network`](Self::connect_network).
+    pub async fn connect_enterprise(
+        &self,
+        device: &Device,
+        network: &Network,
+        enterprise: &Enterprise,
+    ) -> Result<String, Error> {
+        if network.security != Security::Enterprise {
+            return Err(Error::Failed(
+                msg!("This network doesn't sign in with 802.1X").into(),
+            ));
+        }
+        enterprise
+            .check()
+            .map_err(|(_, error)| Error::Failed(error.text()))?;
+        let user = gio::glib::user_name();
+        let settings = enterprise_settings(&network.ssid, enterprise, &user.to_string_lossy());
+        self.add_and_activate(&settings, &device.path, &network.access_point)
+            .await
     }
 
     /// Saves `wireguard` as a new WireGuard connection, switched off: for every user of the
@@ -885,7 +915,7 @@ fn wifi_settings(
     password: Option<&str>,
     hidden: bool,
 ) -> Result<NewSettings<'static>, Error> {
-    if !security.supported() {
+    if !security.supported() || security == Security::Enterprise {
         return Err(Error::Failed(
             msg!("This kind of network needs nm-connection-editor").into(),
         ));
@@ -915,6 +945,31 @@ fn wifi_settings(
         settings.insert("802-11-wireless-security", secured);
     }
     Ok(settings)
+}
+
+/// The settings of a new connection to the 802.1X network `ssid` with `enterprise`, checked
+/// already: only for `user` (`permissions`), as GNOME Settings makes them, its secrets kept by
+/// NetworkManager (flags 0).
+fn enterprise_settings(ssid: &[u8], enterprise: &Enterprise, user: &str) -> NewSettings<'static> {
+    HashMap::from([
+        (
+            "connection",
+            HashMap::from([
+                ("type", Value::from("802-11-wireless")),
+                ("id", Value::from(ssid_text(ssid))),
+                ("permissions", Value::from(vec![format!("user:{user}:")])),
+            ]),
+        ),
+        (
+            "802-11-wireless",
+            HashMap::from([("ssid", Value::from(ssid.to_vec()))]),
+        ),
+        (
+            "802-11-wireless-security",
+            HashMap::from([("key-mgmt", Value::from("wpa-eap"))]),
+        ),
+        ("802-1x", enterprise.setting()),
+    ])
 }
 
 /// The settings of a new WireGuard connection for `wireguard`, checked already, on the interface

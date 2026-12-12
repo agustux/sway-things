@@ -294,6 +294,32 @@ fn noisy_changes_are_not_relevant() {
 }
 
 /// A WireGuard connection with one peer, as the form makes it.
+#[test]
+fn an_enterprise_connection_is_only_for_the_user() {
+    use crate::network::enterprise::{Enterprise, ServerCheck};
+    let enterprise = Enterprise {
+        identity: "jane".to_owned(),
+        password: "secret".to_owned(),
+        server: ServerCheck::None,
+        ..Enterprise::default()
+    };
+    let settings = enterprise_settings(b"eduroam", &enterprise, "jane");
+    let connection = &settings["connection"];
+    assert_eq!(connection["id"], Value::from("eduroam"));
+    assert_eq!(connection["type"], Value::from("802-11-wireless"));
+    assert_eq!(
+        connection["permissions"],
+        Value::from(vec!["user:jane:".to_owned()])
+    );
+    assert_eq!(
+        settings["802-11-wireless-security"]["key-mgmt"],
+        Value::from("wpa-eap")
+    );
+    assert_eq!(settings["802-1x"]["password-flags"], Value::from(0u32));
+    // The Personal path refuses 802.1X: it has nothing to sign in with.
+    assert!(wifi_settings(b"eduroam", Security::Enterprise, None, false).is_err());
+}
+
 fn office() -> WireGuard {
     WireGuard {
         name: " Office ".to_owned(),
