@@ -292,3 +292,86 @@ fn noisy_changes_are_not_relevant() {
     assert!(!relevant_change(STATISTICS, names(&["RxBytes"]).iter()));
     assert!(relevant_change(DEVICE, names(&["State"]).iter()));
 }
+
+/// A WireGuard connection with one peer, as the form makes it.
+fn office() -> WireGuard {
+    WireGuard {
+        name: " Office ".to_owned(),
+        private_key: "yAnz5TF+lXXJte14tji3zlMNq+hd2rYUIgJBgB3fBmk=".to_owned(),
+        addresses: vec!["10.44.0.2/24".to_owned(), "fd00::2".to_owned()],
+        dns: vec!["10.44.0.1".to_owned()],
+        listen_port: None,
+        mtu: Some(1420),
+        peers: vec![wireguard::Peer {
+            public_key: "xTIBA5rboUvnH4htodjb6e697QjLERt1NAB4mZqp8Dg=".to_owned(),
+            endpoint: Some("vpn.example.org:51820".to_owned()),
+            allowed_ips: vec!["0.0.0.0/0".to_owned(), "::/0".to_owned()],
+            preshared_key: None,
+            keepalive: Some(25),
+        }],
+    }
+}
+
+#[test]
+fn a_wireguard_connection_has_the_settings_of_nms_importer() {
+    let settings = wireguard_settings(&office(), "wg-office", "u-1");
+    let connection = &settings["connection"];
+    assert_eq!(connection["id"], Value::from("Office"));
+    assert_eq!(connection["type"], Value::from("wireguard"));
+    assert_eq!(connection["interface-name"], Value::from("wg-office"));
+    assert_eq!(connection["autoconnect"], Value::from(false));
+    assert!(!connection.contains_key("permissions"));
+    let wg = &settings["wireguard"];
+    assert_eq!(wg["private-key-flags"], Value::from(0u32));
+    assert_eq!(wg["mtu"], Value::from(1420u32));
+    assert!(!wg.contains_key("listen-port"));
+    let peers =
+        <Vec<HashMap<String, OwnedValue>>>::try_from(value(wg["peers"].try_clone().unwrap()))
+            .unwrap();
+    assert_eq!(peers.len(), 1);
+    assert_eq!(peers[0]["endpoint"], value("vpn.example.org:51820"));
+    assert_eq!(peers[0]["persistent-keepalive"], value(25u32));
+    assert!(!peers[0].contains_key("preshared-key"));
+    assert_eq!(
+        peers[0]["allowed-ips"],
+        value(vec!["0.0.0.0/0".to_owned(), "::/0".to_owned()])
+    );
+    let ipv4 = &settings["ipv4"];
+    assert_eq!(ipv4["method"], Value::from("manual"));
+    assert_eq!(
+        ipv4["dns"],
+        Value::from(vec![u32::from_ne_bytes([10, 44, 0, 1])])
+    );
+    assert_eq!(ipv4["dns-search"], Value::from(vec!["~".to_owned()]));
+    let addresses = <Vec<HashMap<String, OwnedValue>>>::try_from(value(
+        ipv4["address-data"].try_clone().unwrap(),
+    ))
+    .unwrap();
+    assert_eq!(addresses[0]["address"], value("10.44.0.2"));
+    assert_eq!(addresses[0]["prefix"], value(24u32));
+    let ipv6 = &settings["ipv6"];
+    assert_eq!(ipv6["method"], Value::from("manual"));
+    assert!(!ipv6.contains_key("dns"), "no IPv6 server, no DNS on IPv6");
+}
+
+#[test]
+fn a_family_without_addresses_is_disabled_and_search_domains_are_kept() {
+    let mut wireguard = office();
+    wireguard.addresses = vec!["10.44.0.2/24".to_owned()];
+    wireguard.dns = vec!["10.44.0.1".to_owned(), "corp.example".to_owned()];
+    wireguard.peers[0].preshared_key = Some(wireguard.private_key.clone());
+    let settings = wireguard_settings(&wireguard, "wg-office", "u-1");
+    assert_eq!(
+        settings["ipv6"],
+        HashMap::from([("method", Value::from("disabled"))])
+    );
+    assert_eq!(
+        settings["ipv4"]["dns-search"],
+        Value::from(vec!["corp.example".to_owned()])
+    );
+    let peers = <Vec<HashMap<String, OwnedValue>>>::try_from(value(
+        settings["wireguard"]["peers"].try_clone().unwrap(),
+    ))
+    .unwrap();
+    assert_eq!(peers[0]["preshared-key-flags"], value(0u32));
+}
