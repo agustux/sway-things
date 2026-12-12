@@ -5,6 +5,10 @@
 
 use zbus::zvariant::Value as DbusValue;
 
+use sway_things_core::power::lock_screen::{
+    BACKGROUND, FOLDER, IMAGE, LOOK, SCREEN_BLUR, SCREEN_DARKEN, SHUFFLE,
+};
+
 use super::*;
 
 pub(crate) fn check_power_pages() -> Vec<(String, Outcome)> {
@@ -24,6 +28,10 @@ pub(crate) fn check_power_pages() -> Vec<(String, Outcome)> {
         (
             "power: what logind does with the lid and the power button".to_owned(),
             check_power_logind(),
+        ),
+        (
+            "power: the lock screen shows the rows of its background".to_owned(),
+            check_lock_screen_rows(),
         ),
     ]
 }
@@ -274,6 +282,45 @@ pub(crate) fn check_power_logind() -> Outcome {
     ensure(
         logind.held() == "Do nothing",
         &format!("  held down: {}", logind.held()),
+    )?;
+    window.destroy();
+    Ok(())
+}
+
+/// The rows of the blurred screen and of the folder show only for that background.
+pub(crate) fn check_lock_screen_rows() -> Outcome {
+    let fixture = fixture(SWAY, "version = 1\n", USERS, true)?;
+    let window = open(&fixture, Page::LockScreen)?;
+    let shown = |background: &str, look: &str| -> Result<Vec<&'static str>, String> {
+        for (key, value) in [(BACKGROUND, background), (LOOK, look)] {
+            fixture
+                .model
+                .set(key, None, Value::Choice(value.to_owned()));
+        }
+        wait_for_model(&fixture.model)?;
+        settle(&window)?;
+        let page = widget::<sway_things_gui::widgets::LockScreenPage>(&window)?;
+        let section = page
+            .lock_screen_section()
+            .ok_or("  no section of the lock screen")?;
+        Ok(section.shown_keys())
+    };
+    for (background, look, expected) in [
+        ("look", "theme", vec![LOOK, BACKGROUND]),
+        (
+            "screen",
+            "theme",
+            vec![LOOK, BACKGROUND, SCREEN_BLUR, SCREEN_DARKEN],
+        ),
+        ("folder", "theme", vec![LOOK, BACKGROUND, FOLDER, SHUFFLE]),
+    ] {
+        let keys = shown(background, look)?;
+        ensure(keys == expected, &format!("  {background}: {keys:?}"))?;
+    }
+    // The picture of the custom look has no place while something else stands there.
+    ensure(
+        shown("look", "custom")?.contains(&IMAGE) && !shown("screen", "custom")?.contains(&IMAGE),
+        "  the picture's row",
     )?;
     window.destroy();
     Ok(())

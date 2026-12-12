@@ -472,6 +472,8 @@ One switch starts swayidle for every step, so suspending after a while is here t
 - [x] 🟡 Lock screen appearance: the app's theme (each display's wallpaper, the window colors and the accent) or a
       color, image, indicator and ring colors of your own (our swaylock config, `swaylock -C`); blur and a clock with
       swaylock-effects; a preview drawn in GTK and _Lock Now to Try_
+- [x] 🟡 Lock screen background with plain swaylock: the screen blurred and darkened (grim), or pictures of a folder,
+      one per display, shuffled or by name
 
 ### Region & Time
 

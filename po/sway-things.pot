@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-13 18:18+0100\n"
+"POT-Creation-Date: 2026-12-13 18:09+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -16645,6 +16645,12 @@ msgstr ""
 
 #: crates/gui/src/widgets/power/lock_screen.rs
 msgid "The lock screen is swaylock's. Install it to lock the screen:"
+msgstr ""
+
+#: crates/gui/src/widgets/power/lock_screen.rs
+msgid ""
+"The picture of the screen needs grim. Until it is installed, the background "
+"of the look shows."
 msgstr ""
 
 #: crates/gui/src/widgets/power/lock_screen.rs

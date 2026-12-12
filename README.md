@@ -126,7 +126,8 @@ released.
 ### System
 
 - **Power & Battery:** power profile, battery and charge limit, what the lid and the power button do
-- **Lock Screen:** locking, turning the screens off and suspending after a while, the lock screen's look
+- **Lock Screen:** locking, turning the screens off and suspending after a while, the lock screen's look, with the
+  screen blurred or pictures of a folder behind it
 - **Region & Time:** time zone, automatic time and time zone, language and formats
 - **Accessibility:** high contrast, status shapes, animations, scrollbars, the blinking text cursor; the way to a larger
   cursor, larger text and key repeat
