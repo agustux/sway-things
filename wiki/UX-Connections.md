@@ -73,11 +73,17 @@ The Network page shows NetworkManager's live state; like Bluetooth it has no res
 - **Other networks:** the networks around, by signal level and name; for the search see
   [Searching for devices and networks](#searching-for-devices-and-networks). _Connect_ on a secured network asks for the
   password: a field with the eye, checked as NetworkManager checks it, and the note _Saved for all users of this
-  computer._ 802.1X and WEP networks offer _Set Up…_, which opens nm-connection-editor. The last row is _Connect to
-  Hidden Network…_: name, security (none, WPA & WPA2 Personal, WPA3 Personal) and password.
+  computer._ WEP networks offer _Set Up…_, which opens nm-connection-editor. The last row is _Connect to Hidden
+  Network…_: name, security (none, WPA & WPA2 Personal, WPA3 Personal) and password.
+- **802.1X networks:** _Connect_ opens a dialog: the sign-in method (PEAP, TTLS, TLS), user name and an optional
+  anonymous identity; for PEAP and TTLS the inner authentication (MSCHAPv2, PAP) and the password; for TLS the user's
+  certificate, private key and its optional password, each chosen with _Choose File…_. _Check the server_ offers the
+  system's certificates (the default, with a required domain like `example.org`), a CA certificate file (the domain
+  optional) or _Don't check_, which shows a warning. A note says the connection reads the files where they are, and one
+  below says it is saved only for this user. Hidden 802.1X networks stay with nm-connection-editor.
 - **Wrong password:** while the page is on screen, and until a connection it started has finished, NetworkManager asks
-  the page when a password is missing or wrong: _Wrong password for “Home”_ with a password field. Canceling gives up
-  the connection.
+  the page when a password is missing or wrong: _Wrong password for “Home”_ with a password field; on an 802.1X network
+  the account's password or the private key's. Canceling gives up the connection.
 - **Details:** a dialog with selectable values: signal, band, security, link speed, addresses, gateway, DNS, hardware
   address.
 - **Wired:** a row per device with its state, speed and address and a switch. While the cable is unplugged the row only

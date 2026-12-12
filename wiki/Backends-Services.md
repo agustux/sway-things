@@ -51,51 +51,58 @@ connection. The page asks for a scan every 15 s while it is on screen and Wi-Fi 
 `app.wifi_search = "manual"` for one after _Search_, which waits until the device's `LastScan` moves on (at most 15 s).
 A new connection is built as `nmcli device wifi connect` builds it: no `connection.permissions` (every user), the
 password with `psk-flags` 0 (kept by NetworkManager), `key-mgmt` from the access point's flags (`wpa-psk`, `sae`,
-`owe`). A WireGuard connection (`network::wireguard`) is built as `nmcli connection import type wireguard` builds it:
-the keys with flags 0, an IP family without an address `disabled`, the DNS servers with the search domain `~` unless the
-file has search domains, plus `autoconnect` off and an interface name of its own (`wg-` and the name, cut to 15 bytes,
-numbered when taken by a device or another connection). Its `.conf` file is read by our own parser, as nmcli's importer
-refuses any file whose name isn't an interface name and saves without a preview: unknown keys and the `wg-quick` ones
-(`PreUp`, `PostUp`, `Table`, `SaveConfig`, `FwMark`) are listed and left out, never run. A new private key comes from
-the OS's random bytes (`getrandom`), clamped as `wg genkey` does, its public key from X25519 (`x25519-dalek`).
-`wait_connected` follows an active connection until it is up, or reports why it ended: the device's state reason, or for
-a VPN the reason of its `StateChanged` signal; `connect_vpn` subscribes to that signal before it activates the VPN,
-because NetworkManager asks our agent for the secrets at once and a VPN that fails then can end before
-`ActivateConnection` returns. The change stream takes every signal of NetworkManager under `/org/freedesktop` and
-`NameOwnerChanged`, without traffic counters, `LastSeen`/`LastScan` and NetworkManager's old duplicate
-`PropertiesChanged` signals. Our secret agent (`org.freedesktop.NetworkManager.SecretAgent` at its fixed path,
-registered as `io.github.mowi12.SwayThings` with the capability `VPN_HINTS`) is registered while the page is on screen
-and until a connection it started has finished, and again when the owner of `org.freedesktop.NetworkManager` changes
-(NetworkManager forgets agents when it restarts). It answers only NetworkManager: for WPA and WPA3 Personal passwords
-when it may ask the user, and for the `vpn` secrets of a VPN connection through its plugin's auth dialog
-(`network::vpn`). The plugin's `.name` file is looked up as libnm does (`NM_VPN_PLUGIN_DIR`,
-`/usr/lib/NetworkManager/VPN`, `/etc/NetworkManager/VPN`; only files of root or the user that nobody else may write),
-matched by `service` or `aliases`; its `[GNOME]` group names the `auth-dialog` (a bare name is in `/usr/libexec`) and
-whether it supports `--external-ui-mode` and hints. The dialog is started with an argument array as GNOME Shell starts
-it (`-u` UUID, `-n` name, `-s` service, `-i` when it may ask, `-r` when the old secrets failed, `-t` per hint), reads
-the VPN's data and secrets from stdin and answers on stdout: key and value lines up to an empty line, then it gets
-`QUIT` and ends by itself; in external UI mode a key file whose fields with `ShouldAsk` the page asks for in a dialog of
-its own. `CancelGetSecrets` ends a running dialog. OpenConnect VPNs don't use the plugin's dialog, which fails for some
-servers: the agent signs in itself (`network::openconnect`), as nmcli does. It runs `openconnect --authenticate` (found
-in `/usr/sbin`, `/sbin`, `/usr/local/sbin`, then the `bin` directories) in the C.UTF-8 locale with the profile's
-settings as `--option=value` (`protocol`, `useragent`, `reported_os`, certificates, proxy, token mode) and the server
-after `--`, plus `--external-browser=xdg-open` for web sign-ins. openconnect asks one field at a time on stderr, a
-prompt without a line break (ending in a colon, or followed by half a second of silence) and a line read from stdin; its
-progress lines are recognized by their beginnings, and the other lines are the server's message for the next prompt. A
-field is secret unless its label names a user, account or group; `LABEL [a|b]:` is a choice. Each prompt is a step of a
-`SignIn`, which the page shows in one dialog; an answer has its line breaks taken out. The `COOKIE`, `CONNECT_URL` (else
-`HOST`), `FINGERPRINT` and `RESOLVE` it prints become the `cookie`, `gateway`, `gwcert` and `resolve` secrets. A prompt
-to accept a certificate that failed verification ends the sign-in. Why it failed (no openconnect, the certificate, the
-server's last message) is noted for `connect_vpn`. Before it connects an OpenConnect VPN, `connect_vpn` gives a profile
-without them the flags 2 (not saved) for `cookie`, `gateway`, `gwcert` and `resolve`, as the plugin's editor does
-(`Update`, with the secrets NetworkManager keeps): NetworkManager drops secrets from an agent for keys it takes to be
-stored, which a profile made with `nmcli connection add` would lead to. Nothing is stored by Sway Things: the secrets go
-back to NetworkManager, which keeps them as their flags say; those left to an agent are asked for again (no keyring).
-Without an auth dialog (only the plugin's KDE part, or its GNOME package missing) the agent answers `NoSecrets` and
-notes it, so `connect_vpn` reports which plugin's GNOME part is missing. Everything else (802.1X, WireGuard, whose keys
-are in the connection) gets `NoSecrets`, so another agent can answer. `delegate` starts nm-connection-editor: the whole
-editor, `--create --type=802-11-wireless`, or `--edit` with a connection's UUID, which is checked to be one before it
-becomes an argument.
+`owe`). An 802.1X network (`network::enterprise`) gets a connection only for the user of the session
+(`connection.permissions` `user:<name>:`, the name from the passwd entry), as GNOME Settings makes it, with `key-mgmt`
+`wpa-eap` and the `802-1x` setting: the method (`peap`, `ttls` with `phase2-auth` `mschapv2` or `pap`, `tls` with
+`client-cert`, `private-key` and its password), the secrets with flags 0, files as `file://` paths that NetworkManager
+reads where they are, and the server check: `system-ca-certs` with a required `domain-suffix-match` (the system's CAs
+alone would accept any server with a public certificate), a `ca-cert` file with an optional domain, or none. A WireGuard
+connection (`network::wireguard`) is built as `nmcli connection import type wireguard` builds it: the keys with flags 0,
+an IP family without an address `disabled`, the DNS servers with the search domain `~` unless the file has search
+domains, plus `autoconnect` off and an interface name of its own (`wg-` and the name, cut to 15 bytes, numbered when
+taken by a device or another connection). Its `.conf` file is read by our own parser, as nmcli's importer refuses any
+file whose name isn't an interface name and saves without a preview: unknown keys and the `wg-quick` ones (`PreUp`,
+`PostUp`, `Table`, `SaveConfig`, `FwMark`) are listed and left out, never run. A new private key comes from the OS's
+random bytes (`getrandom`), clamped as `wg genkey` does, its public key from X25519 (`x25519-dalek`). `wait_connected`
+follows an active connection until it is up, or reports why it ended: the device's state reason, or for a VPN the reason
+of its `StateChanged` signal; `connect_vpn` subscribes to that signal before it activates the VPN, because
+NetworkManager asks our agent for the secrets at once and a VPN that fails then can end before `ActivateConnection`
+returns. The change stream takes every signal of NetworkManager under `/org/freedesktop` and `NameOwnerChanged`, without
+traffic counters, `LastSeen`/`LastScan` and NetworkManager's old duplicate `PropertiesChanged` signals. Our secret agent
+(`org.freedesktop.NetworkManager.SecretAgent` at its fixed path, registered as `io.github.mowi12.SwayThings` with the
+capability `VPN_HINTS`) is registered while the page is on screen and until a connection it started has finished, and
+again when the owner of `org.freedesktop.NetworkManager` changes (NetworkManager forgets agents when it restarts). It
+answers only NetworkManager: for WPA and WPA3 Personal passwords when it may ask the user, and for the `vpn` secrets of
+a VPN connection through its plugin's auth dialog (`network::vpn`). The plugin's `.name` file is looked up as libnm does
+(`NM_VPN_PLUGIN_DIR`, `/usr/lib/NetworkManager/VPN`, `/etc/NetworkManager/VPN`; only files of root or the user that
+nobody else may write), matched by `service` or `aliases`; its `[GNOME]` group names the `auth-dialog` (a bare name is
+in `/usr/libexec`) and whether it supports `--external-ui-mode` and hints. The dialog is started with an argument array
+as GNOME Shell starts it (`-u` UUID, `-n` name, `-s` service, `-i` when it may ask, `-r` when the old secrets failed,
+`-t` per hint), reads the VPN's data and secrets from stdin and answers on stdout: key and value lines up to an empty
+line, then it gets `QUIT` and ends by itself; in external UI mode a key file whose fields with `ShouldAsk` the page asks
+for in a dialog of its own. `CancelGetSecrets` ends a running dialog. OpenConnect VPNs don't use the plugin's dialog,
+which fails for some servers: the agent signs in itself (`network::openconnect`), as nmcli does. It runs
+`openconnect --authenticate` (found in `/usr/sbin`, `/sbin`, `/usr/local/sbin`, then the `bin` directories) in the
+C.UTF-8 locale with the profile's settings as `--option=value` (`protocol`, `useragent`, `reported_os`, certificates,
+proxy, token mode) and the server after `--`, plus `--external-browser=xdg-open` for web sign-ins. openconnect asks one
+field at a time on stderr, a prompt without a line break (ending in a colon, or followed by half a second of silence)
+and a line read from stdin; its progress lines are recognized by their beginnings, and the other lines are the server's
+message for the next prompt. A field is secret unless its label names a user, account or group; `LABEL [a|b]:` is a
+choice. Each prompt is a step of a `SignIn`, which the page shows in one dialog; an answer has its line breaks taken
+out. The `COOKIE`, `CONNECT_URL` (else `HOST`), `FINGERPRINT` and `RESOLVE` it prints become the `cookie`, `gateway`,
+`gwcert` and `resolve` secrets. A prompt to accept a certificate that failed verification ends the sign-in. Why it
+failed (no openconnect, the certificate, the server's last message) is noted for `connect_vpn`. Before it connects an
+OpenConnect VPN, `connect_vpn` gives a profile without them the flags 2 (not saved) for `cookie`, `gateway`, `gwcert`
+and `resolve`, as the plugin's editor does (`Update`, with the secrets NetworkManager keeps): NetworkManager drops
+secrets from an agent for keys it takes to be stored, which a profile made with `nmcli connection add` would lead to.
+Nothing is stored by Sway Things: the secrets go back to NetworkManager, which keeps them as their flags say; those left
+to an agent are asked for again (no keyring). Without an auth dialog (only the plugin's KDE part, or its GNOME package
+missing) the agent answers `NoSecrets` and notes it, so `connect_vpn` reports which plugin's GNOME part is missing. For
+`802-1x` it asks for the account's password (PEAP, TTLS) or the private key's (TLS) and answers it under `password` or
+`private-key-password`. Everything else (WireGuard, whose keys are in the connection, and other EAP methods) gets
+`NoSecrets`, so another agent can answer. `delegate` starts nm-connection-editor: the whole editor,
+`--create --type=802-11-wireless`, or `--edit` with a connection's UUID, which is checked to be one before it becomes an
+argument.
 
 ## Sound
 
