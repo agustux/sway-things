@@ -96,7 +96,7 @@ pub fn choose<'a>(
 }
 
 /// A number that differs from call to call.
-fn random() -> u64 {
+pub(crate) fn random() -> u64 {
     let mut hasher = std::collections::hash_map::RandomState::new().build_hasher();
     if let Ok(since) = SystemTime::now().duration_since(SystemTime::UNIX_EPOCH) {
         hasher.write_u128(since.as_nanos());

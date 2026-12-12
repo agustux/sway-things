@@ -208,6 +208,11 @@ fn lock_log() -> Option<PathBuf> {
         .map(|dir| PathBuf::from(dir).join("sway-things-lock.log"))
 }
 
+/// Whether swaylock runs in this session.
+pub fn is_locked() -> bool {
+    !process::find(SWAYLOCK, super::MARKER).is_empty()
+}
+
 /// Locks the screen with swaylock, reading `config` (`-C`) if given, and returns once it is
 /// locked: `swaylock -f` detaches only then. Nothing is started while swaylock runs in this
 /// session already, so the timeout, the lock before sleep and logind's `lock` event never start
@@ -222,7 +227,7 @@ fn lock_log() -> Option<PathBuf> {
 /// [`LockError::NoSwaylock`] if it isn't installed, [`LockError::Failed`] if it ended without
 /// locking.
 pub fn lock(config: Option<&Path>) -> Result<Locked, LockError> {
-    if !process::find(SWAYLOCK, super::MARKER).is_empty() {
+    if is_locked() {
         return Ok(Locked::Already);
     }
     let program = find(SWAYLOCK).ok_or(LockError::NoSwaylock)?;
