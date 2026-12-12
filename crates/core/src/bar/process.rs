@@ -24,7 +24,7 @@ use super::WaybarFiles;
 use super::starter::is_waybar;
 pub use super::starter::{
     Commands, Edit, Handover, Line, Starter, TakesEffect, UNIT_EDIT, arguments, handover,
-    handover_commands, handover_edit, shell_path, swaybars, unit_commands,
+    handover_commands, handover_edit, swaybars, unit_commands,
 };
 use crate::i18n::Text;
 use crate::msg;

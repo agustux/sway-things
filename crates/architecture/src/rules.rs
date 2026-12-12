@@ -283,6 +283,7 @@ pub const CORE_LAYERS: &[Layer] = &[
             "child",
             "channel",
             "os_release",
+            "shell",
         ],
     },
     Layer {
