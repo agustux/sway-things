@@ -18,6 +18,16 @@ use crate::msg;
 
 /// The key of where the look comes from: `theme` or `custom`.
 pub const LOOK: &str = "lock.look";
+/// The key of what stands behind the indicator: `look`, `screen` or `folder`.
+pub const BACKGROUND: &str = "lock.background";
+/// The key of the strength of the screen's blur, in percent.
+pub const SCREEN_BLUR: &str = "lock.screen_blur";
+/// The key of how much darker the screen gets, in percent.
+pub const SCREEN_DARKEN: &str = "lock.screen_darken";
+/// The key of the folder with a picture per display, with `~/` for the home folder.
+pub const FOLDER: &str = "lock.folder";
+/// The key of whether each lock deals the pictures of the folder anew.
+pub const SHUFFLE: &str = "lock.shuffle";
 /// The key of the background color of the custom look.
 pub const COLOR: &str = "lock.color";
 /// The key of the picture of the custom look, with `~/` for the home folder; empty for none.
@@ -55,6 +65,12 @@ const LOOKS: &[Choice] = &[
     Choice::new("custom", msg!("Custom")),
 ];
 
+const BACKGROUNDS: &[Choice] = &[
+    Choice::new("look", msg!("From the look")),
+    Choice::new("screen", msg!("The screen, blurred")),
+    Choice::new("folder", msg!("Pictures from a folder")),
+];
+
 const SCALINGS: &[Choice] = &[
     Choice::new("fill", msg!("Fill the display, cut off what doesn’t fit")),
     Choice::new("fit", msg!("Fit inside the display")),
@@ -77,11 +93,22 @@ pub fn check_image(text: &str) -> Result<(), ValueError> {
     }
 }
 
+/// The check of the folder: empty, or a path from `/` or `~/` without a control character.
+///
+/// # Errors
+///
+/// [`ValueError::NotAFolder`].
+fn check_folder(text: &str) -> Result<(), ValueError> {
+    check_image(text).map_err(|_| ValueError::NotAFolder)
+}
+
 /// The title of the section.
 const SECTION: crate::i18n::Msg = msg!("Style");
 
 pub(super) fn settings() -> Vec<Setting> {
     let mut settings = look();
+    settings.extend(background());
+    settings.extend(custom_background());
     settings.extend(colors());
     settings.extend(effects());
     settings
@@ -117,10 +144,73 @@ fn effects() -> Vec<Setting> {
     ]
 }
 
-/// The look, the background and the indicator.
+/// What stands behind the indicator, for either look.
+fn background() -> Vec<Setting> {
+    let page = Page::LockScreen;
+    let screen = When::OneOf(&["screen"]);
+    let folder = When::OneOf(&["folder"]);
+    vec![
+        Setting::choice(BACKGROUND, page, "look", BACKGROUNDS)
+            .section(SECTION)
+            .title(msg!("Background"))
+            .subtitle(msg!(
+                "What shows behind the ring while the screen is locked"
+            ))
+            .requires_tools(&["swaylock"])
+            .keywords(&[
+                msg!("lock screen"),
+                msg!("background"),
+                msg!("blur"),
+                msg!("screenshot"),
+            ])
+            .build(),
+        Setting::integer(SCREEN_BLUR, page, 50, 10, 100)
+            .section(SECTION)
+            .title(msg!("Blur strength"))
+            .subtitle(msg!("How much the screen is blurred, in percent"))
+            .slider(10.0, 100.0, 5.0)
+            .requires_tools(&["swaylock"])
+            .depends_on(BACKGROUND, screen)
+            .keywords(&[msg!("lock screen"), msg!("blur")])
+            .build(),
+        Setting::integer(SCREEN_DARKEN, page, 10, 0, 90)
+            .section(SECTION)
+            .title(msg!("Darken"))
+            .subtitle(msg!("How much darker the screen gets, in percent"))
+            .slider(0.0, 90.0, 5.0)
+            .requires_tools(&["swaylock"])
+            .depends_on(BACKGROUND, screen)
+            .keywords(&[msg!("lock screen"), msg!("dark"), msg!("dim")])
+            .build(),
+        Setting::text(FOLDER, page, "")
+            .section(SECTION)
+            .title(msg!("Folder"))
+            .subtitle(msg!(
+                "An absolute path, or one in your home folder (~/…). Each display shows one of \
+                 its pictures."
+            ))
+            .placeholder(msg!("No folder"))
+            .check_text(check_folder)
+            .requires_tools(&["swaylock"])
+            .depends_on(BACKGROUND, folder)
+            .keywords(&[msg!("lock screen"), msg!("background"), msg!("image")])
+            .build(),
+        Setting::toggle(SHUFFLE, page, true)
+            .section(SECTION)
+            .title(msg!("Shuffle the pictures"))
+            .subtitle(msg!(
+                "Every lock shows them in a new order. When off, they go by name."
+            ))
+            .requires_tools(&["swaylock"])
+            .depends_on(BACKGROUND, folder)
+            .keywords(&[msg!("lock screen"), msg!("random")])
+            .build(),
+    ]
+}
+
+/// The look.
 fn look() -> Vec<Setting> {
     let page = Page::LockScreen;
-    let custom = When::OneOf(&["custom"]);
     vec![
         Setting::choice(LOOK, page, "theme", LOOKS)
             .section(SECTION)
@@ -137,6 +227,14 @@ fn look() -> Vec<Setting> {
                 msg!("theme"),
             ])
             .build(),
+    ]
+}
+
+/// The background and the indicator of the custom look.
+fn custom_background() -> Vec<Setting> {
+    let page = Page::LockScreen;
+    let custom = When::OneOf(&["custom"]);
+    vec![
         Setting::opaque_color(COLOR, page, Color::rgb(0xa3, 0xa3, 0xa3))
             .section(SECTION)
             .title(msg!("Background color"))
