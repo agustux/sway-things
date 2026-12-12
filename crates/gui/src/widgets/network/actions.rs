@@ -317,11 +317,15 @@ impl NetworkPage {
         glib::Propagation::Stop
     }
 
-    /// Forgets the saved network of the row with `key`, asking first.
+    /// Forgets the saved network of the row with `key`, or removes its VPN, asking first.
     pub(super) fn forget(&self, key: &str) {
         let (name, saved) = match self.target(key) {
             Some(Target::Network(network, _)) => (network.name, network.saved),
             Some(Target::Away(network)) => (network.name, network.saved),
+            Some(Target::Vpn(vpn, _)) => {
+                self.remove_vpn(key, vpn.name, vpn.path);
+                return;
+            }
             _ => return,
         };
         let window = self.root().and_downcast::<gtk::Window>();
@@ -335,6 +339,26 @@ impl NetworkPage {
                 page.run(&id, tr(msg!("Forgetting…")), move |nm| async move {
                     nm.forget(&saved).await.map_err(|error| {
                         failed(msg!("Couldn't forget “{network}”: {error}"), &name, &error)
+                    })
+                });
+            }
+        });
+    }
+
+    /// Asks whether to remove the VPN `name` (the row with `key`), saved at `path`, and deletes
+    /// it on yes; while it is on, it ends.
+    fn remove_vpn(&self, key: &str, name: String, path: String) {
+        let window = self.root().and_downcast::<gtk::Window>();
+        let weak = self.downgrade();
+        let id = key.to_owned();
+        glib::spawn_future_local(async move {
+            if !dialogs::confirm_remove_vpn(&name, window.as_ref()).await {
+                return;
+            }
+            if let Some(page) = weak.upgrade() {
+                page.run(&id, tr(msg!("Removing…")), move |nm| async move {
+                    nm.forget(&[path]).await.map_err(|error| {
+                        failed(msg!("Couldn't remove “{vpn}”: {error}"), &name, &error)
                     })
                 });
             }

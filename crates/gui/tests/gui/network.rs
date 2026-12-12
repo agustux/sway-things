@@ -759,6 +759,12 @@ pub(crate) fn check_network_wireguard(page: &NetworkPage, stand_in: &NmStandIn) 
         ),
     )?;
     ensure(page.open_dialog().is_none(), "  the form stayed open")?;
+    ensure(
+        page.row_menu("Office WG")
+            .last()
+            .is_some_and(|item| item == "Remove…"),
+        &format!("  the VPN's menu: {:?}", page.row_menu("Office WG")),
+    )?;
     let calls = async_io::block_on(
         stand_in.calls("/org/freedesktop/NetworkManager/Settings", "AddConnection"),
     )

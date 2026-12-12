@@ -367,6 +367,20 @@ impl NetworkPage {
         self.find_row(name).map(|row| row.button)
     }
 
+    /// The labels of the items the ⋮ menu of the row named `name` shows when it opens, for tests.
+    pub fn row_menu(&self, name: &str) -> Vec<String> {
+        self.find_row(name)
+            .map(|row| {
+                [row.details, row.edit, row.forget]
+                    .iter()
+                    .filter(|item| item.get_visible())
+                    .filter_map(gtk::Button::label)
+                    .map(|label| label.to_string())
+                    .collect()
+            })
+            .unwrap_or_default()
+    }
+
     /// The switch of the row named `name`, for tests.
     pub fn row_switch(&self, name: &str) -> Option<gtk::Switch> {
         self.find_row(name).map(|row| row.switch)
@@ -902,7 +916,8 @@ impl NetworkPage {
     }
 }
 
-/// Shows the ⋮ menu's `items` of `row`, named `name`: Details…, Edit… and Forget…, each if
+/// Shows the ⋮ menu's `items` of `row`, named `name`: Details…, Edit… and Forget… (Remove… for a
+/// VPN), each if
 /// true; the menu itself if it has any, usable while nothing runs (`idle`).
 fn update_menu(row: &NetRow, name: &str, items: [bool; 3], idle: bool) {
     let [details, edit, forget] = items;

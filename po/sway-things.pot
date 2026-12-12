@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-12 18:05+0100\n"
+"POT-Creation-Date: 2026-12-12 18:20+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -12040,6 +12040,7 @@ msgstr ""
 
 #: crates/gui/src/widgets/apps/dialogs.rs crates/gui/src/widgets/bar/lanes.rs
 #: crates/gui/src/widgets/environment/variables.rs
+#: crates/gui/src/widgets/network/dialogs.rs
 #: crates/gui/src/widgets/printers/dialogs.rs
 #: crates/gui/src/widgets/shortcuts/editor.rs
 #: crates/gui/src/widgets/shortcuts/mod.rs
@@ -14876,6 +14877,16 @@ msgid "Couldn't forget “{network}”: {error}"
 msgstr ""
 
 #: crates/gui/src/widgets/network/actions.rs
+#: crates/gui/src/widgets/printers/actions.rs
+msgid "Removing…"
+msgstr ""
+
+#: crates/gui/src/widgets/network/actions.rs
+#, rust-format
+msgid "Couldn't remove “{vpn}”: {error}"
+msgstr ""
+
+#: crates/gui/src/widgets/network/actions.rs
 msgid "This connection can't be opened in nm-connection-editor"
 msgstr ""
 
@@ -14963,6 +14974,15 @@ msgstr ""
 msgid ""
 "Its password is removed from this computer, and it won't connect "
 "automatically anymore"
+msgstr ""
+
+#: crates/gui/src/widgets/network/dialogs.rs
+#, rust-format
+msgid "Remove VPN “{vpn}”?"
+msgstr ""
+
+#: crates/gui/src/widgets/network/dialogs.rs
+msgid "Its settings and keys are removed from this computer for all users"
 msgstr ""
 
 #: crates/gui/src/widgets/network/dialogs.rs
@@ -15167,6 +15187,10 @@ msgstr ""
 #: crates/gui/src/widgets/network/text.rs
 #, rust-format
 msgid "{speed} Mb/s"
+msgstr ""
+
+#: crates/gui/src/widgets/network/rows.rs
+msgid "Remove…"
 msgstr ""
 
 #: crates/gui/src/widgets/network/scan.rs
@@ -16356,10 +16380,6 @@ msgstr ""
 #: crates/gui/src/widgets/printers/actions.rs
 #, rust-format
 msgid "Couldn't remove “{printer}”: {error}"
-msgstr ""
-
-#: crates/gui/src/widgets/printers/actions.rs
-msgid "Removing…"
 msgstr ""
 
 #: crates/gui/src/widgets/printers/actions.rs

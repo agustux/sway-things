@@ -478,13 +478,14 @@ impl NetworkPage {
         row.switch.set_sensitive(running.is_none());
         row.switch
             .update_property(&[gtk::accessible::Property::Label(&vpn.name)]);
+        row.forget.set_label(tr(msg!("Remove…")));
         update_menu(
             row,
             &vpn.name,
             [
                 active.is_some_and(|a| a.state == ActiveState::Activated),
                 self.imp().editor.get(),
-                false,
+                true,
             ],
             running.is_none(),
         );
