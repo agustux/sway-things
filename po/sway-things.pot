@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-12 19:22+0100\n"
+"POT-Creation-Date: 2026-12-12 19:59+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -5079,10 +5079,12 @@ msgid "lane"
 msgstr ""
 
 #: crates/core/src/registry/bar.rs crates/core/src/registry/output.rs
+#: crates/core/src/sway_config/bindings/gesture.rs
 msgid "left"
 msgstr ""
 
 #: crates/core/src/registry/bar.rs crates/core/src/registry/output.rs
+#: crates/core/src/sway_config/bindings/gesture.rs
 msgid "right"
 msgstr ""
 
@@ -11217,6 +11219,113 @@ msgstr ""
 msgid "Move the window down"
 msgstr ""
 
+#: crates/core/src/sway_config/bindings/gesture.rs
+msgid "Hold"
+msgstr ""
+
+#: crates/core/src/sway_config/bindings/gesture.rs
+msgid "Pinch"
+msgstr ""
+
+#: crates/core/src/sway_config/bindings/gesture.rs
+msgid "Swipe"
+msgstr ""
+
+#: crates/core/src/sway_config/bindings/gesture.rs
+msgid "up"
+msgstr ""
+
+#: crates/core/src/sway_config/bindings/gesture.rs
+msgid "down"
+msgstr ""
+
+#: crates/core/src/sway_config/bindings/gesture.rs
+msgid "in"
+msgstr ""
+
+#: crates/core/src/sway_config/bindings/gesture.rs
+msgid "out"
+msgstr ""
+
+#: crates/core/src/sway_config/bindings/gesture.rs
+msgid "clockwise"
+msgstr ""
+
+#: crates/core/src/sway_config/bindings/gesture.rs
+msgid "counterclockwise"
+msgstr ""
+
+#: crates/core/src/sway_config/bindings/gesture.rs
+msgid "the gesture can't be read, like swipe:3:left"
+msgstr ""
+
+#: crates/core/src/sway_config/bindings/gesture.rs
+#: crates/core/src/sway_config/bindings/line.rs
+msgid ""
+"the command can't be empty, end with a brace or contain a backslash or line "
+"break"
+msgstr ""
+
+#: crates/core/src/sway_config/bindings/gesture.rs
+msgid "must start with bindgesture or unbindgesture"
+msgstr ""
+
+#: crates/core/src/sway_config/bindings/gesture.rs
+msgid "the gesture or the command is missing"
+msgstr ""
+
+#: crates/core/src/sway_config/bindings/gesture.rs
+#, rust-format
+msgid "“{word}” isn't hold, pinch or swipe"
+msgstr ""
+
+#: crates/core/src/sway_config/bindings/gesture.rs
+#, rust-format
+msgid "“{word}” isn't a number of fingers from 1 to 9"
+msgstr ""
+
+#: crates/core/src/sway_config/bindings/gesture.rs
+#, rust-format
+msgid "“{word}” isn't a direction"
+msgstr ""
+
+#: crates/core/src/sway_config/bindings/gesture.rs
+msgid "devices can only have letters, digits and _ : . -"
+msgstr ""
+
+#: crates/core/src/sway_config/bindings/gesture.rs
+#: crates/core/src/sway_config/bindings/line.rs
+msgid ""
+"a mode's name can't be empty, start with -- or contain a quote, backslash, $ "
+"or line break"
+msgstr ""
+
+#: crates/core/src/sway_config/bindings/gesture.rs
+#: crates/core/src/sway_config/bindings/line.rs
+msgid ""
+"a binding of a mode whose command has a comma or semicolon outside quotes "
+"takes effect after a reload of sway"
+msgstr ""
+
+#. TRANSLATORS: A gesture and where it goes: "Swipe left", "Pinch in".
+#: crates/core/src/sway_config/bindings/gesture.rs
+#, rust-format
+msgid "{gesture} {direction}"
+msgstr ""
+
+#. TRANSLATORS: A gesture and its number of fingers: "Swipe left with 3 fingers".
+#: crates/core/src/sway_config/bindings/gesture.rs
+#, rust-format
+msgid "{gesture} with {fingers}"
+msgstr ""
+
+#: crates/core/src/sway_config/bindings/gesture.rs
+#, rust-format
+msgid "{count} finger"
+msgid_plural "{count} fingers"
+msgstr[0] ""
+msgstr[1] ""
+
 #. TRANSLATORS: What the Caps Lock key does: what it says on it.
 #: crates/core/src/sway_config/bindings/keys.rs
 #: crates/gui/src/widgets/xkb_options.rs
@@ -11404,12 +11513,6 @@ msgid "the keys can't be read"
 msgstr ""
 
 #: crates/core/src/sway_config/bindings/line.rs
-msgid ""
-"the command can't be empty, end with a brace or contain a backslash or line "
-"break"
-msgstr ""
-
-#: crates/core/src/sway_config/bindings/line.rs
 msgid "must start with bindsym, bindcode, unbindsym or unbindcode"
 msgstr ""
 
@@ -11420,18 +11523,6 @@ msgstr ""
 #: crates/core/src/sway_config/bindings/line.rs
 msgid ""
 "keys and devices can only have letters, digits, _ and the + between keys"
-msgstr ""
-
-#: crates/core/src/sway_config/bindings/line.rs
-msgid ""
-"a binding of a mode whose command has a comma or semicolon outside quotes "
-"takes effect after a reload of sway"
-msgstr ""
-
-#: crates/core/src/sway_config/bindings/line.rs
-msgid ""
-"a mode's name can't be empty, start with -- or contain a quote, backslash, $ "
-"or line break"
 msgstr ""
 
 #: crates/core/src/sway_config/expand.rs
