@@ -126,7 +126,7 @@ static BUILTIN: LazyLock<Registry> = LazyLock::new(|| {
 
 impl Registry {
     /// A registry of `settings`, in their order.
-    fn new(settings: Vec<Setting>) -> Self {
+    pub(crate) fn new(settings: Vec<Setting>) -> Self {
         let mut index = HashMap::with_capacity(settings.len());
         for (at, setting) in settings.iter().enumerate() {
             // The first of a key wins, as the search through the list did.
