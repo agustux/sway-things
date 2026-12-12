@@ -42,7 +42,7 @@ Sway Things gives sway the familiar shape of a desktop settings app: a searchabl
 instantly, and a safety net for risky changes. It doesn't pull in a desktop environment, and it doesn't take over your
 hand-written config.
 
-> **Status: 0.10.0.** It covers the pages listed under [Features](#features); packages are in
+> **Status: 0.11.0.** It covers the pages listed under [Features](#features); packages are in
 > [Installation](#installation), and the [changes](CHANGELOG.md) per release are in the changelog.
 
 ## Why
@@ -75,7 +75,8 @@ Behavior** (v0.1), **Bluetooth** and **Network** (v0.2), **Cursor & Tablet**, **
 Feel** and **Workspaces** (v0.3), **Wallpaper** (v0.4), **Keyboard Shortcuts**, **Screenshots & Clipboard**, **Apps &
 Autostart**, **Notifications** and **Printers** (v0.5), **Bar**, **Brightness & Night Light**, **Region & Time**,
 **Environment** and scanning on **Printers & Scanners** (v0.6), **About & Maintenance** and what are now **Power &
-Battery** and **Lock Screen** (v0.8, as one page, Power & Lock). The other pages below are planned.
+Battery** and **Lock Screen** (v0.8, as one page, Power & Lock), and **Accessibility** (v0.11), so every page below is
+released.
 
 ### Devices
 
