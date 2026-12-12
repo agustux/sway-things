@@ -605,12 +605,14 @@ st-page list.st-shortcut-list > row.st-shortcut-item {
   padding: 0;
 }
 
-.st-shortcut-row {
+.st-shortcut-row,
+.st-gesture-row {
   padding: 12px 16px;
 }
 
 /* The ↶ button keeps the row as high as the others. */
-.st-shortcut-row > button.circular {
+.st-shortcut-row > button.circular,
+.st-gesture-row > button.circular {
   min-width: 26px;
   min-height: 26px;
   padding: 0;

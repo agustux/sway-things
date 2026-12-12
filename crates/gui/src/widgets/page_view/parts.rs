@@ -14,7 +14,8 @@ use sway_things_core::registry::{ConfigFile, Page, Scope, Setting};
 use super::{
     Section, ShowDaemon, about_section, add_apps_parts, add_workspace_map, arrangement_section,
     backup_section, brightness_section, checkup_section, dnd_section, follow_daemon,
-    generated_section, links_section, shortcuts_section, test_area_section, window_presets_section,
+    generated_section, gestures_section, links_section, shortcuts_section, test_area_section,
+    window_presets_section,
 };
 use crate::model::Model;
 use crate::widgets::displays::{self, Arrangement};
@@ -58,6 +59,7 @@ pub(super) fn before_rows(
         }
         Page::KeyboardShortcuts => {
             sections.push(shortcuts_section(model, body, std::mem::take(first)));
+            sections.push(gestures_section(model, body));
             Before::default()
         }
         Page::AppsLookFeel => {

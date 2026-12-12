@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-12 19:59+0100\n"
+"POT-Creation-Date: 2026-12-12 20:05+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -4997,6 +4997,7 @@ msgstr ""
 #: crates/core/src/registry/windows.rs
 #: crates/core/src/sway_config/bindings/keys.rs
 #: crates/gui/src/widgets/shortcuts/action.rs
+#: crates/gui/src/widgets/shortcuts/gesture_dialog.rs
 msgid "Left"
 msgstr ""
 
@@ -5004,6 +5005,7 @@ msgstr ""
 #: crates/core/src/registry/windows.rs
 #: crates/core/src/sway_config/bindings/keys.rs
 #: crates/gui/src/widgets/shortcuts/action.rs
+#: crates/gui/src/widgets/shortcuts/gesture_dialog.rs
 msgid "Right"
 msgstr ""
 
@@ -9584,7 +9586,8 @@ msgstr ""
 msgid "popup"
 msgstr ""
 
-#: crates/core/src/registry/shortcuts.rs
+#: crates/core/src/registry/shortcuts.rs crates/gui/src/widgets/page_view.rs
+#: crates/gui/src/widgets/shortcuts/gestures.rs
 msgid "Touchpad Gestures"
 msgstr ""
 
@@ -11497,11 +11500,13 @@ msgstr ""
 
 #: crates/core/src/sway_config/bindings/keys.rs
 #: crates/gui/src/widgets/shortcuts/action.rs
+#: crates/gui/src/widgets/shortcuts/gesture_dialog.rs
 msgid "Up"
 msgstr ""
 
 #: crates/core/src/sway_config/bindings/keys.rs
 #: crates/gui/src/widgets/shortcuts/action.rs
+#: crates/gui/src/widgets/shortcuts/gesture_dialog.rs
 msgid "Down"
 msgstr ""
 
@@ -12207,6 +12212,7 @@ msgstr ""
 #: crates/gui/src/widgets/network/dialogs.rs
 #: crates/gui/src/widgets/printers/dialogs.rs
 #: crates/gui/src/widgets/shortcuts/editor.rs
+#: crates/gui/src/widgets/shortcuts/gesture_dialog.rs
 #: crates/gui/src/widgets/shortcuts/mod.rs
 msgid "Remove"
 msgstr ""
@@ -12222,6 +12228,7 @@ msgstr ""
 #: crates/gui/src/widgets/printers/dialogs.rs
 #: crates/gui/src/widgets/printers/scan.rs
 #: crates/gui/src/widgets/shortcuts/editor.rs
+#: crates/gui/src/widgets/shortcuts/gesture_dialog.rs
 msgid "Close"
 msgstr ""
 
@@ -12449,6 +12456,7 @@ msgstr ""
 #: crates/gui/src/widgets/printers/dialogs.rs
 #: crates/gui/src/widgets/printers/scan.rs crates/gui/src/widgets/region/mod.rs
 #: crates/gui/src/widgets/shortcuts/editor.rs
+#: crates/gui/src/widgets/shortcuts/gesture_dialog.rs
 #: crates/gui/src/widgets/shortcuts/mod.rs
 #: crates/gui/src/widgets/shortcuts/mode_dialog.rs
 #: crates/gui/src/widgets/wallpaper/collections.rs
@@ -12569,6 +12577,7 @@ msgstr ""
 #: crates/gui/src/widgets/environment/variables.rs
 #: crates/gui/src/widgets/printers/scan.rs
 #: crates/gui/src/widgets/shortcuts/editor.rs
+#: crates/gui/src/widgets/shortcuts/gesture_dialog.rs
 msgid "Save"
 msgstr ""
 
@@ -15080,6 +15089,7 @@ msgid "Wired"
 msgstr ""
 
 #: crates/gui/src/widgets/network/actions.rs
+#: crates/gui/src/widgets/shortcuts/gesture_dialog.rs
 msgid "Type"
 msgstr ""
 
@@ -17467,6 +17477,7 @@ msgid "Back to Your Config's Binding"
 msgstr ""
 
 #: crates/gui/src/widgets/shortcuts/editor.rs
+#: crates/gui/src/widgets/shortcuts/gesture_dialog.rs
 msgid "Action"
 msgstr ""
 
@@ -17483,6 +17494,7 @@ msgid "Press the keys of the shortcut"
 msgstr ""
 
 #: crates/gui/src/widgets/shortcuts/editor.rs
+#: crates/gui/src/widgets/shortcuts/gesture_dialog.rs
 msgid "Pick an app"
 msgstr ""
 
@@ -17545,6 +17557,93 @@ msgstr ""
 
 #: crates/gui/src/widgets/shortcuts/editor.rs
 msgid "The shortcut changed in the meantime. Close this and try again."
+msgstr ""
+
+#: crates/gui/src/widgets/shortcuts/gesture_dialog.rs
+msgid "Gesture"
+msgstr ""
+
+#: crates/gui/src/widgets/shortcuts/gesture_dialog.rs
+msgid "Direction"
+msgstr ""
+
+#: crates/gui/src/widgets/shortcuts/gesture_dialog.rs
+#: crates/gui/src/widgets/shortcuts/gestures.rs
+msgid "Back to Your Config's Gesture"
+msgstr ""
+
+#: crates/gui/src/widgets/shortcuts/gesture_dialog.rs
+msgid "Fingers"
+msgstr ""
+
+#: crates/gui/src/widgets/shortcuts/gesture_dialog.rs
+msgid "Add Gesture"
+msgstr ""
+
+#: crates/gui/src/widgets/shortcuts/gesture_dialog.rs
+msgid "Change Gesture"
+msgstr ""
+
+#: crates/gui/src/widgets/shortcuts/gesture_dialog.rs
+#, rust-format
+msgid "{line} at {place}"
+msgstr ""
+
+#: crates/gui/src/widgets/shortcuts/gesture_dialog.rs
+msgid "Any number"
+msgstr ""
+
+#: crates/gui/src/widgets/shortcuts/gesture_dialog.rs
+msgid "Any direction"
+msgstr ""
+
+#: crates/gui/src/widgets/shortcuts/gesture_dialog.rs
+#, rust-format
+msgid "Taken by “{what}”, which sway reads later, so it stays in effect"
+msgstr ""
+
+#: crates/gui/src/widgets/shortcuts/gesture_dialog.rs
+#, rust-format
+msgid "Saving takes the place of “{what}”"
+msgstr ""
+
+#: crates/gui/src/widgets/shortcuts/gesture_dialog.rs
+msgid "In"
+msgstr ""
+
+#: crates/gui/src/widgets/shortcuts/gesture_dialog.rs
+msgid "Out"
+msgstr ""
+
+#: crates/gui/src/widgets/shortcuts/gesture_dialog.rs
+msgid "Clockwise"
+msgstr ""
+
+#: crates/gui/src/widgets/shortcuts/gesture_dialog.rs
+msgid "Counterclockwise"
+msgstr ""
+
+#: crates/gui/src/widgets/shortcuts/gestures.rs
+msgid "Add Gestures"
+msgstr ""
+
+#: crates/gui/src/widgets/shortcuts/gestures.rs
+msgid ""
+"Swipe left or right with three fingers to go to the next or previous "
+"workspace"
+msgstr ""
+
+#: crates/gui/src/widgets/shortcuts/gestures.rs
+msgid "Add Gesture…"
+msgstr ""
+
+#: crates/gui/src/widgets/shortcuts/gestures.rs
+#: crates/gui/src/widgets/shortcuts/row.rs
+msgid "Removed"
+msgstr ""
+
+#: crates/gui/src/widgets/shortcuts/gestures.rs
+msgid "Another gesture takes its place"
 msgstr ""
 
 #: crates/gui/src/widgets/shortcuts/mod.rs
@@ -17865,10 +17964,6 @@ msgstr ""
 #: crates/gui/src/widgets/shortcuts/parts.rs
 #, rust-format
 msgid "Also on these keys: “{what}” at {place}"
-msgstr ""
-
-#: crates/gui/src/widgets/shortcuts/row.rs
-msgid "Removed"
 msgstr ""
 
 #: crates/gui/src/widgets/shortcuts/row.rs

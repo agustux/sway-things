@@ -48,6 +48,7 @@ mod editor;
 mod environment;
 mod gallery;
 mod generated;
+mod gestures;
 mod indicators;
 mod keyboard;
 mod look;
@@ -107,10 +108,11 @@ use sway_things_gui::model::Model;
 use sway_things_gui::style;
 use sway_things_gui::theme;
 use sway_things_gui::widgets::{
-    Arrangement, BluetoothBus, BluetoothPage, DeviceSelector, FULL_OFFSET, GdkKeymap, GroupRow,
-    LayoutList, ModeDialog, NetworkBus, NetworkPage, OptionBrowser, OutputPicker, PageView,
-    PowerBatteryPage, PrintService, PrintersPage, RegionTimePage, RowLayout, ScanDialog,
-    ScanService, SettingRow, ShortcutEditor, ShortcutSheet, SoundPage, SoundServer, TestArea,
+    Arrangement, BluetoothBus, BluetoothPage, DeviceSelector, FULL_OFFSET, GdkKeymap,
+    GestureDialog, GroupRow, LayoutList, ModeDialog, NetworkBus, NetworkPage, OptionBrowser,
+    OutputPicker, PageView, PowerBatteryPage, PrintService, PrintersPage, RegionTimePage,
+    RowLayout, ScanDialog, ScanService, SettingRow, ShortcutEditor, ShortcutSheet, SoundPage,
+    SoundServer, TestArea,
 };
 use sway_things_gui::window::{NARROW_WIDTH, Window};
 
@@ -126,6 +128,7 @@ use self::displays::*;
 use self::editor::*;
 use self::environment::*;
 use self::generated::*;
+use self::gestures::*;
 use self::indicators::*;
 use self::keyboard::*;
 use self::look::*;
@@ -448,6 +451,7 @@ fn groups_without_settings() -> Vec<Group<'static>> {
         group("indicators", check_indicators),
         group("look", check_look),
         group("shortcuts", check_shortcuts),
+        group("gestures", check_gestures),
         group("places", check_places),
         group("swayosd", check_swayosd),
         group("apps", check_apps),

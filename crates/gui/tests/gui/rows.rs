@@ -208,7 +208,7 @@ pub(crate) fn check_rows() -> Outcome {
                     && !matches!(setting.scope(), Scope::PerWorkspace | Scope::PerApp)
             })
             .map(sway_things_core::registry::Setting::key)
-            // The list of bindings, the lists of autostart entries, the list of environment
+            // The lists of bindings and gestures, the lists of autostart entries, the list of environment
             // variables and the Bar page's program and item lists are the pages' own parts, the
             // Portals row stands for the portal config; a switch of media keys shows while its
             // program is installed, the switch of its on-screen display while SwayOSD is.
@@ -216,6 +216,7 @@ pub(crate) fn check_rows() -> Outcome {
                 use sway_things_core::bindings::ours::{BINDINGS, Group};
                 ![
                     BINDINGS,
+                    sway_things_core::bindings::gestures::GESTURES,
                     sway_things_core::apps::autostart::ENTRIES,
                     sway_things_core::apps::autostart::HIDDEN,
                     sway_things_core::registry::environment::VARIABLES,

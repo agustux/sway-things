@@ -125,6 +125,15 @@ impl ActionPicker {
         self.sway.set_text(command);
     }
 
+    /// Whether the picker waits for text: a command or sway command with nothing typed.
+    pub fn is_empty(&self) -> bool {
+        match self.kind.selected() {
+            RUN => self.command.text().trim().is_empty(),
+            SWAY => self.sway.text().trim().is_empty(),
+            _ => false,
+        }
+    }
+
     /// Shows what the binding command `command` does.
     pub fn show(&self, command: &str) {
         let action = BindCommand::new(command).map_or_else(
