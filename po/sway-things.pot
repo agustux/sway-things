@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-12 21:42+0100\n"
+"POT-Creation-Date: 2026-12-12 22:13+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -3325,7 +3325,7 @@ msgstr ""
 msgid "{file} can't be written: {error}"
 msgstr ""
 
-#: crates/core/src/network/enterprise.rs
+#: crates/core/src/network/enterprise.rs crates/core/src/network/new_vpn.rs
 msgid "The user name is empty"
 msgstr ""
 
@@ -3333,11 +3333,11 @@ msgstr ""
 msgid "The password is empty"
 msgstr ""
 
-#: crates/core/src/network/enterprise.rs
+#: crates/core/src/network/enterprise.rs crates/core/src/network/new_vpn.rs
 msgid "Choose a file"
 msgstr ""
 
-#: crates/core/src/network/enterprise.rs
+#: crates/core/src/network/enterprise.rs crates/core/src/network/new_vpn.rs
 msgid "Choose the file again"
 msgstr ""
 
@@ -3458,6 +3458,39 @@ msgstr ""
 msgid "The VPN connection ended (reason {reason})"
 msgstr ""
 
+#: crates/core/src/network/new_vpn.rs crates/gui/src/widgets/network/dialogs.rs
+#: crates/gui/src/widgets/network/enterprise.rs
+msgid "Password"
+msgstr ""
+
+#: crates/core/src/network/new_vpn.rs
+msgid "Certificates"
+msgstr ""
+
+#: crates/core/src/network/new_vpn.rs
+msgid "Password and certificates"
+msgstr ""
+
+#: crates/core/src/network/new_vpn.rs crates/core/src/network/wireguard.rs
+msgid "The name is empty"
+msgstr ""
+
+#: crates/core/src/network/new_vpn.rs
+msgid "The server is empty"
+msgstr ""
+
+#: crates/core/src/network/new_vpn.rs
+msgid "A server has no spaces, like vpn.example.org"
+msgstr ""
+
+#: crates/core/src/network/new_vpn.rs
+msgid "nmcli couldn't be run"
+msgstr ""
+
+#: crates/core/src/network/new_vpn.rs
+msgid "nmcli couldn't import the file"
+msgstr ""
+
 #: crates/core/src/network/nm.rs
 msgid "This network doesn't sign in with 802.1X"
 msgstr ""
@@ -3468,6 +3501,10 @@ msgstr ""
 
 #: crates/core/src/network/nm.rs
 msgid "NetworkManager stopped"
+msgstr ""
+
+#: crates/core/src/network/nm.rs
+msgid "Importing a VPN needs nmcli, which isn't installed"
 msgstr ""
 
 #: crates/core/src/network/nm.rs
@@ -3509,10 +3546,6 @@ msgstr ""
 #: crates/core/src/network/wireguard.rs
 #, rust-format
 msgid "Line {line} has an invalid number"
-msgstr ""
-
-#: crates/core/src/network/wireguard.rs
-msgid "The name is empty"
 msgstr ""
 
 #: crates/core/src/network/wireguard.rs
@@ -15172,11 +15205,6 @@ msgstr ""
 
 #: crates/gui/src/widgets/network/dialogs.rs
 msgid "Its settings and keys are removed from this computer for all users"
-msgstr ""
-
-#: crates/gui/src/widgets/network/dialogs.rs
-#: crates/gui/src/widgets/network/enterprise.rs
-msgid "Password"
 msgstr ""
 
 #: crates/gui/src/widgets/network/dialogs.rs

@@ -192,6 +192,31 @@ pub fn fake_openconnect(
     Ok(program)
 }
 
+/// Puts a fake `nmcli` into `dir`; its path (see [`NetworkManager::use_nmcli`]). It writes its
+/// arguments, one per line, to `nmcli-args.txt` in `dir`; it fails with "Error: failed to import
+/// the file." if `fails`.
+///
+/// # Errors
+///
+/// If the file can't be written.
+pub fn fake_nmcli(dir: &std::path::Path, fails: bool) -> Result<std::path::PathBuf, Error> {
+    use std::os::unix::fs::PermissionsExt;
+
+    let end = if fails {
+        "echo 'Error: failed to import the file.' >&2\nexit 1\n"
+    } else {
+        "echo \"Connection 'Office' (1) successfully added.\"\n"
+    };
+    let script = format!(
+        "#!/bin/sh\nprintf '%s\\n' \"$@\" > '{}/nmcli-args.txt'\n{end}",
+        dir.display()
+    );
+    let program = dir.join("nmcli");
+    std::fs::write(&program, script)?;
+    std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o755))?;
+    Ok(program)
+}
+
 /// `NM_DEVICE_STATE_DISCONNECTED`.
 pub const DISCONNECTED: u32 = 30;
 /// `NM_DEVICE_STATE_UNAVAILABLE`.

@@ -14,6 +14,7 @@
 
 mod agent;
 pub mod enterprise;
+pub mod new_vpn;
 mod nm;
 mod openconnect;
 mod remember;
