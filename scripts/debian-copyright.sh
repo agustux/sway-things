@@ -61,6 +61,7 @@ text_source() {
     GPL-3.0-or-later) echo common:GPL-3 ;;
     LGPL-2.1-or-later) echo common:LGPL-2.1 ;;
     "Apache-2.0 with LLVM-exception exception") echo common:Apache-2.0 LICENSE-Apache-2.0_WITH_LLVM-exception ;;
+    BSD-1-Clause) echo LICENSE-BSD-1 ;;
     BSD-2-Clause) echo LICENSE-BSD ;;
     MIT) echo LICENSE-MIT license-mit only:LICENSE ;;
     Unicode-3.0) echo LICENSE-UNICODE ;;
