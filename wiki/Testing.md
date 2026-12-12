@@ -49,7 +49,9 @@ window on a display.
   app (Signal under Xwayland, Zulip and KeePassXC with reverse-DNS names, a Chrome app, Firefox's `firefox-esr`), the
   `con_id` criteria and `seat - cursor set`
 - GSettings (a choice to an enum key, a decimal to a double key, what GSettings has shown without a stored value, a
-  reset, the hook)
+  reset, the hook). The real store `Gio` turns a value of each type into the variant of its key and back against a test
+  schema compiled into a temporary directory, on a memory backend, and refuses a wrong type and a value out of range;
+  without `glib-compile-schemas` that test is skipped
 - The doctor against sample setups for each finding (a working setup, the include line missing, partial or unknown,
   lines after it, conflicts per setting and device, problems of the settings files, files missing, out of date after a
   switch from SwayFX to sway, changed outside, foreign or rejected, no sway to validate with, compositors it can't use,
