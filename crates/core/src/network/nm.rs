@@ -647,6 +647,70 @@ impl NetworkManager {
         }
     }
 
+    /// Applies `keep` to the VPN at `connection` (what a sign-in chose to keep:
+    /// [`VpnPrompt::keep`](super::VpnPrompt::keep), [`SignIn::keep`](super::SignIn::keep)):
+    /// NetworkManager keeps the answers to remember in the connection's secrets and drops those
+    /// to forget. Called once the VPN is up, so a refused answer isn't kept.
+    ///
+    /// # Errors
+    ///
+    /// [`Error::Unavailable`] while NetworkManager isn't running, [`Error::Failed`] if the
+    /// connection is gone or can't be changed.
+    pub async fn remember_sign_in(
+        &self,
+        connection: &str,
+        keep: &super::Keep,
+    ) -> Result<(), Error> {
+        if keep.is_empty() {
+            return Ok(());
+        }
+        self.change_vpn_secrets(connection, |data, secrets| {
+            super::remember::apply(data, secrets, keep);
+        })
+        .await
+    }
+
+    /// Forgets the remembered sign-in of the VPN at `connection`, so every answer is asked for
+    /// again.
+    ///
+    /// # Errors
+    ///
+    /// As [`remember_sign_in`](Self::remember_sign_in).
+    pub async fn forget_sign_in(&self, connection: &str) -> Result<(), Error> {
+        self.change_vpn_secrets(connection, super::remember::forget)
+            .await
+    }
+
+    /// Changes the data and the secrets NetworkManager keeps of the VPN at `path` with `change`
+    /// and saves them.
+    async fn change_vpn_secrets(
+        &self,
+        path: &str,
+        change: impl FnOnce(&mut HashMap<String, String>, &mut HashMap<String, String>),
+    ) -> Result<(), Error> {
+        let mut settings = self.settings(path).await?;
+        let kept = self.kept_secrets(path, "vpn").await?;
+        let map = |value: Option<&OwnedValue>| -> HashMap<String, String> {
+            value
+                .and_then(|value| value.try_clone().ok())
+                .and_then(|value| HashMap::try_from(value).ok())
+                .unwrap_or_default()
+        };
+        let mut secrets = map(kept.get("vpn").and_then(|vpn| vpn.get("secrets")));
+        let Some(vpn) = settings.get_mut("vpn") else {
+            return Err(Error::Failed(msg!("This connection isn't a VPN").into()));
+        };
+        let mut data = map(vpn.get("data"));
+        change(&mut data, &mut secrets);
+        let value = |map: HashMap<String, String>| {
+            OwnedValue::try_from(Value::from(map)).map_err(|e| failure(e.into()))
+        };
+        vpn.insert("data".to_owned(), value(data)?);
+        vpn.insert("secrets".to_owned(), value(secrets)?);
+        self.call(path, SETTINGS_CONNECTION, "Update", &(settings,))
+            .await
+    }
+
     /// Unregisters our secret agent.
     ///
     /// # Errors
@@ -864,6 +928,30 @@ impl NetworkManager {
             .await
             .map_err(failure)?;
         reply.body().deserialize().map_err(failure)
+    }
+
+    /// The secrets of `setting` NetworkManager keeps for the saved connection at `path`; none
+    /// when it keeps none: NetworkManager then says no agent had them, as it also asks the
+    /// agents of our session (without letting them ask).
+    async fn kept_secrets(&self, path: &str, setting: &str) -> Result<Settings, Error> {
+        let object = object_path(path)?;
+        let reply = self
+            .connection
+            .call_method(
+                Some(SERVICE),
+                object,
+                Some(SETTINGS_CONNECTION),
+                "GetSecrets",
+                &(setting,),
+            )
+            .await;
+        match reply {
+            Ok(reply) => reply.body().deserialize().map_err(failure),
+            Err(zbus::Error::MethodError(name, _, _)) if name.as_str() == NO_AGENT_SECRETS => {
+                Ok(Settings::new())
+            }
+            Err(error) => Err(failure(error)),
+        }
     }
 
     /// The settings of the saved connection at `path`, without its passwords.
@@ -1093,6 +1181,9 @@ fn object_path(path: &str) -> Result<ObjectPath<'_>, Error> {
 }
 
 /// The error a failed D-Bus call stands for.
+/// The error of `GetSecrets` when neither NetworkManager nor an agent has the secrets.
+const NO_AGENT_SECRETS: &str = "org.freedesktop.NetworkManager.AgentManager.NoSecrets";
+
 fn failure(error: zbus::Error) -> Error {
     match error {
         zbus::Error::MethodError(name, description, _) => {

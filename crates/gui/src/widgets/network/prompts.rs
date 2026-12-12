@@ -147,7 +147,7 @@ impl NetworkPage {
         let task = glib::spawn_future_local(async move {
             loop {
                 match steps.recv().await {
-                    Ok(SignInStep::Ask { message, field }) => dialog.ask(&message, &field),
+                    Ok(SignInStep::Ask { message, field, .. }) => dialog.ask(&message, &field),
                     Ok(SignInStep::Browser) => dialog.browser(),
                     // Signed in, failed or canceled: the switch says how it went.
                     Err(_) => {

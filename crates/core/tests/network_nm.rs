@@ -152,9 +152,42 @@ async fn next_sign_in(nm: &NetworkManager) -> Result<SignIn> {
 /// The message and field of the next step of `sign_in`, which must ask.
 async fn next_ask(sign_in: &SignIn) -> Result<(String, VpnField)> {
     match sign_in.next().await {
-        Some(SignInStep::Ask { message, field }) => Ok((message, field)),
+        Some(SignInStep::Ask { message, field, .. }) => Ok((message, field)),
         other => Err(format!("not a question: {other:?}").into()),
     }
+}
+
+/// The field of the next step of `sign_in`, which must ask, whether its answer is remembered
+/// and whether it may be.
+async fn next_field(sign_in: &SignIn) -> Result<(VpnField, bool, bool)> {
+    match sign_in.next().await {
+        Some(SignInStep::Ask {
+            field,
+            remembered,
+            may_keep,
+            ..
+        }) => Ok((field, remembered, may_keep)),
+        other => Err(format!("not a question: {other:?}").into()),
+    }
+}
+
+/// Makes `GetSecrets` of the connection at `vpn` say no agent had them while it keeps none, as
+/// NetworkManager does: it asks the agents of the caller's session too.
+async fn no_secrets_when_none_kept(stand_in: &StandIn, vpn: &str) -> Result<()> {
+    stand_in
+        .add_method(
+            vpn,
+            "org.freedesktop.NetworkManager.Settings.Connection",
+            "GetSecrets",
+            "s",
+            "a{sa{sv}}",
+            "if not self.settings.get(args[0], {}).get('secrets'):\n    \
+             raise dbus.exceptions.DBusException('No agents were available for this \
+             request.', name='org.freedesktop.NetworkManager.AgentManager.NoSecrets')\n\
+             ret = self.ConnectionGetSecrets(self, args[0])",
+        )
+        .await?;
+    Ok(())
 }
 
 /// A stand-in with the OpenConnect VPN "Uni" and a fake openconnect that signs in as `kind`
@@ -810,6 +843,113 @@ fn a_vpn_whose_plugin_has_no_dialog_says_what_is_missing() -> Result<()> {
 
 #[test]
 #[ignore = "needs dbus-daemon and python-dbusmock; run scripts/check-integration.sh"]
+fn openconnect_remembers_the_chosen_answers() -> Result<()> {
+    run(async {
+        let (stand_in, nm, vpn, agent, dir) = with_openconnect(FakeSignIn::Totp).await?;
+        let read = |name: &str| std::fs::read_to_string(dir.path().join(name));
+        no_secrets_when_none_kept(&stand_in, &vpn).await?;
+        stand_in
+            .ask_secrets_of(&agent, &vpn, "vpn", ALLOW_INTERACTION)
+            .await?;
+        let sign_in = next_sign_in(&nm).await?;
+        for answer in ["alice", "secret", "123456"] {
+            next_ask(&sign_in).await?;
+            sign_in.answer(answer.to_owned());
+        }
+        assert_eq!(sign_in.next().await, None);
+        assert!(stand_in.secrets_reply().await?.is_ok());
+        // The name and the password chosen, the code not: the name and the password are kept.
+        let chosen = std::collections::HashMap::from([
+            ("Username".to_owned(), true),
+            ("Password".to_owned(), true),
+            ("Response".to_owned(), false),
+        ]);
+        let keep = sign_in.keep(&chosen);
+        assert_eq!(
+            keep.remember,
+            [
+                ("form:sway-things:Username".to_owned(), "alice".to_owned()),
+                ("form:sway-things:Password".to_owned(), "secret".to_owned()),
+            ]
+        );
+        assert_eq!(keep.forget, Vec::<String>::new());
+        nm.remember_sign_in(&vpn, &keep).await?;
+        // The next sign-in shows them filled in, and offers no choice for the code; the password
+        // unchosen is forgotten.
+        stand_in
+            .ask_secrets_of(&agent, &vpn, "vpn", ALLOW_INTERACTION)
+            .await?;
+        let sign_in = next_sign_in(&nm).await?;
+        let (field, remembered, may_keep) = next_field(&sign_in).await?;
+        assert_eq!(
+            (
+                field.label.as_str(),
+                field.value.as_str(),
+                remembered,
+                may_keep
+            ),
+            ("Username", "alice", true, true)
+        );
+        sign_in.answer(field.value);
+        let (field, remembered, may_keep) = next_field(&sign_in).await?;
+        assert_eq!(
+            (
+                field.label.as_str(),
+                field.value.as_str(),
+                remembered,
+                may_keep
+            ),
+            ("Password", "secret", true, true)
+        );
+        sign_in.answer(field.value);
+        let (field, remembered, may_keep) = next_field(&sign_in).await?;
+        assert_eq!(
+            (
+                field.label.as_str(),
+                field.value.as_str(),
+                remembered,
+                may_keep
+            ),
+            ("Response", "", false, false)
+        );
+        sign_in.answer("654321".to_owned());
+        assert_eq!(sign_in.next().await, None);
+        assert!(stand_in.secrets_reply().await?.is_ok());
+        assert_eq!(read("answers.txt")?, "alice\nsecret\n654321\n");
+        let chosen = std::collections::HashMap::from([("Username".to_owned(), true)]);
+        let keep = sign_in.keep(&chosen);
+        assert_eq!(keep.forget, ["form:sway-things:Password"]);
+        nm.remember_sign_in(&vpn, &keep).await?;
+        let data = connection_data(&stand_in, &vpn).await?;
+        assert!(data.contains_key("form:sway-things:Username-flags"));
+        assert!(!data.contains_key("form:sway-things:Password-flags"));
+        // Forgotten, everything is asked again, empty.
+        nm.forget_sign_in(&vpn).await?;
+        let data = connection_data(&stand_in, &vpn).await?;
+        assert!(!data.keys().any(|key| key.starts_with("form:")));
+        stand_in
+            .ask_secrets_of(&agent, &vpn, "vpn", ALLOW_INTERACTION)
+            .await?;
+        let sign_in = next_sign_in(&nm).await?;
+        let (field, remembered, may_keep) = next_field(&sign_in).await?;
+        assert_eq!(
+            (
+                field.label.as_str(),
+                field.value.as_str(),
+                remembered,
+                may_keep
+            ),
+            ("Username", "", false, true)
+        );
+        drop(sign_in);
+        assert!(stand_in.secrets_reply().await?.is_err());
+
+        Ok(())
+    })
+}
+
+#[test]
+#[ignore = "needs dbus-daemon and python-dbusmock; run scripts/check-integration.sh"]
 fn openconnect_signs_in_through_our_steps() -> Result<()> {
     run(async {
         let (stand_in, nm, vpn, agent, dir) = with_openconnect(FakeSignIn::Totp).await?;
@@ -1019,11 +1159,46 @@ fn the_agent_asks_for_the_fields_of_an_external_ui_dialog() -> Result<()> {
                 },
             ]
         );
-        prompt.answer(vec!["bob".to_owned(), "123456".to_owned()]);
+        assert!(
+            !prompt
+                .fields
+                .iter()
+                .any(|field| prompt.is_remembered(field))
+        );
+        let answers = vec!["bob".to_owned(), "123456".to_owned()];
+        let kept = prompt.keep(&answers, &[true, true]);
+        assert_eq!(
+            kept.remember,
+            [
+                ("username".to_owned(), "bob".to_owned()),
+                ("password".to_owned(), "123456".to_owned()),
+            ]
+        );
+        prompt.answer(answers);
         assert_eq!(
             stand_in.secrets_reply().await?,
             Ok("cert-pass=known;password=123456;username=bob".to_owned())
         );
+        // Remembered, NetworkManager keeps them; forgotten, they are asked every time.
+        nm.remember_sign_in(&vpn, &kept).await?;
+        let data = connection_data(&stand_in, &vpn).await?;
+        assert_eq!(
+            (
+                data["username-flags"].as_str(),
+                data["password-flags"].as_str()
+            ),
+            ("0", "0")
+        );
+        until(&nm, |snapshot| {
+            snapshot
+                .connections
+                .iter()
+                .any(|connection| connection.path == vpn && connection.remembered)
+        })
+        .await?;
+        nm.forget_sign_in(&vpn).await?;
+        let data = connection_data(&stand_in, &vpn).await?;
+        assert_eq!(data["password-flags"], "2");
 
         // Canceled by NetworkManager: the page hears of it; the dropped prompt says so.
         stand_in
