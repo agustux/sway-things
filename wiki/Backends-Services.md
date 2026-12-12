@@ -96,9 +96,21 @@ OpenConnect VPN, `connect_vpn` gives a profile without them the flags 2 (not sav
 and `resolve`, as the plugin's editor does (`Update`, with the secrets NetworkManager keeps): NetworkManager drops
 secrets from an agent for keys it takes to be stored, which a profile made with `nmcli connection add` would lead to.
 Nothing is stored by Sway Things: the secrets go back to NetworkManager, which keeps them as their flags say; those left
-to an agent are asked for again (no keyring). Without an auth dialog (only the plugin's KDE part, or its GNOME package
-missing) the agent answers `NoSecrets` and notes it, so `connect_vpn` reports which plugin's GNOME part is missing. For
-`802-1x` it asks for the account's password (PEAP, TTLS) or the private key's (TLS) and answers it under `password` or
+to an agent are asked for again (no keyring). A sign-in can be remembered field by field (`network::remember`). A field
+may be remembered if it isn't secret (a user name, a group) or is the first secret one (the password, also when asked
+again); a later secret one, such as a one-time code, changes each time (`VpnPrompt::may_keep`, `SignInStep::Ask`'s
+`may_keep`). `VpnPrompt::keep` and `SignIn::keep` turn the user's choice per field into a `Keep`: the answers to
+remember and the remembered ones to forget. Once the VPN is up, `remember_sign_in` applies it through `Update`, with the
+secrets NetworkManager keeps; while it keeps none, `GetSecrets` says no agent had them (`AgentManager.NoSecrets`), which
+counts as none, and any other error stops it, so kept secrets are never lost. Answers are kept in the connection's VPN
+secrets with flags 0: a plugin's under their own keys, so the plugin asks only for what is missing, and our OpenConnect
+answers as `form:sway-things:<prompt>`, which NetworkManager-openconnect accepts without a word, as it does GNOME's
+`form:<form>:<field>`. The next sign-in fills in a remembered answer when openconnect asks that prompt the first time;
+asked again, it was refused, and the field starts empty. A VPN whose data has a kept secret (flags 0, not one of the
+four of the sign-in) is `remembered`; `forget_sign_in` drops the OpenConnect answers and gives each kept plugin secret
+the flags 2 (asked every time). Without an auth dialog (only the plugin's KDE part, or its GNOME package missing) the
+agent answers `NoSecrets` and notes it, so `connect_vpn` reports which plugin's GNOME part is missing. For `802-1x` it
+asks for the account's password (PEAP, TTLS) or the private key's (TLS) and answers it under `password` or
 `private-key-password`. Everything else (WireGuard, whose keys are in the connection, and other EAP methods) gets
 `NoSecrets`, so another agent can answer. `delegate` starts nm-connection-editor: the whole editor,
 `--create --type=802-11-wireless`, or `--edit` with a connection's UUID, which is checked to be one before it becomes an

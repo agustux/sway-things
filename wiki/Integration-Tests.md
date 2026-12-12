@@ -66,8 +66,11 @@ virtual DRM node): apply over IPC, read back, validate generated files (incl. `9
   and ends one NetworkManager stopped waiting for, and reports a plugin without a dialog; with a fake openconnect
   (`stand_in::fake_openconnect`) it signs in through username, password and a TOTP and through a choice, reports a
   refused login with the server's message, refuses an unverified certificate, cancels when the sign-in is dropped, and
-  starts none without openconnect. A test that connects a VPN asks the agent for its secrets only once
-  `ActivateConnection` was called, as NetworkManager does
+  starts none without openconnect; the chosen answers are kept (also while NetworkManager answers `NoSecrets`, as it
+  does when it keeps none), the next sign-in fills in the user name and password and offers no choice for the TOTP, an
+  unchosen one is forgotten, a plugin's remembered fields get the flags 0, and forgetting asks for everything again. A
+  test that connects a VPN asks the agent for its secrets only once `ActivateConnection` was called, as NetworkManager
+  does
 - The notification daemons against stand-ins for mako, swaync and dunst on a private bus
   (`crates/core/tests/notifications_bus.rs`, stand-in in `notifications::stand_in`, `test-support`): the daemon found by
   its name without starting one, Do Not Disturb read and switched for each (mako's mode not added twice) with the change

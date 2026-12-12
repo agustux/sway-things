@@ -109,6 +109,12 @@ The Network page shows NetworkManager's live state; like Bluetooth it has no res
   password, a code; a drop-down for a choice) and _Cancel_ / _Continue_, then _Signing in…_ with a spinner until the
   next field, or _Continue the sign-in in your browser…_ for a web sign-in; it closes once signed in. A failed sign-in
   shows the server's message in the switch's error; a server certificate that fails verification is refused.
+- **Remembering a VPN's sign-in:** in both sign-in dialogs, the user name, a group and the password each have a
+  _Remember_ box under them, off until chosen. A later secret field, such as a one-time code, has none. The chosen
+  answers are kept by NetworkManager once the VPN is up, so a refused answer isn't kept. The next sign-in shows them
+  filled in with their box ticked; an answer the server refuses is asked again, empty. Unticking a box forgets that
+  answer once the VPN is up. _Forget Sign-In_ in the VPN's ⋮ menu, shown while something is remembered, forgets them all
+  at once.
 - **Advanced…:** in the header, while nm-connection-editor is installed.
 - **Not available:** a placeholder while NetworkManager isn't running or there is no adapter and no VPN at all, and
   _Networking is turned off_ with _Turn On_; the page updates by itself.
