@@ -390,6 +390,8 @@ fn values_expand_as_the_generator_expands_them() {
         ("${HOME:-${UNSET}}", "/h"),
         ("${UNSET:-${HOME}}", "/h"),
         ("${FOO", "${FOO"),
+        ("x${FOO", "x${FOO"),
+        ("x$HOME${FOO", "x/h${FOO"),
         ("${A-x}", ""),
         ("$HOME$HOME", "/h/h"),
     ] {

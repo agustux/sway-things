@@ -4,7 +4,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use super::{
-    Apply, Block, ConfigFile, Defaults, Kind, Page, ReadError, Registry, RenderError, Scope,
+    Apply, Block, ConfigFile, Defaults, Font, Kind, Page, ReadError, Registry, RenderError, Scope,
     Setting, SwayMapping, Value, ValueError, When,
 };
 use crate::command::{Availability, Color, SwayCmd, Target};
@@ -1806,4 +1806,30 @@ fn only_numbers_have_a_unit() {
         setting("cursor.hide_after").unit(),
         Some(super::Unit::Seconds)
     );
+}
+
+#[test]
+fn the_displays_of_the_bar_are_names_sway_can_take() {
+    let outputs = setting(super::bar::OUTPUTS);
+    let list = |names: &[&str]| Value::List(names.iter().map(|&name| name.to_owned()).collect());
+    assert_eq!(
+        outputs.check(&list(&["DP-1", "Dell Inc. DELL U2723QE ABC"])),
+        Ok(())
+    );
+    for name in ["", "DP-1\n", "DP\\1"] {
+        assert!(
+            matches!(
+                outputs.check(&list(&["DP-1", name])),
+                Err(ValueError::NotSwayText(_))
+            ),
+            "{name:?}"
+        );
+    }
+}
+
+#[test]
+fn font_settings_say_which_fonts_they_take() {
+    assert_eq!(setting("look.document_font").font(), Some(Font::Any));
+    assert_eq!(setting("look.monospace_font").font(), Some(Font::Monospace));
+    assert_eq!(setting(super::look::GTK_THEME).font(), None);
 }

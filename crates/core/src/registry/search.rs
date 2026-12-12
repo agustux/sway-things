@@ -370,6 +370,16 @@ mod tests {
                 "{word}: {hits:?}"
             );
         }
+        // Pages with settings have keywords of their own too.
+        for (word, page) in [("time zone", Page::RegionTime), ("doctor", Page::About)] {
+            let hits = index.search(word);
+            assert!(
+                hits.iter().any(|hit| hit.page() == page
+                    && hit.setting().is_none()
+                    && hit.field() == Field::Keyword),
+                "{word}: {hits:?}"
+            );
+        }
         // The description counts too, after the titles.
         let hits = index.search("vpn");
         assert_eq!(hits.len(), 1);
