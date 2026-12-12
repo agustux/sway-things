@@ -220,5 +220,5 @@ pub(crate) fn check_sound_server_gone() -> Outcome {
     window.destroy();
     let off = SoundPage::new(&SoundServer::Off);
     ensure(off.missing_shown(), "  no placeholder without a server")?;
-    Ok(())
+    offers_command(&off, "systemctl --user enable --now pipewire-pulse.socket")
 }

@@ -147,6 +147,13 @@ pub fn line(kind: Kind, text: impl Into<crate::i18n::Rich>, buttons: &[&gtk::But
     message
 }
 
+/// An inline message of `kind` that shows `content`, such as [`blocks`].
+pub fn inline(kind: Kind, content: &impl IsA<gtk::Widget>) -> gtk::Box {
+    let message = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+    assemble(&message, Placement::Inline, kind, content.upcast_ref());
+    message
+}
+
 /// A framed message of `kind` on a page that shows `content` (text or [`blocks`]) and `buttons`.
 pub fn framed(kind: Kind, content: &impl IsA<gtk::Widget>, buttons: &[&gtk::Button]) -> gtk::Box {
     let message = gtk::Box::new(gtk::Orientation::Horizontal, 0);

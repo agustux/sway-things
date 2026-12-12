@@ -398,7 +398,7 @@ include.
       doesn't rebind hand-written lines; the page explains this
 - [x] 🟢 Media keys: volume, mute, brightness, play/pause/next (`wpctl`, `brightnessctl`, `playerctl`)
 - [x] 🟢 On-screen display for the media keys with SwayOSD (`swayosd-client`), per group, with a note while
-      `swayosd-server` doesn't run
+      `swayosd-server` doesn't run that has the line and the command to copy
 - [x] 🟢 Screenshot shortcuts (grim + slurp; the keys of Screenshots & Clipboard, listed here with their clashes)
 - [x] 🟡 Touchpad gestures (`bindgesture`): swipe, pinch and hold with fingers and a direction, the suggested
       three-finger swipes between workspaces

@@ -11,7 +11,7 @@ use sway_things_core::i18n::Text;
 
 use super::super::Placeholder;
 use super::{Action, BluetoothPage, DeviceRow, update_row, visible_text};
-use crate::i18n::{msg, tr, tr_rich, trf};
+use crate::i18n::{msg, tr, trf};
 use crate::style;
 use crate::widgets::list::{arrange, labels_in, list_row, remove_row, row, set_hint};
 
@@ -191,24 +191,24 @@ impl BluetoothPage {
                      page updates automatically."
                 )),
             ),
-            Error::Unavailable(_) => Placeholder::new(
-                "bluetooth-disabled-symbolic",
-                tr(msg!("Bluetooth isn't available")),
-                tr_rich(msg!(
-                    "The Bluetooth service isn't running. Start it with `systemctl start \
-                     bluetooth`. This page updates automatically."
-                )),
-            ),
+            Error::Unavailable(_) => {
+                let placeholder = Placeholder::new(
+                    "bluetooth-disabled-symbolic",
+                    tr(msg!("Bluetooth isn't available")),
+                    tr(msg!(
+                        "The Bluetooth service isn't running. This command starts it now and \
+                         after every restart. This page updates automatically."
+                    )),
+                );
+                placeholder.add_command("sudo systemctl enable --now bluetooth");
+                placeholder
+            }
             other => Placeholder::failed(
                 tr(msg!("Bluetooth can't be read")),
                 other.text().translated(),
             ),
         };
-        while let Some(child) = imp.missing.first_child() {
-            imp.missing.remove(&child);
-        }
-        placeholder.set_hexpand(true);
-        imp.missing.append(&placeholder);
+        placeholder.replace_in(&imp.missing);
         imp.controls.set_visible(false);
         imp.missing.set_visible(true);
     }

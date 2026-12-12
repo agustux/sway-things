@@ -62,7 +62,7 @@ Things, so it has no reset, no indicators and no generated file. Every change ap
   screen.
 - **Advanced…:** in the header, while pwvucontrol or pavucontrol is installed (pwvucontrol first): balance, latency
   offsets and the routing of every stream stay there.
-- **Not available:** without a sound server, a placeholder says how to start PipeWire's
-  (`systemctl --user start pipewire-pulse`); the page looks again every three seconds and comes back by itself, also
-  after the server restarts.
+- **Not available:** without a sound server, a placeholder has the command that starts PipeWire's now and at every login
+  to copy (`systemctl --user enable --now pipewire-pulse.socket`); the page looks again every three seconds and comes
+  back by itself, also after the server restarts.
 - The volume of alert sounds isn't offered: see [Architecture → Backends](Backends.md).

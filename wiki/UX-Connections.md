@@ -38,7 +38,8 @@ and no generated file.
   underlined), enter a PIN or a code, or allow a device without a code. A dialog closes when the device cancels.
 - **Advanced…:** in the header, while blueman is installed: starts blueman-manager for what the page doesn't do.
 - **Not available:** without BlueZ or without an adapter, the page shows a placeholder and updates by itself once either
-  appears.
+  appears. While the service doesn't run, it has the command that starts it now and after every restart to copy
+  (`sudo systemctl enable --now bluetooth`).
 
 ## Searching for devices and networks
 
@@ -125,8 +126,9 @@ The Network page shows NetworkManager's live state; like Bluetooth it has no res
   answer once the VPN is up. _Forget Sign-In_ in the VPN's ⋮ menu, shown while something is remembered, forgets them all
   at once.
 - **Advanced…:** in the header, while nm-connection-editor is installed.
-- **Not available:** a placeholder while NetworkManager isn't running or there is no adapter and no VPN at all, and
-  _Networking is turned off_ with _Turn On_; the page updates by itself.
+- **Not available:** a placeholder while NetworkManager isn't running (with
+  `sudo systemctl enable --now NetworkManager`, which also starts it after every restart, to copy) or there is no
+  adapter and no VPN at all, and _Networking is turned off_ with _Turn On_; the page updates by itself.
 
 ## Printers & Scanners
 

@@ -305,6 +305,40 @@ pub(crate) fn all<T: IsA<gtk::Widget>>(widget: &gtk::Widget) -> Vec<T> {
     found
 }
 
+/// That `page`, which can't reach its service, shows `command` in a copy block that copies it as
+/// given and stays as it is while the page looks again.
+pub(crate) fn offers_command(page: &impl IsA<gtk::Widget>, command: &str) -> Outcome {
+    let window = gtk::Window::new();
+    window.set_child(Some(page));
+    window.present();
+    settle(&window)?;
+    let copy = || {
+        all::<gtk::Box>(page.upcast_ref())
+            .into_iter()
+            .find(|block| block.has_css_class("st-copy-block") && block.is_mapped())
+            .and_then(|block| block.last_child())
+            .and_downcast::<gtk::Button>()
+    };
+    run_until(Duration::from_secs(5), || copy().is_some());
+    let button = copy().ok_or_else(|| format!("  no block with {command}"))?;
+    button.emit_clicked();
+    let text = glib::MainContext::default()
+        .block_on(button.clipboard().read_text_future())
+        .map_err(|error| error.to_string())?;
+    ensure(
+        text.as_deref() == Some(command),
+        &format!("  copied {text:?} instead of {command}"),
+    )?;
+    // The pages look every three seconds.
+    run_until(Duration::from_secs(4), || copy().as_ref() != Some(&button));
+    ensure(
+        copy().as_ref() == Some(&button),
+        "  the block is built again while nothing changed",
+    )?;
+    window.destroy();
+    Ok(())
+}
+
 /// Every setting row below `widget`.
 pub(crate) fn rows(widget: &gtk::Widget) -> Vec<SettingRow> {
     let mut found = Vec::new();

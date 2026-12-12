@@ -138,6 +138,10 @@ fn enabled_unit(directories: &[PathBuf]) -> Option<String> {
                     name.starts_with("swayosd")
                         && name.ends_with(".service")
                         && !name.contains("libinput")
+                        // The page shows the name in a command to copy.
+                        && name
+                            .chars()
+                            .all(|char| char.is_ascii_alphanumeric() || "-_.@:".contains(char))
                 })
                 .collect();
             units.sort();
@@ -209,6 +213,11 @@ mod tests {
         std::fs::create_dir_all(&wants)?;
         std::fs::write(wants.join("swayosd-libinput-backend.service"), "")?;
         let units = [dir.path().to_path_buf()];
+        assert_eq!(
+            started(&config(""), Path::new(OURS), &units),
+            Server::Missing
+        );
+        std::fs::write(wants.join("swayosd $(x).service"), "")?;
         assert_eq!(
             started(&config(""), Path::new(OURS), &units),
             Server::Missing

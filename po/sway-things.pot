@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-13 16:12+0100\n"
+"POT-Creation-Date: 2026-12-13 16:39+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -14008,8 +14008,8 @@ msgstr ""
 
 #: crates/gui/src/widgets/bluetooth/rows.rs
 msgid ""
-"The Bluetooth service isn't running. Start it with `systemctl start "
-"bluetooth`. This page updates automatically."
+"The Bluetooth service isn't running. This command starts it now and after "
+"every restart. This page updates automatically."
 msgstr ""
 
 #: crates/gui/src/widgets/bluetooth/rows.rs
@@ -15447,8 +15447,8 @@ msgstr ""
 
 #: crates/gui/src/widgets/network/mod.rs
 msgid ""
-"The network service isn't running. Start it with `systemctl start "
-"NetworkManager`. This page updates automatically."
+"The network service isn't running. This command starts it now and after "
+"every restart. This page updates automatically."
 msgstr ""
 
 #: crates/gui/src/widgets/network/mod.rs
@@ -18070,21 +18070,24 @@ msgstr ""
 #, rust-format
 msgid ""
 "swayosd-server isn't running, so these keys do nothing. Your config starts "
-"it with sway at {place}. Start it now with swayosd-server, or log in again."
+"it with sway at {place}. This command starts it now:"
 msgstr ""
 
 #: crates/gui/src/widgets/shortcuts/osd.rs
 #, rust-format
 msgid ""
-"swayosd-server isn't running, so these keys do nothing. The service {unit} "
-"should start it. Run systemctl --user status {unit} to see why it didn't."
+"swayosd-server isn't running, so these keys do nothing. The service "
+"{service} should start it. This command shows why it didn't:"
 msgstr ""
 
 #: crates/gui/src/widgets/shortcuts/osd.rs
 msgid ""
-"swayosd-server isn't running, so these keys do nothing. Add exec swayosd-"
-"server to your sway config to start it with sway, and start it now with "
-"swayosd-server."
+"swayosd-server isn't running, so these keys do nothing. Add this line to "
+"your sway config to start it with sway:"
+msgstr ""
+
+#: crates/gui/src/widgets/shortcuts/osd.rs
+msgid "This command starts it now:"
 msgstr ""
 
 #: crates/gui/src/widgets/shortcuts/parts.rs
@@ -18244,8 +18247,8 @@ msgstr ""
 
 #: crates/gui/src/widgets/sound/mod.rs
 msgid ""
-"No PulseAudio-compatible sound server is running. Start PipeWire’s with "
-"`systemctl --user start pipewire-pulse`. This page updates automatically."
+"No PulseAudio-compatible sound server is running. This command starts "
+"PipeWire’s now and at every login. This page updates automatically."
 msgstr ""
 
 #: crates/gui/src/widgets/sound/mod.rs
