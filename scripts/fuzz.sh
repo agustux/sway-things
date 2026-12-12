@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
 # Fuzzes the parsers of untrusted files with cargo-fuzz, one target in fuzz/fuzz_targets/ each: sway_config reads a
-# config and the files it includes from memory. CI calls `lint` and `run` on
+# config and the files it includes from memory, wireguard reads a WireGuard .conf file. CI calls `lint` and `run` on
 # every change; the scheduled workflow (.github/workflows/fuzz.yml) runs longer, keeps the corpus, and turns what it
 # finds into issues with `triage` and `report`.
 #
@@ -38,7 +38,7 @@ usage() {
 
 cd "$(dirname "$0")/.."
 
-readonly all_targets=(sway_config)
+readonly all_targets=(sway_config wireguard)
 readonly timeout=10
 readonly rss_limit_mb=2048
 readonly title_pattern="^Fuzzer: [A-Za-z0-9 _./:-]+ in the [A-Za-z ]+ parser\$"
@@ -54,6 +54,11 @@ use_target() {
       # Larger than the sample configs bundled with their includes; big enough to reach the parser's limits.
       max_len=65536
       parser="the sway config parser"
+      ;;
+    wireguard)
+      # A WireGuard file with many peers is a few kilobytes.
+      max_len=16384
+      parser="the WireGuard file parser"
       ;;
     *)
       echo "error: unknown target $target; the targets: ${all_targets[*]}" >&2

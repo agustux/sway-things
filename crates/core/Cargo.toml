@@ -20,8 +20,10 @@ test-support = ["dep:tempfile"]
 async-channel.workspace = true
 async-io.workspace = true
 async-process.workspace = true
+base64.workspace = true
 blocking.workspace = true
 futures-lite.workspace = true
+getrandom.workspace = true
 gio.workspace = true
 jiff.workspace = true
 libpulse-binding.workspace = true
@@ -34,6 +36,7 @@ sha2.workspace = true
 swayipc-types.workspace = true
 tempfile = { workspace = true, optional = true }
 toml_edit.workspace = true
+x25519-dalek.workspace = true
 zbus.workspace = true
 
 [dev-dependencies]

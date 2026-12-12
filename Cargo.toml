@@ -38,12 +38,16 @@ anstyle = "1"
 async-channel = "2"
 async-io = "2"
 async-process = "2"
+# WireGuard keys in the base64 text of wg(8).
+base64 = "0.22"
 # A thread pool for blocking reads (sysfs) off the main loop; async-process uses it already.
 blocking = "1"
 clap = { version = "4", features = ["derive"] }
 clap_complete = "4.6"
 clap_mangen = "0.3"
 colorchoice-clap = "1"
+# The OS's random bytes for a new WireGuard private key.
+getrandom = "0.3"
 futures-lite = { version = "2", default-features = false, features = ["std"] }
 # GLib 2.80 for ApplicationCommandLine::printerr_literal; GTK 4.18 needs GLib 2.82 anyway.
 gio = { version = "0.21", features = ["v2_80"] }
@@ -74,5 +78,7 @@ swayipc-types = { version = "2", default-features = false }
 syn = { version = "3", default-features = false, features = ["full", "parsing", "visit"] }
 tempfile = "3"
 toml_edit = "0.25"
+# The public key of a WireGuard private key (X25519).
+x25519-dalek = "3"
 # 5.13 is the newest line that builds with the MSRV 1.85. Without tokio: async-io, no blocking API.
 zbus = { version = "5.13", default-features = false, features = ["async-io"] }

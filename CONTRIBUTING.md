@@ -240,10 +240,11 @@ which is enough to fix it elsewhere.
 ## Fuzzing
 
 The parsers of files from elsewhere are fuzzed, one target each in `fuzz/fuzz_targets/`. The sway config parser reads
-files from shared dotfiles: `sway_config.rs` feeds it a config and the files it includes, all in memory. `fuzz/` is a workspace of its own, outside `just check`. It needs
-[cargo-fuzz](https://github.com/rust-fuzz/cargo-fuzz) (`cargo install cargo-fuzz --locked`, or its release binary), a
-C++ compiler for libFuzzer (`c++`, or `clang++`) and the GLib headers the core builds against; the stable toolchain is
-enough, as it runs without a sanitizer.
+files from shared dotfiles: `sway_config.rs` feeds it a config and the files it includes, all in memory. `wireguard.rs`
+feeds the WireGuard `.conf` reader of the Network page a file. `fuzz/` is a workspace of its own, outside `just check`.
+It needs [cargo-fuzz](https://github.com/rust-fuzz/cargo-fuzz) (`cargo install cargo-fuzz --locked`, or its release
+binary), a C++ compiler for libFuzzer (`c++`, or `clang++`) and the GLib headers the core builds against; the stable
+toolchain is enough, as it runs without a sanitizer.
 
 ```sh
 just fuzz 300                                     # fuzz each target for 300 s (scripts/fuzz.sh run 300)
@@ -256,15 +257,16 @@ A run of a target starts from its seeds in `fuzz/seeds/TARGET/` and keeps what i
 committed; `scripts/fuzz.sh minimize` shrinks it). An input that panics, takes more than 10 s or more than 2 GB lands in
 `fuzz/artifacts/TARGET/`, and the run fails. `fuzz/TARGET.dict` gives the fuzzer the words the parser treats specially.
 
-The sway config parser also starts from the sample configs of `ci/integration/`, bundled with the files they include.
-An input is one config; a line `#=> PATH` in it starts another file, relative to the main config's directory, and a line
+The sway config parser also starts from the sample configs of `ci/integration/`, bundled with the files they include. An
+input is one config; a line `#=> PATH` in it starts another file, relative to the main config's directory, and a line
 `#=| PATH` puts something there that isn't a regular file, like a FIFO.
 
-The daily workflow (`.github/workflows/fuzz.yml`, also started by hand with a duration) fuzzes each target for 15 minutes
-and keeps the corpus in the Actions cache; CI fuzzes every change for 60 s per target from the seeds. Inputs the fuzzer finds are uploaded as
-the run's `fuzz-inputs` artifact. `scripts/fuzz.sh triage` minimizes those inputs and `scripts/fuzz.sh report` opens a
-Bug issue for each, titled after where it panicked (or `timeout`, `out of memory`) and which parser, with the input as base64 and hex, or
-comments on the open issue with that title. To see what it would post, without posting:
+The daily workflow (`.github/workflows/fuzz.yml`, also started by hand with a duration) fuzzes each target for 15
+minutes and keeps the corpus in the Actions cache; CI fuzzes every change for 60 s per target from the seeds. Inputs the
+fuzzer finds are uploaded as the run's `fuzz-inputs` artifact. `scripts/fuzz.sh triage` minimizes those inputs and
+`scripts/fuzz.sh report` opens a Bug issue for each, titled after where it panicked (or `timeout`, `out of memory`) and
+which parser, with the input as base64 and hex, or comments on the open issue with that title. To see what it would
+post, without posting:
 
 ```sh
 scripts/fuzz.sh triage target/fuzz-reports    # from the inputs in fuzz/artifacts/*/
