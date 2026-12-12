@@ -8,11 +8,10 @@
 //! shows as plain text, and from there, checked, to NetworkManager.
 
 use std::cell::Cell;
-use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
+use gtk::glib;
 use gtk::prelude::*;
-use gtk::{gio, glib};
 use sway_things_core::network::NetworkManager;
 use sway_things_core::network::wireguard::{self, ALL_TRAFFIC, Import, Peer, Routing, WireGuard};
 
@@ -22,51 +21,17 @@ use crate::i18n::{msg, tr, trf};
 use crate::style;
 use crate::widgets::message;
 
-/// The largest `.conf` file read: real ones are a few hundred bytes.
-const MAX_FILE: u64 = 1024 * 1024;
-
-/// Reads the WireGuard file at `path` off the main loop: what it holds with the suggested name,
+/// The WireGuard file named `file_name` with the `text`: what it holds with the suggested name,
 /// or the message why it can't be used.
-pub async fn read_file(path: PathBuf) -> Result<Import, String> {
-    let file_name = path
-        .file_name()
-        .map(|name| name.to_string_lossy().into_owned())
-        .unwrap_or_default();
-    let read = gio::spawn_blocking(move || read_text(&path))
-        .await
-        .unwrap_or_else(|_| Err(tr(msg!("The file couldn't be read")).to_owned()))?;
-    let mut import = wireguard::parse(&read).map_err(|error| {
+pub fn imported(file_name: &str, text: &str) -> Result<Import, String> {
+    let mut import = wireguard::parse(text).map_err(|error| {
         trf(
             msg!("“{file}” can't be imported: {error}"),
             &[("file", &file_name), ("error", &error.text().translated())],
         )
     })?;
-    import.wireguard.name = wireguard::suggested_name(&file_name);
+    import.wireguard.name = wireguard::suggested_name(file_name);
     Ok(import)
-}
-
-/// The text of the file at `path`, if it is a regular file of at most [`MAX_FILE`] bytes.
-///
-/// # Blocking
-///
-/// Reads the file.
-fn read_text(path: &Path) -> Result<String, String> {
-    use std::io::Read;
-    let error = |error: std::io::Error| {
-        trf(
-            msg!("The file couldn't be read: {error}"),
-            &[("error", &error)],
-        )
-    };
-    // Before opening: opening a FIFO waits for a writer.
-    let metadata = std::fs::metadata(path).map_err(error)?;
-    if !metadata.is_file() || metadata.len() > MAX_FILE {
-        return Err(tr(msg!("This isn't a WireGuard file")).to_owned());
-    }
-    let file = std::fs::File::open(path).map_err(error)?;
-    let mut bytes = Vec::new();
-    file.take(MAX_FILE).read_to_end(&mut bytes).map_err(error)?;
-    String::from_utf8(bytes).map_err(|_| tr(msg!("This isn't a WireGuard file")).to_owned())
 }
 
 /// What the form starts with.

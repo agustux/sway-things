@@ -5,7 +5,7 @@
 
 use gtk::prelude::*;
 use sway_things_core::i18n::Text;
-use sway_things_core::network::wireguard;
+use sway_things_core::network::{new_vpn, wireguard};
 
 use crate::style;
 use crate::widgets::message;
@@ -19,6 +19,12 @@ pub(super) trait FieldText {
 impl FieldText for wireguard::FieldError {
     fn text(&self) -> Text {
         wireguard::FieldError::text(self)
+    }
+}
+
+impl FieldText for new_vpn::FieldError {
+    fn text(&self) -> Text {
+        new_vpn::FieldError::text(self)
     }
 }
 

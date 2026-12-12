@@ -18,6 +18,7 @@ mod add_vpn;
 pub(crate) mod dialogs;
 mod enterprise;
 mod form;
+mod plugin_vpn;
 mod prompts;
 mod rows;
 mod scan;
@@ -185,6 +186,8 @@ mod imp {
         pub vpn_plugins: RefCell<Option<Vec<PathBuf>>>,
         /// The openconnect the agent runs instead, set by tests.
         pub openconnect: RefCell<Option<PathBuf>>,
+        /// The nmcli an import runs instead, set by tests.
+        pub nmcli: RefCell<Option<PathBuf>>,
         /// The open dialog of the page itself (a password, a hidden network, details).
         pub dialog: RefCell<Option<gtk::Window>>,
         /// Whether our agent is registered (or on its way).
@@ -416,6 +419,15 @@ impl NetworkPage {
             nm.use_openconnect(program.clone());
         }
         self.imp().openconnect.replace(Some(program));
+    }
+
+    /// Makes an import run `program` instead of nmcli, for tests with a fake one (see
+    /// `NetworkManager::use_nmcli`).
+    pub fn use_nmcli(&self, program: PathBuf) {
+        if let Some(nm) = self.imp().nm.borrow().as_ref() {
+            nm.use_nmcli(program.clone());
+        }
+        self.imp().nmcli.replace(Some(program));
     }
 
     /// The window of the open dialog: the agent's, else the page's own; for tests.
@@ -682,6 +694,9 @@ impl NetworkPage {
             }
             if let Some(program) = page.imp().openconnect.borrow().clone() {
                 nm.use_openconnect(program);
+            }
+            if let Some(program) = page.imp().nmcli.borrow().clone() {
+                nm.use_nmcli(program);
             }
             page.imp().nm.replace(Some(nm.clone()));
             page.follow_agent(&nm);
