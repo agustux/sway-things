@@ -548,3 +548,158 @@ fn a_profile_of_the_users_after_ours_sets_up_the_displays_it_matches() {
     .unwrap();
     assert!(!files.sets_up(&desk()));
 }
+
+/// The laptop's panel and a projector (no serials, so named by their connectors).
+const PROJECTOR: &str = r#"[
+  {"name": "eDP-1", "active": true, "primary": false, "make": "A", "model": "Panel",
+   "serial": "Unknown", "modes": [{"width": 1920, "height": 1080, "refresh": 60000}],
+   "rect": {"x": 0, "y": 0, "width": 1920, "height": 1080}},
+  {"name": "HDMI-A-1", "active": true, "primary": false, "make": "B", "model": "Projector",
+   "serial": "Unknown", "modes": [{"width": 1920, "height": 1080, "refresh": 60000}],
+   "rect": {"x": 1920, "y": 0, "width": 1920, "height": 1080}}
+]"#;
+
+/// A sway with [`PROJECTOR`], workspace 2 with a window on the projector and none focused (so
+/// nothing waits for the focus), on which every command succeeds.
+fn projector_sway() -> crate::ipc::tests::FakeSway {
+    use crate::ipc::tests::{FakeSway, SWAY_1_10, message};
+    use crate::ipc::wire;
+    const WORKSPACES: &str = r#"[
+      {"id": 2, "num": 2, "name": "2", "layout": "splith", "visible": true, "focused": false,
+       "urgent": false, "representation": "H[foot]", "orientation": "horizontal",
+       "output": "HDMI-A-1", "rect": {"x": 1920, "y": 0, "width": 1920, "height": 1080}}
+    ]"#;
+    const TREE: &str = r#"{
+      "id": 1, "name": "root", "type": "root", "border": "none", "current_border_width": 0,
+      "layout": "splith", "orientation": "horizontal", "percent": null,
+      "rect": {"x": 0, "y": 0, "width": 3840, "height": 1080},
+      "window_rect": {"x": 0, "y": 0, "width": 0, "height": 0},
+      "deco_rect": {"x": 0, "y": 0, "width": 0, "height": 0},
+      "geometry": {"x": 0, "y": 0, "width": 0, "height": 0},
+      "urgent": false, "focused": false, "focus": [], "sticky": false,
+      "floating_nodes": [], "nodes": []
+    }"#;
+    FakeSway::with_version(SWAY_1_10, |kind, _| match kind {
+        wire::GET_OUTPUTS => message(kind, PROJECTOR),
+        wire::GET_WORKSPACES => message(kind, WORKSPACES),
+        wire::GET_TREE => message(kind, TREE),
+        _ => message(kind, r#"[{"success": true}]"#),
+    })
+}
+
+/// The projector showing the panel's picture, as `wl-mirror` is asked for it.
+fn projector_picture() -> Vec<String> {
+    [
+        "--fullscreen-output",
+        "HDMI-A-1",
+        "--scaling",
+        "fit",
+        "--title",
+        super::mirror::TITLE,
+        "eDP-1",
+    ]
+    .map(str::to_owned)
+    .to_vec()
+}
+
+fn panel_mirror() -> super::mirror::Mirror {
+    super::mirror::Mirror {
+        of: "eDP-1".to_owned(),
+        scaling: super::mirror::Scaling::Fit,
+        gathered: Vec::new(),
+        session: String::new(),
+    }
+}
+
+#[test]
+fn the_mirror_hook_starts_the_picture_a_profile_asks_for_once() {
+    use super::mirror::StandIn;
+    use super::profiles::{Profile, Profiles};
+    let dir = tempfile::tempdir().unwrap();
+    let mut env = hook_env(dir.path(), "version = 1\n");
+    let (programs, stand_in) = StandIn::programs();
+    env.programs = programs;
+    let mut profile = Profile::capture(&Outputs::new(&outputs(PROJECTOR))).unwrap();
+    assert!(profile.set_mirror("HDMI-A-1", Some(panel_mirror())));
+    let mut profiles = Profiles::empty(env.paths.as_ref().unwrap().displays());
+    profiles.remember(profile);
+    profiles.save().unwrap();
+
+    let sway = projector_sway();
+    let mut problems = Vec::new();
+    let started = block_on(super::hooks::mirror(
+        &mut sway.connect(),
+        &env,
+        &mut problems,
+    ));
+    assert_eq!(started.unwrap(), 1);
+    assert_eq!(problems, []);
+    assert_eq!(stand_in.noted().started, [projector_picture()]);
+    // The workspace on the projector went to the panel first.
+    let commands = sway.commands().join("\n");
+    assert!(
+        commands.contains(r#"workspace "2" output "eDP-1""#),
+        "{commands}"
+    );
+    // It runs: once more, nothing starts.
+    let started = block_on(super::hooks::mirror(
+        &mut sway.connect(),
+        &env,
+        &mut problems,
+    ));
+    assert_eq!(started.unwrap(), 0);
+    assert_eq!(stand_in.noted().started.len(), 1);
+}
+
+#[test]
+fn a_picture_set_for_a_display_starts_and_ends_and_its_display_goes_back() {
+    use super::mirror::StandIn;
+    use super::profiles::Profiles;
+    use crate::live::{Live, Waiting};
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::write(dir.path().join("settings.toml"), "version = 1\n").unwrap();
+    let mut state = State::load(
+        Registry::builtin(),
+        Paths::new(dir.path(), dir.path(), "host").unwrap(),
+    );
+    let displays = dir.path().join("displays.toml");
+    let mut session = super::Session::default();
+    session.set_profiles(Profiles::empty(&displays));
+    let (programs, stand_in) = StandIn::programs();
+    session.set_programs(programs);
+    let sway = projector_sway();
+    let mut client = sway.connect();
+    let mut waiting = Waiting::default();
+    let mut live = Live {
+        client: Some(&mut client),
+        state: &mut state,
+        waiting: &mut waiting,
+        pending: None,
+        generated: dir.path(),
+    };
+
+    // A display that isn't connected: nothing to end, and no picture to start.
+    block_on(session.set_mirror(&mut live, "DP-7", None)).unwrap();
+    assert!(matches!(
+        block_on(session.set_mirror(&mut live, "DP-7", Some(panel_mirror()))),
+        Err(super::DisplaysError::Mirror)
+    ));
+    assert_eq!(stand_in.noted().started, [] as [Vec<String>; 0]);
+
+    // The projector shows the panel: remembered, and started.
+    block_on(session.set_mirror(&mut live, "HDMI-A-1", Some(panel_mirror()))).unwrap();
+    assert_eq!(stand_in.noted().started, [projector_picture()]);
+    let saved = Profiles::load(&displays).unwrap();
+    assert!(saved.iter().any(super::profiles::Profile::mirrors));
+
+    // Its own content again: the picture ends, and the projector goes back where it stood.
+    block_on(session.set_mirror(&mut live, "HDMI-A-1", None)).unwrap();
+    assert_eq!(stand_in.noted().ended, ["1"]);
+    assert_eq!(stand_in.noted().running, [] as [(String, Vec<String>); 0]);
+    assert!(
+        sway.commands()
+            .contains(&r#"output "HDMI-A-1" pos 1920 0"#.to_owned()),
+        "{:?}",
+        sway.commands()
+    );
+}

@@ -93,6 +93,10 @@ window on a display.
   manager by `os-release`, and `doctor`'s _Environment_ findings; the output chooser's lines for each choice (none
   without its tool or display, no output name that isn't a plain word), the first launcher installed, the file
   xdg-desktop-portal-wlr reads in its order, and its file wanted only where the user has none
+- Displays: the geometry of a drop (the places next to a display, the nearer of two slots), which display a new one can
+  show, the names offered for workspaces, the displays that show a picture, kanshi's words, the outputs settling after
+  the lid and the focus given back from a picture (against the stand-in for sway), and the `hook mirror` and a picture
+  set and ended on the page against the stand-in for sway and a stand-in for `wl-mirror` (`mirror::Programs`)
 - The bar: JSON with comments as waybar reads it (comments, trailing commas, `\x`, arbitrary text), waybar's default bar
   as the defaults, the config and stylesheet made from the settings (values that can't break out of the CSS), only our
   files written, the module store, the import of a rich config modeled on a real one (nested drawers, instances, images,
