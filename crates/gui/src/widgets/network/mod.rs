@@ -87,6 +87,8 @@ struct NetRow {
     menu: gtk::MenuButton,
     details: gtk::Button,
     edit: gtk::Button,
+    /// _Forget Sign-In_, on a VPN that remembers its user name or password.
+    forget_sign_in: gtk::Button,
     forget: gtk::Button,
 }
 
@@ -102,6 +104,7 @@ mod imp {
 
     use super::NetRow;
     use super::dialogs::Opened;
+    use sway_things_core::network::Keep;
 
     #[derive(Default)]
     pub struct NetworkPage {
@@ -174,6 +177,8 @@ mod imp {
         pub(super) running: RefCell<HashMap<String, &'static str>>,
         /// The open dialog of the secret agent, and the connection it is about.
         pub prompt: RefCell<Option<(String, Opened)>>,
+        /// What becomes of the sign-in of each VPN (by path) once it is up.
+        pub(super) keep: RefCell<HashMap<String, Keep>>,
         /// Where the agent looks for the VPN plugins instead, set by tests.
         pub vpn_plugins: RefCell<Option<Vec<PathBuf>>>,
         /// The openconnect the agent runs instead, set by tests.
@@ -368,11 +373,17 @@ impl NetworkPage {
         self.find_row(name).map(|row| row.button)
     }
 
+    /// Whether the page waits for the VPN at `path` to come up to keep or forget its sign-in,
+    /// for tests.
+    pub fn keeps_sign_in(&self, path: &str) -> bool {
+        self.imp().keep.borrow().contains_key(path)
+    }
+
     /// The labels of the items the ⋮ menu of the row named `name` shows when it opens, for tests.
     pub fn row_menu(&self, name: &str) -> Vec<String> {
         self.find_row(name)
             .map(|row| {
-                [row.details, row.edit, row.forget]
+                [row.details, row.edit, row.forget_sign_in, row.forget]
                     .iter()
                     .filter(|item| item.get_visible())
                     .filter_map(gtk::Button::label)
@@ -727,6 +738,7 @@ impl NetworkPage {
                     keep.or_else(|| snapshot.wifi_devices().next().map(|d| d.path.clone()));
                 imp.selected.replace(selected);
                 imp.snapshot.replace(Some(snapshot));
+                self.keep_sign_ins();
             }
             Err(error) => {
                 imp.snapshot.replace(None);
@@ -925,6 +937,8 @@ fn update_menu(row: &NetRow, name: &str, items: [bool; 3], idle: bool) {
     row.details.set_visible(details);
     row.edit.set_visible(edit);
     row.forget.set_visible(forget);
+    // A VPN row shows it after this, if its sign-in is remembered.
+    row.forget_sign_in.set_visible(false);
     row.menu.set_visible(details || edit || forget);
     row.menu.set_sensitive(idle);
     row.menu

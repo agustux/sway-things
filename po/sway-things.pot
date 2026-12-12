@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-12 22:01+0100\n"
+"POT-Creation-Date: 2026-12-12 21:42+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -15066,6 +15066,11 @@ msgid "Couldn't remove “{vpn}”: {error}"
 msgstr ""
 
 #: crates/gui/src/widgets/network/actions.rs
+#, rust-format
+msgid "Couldn't forget the sign-in of “{vpn}”: {error}"
+msgstr ""
+
+#: crates/gui/src/widgets/network/actions.rs
 msgid "This connection can't be opened in nm-connection-editor"
 msgstr ""
 
@@ -15135,6 +15140,10 @@ msgstr ""
 
 #: crates/gui/src/widgets/network/dialogs.rs
 msgid "Signing in…"
+msgstr ""
+
+#: crates/gui/src/widgets/network/dialogs.rs
+msgid "Remember"
 msgstr ""
 
 #: crates/gui/src/widgets/network/dialogs.rs
@@ -15461,6 +15470,10 @@ msgstr ""
 
 #: crates/gui/src/widgets/network/rows.rs
 msgid "Details…"
+msgstr ""
+
+#: crates/gui/src/widgets/network/rows.rs
+msgid "Forget Sign-In"
 msgstr ""
 
 #: crates/gui/src/widgets/network/rows.rs

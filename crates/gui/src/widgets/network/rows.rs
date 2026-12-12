@@ -291,6 +291,7 @@ impl NetworkPage {
         };
         let details = item(tr(msg!("Details…")), Self::show_details);
         let edit = item(tr(msg!("Edit…")), Self::edit);
+        let forget_sign_in = item(tr(msg!("Forget Sign-In")), Self::forget_sign_in);
         let forget = item(tr(msg!("Forget…")), Self::forget);
         let menu = more.button.clone();
 
@@ -310,6 +311,7 @@ impl NetworkPage {
             menu,
             details,
             edit,
+            forget_sign_in,
             forget,
         }
     }
@@ -489,5 +491,6 @@ impl NetworkPage {
             ],
             running.is_none(),
         );
+        row.forget_sign_in.set_visible(vpn.remembered);
     }
 }
