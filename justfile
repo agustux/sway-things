@@ -57,6 +57,6 @@ install:
 uninstall:
     scripts/install.sh --uninstall
 
-# Fuzz the sway config parser for SECONDS (needs cargo-fuzz and a C++ compiler)
+# Fuzz the parsers for SECONDS each (needs cargo-fuzz and a C++ compiler)
 fuzz seconds="60":
     scripts/fuzz.sh run {{ seconds }}

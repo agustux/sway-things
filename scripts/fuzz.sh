@@ -2,17 +2,21 @@
 # SPDX-FileCopyrightText: 2026 Sway Things contributors
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
-# Fuzzes the sway config parser with cargo-fuzz: the target fuzz/fuzz_targets/sway_config.rs reads a config and the files
-# it includes from memory. CI calls `lint` and `run` on every change; the scheduled workflow (.github/workflows/fuzz.yml)
-# runs longer, keeps the corpus, and turns what it finds into issues with `triage` and `report`.
+# Fuzzes the parsers of untrusted files with cargo-fuzz, one target in fuzz/fuzz_targets/ each: sway_config reads a
+# config and the files it includes from memory. CI calls `lint` and `run` on
+# every change; the scheduled workflow (.github/workflows/fuzz.yml) runs longer, keeps the corpus, and turns what it
+# finds into issues with `triage` and `report`.
+#
+#   [--target NAME] COMMAND  run COMMAND for the target NAME only; without it, for every target (reproduce needs one)
 #
 #   lint                    clippy and cargo-deny on the fuzz crate (fuzz/, a workspace of its own)
-#   run [SECONDS]           fuzz for SECONDS (default 60) from fuzz/seeds/, the sample configs of ci/integration/ and
-#                           the corpus in fuzz/corpus/sway_config/; an input that panics, takes longer than 10 s or more
-#                           than 2 GB lands in fuzz/artifacts/sway_config/ and fails the run
+#   run [SECONDS]           fuzz each target for SECONDS (default 60) from fuzz/seeds/TARGET/, for sway_config also the
+#                           sample configs of ci/integration/, and the corpus in fuzz/corpus/TARGET/; an input that
+#                           panics, takes longer than 10 s or more than 2 GB lands in fuzz/artifacts/TARGET/ and fails
+#                           the run
 #   minimize                minimize the corpus
 #   reproduce FILE          run the target once on FILE, which shows the panic
-#   triage DIR              minimize each input in fuzz/artifacts/sway_config/ and write what to report about it to DIR
+#   triage DIR              minimize each input in fuzz/artifacts/TARGET/ and write what to report about it to DIR
 #   report DIR [--dry-run]  open a Bug issue for each input in DIR, or comment on the open issue with the same title;
 #                           with --dry-run, only print the issues and comments
 #
@@ -28,21 +32,50 @@ source "$(dirname "$0")/lib.sh"
 help_option "$@"
 
 usage() {
-  echo "usage: $0 lint | run [SECONDS] | minimize | reproduce FILE | triage DIR | report DIR [--dry-run]" >&2
+  echo "usage: $0 [--target NAME] lint | run [SECONDS] | minimize | reproduce FILE | triage DIR | report DIR [--dry-run]" >&2
   exit 2
 }
 
 cd "$(dirname "$0")/.."
 
-readonly target=sway_config
-readonly corpus=fuzz/corpus/$target
-readonly artifacts=fuzz/artifacts/$target
-# Larger than the sample configs bundled with their includes; big enough to reach the parser's limits.
-readonly max_len=65536
+readonly all_targets=(sway_config)
 readonly timeout=10
 readonly rss_limit_mb=2048
-readonly title_suffix="in the sway config parser"
-readonly title_pattern="^Fuzzer: [A-Za-z0-9 _./:-]+ $title_suffix\$"
+readonly title_pattern="^Fuzzer: [A-Za-z0-9 _./:-]+ in the [A-Za-z ]+ parser\$"
+
+# Sets what differs between the targets for the target $1.
+use_target() {
+  target=$1
+  corpus=fuzz/corpus/$target
+  artifacts=fuzz/artifacts/$target
+  seeds=fuzz/seeds/$target
+  case $target in
+    sway_config)
+      # Larger than the sample configs bundled with their includes; big enough to reach the parser's limits.
+      max_len=65536
+      parser="the sway config parser"
+      ;;
+    *)
+      echo "error: unknown target $target; the targets: ${all_targets[*]}" >&2
+      exit 2
+      ;;
+  esac
+  title_suffix="in $parser"
+  libfuzzer=(-dict="fuzz/$target.dict" "-max_len=$max_len" "-timeout=$timeout" "-rss_limit_mb=$rss_limit_mb")
+}
+
+# Sets the target whose parser the report's title $1 names; fails for a title of no target.
+use_target_of_title() {
+  local name
+  for name in "${all_targets[@]}"; do
+    use_target "$name"
+    if [[ $1 == *" $title_suffix" ]]; then
+      return
+    fi
+  done
+  echo "error: no target for the title \"$1\"" >&2
+  exit 1
+}
 
 need() {
   require "$@"
@@ -57,7 +90,6 @@ setup_build() {
   fi
   host=$(rustc -vV | sed -n 's/^host: //p')
   build=(--sanitizer none --target "$host")
-  libfuzzer=(-dict=fuzz/sway_config.dict "-max_len=$max_len" "-timeout=$timeout" "-rss_limit_mb=$rss_limit_mb")
 }
 
 # Writes the sample configs of ci/integration/ as seeds to $1: each one as the main config, followed by every other
@@ -95,11 +127,14 @@ run() {
     exit 2
   fi
   setup_build
-  local samples=fuzz/target/samples
-  bundle_samples "$samples"
+  local -a extra=()
+  if [[ $target == sway_config ]]; then
+    extra=(fuzz/target/samples)
+    bundle_samples "${extra[0]}"
+  fi
   mkdir -p "$corpus" "$artifacts"
   # New inputs go to the first directory, the corpus; the seeds stay as they are.
-  cargo fuzz run "${build[@]}" "$target" "$corpus" fuzz/seeds "$samples" -- "${libfuzzer[@]}" \
+  cargo fuzz run "${build[@]}" "$target" "$corpus" "$seeds" "${extra[@]}" -- "${libfuzzer[@]}" \
     "-max_total_time=$seconds" "-artifact_prefix=$artifacts/" -print_final_stats=1
 }
 
@@ -126,8 +161,11 @@ panic_location() {
   fi
 }
 
+# The number of the last report triage wrote, across the targets.
+count=0
+
 triage() {
-  local out=$1 input name kind minimized location title candidate size smallest count=0
+  local out=$1 input name kind minimized location title candidate size smallest
   setup_build
   cargo fuzz build "${build[@]}" "$target"
   shopt -s nullglob
@@ -172,12 +210,27 @@ triage() {
     printf '%s\n' "$title" >"$out/$count/title"
     echo "$name: $title"
   done
+}
+
+# After triage of every target: says whether there is something to report.
+triage_done() {
   if ((count == 0)); then
-    echo "No inputs in $artifacts/"
+    echo "No inputs in fuzz/artifacts/"
   elif [[ -n ${GITHUB_OUTPUT-} ]]; then
     # In a workflow, tells the next job that there is something to report.
     echo "found=true" >>"$GITHUB_OUTPUT"
   fi
+}
+
+# How an input of the target looks, for the issue.
+input_note() {
+  case $target in
+    sway_config)
+      # shellcheck disable=SC2016 # the backticks are Markdown
+      echo 'The input is a config: a line `#=> PATH` starts a file it can include (see `fuzz/fuzz_targets/sway_config.rs`).'
+      ;;
+    *) echo "The input is one file (see \`fuzz/fuzz_targets/$target.rs\`)." ;;
+  esac
 }
 
 # What the parser did, for the issue.
@@ -242,6 +295,7 @@ report() {
       echo "error: unexpected report in $report" >&2
       exit 1
     fi
+    use_target_of_title "$title"
     if [[ " ${created[*]} " == *" $(sha1sum <<<"$title" | cut -c1-40) "* ]]; then
       echo "Skipped another input for \"$title\", opened in this run"
       continue
@@ -258,7 +312,7 @@ report() {
     if [[ -n $existing ]]; then
       body=$(
         cat <<BODY
-The scheduled fuzzer found another input on which the parser $(describe "$kind"), in $run.
+The scheduled fuzzer found another input on which $parser $(describe "$kind"), in $run.
 
 $(reproducer "$report/input")
 BODY
@@ -279,17 +333,17 @@ BODY
 
 ### What happened?
 
-The scheduled fuzzer found an input on which the sway config parser $(describe "$kind"), in $run.
+The scheduled fuzzer found an input on which $parser $(describe "$kind"), in $run.
 
 ### Steps to reproduce
 
 $(reproducer "$report/input")
 
-Then run \`scripts/fuzz.sh reproduce input.conf\`. The input is a config: a line \`#=> PATH\` starts a file it can include (see \`fuzz/fuzz_targets/sway_config.rs\`).
+Then run \`scripts/fuzz.sh --target $target reproduce input.conf\`. $(input_note)
 
 ### What did you expect?
 
-The parser reads any config to the end or up to one of its limits, without a panic, in less than $timeout s and $rss_limit_mb MB.
+The parser reads any input to the end or up to one of its limits, without a panic, in less than $timeout s and $rss_limit_mb MB.
 
 ### Sway Things version
 
@@ -301,7 +355,7 @@ sway
 
 ### Compositor version
 
-Not needed: the parser reads the config without a compositor.
+Not needed: the parser runs without a compositor.
 
 ### Distribution
 
@@ -309,7 +363,7 @@ The runner of the workflow run.
 
 ### Output of \`sway-things doctor\`
 
-Not needed: the fuzzer runs the parser on files in memory.
+Not needed: the fuzzer runs the parser on input in memory.
 
 ### Anything else?
 
@@ -326,12 +380,38 @@ BODY
   done
 }
 
+targets=("${all_targets[@]}")
+if [[ ${1-} == --target ]]; then
+  use_target "${2:-$(usage)}"
+  targets=("$2")
+  shift 2
+fi
+
+# Runs "$@" for each target.
+each_target() {
+  local name
+  for name in "${targets[@]}"; do
+    use_target "$name"
+    "$@"
+  done
+}
+
 case "${1-}" in
   lint) lint ;;
-  run) run "${2-}" ;;
-  minimize) minimize ;;
-  reproduce) reproduce "${2:-$(usage)}" ;;
-  triage) triage "${2:-$(usage)}" ;;
+  run) each_target run "${2-}" ;;
+  minimize) each_target minimize ;;
+  reproduce)
+    if ((${#targets[@]} != 1)); then
+      echo "error: reproduce needs --target NAME" >&2
+      exit 2
+    fi
+    use_target "${targets[0]}"
+    reproduce "${2:-$(usage)}"
+    ;;
+  triage)
+    each_target triage "${2:-$(usage)}"
+    triage_done
+    ;;
   report) report "${2:-$(usage)}" "${3-}" ;;
   *) usage ;;
 esac
