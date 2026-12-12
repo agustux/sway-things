@@ -173,6 +173,20 @@ impl Gio {
         gio::SettingsBackend::default().type_().name() != "GMemorySettingsBackend"
     }
 
+    /// The value a variant read from a key holds: a text, a whole number, a decimal or a switch.
+    fn value_of(variant: &gio::glib::Variant) -> Option<Value> {
+        variant
+            .str()
+            .map(|text| Value::Text(text.to_owned()))
+            .or_else(|| {
+                variant
+                    .get::<i32>()
+                    .map(|number| Value::Integer(number.into()))
+            })
+            .or_else(|| variant.get::<f64>().map(Value::Decimal))
+            .or_else(|| variant.get::<bool>().map(Value::Bool))
+    }
+
     /// `value` as the variant `key` holds, checked against the key's range (an enum's values).
     fn variant(
         key: GSettingsKey,
@@ -233,17 +247,7 @@ impl GSettingsStore for Gio {
             return None;
         }
         let settings = gio::Settings::new_full(&schema, gio::SettingsBackend::NONE, None::<&str>);
-        let variant = settings.value(key.key);
-        variant
-            .str()
-            .map(|text| Value::Text(text.to_owned()))
-            .or_else(|| {
-                variant
-                    .get::<i32>()
-                    .map(|number| Value::Integer(number.into()))
-            })
-            .or_else(|| variant.get::<f64>().map(Value::Decimal))
-            .or_else(|| variant.get::<bool>().map(Value::Bool))
+        Self::value_of(&settings.value(key.key))
     }
 }
 
