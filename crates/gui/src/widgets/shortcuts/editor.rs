@@ -201,6 +201,21 @@ impl Editor {
         editor
     }
 
+    /// Opens the dialog for a new binding that does `action`.
+    pub fn open_with(
+        from: &impl IsA<gtk::Widget>,
+        model: &Model,
+        action: &Action,
+        keymap: Rc<Option<GdkKeymap>>,
+    ) -> Self {
+        let editor = Self::open(from, model, None, keymap);
+        if let Ok(command) = action.command() {
+            editor.action.show(command.as_str());
+            editor.refresh();
+        }
+        editor
+    }
+
     /// The dialog opened last, while it is open: the one a click on a row or _Add Shortcut…_
     /// opened, for tests.
     pub fn last_opened() -> Option<Self> {
@@ -300,6 +315,12 @@ impl Editor {
     pub fn set_run(&self, command: &str) {
         self.action.set_run(command);
         self.refresh();
+    }
+
+    /// The command of the action chosen, for tests.
+    pub fn command(&self) -> Option<String> {
+        let command = self.action.action()?.command().ok()?;
+        Some(command.as_str().to_owned())
     }
 
     /// Sets whether the binding also works on the lock screen.

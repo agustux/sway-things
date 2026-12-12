@@ -5,7 +5,8 @@
 //! built from the registry:
 //!
 //! - **Do Not Disturb** at the top: the switch, the daemon that shows notifications and what
-//!   starts it, _Send Test Notification_, and what keeps the page's settings from reaching the
+//!   starts it, _Send Test Notification_, the shortcuts that switch it and, for swaync, open its
+//!   panel, and what keeps the page's settings from reaching the
 //!   daemon, each with what to do and a copy button: no daemon (with an offer to start one),
 //!   two daemons started, mako's config without our include, swaync without our files. It reads
 //!   the daemon again on each change it reports, while the page is on screen every three
@@ -25,11 +26,13 @@ use sway_things_core::notifications::{Daemon, Notifications, Server, mako, swayn
 use sway_things_core::push;
 use sway_things_core::registry::Value;
 use sway_things_core::registry::notifications::{self as keys, swaync as swaync_keys};
+use sway_things_core::sway_config::bindings::Action;
 
 use super::SettingRow;
 use super::list::{list_row, section_list};
 use super::live::follow_changes;
 use super::rows::plain_row;
+use super::shortcuts::ActionRow;
 use crate::i18n::{msg, tr, trf, trf_rich};
 use crate::model::Model;
 use crate::widgets::message;
@@ -73,6 +76,8 @@ struct Panel {
     /// Set when a read was asked for during one: another follows it.
     again: Cell<bool>,
     on_daemon: Box<dyn Fn(Option<Daemon>)>,
+    /// The row of the panel's shortcut, only for swaync: the others have no panel.
+    shortcut_row: gtk::ListBoxRow,
 }
 
 /// The Do Not Disturb section's content; `on_daemon` is told which daemon the page is about
@@ -96,6 +101,17 @@ pub fn panel(model: &Model, on_daemon: impl Fn(Option<Daemon>) + 'static) -> gtk
     for child in [&dnd_row, &daemon_row] {
         list.append(&list_row(child));
     }
+    let shortcut = |title, action| list_row(ActionRow::new(model, title, action).widget());
+    list.append(&shortcut(
+        msg!("Shortcut for Do Not Disturb"),
+        Action::DoNotDisturb,
+    ));
+    let shortcut_row = shortcut(
+        msg!("Shortcut for the notification panel"),
+        Action::NotificationPanel,
+    );
+    shortcut_row.set_visible(false);
+    list.append(&shortcut_row);
     let notes = gtk::Box::new(gtk::Orientation::Vertical, 12);
     let root = gtk::Box::new(gtk::Orientation::Vertical, 12);
     root.append(&list);
@@ -115,6 +131,7 @@ pub fn panel(model: &Model, on_daemon: impl Fn(Option<Daemon>) + 'static) -> gtk
         reading: Cell::new(false),
         again: Cell::new(false),
         on_daemon: Box::new(on_daemon),
+        shortcut_row,
     });
     connect(&panel);
     // The widget keeps the panel: the signals only hold it weakly.
@@ -325,6 +342,9 @@ async fn read_and_show(panel: &Rc<Panel>) {
     show(panel, &seen, &lines, chosen);
     let about = seen.server.as_ref().map(|server| server.daemon).or(chosen);
     panel.seen.replace(seen);
+    panel
+        .shortcut_row
+        .set_visible(about == Some(Daemon::Swaync));
     (panel.on_daemon)(about);
 }
 

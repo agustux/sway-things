@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-13 16:39+0100\n"
+"POT-Creation-Date: 2026-12-13 16:58+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -3950,6 +3950,7 @@ msgstr ""
 
 #: crates/core/src/power/logind.rs crates/core/src/registry/idle.rs
 #: crates/core/src/sway_config/bindings/command.rs
+#: crates/gui/src/widgets/shortcuts/action.rs
 msgid "Lock the screen"
 msgstr ""
 
@@ -11070,6 +11071,16 @@ msgid "Other"
 msgstr ""
 
 #: crates/core/src/sway_config/bindings/command.rs
+#: crates/gui/src/widgets/shortcuts/action.rs
+msgid "Open or close the notification panel"
+msgstr ""
+
+#: crates/core/src/sway_config/bindings/command.rs
+#: crates/gui/src/widgets/shortcuts/action.rs
+msgid "Switch Do Not Disturb"
+msgstr ""
+
+#: crates/core/src/sway_config/bindings/command.rs
 #, rust-format
 msgid "Run {command}"
 msgstr ""
@@ -11222,6 +11233,10 @@ msgstr ""
 
 #: crates/core/src/sway_config/bindings/command.rs
 msgid "Stop playing"
+msgstr ""
+
+#: crates/core/src/sway_config/bindings/command.rs
+msgid "Clear the notifications"
 msgstr ""
 
 #: crates/core/src/sway_config/bindings/command.rs
@@ -12467,6 +12482,7 @@ msgstr ""
 
 #: crates/gui/src/widgets/bar/backend.rs crates/gui/src/widgets/power/logind.rs
 #: crates/gui/src/widgets/power/mod.rs crates/gui/src/widgets/region/time.rs
+#: crates/gui/src/widgets/shortcuts/action_row.rs
 msgid "Change…"
 msgstr ""
 
@@ -15957,6 +15973,14 @@ msgid "Notification daemon"
 msgstr ""
 
 #: crates/gui/src/widgets/notifications.rs
+msgid "Shortcut for Do Not Disturb"
+msgstr ""
+
+#: crates/gui/src/widgets/notifications.rs
+msgid "Shortcut for the notification panel"
+msgstr ""
+
+#: crates/gui/src/widgets/notifications.rs
 msgid "Change them on the Notifications page of Sway Things"
 msgstr ""
 
@@ -16207,6 +16231,7 @@ msgstr ""
 
 #: crates/gui/src/widgets/page_view/about.rs
 #: crates/gui/src/widgets/page_view/backup.rs
+#: crates/gui/src/widgets/shortcuts/action_row.rs
 msgid "Show…"
 msgstr ""
 
@@ -16541,6 +16566,10 @@ msgstr ""
 
 #: crates/gui/src/widgets/power/lock_screen.rs
 msgid "The lock screen is swaylock's. Install it to lock the screen:"
+msgstr ""
+
+#: crates/gui/src/widgets/power/lock_screen.rs
+msgid "Shortcut to lock the screen"
 msgstr ""
 
 #: crates/gui/src/widgets/power/logind.rs
@@ -17607,6 +17636,27 @@ msgstr ""
 
 #: crates/gui/src/widgets/shortcuts/action.rs
 msgid "Sway command"
+msgstr ""
+
+#: crates/gui/src/widgets/shortcuts/action.rs
+msgid "Locks with the look of the Lock Screen page"
+msgstr ""
+
+#: crates/gui/src/widgets/shortcuts/action.rs
+msgid "Works while SwayNotificationCenter shows the notifications"
+msgstr ""
+
+#: crates/gui/src/widgets/shortcuts/action.rs
+msgid "Works with mako, SwayNotificationCenter and dunst"
+msgstr ""
+
+#: crates/gui/src/widgets/shortcuts/action_row.rs
+msgid "Set Shortcut…"
+msgstr ""
+
+#: crates/gui/src/widgets/shortcuts/action_row.rs
+#, rust-format
+msgid "{title}: {keys}"
 msgstr ""
 
 #: crates/gui/src/widgets/shortcuts/editor.rs

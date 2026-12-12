@@ -393,6 +393,8 @@ include.
 - [x] 🟢 Searchable list of all bindings: hand-written ones (from the parser, with file:line) and ours
 - [x] 🟡 Add, edit, remove bindings with a "press shortcut" capture field. Changing a hand-written binding works through
       `unbindsym` + a new `bindsym` in our include (no edit of the user's file)
+- [x] 🟢 Locking the screen, the notification panel and Do Not Disturb as actions, with a row on the pages they belong
+      to
 - [x] 🟡 Conflict detection between bindings
 - [x] 🟡 Main modifier (`$mod`) for **our generated** bindings. Sway substitutes variables when a line is read, so this
       doesn't rebind hand-written lines; the page explains this

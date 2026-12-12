@@ -67,10 +67,11 @@ click away in the binding's dialog.
     mode of the row, and changing it moves the binding to that mode. In a mode, a key alone is fine (what a mode is
     for), and without a modifier held the box of the keys taken lists the keys of that mode;
   - _Action_: what the binding does (open an app, run a command, focus or move a window, go to or move to a workspace,
-    close, fullscreen, floating, or a sway command, which must start with a command sway knows), _Also on the lock
-    screen_ and _The same key in every keyboard layout_. A key that types (a letter, Enter) needs Super, Ctrl or Alt;
-    F1, Print and the media keys work alone. AltGr counts as `Mod5`. Why it can't be saved shows in the line below the
-    keys, with an error sign;
+    close, fullscreen, floating, lock the screen, open or close the notification panel, switch Do Not Disturb, or a sway
+    command, which must start with a command sway knows; a line below the last three before it says what they do or
+    need), _Also on the lock screen_ and _The same key in every keyboard layout_. A key that types (a letter, Enter)
+    needs Super, Ctrl or Alt; F1, Print and the media keys work alone. AltGr counts as `Mod5`. Why it can't be saved
+    shows in the line below the keys, with an error sign;
   - _Details_, collapsed: the command (monospace, selectable), its options in words (_also on the lock screen_, _the
     same key in every layout_, _by keycode_, _on release_), _Defined in_ with the file and line and _Open in Editor_,
     and what Sway Things made of it (_Added here_, _Changed here; your config binds …_, _Removed here_). For a binding
@@ -245,6 +246,10 @@ settings go into files of Sway Things in the daemon's own format (see
   critical ones, grouping, the style with the _Frosted glass_ preset, corners, the panel's size, its widgets and the
   buttons of its button grid, and its other options as JSON). Only the sections of the daemon the page is about show:
   the one that runs, else the one chosen to start; all while neither is known.
+- **Shortcuts:** _Shortcut for Do Not Disturb_ and, for swaync, _Shortcut for the notification panel_ end the first
+  section. Each shows the keys of the binding that does it, hand-written ones included, and opens the shortcut dialog
+  with that binding (_Change…_, or _Show…_ for one that can't be changed here) or a new one with its action chosen (_Set
+  Shortcut…_).
 - **Widgets and buttons** of swaync's panel are a list below their row: a check button per widget or button (title, Do
   Not Disturb, notifications, media player, volume, brightness, buttons, inhibitors; Do Not Disturb, Wi-Fi, Bluetooth,
   sound, microphone, Sway Things), with buttons to move it up and down; the focus stays where it was after a change.

@@ -20,7 +20,7 @@ use crate::sway_config::Directive;
 use crate::sway_config::bindings::FileLine;
 use crate::sway_config::bindings::Origin;
 use crate::sway_config::bindings::keys::{Key, Modifiers};
-use crate::sway_config::bindings::{Category, describe};
+use crate::sway_config::bindings::{Action, Category, describe};
 use crate::sway_config::bindings::{Identity, Keymap, Kind, Line};
 
 /// What a row of the list is.
@@ -268,6 +268,17 @@ impl Listing {
     /// The rows, in the order sway reads the bindings.
     pub fn rows(&self) -> &[Row] {
         &self.rows
+    }
+
+    /// The index of the first row in effect, in the default mode, that does what `action` does: by
+    /// its words, so a hand-written `swaylock` counts as locking the screen.
+    pub fn doing(&self, action: &Action) -> Option<usize> {
+        let wanted = describe(action.command().ok()?.as_str())?;
+        self.rows.iter().position(|row| {
+            row.in_effect
+                && row.mode() == DEFAULT_MODE
+                && row.description().as_ref() == Some(&wanted)
+        })
     }
 
     /// The main modifier of the bindings of Sway Things.

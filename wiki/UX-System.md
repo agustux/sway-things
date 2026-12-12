@@ -105,6 +105,7 @@ Following the app's theme, the lock screen shows each display's wallpaper …
    Key press, Wrong password, Checking)
 Try the lock screen                                     [Lock Now to Try]
 Unlock it with your password
+Shortcut to lock the screen                  Super + Y  [Change…]
 ```
 
 - **Lock and Turn Off:** off by default, so nothing runs until the switch is on. Each step has a switch and its minutes
@@ -128,8 +129,11 @@ Unlock it with your password
   background (its color, its picture with the fit, blurred with swaylock-effects' blur) and the indicator as it shows
   while typing (inside, ring with a key press, lines, and the clock with swaylock-effects), at its size on a 1920 px
   wide screen. It follows every change of this page, the Wallpaper page and the Windows page.
-- **Lock Now to Try** (last row; locked without swaylock): locks the screen with the look shown, so the look can be
-  tried; why it didn't lock shows below it.
+- **Lock Now to Try** (locked without swaylock): locks the screen with the look shown, so the look can be tried; why it
+  didn't lock shows below it.
+- **Shortcut to lock the screen** (below it): the keys of the binding that locks, a hand-written `swaylock` included,
+  with _Change…_ (_Show…_ for one that can't be changed here), or _Set Shortcut…_, which opens the shortcut dialog with
+  _Lock the screen_ chosen. The key runs `sway-things hook idle lock`, so it locks with the look shown.
 - **Style:** swaylock's look. _Follow the app's theme_ (the default) shows each display's wallpaper with the Wallpaper
   page's fit (where the displays share one, else _Fill_) and the indicator in the window colors and the accent, so it
   follows the Wallpaper and Windows pages by itself. _Custom_ shows its rows: a background color, a picture for every
