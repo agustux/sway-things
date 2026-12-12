@@ -14,8 +14,10 @@
 //! SSIDs and connection names are untrusted and only ever set as plain label text.
 
 mod actions;
+mod add_vpn;
 pub(crate) mod dialogs;
 mod enterprise;
+mod form;
 mod prompts;
 mod rows;
 mod scan;

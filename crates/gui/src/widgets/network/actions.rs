@@ -15,7 +15,9 @@ use super::dialogs::PasswordSpec;
 use super::text::{
     device_details, failed, hex, ip_details, security_name, signal_quality, vpn_kind,
 };
-use super::{HIDDEN, NetworkPage, Target, dialogs, enterprise, refresh, set_running, wireguard};
+use super::{
+    HIDDEN, NetworkPage, Target, add_vpn, dialogs, enterprise, refresh, set_running, wireguard,
+};
 use crate::i18n::{msg, tr, trf};
 
 impl NetworkPage {
@@ -225,19 +227,19 @@ impl NetworkPage {
     pub(super) fn ask_add_vpn(&self) {
         let window = self.root().and_downcast::<gtk::Window>();
         let weak = self.downgrade();
-        let dialog = wireguard::choose_kind(window.as_ref(), move |kind| {
+        let dialog = add_vpn::choose_kind(window.as_ref(), move |kind| {
             let Some(page) = weak.upgrade() else {
                 return;
             };
             page.imp().dialog.replace(None);
             match kind {
-                Some(wireguard::Kind::WireGuard) => {
+                Some(add_vpn::Kind::WireGuard) => {
                     page.ask_wireguard(&wireguard::Start::empty());
                 }
-                Some(wireguard::Kind::ImportWireGuard) => {
+                Some(add_vpn::Kind::ImportWireGuard) => {
                     let window = page.root().and_downcast::<gtk::Window>();
                     let weak = page.downgrade();
-                    wireguard::choose_file(window.as_ref(), move |path| {
+                    add_vpn::choose_file(window.as_ref(), move |path| {
                         if let Some(page) = weak.upgrade() {
                             page.import_wireguard_file(path);
                         }
