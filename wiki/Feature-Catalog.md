@@ -107,6 +107,8 @@ Native basics, delegate advanced cases. Backend: PulseAudio API via pipewire-pul
 - [x] 🟡 Ask for VPN passwords through the VPN plugin's dialog
 - [x] 🟡 Sign in to OpenConnect VPNs through our own dialog (`openconnect --authenticate`), also with a TOTP or a web
       sign-in
+- [x] 🟡 Remember the user name and password of a VPN, field by field (kept by NetworkManager); a one-time code is
+      always asked
 - **Not planned:** a full network editor (delegate)
 
 ### Bluetooth

@@ -9,6 +9,7 @@
 //! window titles and dialog messages, which GTK shows as plain text.
 
 use std::cell::RefCell;
+use std::collections::HashMap;
 use std::rc::Rc;
 
 use gtk::glib;
@@ -230,8 +231,10 @@ pub fn vpn(
     title: &str,
     description: &str,
     fields: &[VpnField],
-    done: impl FnOnce(Option<Vec<String>>) + 'static,
-) -> Dialog<Vec<String>> {
+    remembered: &[bool],
+    may_keep: &[bool],
+    done: impl FnOnce(Option<(Vec<String>, Vec<bool>)>) + 'static,
+) -> Dialog<(Vec<String>, Vec<bool>)> {
     let (dialog, content) = Dialog::new(parent, title, done);
     if !description.trim().is_empty() {
         let body = gtk::Label::new(Some(description.trim()));
@@ -239,9 +242,12 @@ pub fn vpn(
         body.set_max_width_chars(40);
         content.append(&body);
     }
+    let mut choices = Vec::new();
     let entries: Vec<gtk::Editable> = fields
         .iter()
-        .map(|field| {
+        .zip(remembered.iter().copied().chain(std::iter::repeat(false)))
+        .zip(may_keep.iter().copied().chain(std::iter::repeat(false)))
+        .map(|((field, remembered), may_keep)| {
             let entry: gtk::Editable = if field.secret {
                 gtk::PasswordEntry::builder()
                     .show_peek_icon(true)
@@ -256,6 +262,11 @@ pub fn vpn(
             };
             entry.set_text(&field.value);
             labeled(&content, &field.label, &entry);
+            let remember = may_keep.then(|| remember_choice(remembered));
+            if let Some(remember) = &remember {
+                content.append(remember);
+            }
+            choices.push(remember);
             entry
         })
         .collect();
@@ -263,12 +274,16 @@ pub fn vpn(
         let answer = dialog.clone();
         let values = entries.clone();
         accept.connect_clicked(move |_| {
-            answer.finish(Some(
+            answer.finish(Some((
                 values
                     .iter()
                     .map(|entry| entry.text().to_string())
                     .collect(),
-            ));
+                choices
+                    .iter()
+                    .map(|choice| choice.as_ref().is_some_and(gtk::CheckButton::is_active))
+                    .collect(),
+            )));
         });
     }
     dialog.window.present();
@@ -283,7 +298,7 @@ pub fn vpn(
 }
 
 /// Reads the answer of the field a sign-in dialog shows.
-type Reading = Rc<RefCell<Option<Box<dyn Fn() -> String>>>>;
+type Reading = Rc<RefCell<Option<(String, Box<dyn Fn() -> String>, Option<gtk::CheckButton>)>>>;
 
 /// The sign-in to an OpenConnect VPN: one dialog that walks through the steps, showing the field
 /// openconnect asks for with the server's message, then a spinner until the next one.
@@ -295,8 +310,10 @@ pub struct SignInDialog {
     status: gtk::Box,
     status_label: gtk::Label,
     accept: gtk::Button,
-    /// Reads the answer of the field shown.
+    /// The label of the field shown, how to read its answer, and the choice to remember it.
     current: Reading,
+    /// Whether to remember the answer, by field label; the last choice for a field asked twice.
+    chosen: Rc<RefCell<HashMap<String, bool>>>,
 }
 
 impl SignInDialog {
@@ -337,11 +354,17 @@ impl SignInDialog {
             status_label,
             accept,
             current,
+            chosen: Rc::default(),
         };
         let answering = sign_in.clone();
         sign_in.accept.connect_clicked(move |_| {
-            let value = answering.current.borrow_mut().take().map(|read| read());
-            if let Some(value) = value {
+            let read = answering.current.borrow_mut().take();
+            if let Some((label, read, remember)) = read {
+                answering
+                    .chosen
+                    .borrow_mut()
+                    .insert(label, remember.is_some_and(|choice| choice.is_active()));
+                let value = read();
                 answering.working();
                 answer(value);
             }
@@ -351,8 +374,10 @@ impl SignInDialog {
         sign_in
     }
 
-    /// Asks for `field`, with the server's `message` (may be empty) above it.
-    pub fn ask(&self, message: &str, field: &VpnField) {
+    /// Asks for `field`, filled in with its value, with the server's `message` (may be empty)
+    /// above it. `remember` is the choice to remember the answer, on or off; `None` offers
+    /// none (a one-time code).
+    pub fn ask(&self, message: &str, field: &VpnField, remember: Option<bool>) {
         self.message.set_text(message.trim());
         self.message.set_visible(!message.trim().is_empty());
         while let Some(child) = self.fields.first_child() {
@@ -377,6 +402,14 @@ impl SignInDialog {
         } else {
             let labels: Vec<&str> = field.choices.iter().map(String::as_str).collect();
             let choice = gtk::DropDown::from_strings(&labels);
+            if let Some(at) = field
+                .choices
+                .iter()
+                .position(|choice| *choice == field.value)
+                .and_then(|at| u32::try_from(at).ok())
+            {
+                choice.set_selected(at);
+            }
             let choices = field.choices.clone();
             let reading = choice.clone();
             (
@@ -391,7 +424,12 @@ impl SignInDialog {
             )
         };
         labeled(&self.fields, &field.label, &widget);
-        self.current.replace(Some(read));
+        let remember = remember.map(remember_choice);
+        if let Some(remember) = &remember {
+            self.fields.append(remember);
+        }
+        self.current
+            .replace(Some((field.label.clone(), read, remember)));
         self.fields.set_visible(true);
         self.status.set_visible(false);
         self.accept.set_sensitive(true);
@@ -426,6 +464,19 @@ impl SignInDialog {
     pub fn opened(&self) -> Opened {
         self.dialog.opened()
     }
+
+    /// Whether the user chose to remember each answer, by field label.
+    pub fn chosen(&self) -> HashMap<String, bool> {
+        self.chosen.borrow().clone()
+    }
+}
+
+/// The choice to remember the answer of the field above it, on if it is `remembered`.
+fn remember_choice(remembered: bool) -> gtk::CheckButton {
+    let remember = gtk::CheckButton::with_label(tr(msg!("Remember")));
+    remember.set_active(remembered);
+    remember.add_css_class("st-vpn-remember");
+    remember
 }
 
 /// The hidden network a user typed in: its SSID, security and password.

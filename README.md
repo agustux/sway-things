@@ -87,7 +87,8 @@ Battery** and **Lock Screen** (v0.8, as one page, Power & Lock). The other pages
 ### Connections
 
 - **Network:** Wi-Fi networks and their passwords, 802.1X networks like eduroam, hidden networks, wired and VPN
-  connections, VPN sign-in, adding WireGuard VPNs from a form or a .conf file
+  connections, VPN sign-in that can remember the user name and password, adding WireGuard VPNs from a form or a .conf
+  file
 - **Bluetooth:** turning it on and off, finding, pairing and connecting devices
 - **Printers & Scanners:** driverless printers added in a click, their state and ink, the default printer and the print
   queue; the scanners SANE finds, and scans into images or PDF

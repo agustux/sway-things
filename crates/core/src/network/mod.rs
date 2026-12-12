@@ -16,6 +16,8 @@ mod agent;
 pub mod enterprise;
 mod nm;
 mod openconnect;
+mod remember;
+pub use remember::Keep;
 #[cfg(any(test, feature = "test-support"))]
 pub mod stand_in;
 mod vpn;
@@ -253,6 +255,9 @@ pub struct Connection {
     pub uuid: String,
     /// What it is for.
     pub kind: ConnectionKind,
+    /// Whether NetworkManager keeps a sign-in of the VPN for the next time: a remembered user
+    /// name or password ([`NetworkManager::forget_sign_in`]).
+    pub remembered: bool,
 }
 
 impl Connection {
@@ -755,6 +760,7 @@ mod tests {
             name: ssid.to_owned(),
             uuid: String::new(),
             kind: ConnectionKind::Wifi(ssid.as_bytes().to_vec()),
+            remembered: false,
         }
     }
 

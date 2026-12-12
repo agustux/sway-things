@@ -90,6 +90,11 @@ impl NetworkPage {
         let connection = prompt.connection.clone();
         let description = prompt.description.clone();
         let fields = prompt.fields.clone();
+        let remembered: Vec<bool> = fields
+            .iter()
+            .map(|field| prompt.is_remembered(field))
+            .collect();
+        let may_keep = prompt.may_keep();
         let weak = self.downgrade();
         let mut prompt = Some(prompt);
         let dialog = dialogs::vpn(
@@ -97,9 +102,18 @@ impl NetworkPage {
             &title,
             &description,
             &fields,
-            move |values| {
+            &remembered,
+            &may_keep,
+            move |answer| {
                 // Dropping the prompt without an answer cancels it.
-                if let (Some(prompt), Some(values)) = (prompt.take(), values) {
+                if let (Some(prompt), Some((values, chosen))) = (prompt.take(), answer) {
+                    let keep = prompt.keep(&values, &chosen);
+                    if let (Some(page), false) = (weak.upgrade(), keep.is_empty()) {
+                        page.imp()
+                            .keep
+                            .borrow_mut()
+                            .insert(prompt.connection.clone(), keep);
+                    }
                     prompt.answer(values);
                 }
                 if let Some(page) = weak.upgrade() {
@@ -144,13 +158,37 @@ impl NetworkPage {
         let Some(steps) = sign_in.borrow().as_ref().map(SignIn::steps) else {
             return;
         };
+        let weak = self.downgrade();
+        let keep_for = sign_in
+            .borrow()
+            .as_ref()
+            .map(|sign_in| sign_in.connection.clone())
+            .unwrap_or_default();
         let task = glib::spawn_future_local(async move {
             loop {
                 match steps.recv().await {
-                    Ok(SignInStep::Ask { message, field }) => dialog.ask(&message, &field),
+                    Ok(SignInStep::Ask {
+                        message,
+                        field,
+                        remembered,
+                        may_keep,
+                    }) => dialog.ask(
+                        &message,
+                        &field,
+                        remembered.then_some(true).or(may_keep.then_some(false)),
+                    ),
                     Ok(SignInStep::Browser) => dialog.browser(),
-                    // Signed in, failed or canceled: the switch says how it went.
+                    // Signed in, failed or canceled: the switch says how it went. What to keep
+                    // waits for the VPN to come up, so a refused answer isn't kept.
                     Err(_) => {
+                        let keep = sign_in
+                            .borrow()
+                            .as_ref()
+                            .map(|sign_in| sign_in.keep(&dialog.chosen()))
+                            .unwrap_or_default();
+                        if let (Some(page), false) = (weak.upgrade(), keep.is_empty()) {
+                            page.imp().keep.borrow_mut().insert(keep_for.clone(), keep);
+                        }
                         dialog.finish();
                         return;
                     }

@@ -568,29 +568,7 @@ async fn connection_named(stand_in: &NmStandIn, id: &str) -> Result<String, nm_s
 /// through a fake openconnect's username, password and TOTP, whose answers go back.
 pub(crate) fn check_network_openconnect() -> Outcome {
     let (stand_in, _) = network_stand_in()?;
-    let value = |text: &str| zbus::zvariant::Value::from(text.to_owned());
-    let settings = std::collections::HashMap::from([
-        (
-            "connection",
-            std::collections::HashMap::from([("id", value("Uni")), ("type", value("vpn"))]),
-        ),
-        (
-            "vpn",
-            std::collections::HashMap::from([
-                (
-                    "service-type",
-                    value("org.freedesktop.NetworkManager.openconnect"),
-                ),
-                (
-                    "data",
-                    zbus::zvariant::Value::from(std::collections::HashMap::from([(
-                        "gateway",
-                        "vpn.example.org",
-                    )])),
-                ),
-            ]),
-        ),
-    ]);
+    let settings = openconnect_vpn("Uni", &[("gateway", "vpn.example.org")]);
     let vpn = async_io::block_on(stand_in.add_connection(&settings))
         .map_err(|error| format!("  {error}"))?;
     let dir = tempfile::tempdir().map_err(|error| format!("  {error}"))?;
@@ -623,6 +601,10 @@ pub(crate) fn check_network_openconnect() -> Outcome {
     )?;
     let continue_button =
         button_labeled(dialog.upcast_ref(), "Continue").ok_or("  the dialog has no Continue")?;
+    // Remembering is a choice for each field, off until made.
+    let remember = remember_choice(&dialog)?;
+    ensure(!remember.is_active(), "  remembering starts on")?;
+    remember.set_active(true);
     find::<gtk::Entry>(dialog.upcast_ref())
         .ok_or("  no username field")?
         .set_text("alice");
@@ -643,6 +625,7 @@ pub(crate) fn check_network_openconnect() -> Outcome {
         run_until(Duration::from_secs(5), || message() && password().is_some()),
         "  the sign-in didn't show the server's TOTP question",
     )?;
+    ensure(remember_choice(&dialog).is_err(), "  a TOTP to remember")?;
     password().ok_or("  no TOTP field")?.set_text("123456");
     continue_button.emit_clicked();
     let reply =
@@ -659,8 +642,71 @@ pub(crate) fn check_network_openconnect() -> Outcome {
         run_until(Duration::from_secs(5), || page.open_dialog().is_none()),
         "  the dialog stayed open after signing in",
     )?;
+    // Kept once the VPN is up, so a refused answer isn't.
+    ensure(
+        page.keeps_sign_in(&vpn),
+        "  the sign-in isn't kept for when the VPN is up",
+    )?;
+    ensure(
+        !page.row_menu("Uni").contains(&"Forget Sign-In".to_owned()),
+        "  a VPN without a remembered sign-in offers to forget it",
+    )?;
+    // A VPN whose user name NetworkManager keeps offers to forget it.
+    let lab = openconnect_vpn(
+        "Lab",
+        &[
+            ("gateway", "lab.example.org"),
+            ("form:sway-things:Username-flags", "0"),
+        ],
+    );
+    async_io::block_on(stand_in.add_connection(&lab)).map_err(|error| format!("  {error}"))?;
+    ensure(
+        run_until(Duration::from_secs(5), || {
+            page.row_menu("Lab").contains(&"Forget Sign-In".to_owned())
+        }),
+        &format!("  the remembered VPN's menu: {:?}", page.row_menu("Lab")),
+    )?;
     window.destroy();
     Ok(())
+}
+
+/// The choice to remember the answer of the field the sign-in `dialog` shows.
+fn remember_choice(dialog: &gtk::Window) -> Result<gtk::CheckButton, String> {
+    all::<gtk::CheckButton>(dialog.upcast_ref())
+        .into_iter()
+        .find(|check| check.label().is_some_and(|label| label == "Remember") && check.is_mapped())
+        .ok_or_else(|| "  the sign-in doesn't offer to remember".to_owned())
+}
+
+/// The settings of the OpenConnect VPN `name` with the VPN `data`.
+fn openconnect_vpn(
+    name: &str,
+    data: &[(&str, &str)],
+) -> std::collections::HashMap<
+    &'static str,
+    std::collections::HashMap<&'static str, zbus::zvariant::Value<'static>>,
+> {
+    let value = |text: &str| zbus::zvariant::Value::from(text.to_owned());
+    let data: std::collections::HashMap<String, String> = data
+        .iter()
+        .map(|(key, value)| ((*key).to_owned(), (*value).to_owned()))
+        .collect();
+    std::collections::HashMap::from([
+        (
+            "connection",
+            std::collections::HashMap::from([("id", value(name)), ("type", value("vpn"))]),
+        ),
+        (
+            "vpn",
+            std::collections::HashMap::from([
+                (
+                    "service-type",
+                    value("org.freedesktop.NetworkManager.openconnect"),
+                ),
+                ("data", zbus::zvariant::Value::from(data)),
+            ]),
+        ),
+    ])
 }
 
 /// The widget named `name` in `window`.

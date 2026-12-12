@@ -160,6 +160,12 @@ pub(super) fn saved(path: &str, settings: &Settings) -> Saved {
         Some("wireguard") => ConnectionKind::WireGuard,
         other => ConnectionKind::Other(other.unwrap_or_default().to_owned()),
     };
+    let data: HashMap<String, String> = get("vpn", "data")
+        .and_then(|value| value.try_clone().ok())
+        .and_then(|value| HashMap::try_from(value).ok())
+        .unwrap_or_default();
+    let remembered =
+        matches!(kind, ConnectionKind::Vpn(_)) && super::super::remember::is_remembered(&data);
     Saved {
         path: path.to_owned(),
         name: string("connection", "id")
@@ -167,6 +173,7 @@ pub(super) fn saved(path: &str, settings: &Settings) -> Saved {
             .unwrap_or_default(),
         uuid: string("connection", "uuid").unwrap_or_default(),
         kind,
+        remembered,
     }
 }
 

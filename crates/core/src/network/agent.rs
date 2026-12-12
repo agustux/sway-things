@@ -10,13 +10,14 @@
 //! The page registers it only while it is open. It answers only for WPA and WPA3 Personal
 //! passwords, only when NetworkManager allows a question, and for VPNs whose plugin has an auth
 //! dialog: everything else (802.1X, WireGuard) it leaves to other agents, such as nm-applet's. It
-//! keeps no secrets: those it gets are kept as their flags tell NetworkManager, or asked for
+//! keeps no secrets: those it gets are kept as their flags tell NetworkManager (a remembered
+//! sign-in too, see [`remember`]), or asked for
 //! again. It only answers calls from NetworkManager itself: another program on the system bus
 //! can't make it show dialogs or run programs.
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use std::sync::{Mutex, PoisonError, RwLock};
+use std::sync::{Arc, Mutex, PoisonError, RwLock};
 
 use async_channel::{Receiver, Sender};
 use zbus::Connection;
@@ -25,6 +26,7 @@ use zbus::zvariant::OwnedValue;
 
 use super::nm::{SERVICE, value_bytes};
 use super::openconnect::{self, SignInFailure, SignInStep};
+use super::remember::{self, Keep};
 use super::vpn::{self, Failure, Outcome, Plugin, Request, VpnField};
 use super::{Error, clean, ssid_text};
 use crate::i18n::Text;
@@ -116,11 +118,44 @@ pub struct VpnPrompt {
     pub retry: bool,
     /// The fields to fill in, in the plugin's order.
     pub fields: Vec<VpnField>,
+    /// The keys of the secrets NetworkManager keeps for the VPN.
+    remembered: Vec<String>,
     /// Where the answer goes.
     reply: Sender<Vec<String>>,
 }
 
 impl VpnPrompt {
+    /// Whether the answer of each of the [`fields`](Self::fields), in their order, may be
+    /// remembered: not a later secret such as a one-time code.
+    pub fn may_keep(&self) -> Vec<bool> {
+        let mut may_keep = remember::MayKeep::default();
+        self.fields
+            .iter()
+            .map(|field| may_keep.allows(field))
+            .collect()
+    }
+
+    /// Whether NetworkManager keeps the answer of `field`.
+    pub fn is_remembered(&self, field: &VpnField) -> bool {
+        self.remembered.contains(&field.key)
+    }
+
+    /// What to keep of `values` (of the [`fields`](Self::fields), in their order) for the next
+    /// sign-in ([`NetworkManager::remember_sign_in`]): those `chosen` (in the same order) are
+    /// remembered, remembered ones not chosen are forgotten.
+    ///
+    /// [`NetworkManager::remember_sign_in`]: super::NetworkManager::remember_sign_in
+    pub fn keep(&self, values: &[String], chosen: &[bool]) -> Keep {
+        remember::choose(
+            self.fields
+                .iter()
+                .zip(values)
+                .zip(chosen)
+                .map(|((field, value), chosen)| (field.key.clone(), value.clone(), *chosen)),
+            &self.remembered,
+        )
+    }
+
     /// Answers with the `values` of the [`fields`](Self::fields), in their order. Dropping the
     /// prompt cancels the question, and NetworkManager gives up connecting.
     pub fn answer(self, values: Vec<String>) {
@@ -137,8 +172,12 @@ pub struct SignIn {
     pub connection: String,
     /// The connection's name. Untrusted: show it as plain text only.
     pub name: String,
+    /// The keys of the answers of an earlier sign-in that are remembered.
+    remembered: Vec<String>,
     /// The steps, until the sign-in ended.
     steps: Receiver<SignInStep>,
+    /// Every answer given, remembered ones too, with its field.
+    answered: Arc<Mutex<Vec<(VpnField, String)>>>,
     /// Where the answers go.
     answers: Sender<String>,
     /// Dropped with the sign-in, which tells the agent.
@@ -154,6 +193,25 @@ impl SignIn {
     /// The steps, to wait for without holding the sign-in; the channel ends with the sign-in.
     pub fn steps(&self) -> Receiver<SignInStep> {
         self.steps.clone()
+    }
+
+    /// What to keep of the sign-in for the next one ([`NetworkManager::remember_sign_in`]): the
+    /// answers whose field's label `chosen` says to remember (the last choice for a field asked
+    /// twice); remembered ones not chosen are forgotten.
+    ///
+    /// [`NetworkManager::remember_sign_in`]: super::NetworkManager::remember_sign_in
+    pub fn keep(&self, chosen: &HashMap<String, bool>) -> Keep {
+        let answered = lock(&self.answered);
+        remember::choose(
+            answered.iter().map(|(field, value)| {
+                (
+                    remember::form_key(&field.label),
+                    value.clone(),
+                    chosen.get(&field.label).copied().unwrap_or(false),
+                )
+            }),
+            &self.remembered,
+        )
     }
 
     /// Answers the field of the last [`SignInStep::Ask`].
@@ -360,10 +418,17 @@ impl Agent {
         if name.is_empty() {
             "OpenConnect".clone_into(&mut name);
         }
+        let known = remember::known_answers(&request.secrets);
+        let answered = Arc::new(Mutex::new(Vec::new()));
         let sign_in = SignIn {
             connection: path.to_owned(),
             name,
+            remembered: known
+                .iter()
+                .map(|(label, _)| remember::form_key(label))
+                .collect(),
             steps: step_events,
+            answered: Arc::clone(&answered),
             answers: answer,
             _alive: alive,
         };
@@ -371,7 +436,7 @@ impl Agent {
             .send(AgentEvent::SignIn(sign_in))
             .await
             .map_err(|_| canceled())?;
-        let run = openconnect::sign_in(&program, &args, &steps, &answers);
+        let run = openconnect::sign_in(&program, &args, &steps, &answers, &known, &answered);
         let dropped = async {
             // Nothing is ever sent: the receiver learns only that the sender went.
             let (Ok(()) | Err(_)) = gone.recv().await;
@@ -422,6 +487,7 @@ impl Agent {
             description: form.description,
             retry: request.renew,
             fields: form.fields,
+            remembered: remember::kept_keys(&request.data.iter().cloned().collect()),
             reply,
         };
         self.events

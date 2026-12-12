@@ -400,6 +400,62 @@ impl NetworkPage {
         });
     }
 
+    /// Forgets the remembered user name and password of the VPN of the row with `key`.
+    pub(super) fn forget_sign_in(&self, key: &str) {
+        let Some(Target::Vpn(vpn, _)) = self.target(key) else {
+            return;
+        };
+        let (name, path) = (vpn.name, vpn.path);
+        self.imp().keep.borrow_mut().remove(&path);
+        self.run(key, tr(msg!("Forgetting…")), move |nm| async move {
+            nm.forget_sign_in(&path).await.map_err(|error| {
+                failed(
+                    msg!("Couldn't forget the sign-in of “{vpn}”: {error}"),
+                    &name,
+                    &error,
+                )
+            })
+        });
+    }
+
+    /// Keeps or forgets the sign-in of each VPN that came up since it was answered
+    /// ([`Keep`](sway_things_core::network::Keep)), and drops what waits for a VPN that didn't come up.
+    pub(super) fn keep_sign_ins(&self) {
+        let imp = self.imp();
+        let Some(nm) = imp.nm.borrow().clone() else {
+            return;
+        };
+        let snapshot = imp.snapshot.borrow();
+        let Some(snapshot) = snapshot.as_ref() else {
+            return;
+        };
+        let mut ready = Vec::new();
+        imp.keep.borrow_mut().retain(|path, keep| {
+            let state = snapshot
+                .active
+                .iter()
+                .find(|active| active.connection == *path)
+                .map(|active| active.state);
+            match state {
+                Some(ActiveState::Activated) => {
+                    ready.push((path.clone(), keep.clone()));
+                    false
+                }
+                Some(ActiveState::Activating | ActiveState::Unknown) => true,
+                Some(ActiveState::Deactivating | ActiveState::Deactivated) | None => false,
+            }
+        });
+        for (path, keep) in ready {
+            let nm = nm.clone();
+            glib::spawn_future_local(async move {
+                // The VPN is up; a sign-in that couldn't be kept is asked for next time.
+                if let Err(error) = nm.remember_sign_in(&path, &keep).await {
+                    glib::g_warning!("sway-things", "Keeping a VPN's sign-in failed: {error}");
+                }
+            });
+        }
+    }
+
     /// Opens the saved connection of the row with `key` in nm-connection-editor.
     pub(super) fn edit(&self, key: &str) {
         let uuid = match self.target(key) {

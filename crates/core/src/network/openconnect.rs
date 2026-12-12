@@ -18,6 +18,7 @@
 
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
+use std::sync::{Mutex, PoisonError};
 use std::time::Duration;
 
 use async_channel::{Receiver, Sender};
@@ -226,8 +227,12 @@ pub enum SignInStep {
     Ask {
         /// What the server says.
         message: String,
-        /// The field.
+        /// The field, filled in with its remembered answer.
         field: VpnField,
+        /// Whether its answer is remembered.
+        remembered: bool,
+        /// Whether its answer may be remembered: not a later secret such as a one-time code.
+        may_keep: bool,
     },
     /// The sign-in continues in the user's browser.
     Browser,
@@ -254,13 +259,18 @@ pub(super) enum SignInFailure {
 }
 
 /// Runs `openconnect` with `args`, sending each step to `steps` and reading the answers from
-/// `answers`. Dropping the future, or closing `answers`, ends openconnect.
+/// `answers`. A prompt with a `known` answer (remembered, by prompt) is filled in with it the
+/// first time; asked again, its answer was refused and it starts empty. Every answer goes to
+/// `answered` with its field. Dropping the future, or closing `answers`, ends openconnect.
 pub(super) async fn sign_in(
     program: &Path,
     args: &[String],
     steps: &Sender<SignInStep>,
     answers: &Receiver<String>,
+    known: &[(String, String)],
+    answered: &Mutex<Vec<(VpnField, String)>>,
 ) -> Result<SignedIn, SignInFailure> {
+    let mut memory = Memory::new(known);
     let child = Command::new(program)
         .args(args)
         // Its own messages untranslated, so its progress lines are recognized; text in UTF-8.
@@ -309,19 +319,19 @@ pub(super) async fn sign_in(
                         if prompt.contains("Enter 'yes' to accept") {
                             return Talk::Certificate;
                         }
-                        let step = SignInStep::Ask {
-                            message: message.join("\n"),
-                            field: field(&prompt),
+                        let field = field(&prompt);
+                        let Some(answer) =
+                            answer(&field, &message, &mut memory, steps, answers).await
+                        else {
+                            return Talk::Canceled;
                         };
                         message.clear();
-                        if steps.send(step).await.is_err() {
-                            return Talk::Canceled;
-                        }
-                        let Ok(answer) = answers.recv().await else {
-                            return Talk::Canceled;
-                        };
                         // One line: a line break would answer the next prompt too.
                         let answer = answer.replace(['\n', '\r'], "");
+                        answered
+                            .lock()
+                            .unwrap_or_else(PoisonError::into_inner)
+                            .push((field, answer.clone()));
                         if stdin
                             .write_all(format!("{answer}\n").as_bytes())
                             .await
@@ -362,6 +372,50 @@ pub(super) async fn sign_in(
         return Err(SignInFailure::Failed(last));
     }
     Ok(signed_in)
+}
+
+/// The answer to `field`, asked with the server's `message`: the `known` one the first time it
+/// is asked, else the user's. `None` once the sign-in is canceled.
+async fn answer(
+    field: &VpnField,
+    message: &[String],
+    memory: &mut Memory,
+    steps: &Sender<SignInStep>,
+    answers: &Receiver<String>,
+) -> Option<String> {
+    let mut field = field.clone();
+    let remembered = memory
+        .known
+        .iter()
+        .position(|(label, _)| *label == field.label);
+    if let Some(at) = remembered {
+        field.value = memory.known.remove(at).1;
+    }
+    let may_keep = memory.may_keep.allows(&field);
+    let step = SignInStep::Ask {
+        message: message.join("\n"),
+        field,
+        remembered: remembered.is_some(),
+        may_keep,
+    };
+    steps.send(step).await.ok()?;
+    answers.recv().await.ok()
+}
+
+/// What a sign-in remembers: the remembered answers not filled in yet, by prompt, and which
+/// fields may be remembered.
+struct Memory {
+    known: Vec<(String, String)>,
+    may_keep: super::remember::MayKeep,
+}
+
+impl Memory {
+    fn new(known: &[(String, String)]) -> Self {
+        Self {
+            known: known.to_vec(),
+            may_keep: super::remember::MayKeep::default(),
+        }
+    }
 }
 
 /// How the conversation with openconnect ended.
