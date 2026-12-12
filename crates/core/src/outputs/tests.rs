@@ -378,6 +378,7 @@ fn hook_env(dir: &std::path::Path, shared: &str) -> super::hooks::HookEnv {
         paths: Some(Paths::new(dir, dir, "host").unwrap()),
         kanshi: None,
         lid_closed: None,
+        programs: super::mirror::Programs::Session,
     }
 }
 
@@ -417,6 +418,7 @@ fn the_displays_hook_switches_a_display_on_and_starts_no_mirror_without_profiles
         paths: None,
         kanshi: None,
         lid_closed: None,
+        programs: super::mirror::Programs::Session,
     };
     let sway = with_outputs(&[ALL_OFF]);
     let switched = block_on(super::hooks::displays(

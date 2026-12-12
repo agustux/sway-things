@@ -81,14 +81,21 @@ impl Lock {
     /// [`LockError::NoRuntimeDir`] without `XDG_RUNTIME_DIR`, [`LockError::Busy`] if it is still
     /// held after `wait`.
     pub async fn wait_for(name: &str, wait: Duration) -> Result<Self, LockError> {
-        let dir = runtime_dir()?;
+        Self::wait_for_in(&runtime_dir()?, name, wait)
+            .await
+            .ok_or(LockError::Busy)
+    }
+
+    /// Takes the lock in the file `name` of `dir` as [`Self::wait_for`] does; `None` if it is
+    /// still held after `wait`.
+    pub(crate) async fn wait_for_in(dir: &Path, name: &str, wait: Duration) -> Option<Self> {
         let until = Instant::now() + wait;
         loop {
-            if let Some(lock) = Self::take_in(&dir, name) {
-                return Ok(lock);
+            if let Some(lock) = Self::take_in(dir, name) {
+                return Some(lock);
             }
             if Instant::now() >= until {
-                return Err(LockError::Busy);
+                return None;
             }
             async_io::Timer::after(RETRY).await;
         }
