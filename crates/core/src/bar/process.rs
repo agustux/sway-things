@@ -360,11 +360,7 @@ pub fn surplus(starter: &Starter, running: &[Waybar], files: &WaybarFiles) -> Ve
     if !theirs {
         return Vec::new();
     }
-    running
-        .iter()
-        .filter(|waybar| waybar.runs(files) && !waybar.unit)
-        .cloned()
-        .collect()
+    started_by_us(running, files)
 }
 
 /// Ends every waybar that Sway Things started (`SIGTERM`), not one a unit runs: the backend
@@ -494,15 +490,17 @@ pub enum Ensured {
     Started,
     /// The user's sway config or a unit starts waybar.
     Elsewhere,
-    /// A waybar with another config runs (or came up while waiting): ours would be a second bar.
+    /// A waybar with another config runs, or came up right after ours started: ours would be a
+    /// second bar.
     Other(u32),
     /// Another `ensure` of this session is busy with it.
     Busy,
 }
 
 /// Has ours run unless one runs already, `starter` says something else starts waybar, or a
-/// waybar with another config runs or comes up within two seconds (at login the user's own
-/// lines start theirs at the same time). Under a lock in `$XDG_RUNTIME_DIR`, so the app's start
+/// waybar with another config runs. Ours starts without waiting; if a waybar with another config
+/// comes up within two seconds (at login the user's own lines start theirs at the same time),
+/// ours ends again. Under a lock in `$XDG_RUNTIME_DIR`, so the app's start
 /// and the hook's at a reload never start two. Notes the outcome ([`note`]).
 ///
 /// # Errors
@@ -530,23 +528,59 @@ pub async fn ensure(files: &WaybarFiles, starter: &Starter) -> Result<Ensured, P
     if starter.is_elsewhere() {
         return Ok(Ensured::Elsewhere);
     }
-    let until = Instant::now() + Duration::from_secs(2);
+    if let Some(other) = another(&running_unblocked().await, files) {
+        return Ok(Ensured::Other(other));
+    }
+    // Ours starts at once, so the screen isn't without a bar meanwhile; one that comes up next to
+    // it in the first moments is the user's, and ours goes again.
+    let outcome = start_checked(files).await;
+    note(outcome.err());
+    outcome?;
+    // From here: a slow login can take longer than that to start ours.
+    let until = Instant::now() + WATCH;
+    let Some(other) = comes_up(files, until, running_unblocked).await else {
+        return Ok(Ensured::Started);
+    };
+    let ended = signal_async(&started_by_us(&running_unblocked().await, files), "TERM").await;
+    note(ended.err());
+    ended.map(|_| Ensured::Other(other))
+}
+
+/// How long [`ensure`] looks for another waybar after it started ours.
+const WATCH: Duration = Duration::from_secs(2);
+
+/// The process of a waybar with another config than ours among `running`.
+fn another(running: &[Waybar], files: &WaybarFiles) -> Option<u32> {
+    running
+        .iter()
+        .find(|waybar| !waybar.runs(files))
+        .map(|waybar| waybar.pid)
+}
+
+/// The waybars among `running` with our config that no unit runs.
+fn started_by_us(running: &[Waybar], files: &WaybarFiles) -> Vec<Waybar> {
+    running
+        .iter()
+        .filter(|waybar| waybar.runs(files) && !waybar.unit)
+        .cloned()
+        .collect()
+}
+
+/// Looks with `look` until `until`, at least once, for a waybar with another config than ours.
+async fn comes_up<F, L>(files: &WaybarFiles, until: Instant, mut look: L) -> Option<u32>
+where
+    L: FnMut() -> F,
+    F: Future<Output = Vec<Waybar>>,
+{
     loop {
-        if let Some(other) = running_unblocked()
-            .await
-            .into_iter()
-            .find(|waybar| !waybar.runs(files))
-        {
-            return Ok(Ensured::Other(other.pid));
+        if let Some(other) = another(&look().await, files) {
+            return Some(other);
         }
         if Instant::now() >= until {
-            break;
+            return None;
         }
         async_io::Timer::after(Duration::from_millis(200)).await;
     }
-    let outcome = start_checked(files).await;
-    note(outcome.err());
-    outcome.map(|()| Ensured::Started)
 }
 
 /// The lock of [`ensure`]: a file in `$XDG_RUNTIME_DIR` with a token of its own, made only if it
@@ -698,6 +732,39 @@ mod tests {
         // A unit of the user's is never ended by Sway Things.
         let unit = waybar(3, Some("/c/sway-things/waybar/config.jsonc"), true);
         assert_eq!(surplus(&block, &[unit], &files()), Vec::<Waybar>::new());
+    }
+
+    #[test]
+    fn a_waybar_that_comes_up_next_to_ours_is_found_in_time() {
+        let waybar = |pid, config: Option<&str>| Waybar {
+            pid,
+            start: 1,
+            config: config.map(PathBuf::from),
+            unit: false,
+        };
+        let ours = waybar(1, Some("/c/sway-things/waybar/config.jsonc"));
+        let theirs = waybar(2, None);
+        async_io::block_on(async {
+            // Theirs shows up at the third look.
+            let mut looks = 0;
+            let late = comes_up(&files(), Instant::now() + Duration::from_secs(5), || {
+                looks += 1;
+                let seen = if looks < 3 {
+                    vec![ours.clone()]
+                } else {
+                    vec![ours.clone(), theirs.clone()]
+                };
+                std::future::ready(seen)
+            })
+            .await;
+            assert_eq!((late, looks), (Some(2), 3));
+            // Ours alone: nothing, and the time is kept. Past it there is still one look.
+            let alone = || std::future::ready(vec![ours.clone()]);
+            assert_eq!(comes_up(&files(), Instant::now(), alone).await, None);
+            let both = || std::future::ready(vec![ours.clone(), theirs.clone()]);
+            assert_eq!(comes_up(&files(), Instant::now(), both).await, Some(2));
+        });
+        assert_eq!(started_by_us(&[theirs, ours.clone()], &files()), [ours]);
     }
 
     #[test]
