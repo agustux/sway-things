@@ -10,7 +10,7 @@ use std::rc::Rc;
 use gtk::glib;
 use gtk::prelude::*;
 use gtk::subclass::prelude::*;
-use sway_things_core::network::{SecretPrompt, Security, SignIn, SignInStep, VpnPrompt};
+use sway_things_core::network::{Secret, SecretPrompt, Security, SignIn, SignInStep, VpnPrompt};
 
 use super::dialogs::PasswordSpec;
 use super::{NetworkPage, dialogs};
@@ -21,34 +21,42 @@ impl NetworkPage {
     pub(super) fn prompt(&self, prompt: SecretPrompt) {
         self.close_prompt();
         let window = self.root().and_downcast::<gtk::Window>();
-        let spec = if prompt.retry {
-            PasswordSpec {
-                title: trf(
-                    msg!("Wrong password for “{network}”"),
-                    &[("network", &prompt.network)],
-                ),
-                body: tr(msg!("The password didn't work, or it has changed")),
-                security: if prompt.wpa3 {
-                    Security::Wpa3Personal
-                } else {
-                    Security::Personal
-                },
-                saved_note: false,
-            }
-        } else {
-            PasswordSpec {
-                title: trf(
-                    msg!("Password for “{network}”"),
-                    &[("network", &prompt.network)],
-                ),
-                body: tr(msg!("Enter the password of the Wi-Fi network")),
-                security: if prompt.wpa3 {
-                    Security::Wpa3Personal
-                } else {
-                    Security::Personal
-                },
-                saved_note: false,
-            }
+        let security = match prompt.secret {
+            Secret::Personal => Security::Personal,
+            Secret::Wpa3Personal => Security::Wpa3Personal,
+            Secret::Account | Secret::KeyPassword => Security::Enterprise,
+        };
+        let (title, body) = match (prompt.retry, prompt.secret) {
+            (false, Secret::Personal | Secret::Wpa3Personal) => (
+                msg!("Password for “{network}”"),
+                msg!("Enter the password of the Wi-Fi network"),
+            ),
+            (true, Secret::Personal | Secret::Wpa3Personal) => (
+                msg!("Wrong password for “{network}”"),
+                msg!("The password didn't work, or it has changed"),
+            ),
+            (false, Secret::Account) => (
+                msg!("Password for “{network}”"),
+                msg!("Enter the password of your account"),
+            ),
+            (true, Secret::Account) => (
+                msg!("Wrong password for “{network}”"),
+                msg!("The password of your account didn't work, or it has changed"),
+            ),
+            (false, Secret::KeyPassword) => (
+                msg!("Key password for “{network}”"),
+                msg!("Enter the password of your certificate's private key"),
+            ),
+            (true, Secret::KeyPassword) => (
+                msg!("Wrong key password for “{network}”"),
+                msg!("The password of the private key didn't work"),
+            ),
+        };
+        let spec = PasswordSpec {
+            title: trf(title, &[("network", &prompt.network)]),
+            body: tr(body),
+            security,
+            saved_note: false,
         };
         let connection = prompt.connection.clone();
         let weak = self.downgrade();

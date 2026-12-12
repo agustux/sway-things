@@ -14,11 +14,13 @@ use std::time::{Duration, Instant};
 
 use async_io::{Timer, block_on};
 use futures_lite::{StreamExt, future};
+use sway_things_core::network::enterprise::{Enterprise, ServerCheck};
 use sway_things_core::network::stand_in::{self, FakeDialog, FakeSignIn, StandIn};
 use sway_things_core::network::wireguard::{Peer, WireGuard};
 use sway_things_core::network::{
     ActiveState, AgentEvent, Connectivity, DeviceKind, DeviceState, Error as NetError,
-    NetworkManager, SecretPrompt, Security, SignIn, SignInStep, Snapshot, VpnField, VpnPrompt,
+    NetworkManager, Secret, SecretPrompt, Security, SignIn, SignInStep, Snapshot, VpnField,
+    VpnPrompt,
 };
 use zbus::zvariant::{ObjectPath, OwnedValue, Value};
 
@@ -437,6 +439,84 @@ fn a_new_network_is_saved_with_its_password_for_everyone() -> Result<()> {
         assert_eq!(
             snapshot.device(&wlan).map(|d| d.state),
             Some(DeviceState::Connected)
+        );
+        Ok(())
+    })
+}
+
+#[test]
+#[ignore = "needs dbus-daemon and python-dbusmock; run scripts/check-integration.sh"]
+fn an_enterprise_network_is_saved_for_the_user_and_asks_again() -> Result<()> {
+    run(async {
+        let (stand_in, nm, wlan) = with_wifi().await?;
+        stand_in
+            .add_access_point(
+                &wlan,
+                "uni",
+                "eduroam",
+                "00:11:22:33:44:04",
+                70,
+                stand_in::WPA2_ENTERPRISE,
+            )
+            .await?;
+        let named = |s: &Snapshot| s.networks(&wlan).into_iter().find(|n| n.name == "eduroam");
+        let snapshot = until(&nm, |s| named(s).is_some()).await?;
+        let device = snapshot.device(&wlan).ok_or("no device")?.clone();
+        let eduroam = named(&snapshot).ok_or("no eduroam")?;
+        assert_eq!(eduroam.security, Security::Enterprise);
+        let mut enterprise = Enterprise {
+            identity: "jane@uni.example".to_owned(),
+            password: "secret".to_owned(),
+            ..Enterprise::default()
+        };
+        // No domain: refused before NetworkManager hears of it.
+        assert!(matches!(
+            nm.connect_enterprise(&device, &eduroam, &enterprise).await,
+            Err(NetError::Failed(_))
+        ));
+        enterprise.server = ServerCheck::System {
+            domain: "uni.example".to_owned(),
+        };
+        let active = nm
+            .connect_enterprise(&device, &eduroam, &enterprise)
+            .await?;
+        nm.wait_connected(&active, Some(&wlan)).await?;
+
+        let settings = sent_settings(&stand_in, "AddAndActivateConnection", 0).await?;
+        let user = gio::glib::user_name().to_string_lossy().into_owned();
+        assert_eq!(
+            settings["connection"]["permissions"],
+            Value::from(vec![format!("user:{user}:")]).try_into()?
+        );
+        assert_eq!(
+            settings["802-11-wireless-security"]["key-mgmt"],
+            Value::from("wpa-eap").try_into()?
+        );
+        let eap = &settings["802-1x"];
+        assert_eq!(eap["eap"], Value::from(vec!["peap"]).try_into()?);
+        assert_eq!(eap["password-flags"], Value::from(0u32).try_into()?);
+        assert_eq!(
+            eap["domain-suffix-match"],
+            Value::from("uni.example").try_into()?
+        );
+
+        // A wrong or changed password: the agent asks for the account's.
+        let snapshot = until(&nm, |s| named(s).is_some_and(|n| !n.saved.is_empty())).await?;
+        let saved = named(&snapshot)
+            .and_then(|n| n.saved.first().cloned())
+            .ok_or("not saved")?;
+        nm.register_agent().await?;
+        let agent = nm.unique_name().ok_or("no unique name")?;
+        stand_in
+            .ask_secrets_of(&agent, &saved, "802-1x", ALLOW_INTERACTION | REQUEST_NEW)
+            .await?;
+        let prompt = next_prompt(&nm).await?;
+        assert_eq!(prompt.network, "eduroam");
+        assert!(prompt.retry && prompt.secret == Secret::Account);
+        prompt.answer("new secret".to_owned());
+        assert_eq!(
+            stand_in.secrets_reply().await?,
+            Ok("password=new secret".to_owned())
         );
         Ok(())
     })
@@ -1070,7 +1150,7 @@ fn the_agent_asks_for_a_new_password() -> Result<()> {
         let prompt = next_prompt(&nm).await?;
         assert_eq!(prompt.network, "Home");
         assert_eq!(prompt.connection, saved);
-        assert!(prompt.retry && !prompt.wpa3);
+        assert!(prompt.retry && prompt.secret == Secret::Personal);
         prompt.answer("new password".to_owned());
         assert_eq!(
             stand_in.secrets_reply().await?,

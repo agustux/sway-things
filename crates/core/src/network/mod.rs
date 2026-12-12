@@ -27,7 +27,7 @@ use std::fmt;
 use crate::i18n::Text;
 use crate::msg;
 
-pub use agent::{AgentEvent, SecretPrompt, SignIn, VpnPrompt};
+pub use agent::{AgentEvent, Secret, SecretPrompt, SignIn, VpnPrompt};
 pub use nm::NetworkManager;
 pub use openconnect::SignInStep;
 pub use vpn::VpnField;

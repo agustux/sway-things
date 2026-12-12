@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-12 18:20+0100\n"
+"POT-Creation-Date: 2026-12-12 19:18+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -3308,6 +3308,31 @@ msgstr ""
 msgid "{file} can't be written: {error}"
 msgstr ""
 
+#: crates/core/src/network/enterprise.rs
+msgid "The user name is empty"
+msgstr ""
+
+#: crates/core/src/network/enterprise.rs crates/core/src/network/mod.rs
+msgid "The password is empty"
+msgstr ""
+
+#: crates/core/src/network/enterprise.rs
+msgid "Choose a file"
+msgstr ""
+
+#: crates/core/src/network/enterprise.rs
+msgid "Choose the file again"
+msgstr ""
+
+#: crates/core/src/network/enterprise.rs
+msgid "Enter the domain of the network's server, like example.org"
+msgstr ""
+
+#: crates/core/src/network/enterprise.rs
+#, rust-format
+msgid "“{value}” isn't a domain like example.org"
+msgstr ""
+
 #: crates/core/src/network/mod.rs
 msgid "The network name is empty"
 msgstr ""
@@ -3322,10 +3347,6 @@ msgstr ""
 
 #: crates/core/src/network/mod.rs
 msgid "The password is longer than 63 characters"
-msgstr ""
-
-#: crates/core/src/network/mod.rs
-msgid "The password is empty"
 msgstr ""
 
 #: crates/core/src/network/mod.rs
@@ -3418,6 +3439,10 @@ msgstr ""
 #: crates/core/src/network/mod.rs
 #, rust-format
 msgid "The VPN connection ended (reason {reason})"
+msgstr ""
+
+#: crates/core/src/network/nm.rs
+msgid "This network doesn't sign in with 802.1X"
 msgstr ""
 
 #: crates/core/src/network/nm.rs
@@ -15086,6 +15111,11 @@ msgstr ""
 
 #: crates/gui/src/widgets/network/prompts.rs
 #, rust-format
+msgid "Password for “{network}”"
+msgstr ""
+
+#: crates/gui/src/widgets/network/prompts.rs
+#, rust-format
 msgid "Wrong password for “{network}”"
 msgstr ""
 
@@ -15094,8 +15124,29 @@ msgid "The password didn't work, or it has changed"
 msgstr ""
 
 #: crates/gui/src/widgets/network/prompts.rs
+msgid "Enter the password of your account"
+msgstr ""
+
+#: crates/gui/src/widgets/network/prompts.rs
+msgid "The password of your account didn't work, or it has changed"
+msgstr ""
+
+#: crates/gui/src/widgets/network/prompts.rs
 #, rust-format
-msgid "Password for “{network}”"
+msgid "Key password for “{network}”"
+msgstr ""
+
+#: crates/gui/src/widgets/network/prompts.rs
+msgid "Enter the password of your certificate's private key"
+msgstr ""
+
+#: crates/gui/src/widgets/network/prompts.rs
+#, rust-format
+msgid "Wrong key password for “{network}”"
+msgstr ""
+
+#: crates/gui/src/widgets/network/prompts.rs
+msgid "The password of the private key didn't work"
 msgstr ""
 
 #: crates/gui/src/widgets/network/prompts.rs
