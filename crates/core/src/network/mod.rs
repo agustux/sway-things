@@ -160,12 +160,10 @@ impl Security {
         matches!(self, Self::Personal | Self::Wpa3Personal)
     }
 
-    /// Whether the page can connect to it by itself, without nm-connection-editor.
+    /// Whether the page can connect to it by itself, without nm-connection-editor: WEP is
+    /// left to it. 802.1X networks need [`NetworkManager::connect_enterprise`].
     pub fn supported(self) -> bool {
-        matches!(
-            self,
-            Self::Open | Self::EnhancedOpen | Self::Personal | Self::Wpa3Personal
-        )
+        self != Self::Wep
     }
 
     /// The security of an access point with these flags (`Flags`, `WpaFlags`, `RsnFlags`).
@@ -773,7 +771,7 @@ mod tests {
         assert_eq!(Security::from_flags(1, 0, 0x2000), Security::Enterprise);
         assert!(Security::Personal.needs_password());
         assert!(!Security::EnhancedOpen.needs_password());
-        assert!(!Security::Enterprise.supported() && !Security::Wep.supported());
+        assert!(Security::Enterprise.supported() && !Security::Wep.supported());
     }
 
     #[test]

@@ -8,14 +8,14 @@ use gtk::prelude::*;
 use gtk::subclass::prelude::*;
 use sway_things_core::delegate;
 use sway_things_core::network::{
-    ActiveState, Device, DeviceState, Network, NetworkManager, band, signal_level,
+    ActiveState, Device, DeviceState, Network, NetworkManager, Security, band, signal_level,
 };
 
 use super::dialogs::PasswordSpec;
 use super::text::{
     device_details, failed, hex, ip_details, security_name, signal_quality, vpn_kind,
 };
-use super::{HIDDEN, NetworkPage, Target, dialogs, refresh, set_running, wireguard};
+use super::{HIDDEN, NetworkPage, Target, dialogs, enterprise, refresh, set_running, wireguard};
 use crate::i18n::{msg, tr, trf};
 
 impl NetworkPage {
@@ -88,6 +88,8 @@ impl NetworkPage {
                     )
                 })
             });
+        } else if network.saved.is_empty() && network.security == Security::Enterprise {
+            self.ask_enterprise(key, network, device);
         } else if network.saved.is_empty() && !network.security.supported() {
             self.open_editor(delegate::NEW_WIFI);
         } else if network.saved.is_empty() && network.security.needs_password() {
@@ -119,6 +121,39 @@ impl NetworkPage {
             if let Some(password) = password {
                 page.connect(&id, network, device, Some(password));
             }
+        });
+        self.imp().dialog.replace(Some(dialog.window().clone()));
+    }
+
+    /// Asks how to sign in to the 802.1X `network` and connects to it.
+    fn ask_enterprise(&self, key: &str, network: Network, device: Device) {
+        let window = self.root().and_downcast::<gtk::Window>();
+        let weak = self.downgrade();
+        let id = key.to_owned();
+        let title = network.name.clone();
+        let dialog = enterprise::form(window.as_ref(), &title, move |enterprise| {
+            let Some(page) = weak.upgrade() else {
+                return;
+            };
+            page.imp().dialog.replace(None);
+            let Some(enterprise) = enterprise else {
+                return;
+            };
+            let name = network.name.clone();
+            page.run_connection(&id, move |nm| async move {
+                let active = nm.connect_enterprise(&device, &network, &enterprise).await;
+                let result = match active {
+                    Ok(active) => nm.wait_connected(&active, Some(&device.path)).await,
+                    Err(error) => Err(error),
+                };
+                result.map_err(|error| {
+                    failed(
+                        msg!("Couldn't connect to “{network}”: {error}"),
+                        &name,
+                        &error,
+                    )
+                })
+            });
         });
         self.imp().dialog.replace(Some(dialog.window().clone()));
     }

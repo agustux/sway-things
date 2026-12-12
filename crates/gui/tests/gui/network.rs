@@ -97,22 +97,10 @@ pub(crate) fn check_network() -> Outcome {
             ],
         &format!("  known networks: {:?}", rows("known")),
     )?;
-    let editor = sway_things_core::delegate::NM_CONNECTION_EDITOR
-        .find()
-        .is_some();
-    let eduroam = if editor {
-        row("eduroam", "Enterprise (802.1X)", "Set Up…")
-    } else {
-        row(
-            "eduroam",
-            "Enterprise (802.1X) \u{b7} needs nm-connection-editor",
-            "",
-        )
-    };
     ensure(
         rows("others")
             == [
-                eduroam,
+                row("eduroam", "Enterprise (802.1X)", "Connect"),
                 row("Office", "WPA2", "Connect"),
                 row("Cafe", "Open, not encrypted", "Connect"),
             ],
@@ -150,6 +138,7 @@ pub(crate) fn check_network() -> Outcome {
 
     check_network_wired_vpn(&page, &stand_in)?;
     check_network_wireguard(&page, &stand_in)?;
+    check_network_enterprise(&page, &stand_in)?;
 
     page.wifi_switch().set_active(false);
     ensure(
@@ -776,6 +765,67 @@ pub(crate) fn check_network_wireguard(page: &NetworkPage, stand_in: &NmStandIn) 
     )?;
 
     check_network_wireguard_import(page)
+}
+
+/// Connecting to the 802.1X network "eduroam" on `page`: its button opens the dialog, which
+/// shows the fields of the method, needs a valid domain with the system's certificates, and
+/// sends the connection to NetworkManager only for this user.
+pub(crate) fn check_network_enterprise(page: &NetworkPage, stand_in: &NmStandIn) -> Outcome {
+    page.row_button("eduroam")
+        .ok_or("  no button for eduroam")?
+        .emit_clicked();
+    ensure(
+        run_until(Duration::from_secs(5), || page.open_dialog().is_some()),
+        "  eduroam's button opened nothing",
+    )?;
+    let dialog = page.open_dialog().ok_or("  no dialog")?;
+    let connect =
+        button_labeled(dialog.upcast_ref(), "Connect").ok_or("  the dialog has no Connect")?;
+    ensure(!connect.is_sensitive(), "  an empty form can connect")?;
+    let text = |name: &str, value: &str| -> Outcome {
+        named::<gtk::Editable>(&dialog, name)?.set_text(value);
+        Ok(())
+    };
+    text("identity", "jane@uni.example")?;
+    text("password", "secret")?;
+    ensure(!connect.is_sensitive(), "  it connects without a domain")?;
+    text("domain", "uni example")?;
+    ensure(
+        labels_in_window(&dialog)
+            .iter()
+            .any(|label| label.starts_with("“uni example” isn't a domain")),
+        "  no error at the domain",
+    )?;
+    text("domain", "uni.example")?;
+    ensure(connect.is_sensitive(), "  a complete form can't connect")?;
+    let method = named::<gtk::DropDown>(&dialog, "method")?;
+    method.set_selected(2);
+    ensure(
+        !named::<gtk::Widget>(&dialog, "password")?.is_visible() && !connect.is_sensitive(),
+        "  TLS kept the password, or connects without its files",
+    )?;
+    method.set_selected(0);
+    connect.emit_clicked();
+    ensure(
+        run_until(Duration::from_secs(5), || {
+            page.rows("known")
+                .iter()
+                .any(|(name, status, _)| name == "eduroam" && status.starts_with("Connected"))
+        }),
+        &format!(
+            "  eduroam didn't connect: {:?}; error: {}",
+            page.rows("known"),
+            page.error_text()
+        ),
+    )?;
+    ensure(page.open_dialog().is_none(), "  the dialog stayed open")?;
+    let calls = async_io::block_on(stand_in.calls(NM_MANAGER, "AddAndActivateConnection"))
+        .map_err(|error| format!("  {error}"))?;
+    let sent = format!("{:?}", calls.last());
+    ensure(
+        sent.contains("uni.example") && sent.contains("wpa-eap") && sent.contains("user:"),
+        &format!("  the connection didn't reach NetworkManager: {sent}"),
+    )
 }
 
 /// Importing a WireGuard file on `page`: the form is filled and lists what is left out; a broken
