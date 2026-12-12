@@ -827,7 +827,7 @@ fn the_sample_and_generated_configs_parse() {
             .find(|directive| directive.is(block, name))
             .map(|directive| directive.args.join(" "))
     };
-    assert_eq!(generated.len(), 135);
+    assert_eq!(generated.len(), 140);
     let workspace = find(&[], "workspace");
     assert_eq!(workspace.as_deref(), Some("3: mail gaps inner 0"));
     // The quotes for `wordexp` stay; sway removes them when it expands the path.

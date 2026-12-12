@@ -111,6 +111,11 @@ pub const FRONT_END_VALUES: &[&str] = &[
     "core::sway_config::bindings::line::DEFAULT_MODE",
     "core::sway_config::bindings::line::is_mode_name",
     "core::sway_config::bindings::origin::Origin",
+    // A touchpad gesture and its line, which the dialog of a gesture makes and the list shows.
+    "core::sway_config::bindings::gesture::Kind",
+    "core::sway_config::bindings::gesture::Direction",
+    "core::sway_config::bindings::gesture::Gesture",
+    "core::sway_config::bindings::gesture::GestureLine",
     "core::sway_config::bindings::command::BindCommand",
     "core::sway_config::bindings::command::Category",
     "core::sway_config::bindings::command::Action",

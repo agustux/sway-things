@@ -17,7 +17,10 @@
 //! focus keeps it (the same binding, or the row after one that is gone), and stays where it was
 //! on screen.
 
+mod action;
 mod editor;
+mod gesture_dialog;
+mod gestures;
 mod mode_dialog;
 mod osd;
 mod parts;
@@ -49,6 +52,8 @@ use crate::widgets::placeholder::{Placeholder, Size as PlaceholderSize};
 
 pub(crate) use editor::first_level;
 pub use editor::{Captured, Editor, capture};
+pub use gesture_dialog::GestureDialog;
+pub use gestures::GestureList;
 pub use mode_dialog::ModeDialog;
 pub use sheet::Sheet;
 
@@ -1068,7 +1073,7 @@ pub fn below(model: &Model, row: &SettingRow) -> Vec<gtk::Widget> {
 /// it can be switched off again), and the switch of a group's on-screen display below it
 /// likewise while `swayosd-client` is installed or it is stored.
 pub fn has_row(model: &Model, setting: &sway_things_core::registry::Setting) -> bool {
-    if setting.key() == BINDINGS {
+    if [BINDINGS, sway_things_core::bindings::gestures::GESTURES].contains(&setting.key()) {
         return false;
     }
     if let Some(group) = Group::of_osd(setting.key()) {

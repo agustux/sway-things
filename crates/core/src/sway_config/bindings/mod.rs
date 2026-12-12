@@ -9,6 +9,7 @@
 //! - [`Line`]: one binding line with its options, keys and command, and its [`Identity`]: what
 //!   makes a later line replace it or an unbind remove it.
 //! - [`BindCommand`]: the command of a binding, read into the actions the pages know.
+//! - [`gesture`]: one `bindgesture` or `unbindgesture` line, its gesture and [`GestureIdentity`].
 //! - [`Origin`] and [`FileLine`]: who wrote a binding line, and a line of Sway Things' own file.
 //!
 //! They use only the sway layer and `i18n`, so the command builders and the registry's checks
@@ -33,6 +34,7 @@
 
 mod command;
 mod file_line;
+pub mod gesture;
 pub mod keys;
 mod line;
 mod origin;
@@ -41,6 +43,7 @@ pub use command::{
     Action, BindCommand, Category, CommandError, Direction, MAX_WORKSPACE, describe,
 };
 pub use file_line::FileLine;
+pub use gesture::{Gesture, GestureError, GestureErrorKind, GestureIdentity, GestureLine};
 pub use keys::{Combo, Device, Key, KeyError, Modifiers};
 pub use line::{
     DEFAULT_MODE, Flags, Identity, Keymap, Kind, Line, LineError, LineErrorKind, is_mode_name,

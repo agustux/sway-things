@@ -115,7 +115,8 @@ Battery** and **Lock Screen** (v0.8, as one page, Power & Lock). The other pages
 - **Window Behavior:** focus follows the mouse, focus wrapping, floating windows, dragging tiled windows, popups during
   fullscreen, XWayland
 - **Keyboard Shortcuts:** every binding in one searchable list, editing without touching your files, conflicts, binding
-  modes such as the resize mode, media keys with an on-screen display, a cheat sheet to print or export as PDF
+  modes such as the resize mode, touchpad gestures, media keys with an on-screen display, a cheat sheet to print or
+  export as PDF
 - **Notifications:** Do Not Disturb, the daemon that runs, look and behavior of mako and swaync
 - **Apps & Autostart:** terminal and launcher, default apps, one list of what starts at login
 - **Screenshots & Clipboard:** screenshot keys, clipboard history, screen recording

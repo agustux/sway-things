@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-12 19:22+0100\n"
+"POT-Creation-Date: 2026-12-12 20:05+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1602,6 +1602,23 @@ msgid ""
 "At most every five minutes, and when you click it, it sends the Codex CLI's "
 "login from ~/.codex/auth.json to chatgpt.com and asks for your usage. This "
 "endpoint is unofficial and may change or stop working at any time."
+msgstr ""
+
+#: crates/core/src/bindings/gestures.rs crates/gui/src/widgets/shortcuts/mod.rs
+msgid "Read after Sway Things' file, so it can only be changed in your config"
+msgstr ""
+
+#: crates/core/src/bindings/gestures.rs
+msgid "In a mode, so it can only be changed in your config"
+msgstr ""
+
+#: crates/core/src/bindings/gestures.rs
+msgid "Has more than one direction, so it can only be changed in your config"
+msgstr ""
+
+#: crates/core/src/bindings/gestures.rs
+msgid ""
+"Has options this page doesn't set, so it can only be changed in your config"
 msgstr ""
 
 #: crates/core/src/bindings/ours.rs crates/core/src/registry/shortcuts.rs
@@ -4979,14 +4996,16 @@ msgstr ""
 #: crates/core/src/registry/bar.rs crates/core/src/registry/input.rs
 #: crates/core/src/registry/windows.rs
 #: crates/core/src/sway_config/bindings/keys.rs
-#: crates/gui/src/widgets/shortcuts/editor.rs
+#: crates/gui/src/widgets/shortcuts/action.rs
+#: crates/gui/src/widgets/shortcuts/gesture_dialog.rs
 msgid "Left"
 msgstr ""
 
 #: crates/core/src/registry/bar.rs crates/core/src/registry/input.rs
 #: crates/core/src/registry/windows.rs
 #: crates/core/src/sway_config/bindings/keys.rs
-#: crates/gui/src/widgets/shortcuts/editor.rs
+#: crates/gui/src/widgets/shortcuts/action.rs
+#: crates/gui/src/widgets/shortcuts/gesture_dialog.rs
 msgid "Right"
 msgstr ""
 
@@ -5079,10 +5098,12 @@ msgid "lane"
 msgstr ""
 
 #: crates/core/src/registry/bar.rs crates/core/src/registry/output.rs
+#: crates/core/src/sway_config/bindings/gesture.rs
 msgid "left"
 msgstr ""
 
 #: crates/core/src/registry/bar.rs crates/core/src/registry/output.rs
+#: crates/core/src/sway_config/bindings/gesture.rs
 msgid "right"
 msgstr ""
 
@@ -7478,7 +7499,8 @@ msgid "Off ignores the touchpad until it is turned on again"
 msgstr ""
 
 #. TRANSLATORS: A kind of input device in the system details.
-#: crates/core/src/registry/input.rs crates/core/src/system/hardware.rs
+#: crates/core/src/registry/input.rs crates/core/src/registry/shortcuts.rs
+#: crates/core/src/system/hardware.rs
 msgid "touchpad"
 msgstr ""
 
@@ -9565,6 +9587,37 @@ msgid "popup"
 msgstr ""
 
 #: crates/core/src/registry/shortcuts.rs crates/gui/src/widgets/page_view.rs
+#: crates/gui/src/widgets/shortcuts/gestures.rs
+msgid "Touchpad Gestures"
+msgstr ""
+
+#: crates/core/src/registry/shortcuts.rs
+msgid "Touchpad gestures"
+msgstr ""
+
+#: crates/core/src/registry/shortcuts.rs
+msgid ""
+"The gestures Sway Things binds, and the gestures of your config it removes "
+"or changes, as sway lines: bindgesture swipe:3:left workspace next"
+msgstr ""
+
+#: crates/core/src/registry/shortcuts.rs
+msgid "bindgesture"
+msgstr ""
+
+#: crates/core/src/registry/shortcuts.rs
+msgid "gesture"
+msgstr ""
+
+#: crates/core/src/registry/shortcuts.rs
+msgid "swipe"
+msgstr ""
+
+#: crates/core/src/registry/shortcuts.rs
+msgid "pinch"
+msgstr ""
+
+#: crates/core/src/registry/shortcuts.rs crates/gui/src/widgets/page_view.rs
 msgid "Shortcuts"
 msgstr ""
 
@@ -10976,17 +11029,17 @@ msgid "Run {command}"
 msgstr ""
 
 #: crates/core/src/sway_config/bindings/command.rs
-#: crates/gui/src/widgets/shortcuts/editor.rs
+#: crates/gui/src/widgets/shortcuts/action.rs
 msgid "Close the window"
 msgstr ""
 
 #: crates/core/src/sway_config/bindings/command.rs
-#: crates/gui/src/widgets/shortcuts/editor.rs
+#: crates/gui/src/widgets/shortcuts/action.rs
 msgid "Toggle fullscreen"
 msgstr ""
 
 #: crates/core/src/sway_config/bindings/command.rs
-#: crates/gui/src/widgets/shortcuts/editor.rs
+#: crates/gui/src/widgets/shortcuts/action.rs
 msgid "Toggle floating"
 msgstr ""
 
@@ -11217,6 +11270,113 @@ msgstr ""
 msgid "Move the window down"
 msgstr ""
 
+#: crates/core/src/sway_config/bindings/gesture.rs
+msgid "Hold"
+msgstr ""
+
+#: crates/core/src/sway_config/bindings/gesture.rs
+msgid "Pinch"
+msgstr ""
+
+#: crates/core/src/sway_config/bindings/gesture.rs
+msgid "Swipe"
+msgstr ""
+
+#: crates/core/src/sway_config/bindings/gesture.rs
+msgid "up"
+msgstr ""
+
+#: crates/core/src/sway_config/bindings/gesture.rs
+msgid "down"
+msgstr ""
+
+#: crates/core/src/sway_config/bindings/gesture.rs
+msgid "in"
+msgstr ""
+
+#: crates/core/src/sway_config/bindings/gesture.rs
+msgid "out"
+msgstr ""
+
+#: crates/core/src/sway_config/bindings/gesture.rs
+msgid "clockwise"
+msgstr ""
+
+#: crates/core/src/sway_config/bindings/gesture.rs
+msgid "counterclockwise"
+msgstr ""
+
+#: crates/core/src/sway_config/bindings/gesture.rs
+msgid "the gesture can't be read, like swipe:3:left"
+msgstr ""
+
+#: crates/core/src/sway_config/bindings/gesture.rs
+#: crates/core/src/sway_config/bindings/line.rs
+msgid ""
+"the command can't be empty, end with a brace or contain a backslash or line "
+"break"
+msgstr ""
+
+#: crates/core/src/sway_config/bindings/gesture.rs
+msgid "must start with bindgesture or unbindgesture"
+msgstr ""
+
+#: crates/core/src/sway_config/bindings/gesture.rs
+msgid "the gesture or the command is missing"
+msgstr ""
+
+#: crates/core/src/sway_config/bindings/gesture.rs
+#, rust-format
+msgid "“{word}” isn't hold, pinch or swipe"
+msgstr ""
+
+#: crates/core/src/sway_config/bindings/gesture.rs
+#, rust-format
+msgid "“{word}” isn't a number of fingers from 1 to 9"
+msgstr ""
+
+#: crates/core/src/sway_config/bindings/gesture.rs
+#, rust-format
+msgid "“{word}” isn't a direction"
+msgstr ""
+
+#: crates/core/src/sway_config/bindings/gesture.rs
+msgid "devices can only have letters, digits and _ : . -"
+msgstr ""
+
+#: crates/core/src/sway_config/bindings/gesture.rs
+#: crates/core/src/sway_config/bindings/line.rs
+msgid ""
+"a mode's name can't be empty, start with -- or contain a quote, backslash, $ "
+"or line break"
+msgstr ""
+
+#: crates/core/src/sway_config/bindings/gesture.rs
+#: crates/core/src/sway_config/bindings/line.rs
+msgid ""
+"a binding of a mode whose command has a comma or semicolon outside quotes "
+"takes effect after a reload of sway"
+msgstr ""
+
+#. TRANSLATORS: A gesture and where it goes: "Swipe left", "Pinch in".
+#: crates/core/src/sway_config/bindings/gesture.rs
+#, rust-format
+msgid "{gesture} {direction}"
+msgstr ""
+
+#. TRANSLATORS: A gesture and its number of fingers: "Swipe left with 3 fingers".
+#: crates/core/src/sway_config/bindings/gesture.rs
+#, rust-format
+msgid "{gesture} with {fingers}"
+msgstr ""
+
+#: crates/core/src/sway_config/bindings/gesture.rs
+#, rust-format
+msgid "{count} finger"
+msgid_plural "{count} fingers"
+msgstr[0] ""
+msgstr[1] ""
+
 #. TRANSLATORS: What the Caps Lock key does: what it says on it.
 #: crates/core/src/sway_config/bindings/keys.rs
 #: crates/gui/src/widgets/xkb_options.rs
@@ -11339,12 +11499,14 @@ msgid "Page Down"
 msgstr ""
 
 #: crates/core/src/sway_config/bindings/keys.rs
-#: crates/gui/src/widgets/shortcuts/editor.rs
+#: crates/gui/src/widgets/shortcuts/action.rs
+#: crates/gui/src/widgets/shortcuts/gesture_dialog.rs
 msgid "Up"
 msgstr ""
 
 #: crates/core/src/sway_config/bindings/keys.rs
-#: crates/gui/src/widgets/shortcuts/editor.rs
+#: crates/gui/src/widgets/shortcuts/action.rs
+#: crates/gui/src/widgets/shortcuts/gesture_dialog.rs
 msgid "Down"
 msgstr ""
 
@@ -11404,12 +11566,6 @@ msgid "the keys can't be read"
 msgstr ""
 
 #: crates/core/src/sway_config/bindings/line.rs
-msgid ""
-"the command can't be empty, end with a brace or contain a backslash or line "
-"break"
-msgstr ""
-
-#: crates/core/src/sway_config/bindings/line.rs
 msgid "must start with bindsym, bindcode, unbindsym or unbindcode"
 msgstr ""
 
@@ -11420,18 +11576,6 @@ msgstr ""
 #: crates/core/src/sway_config/bindings/line.rs
 msgid ""
 "keys and devices can only have letters, digits, _ and the + between keys"
-msgstr ""
-
-#: crates/core/src/sway_config/bindings/line.rs
-msgid ""
-"a binding of a mode whose command has a comma or semicolon outside quotes "
-"takes effect after a reload of sway"
-msgstr ""
-
-#: crates/core/src/sway_config/bindings/line.rs
-msgid ""
-"a mode's name can't be empty, start with -- or contain a quote, backslash, $ "
-"or line break"
 msgstr ""
 
 #: crates/core/src/sway_config/expand.rs
@@ -12068,6 +12212,7 @@ msgstr ""
 #: crates/gui/src/widgets/network/dialogs.rs
 #: crates/gui/src/widgets/printers/dialogs.rs
 #: crates/gui/src/widgets/shortcuts/editor.rs
+#: crates/gui/src/widgets/shortcuts/gesture_dialog.rs
 #: crates/gui/src/widgets/shortcuts/mod.rs
 msgid "Remove"
 msgstr ""
@@ -12083,6 +12228,7 @@ msgstr ""
 #: crates/gui/src/widgets/printers/dialogs.rs
 #: crates/gui/src/widgets/printers/scan.rs
 #: crates/gui/src/widgets/shortcuts/editor.rs
+#: crates/gui/src/widgets/shortcuts/gesture_dialog.rs
 msgid "Close"
 msgstr ""
 
@@ -12310,6 +12456,7 @@ msgstr ""
 #: crates/gui/src/widgets/printers/dialogs.rs
 #: crates/gui/src/widgets/printers/scan.rs crates/gui/src/widgets/region/mod.rs
 #: crates/gui/src/widgets/shortcuts/editor.rs
+#: crates/gui/src/widgets/shortcuts/gesture_dialog.rs
 #: crates/gui/src/widgets/shortcuts/mod.rs
 #: crates/gui/src/widgets/shortcuts/mode_dialog.rs
 #: crates/gui/src/widgets/wallpaper/collections.rs
@@ -12430,6 +12577,7 @@ msgstr ""
 #: crates/gui/src/widgets/environment/variables.rs
 #: crates/gui/src/widgets/printers/scan.rs
 #: crates/gui/src/widgets/shortcuts/editor.rs
+#: crates/gui/src/widgets/shortcuts/gesture_dialog.rs
 msgid "Save"
 msgstr ""
 
@@ -14941,6 +15089,7 @@ msgid "Wired"
 msgstr ""
 
 #: crates/gui/src/widgets/network/actions.rs
+#: crates/gui/src/widgets/shortcuts/gesture_dialog.rs
 msgid "Type"
 msgstr ""
 
@@ -17278,31 +17427,31 @@ msgstr ""
 msgid "Open Config in Editor"
 msgstr ""
 
-#: crates/gui/src/widgets/shortcuts/editor.rs
+#: crates/gui/src/widgets/shortcuts/action.rs
 msgid "Open an app"
 msgstr ""
 
-#: crates/gui/src/widgets/shortcuts/editor.rs
+#: crates/gui/src/widgets/shortcuts/action.rs
 msgid "Run a command"
 msgstr ""
 
-#: crates/gui/src/widgets/shortcuts/editor.rs
+#: crates/gui/src/widgets/shortcuts/action.rs
 msgid "Focus a window"
 msgstr ""
 
-#: crates/gui/src/widgets/shortcuts/editor.rs
+#: crates/gui/src/widgets/shortcuts/action.rs
 msgid "Move the window"
 msgstr ""
 
-#: crates/gui/src/widgets/shortcuts/editor.rs
+#: crates/gui/src/widgets/shortcuts/action.rs
 msgid "Go to a workspace"
 msgstr ""
 
-#: crates/gui/src/widgets/shortcuts/editor.rs
+#: crates/gui/src/widgets/shortcuts/action.rs
 msgid "Move the window to a workspace"
 msgstr ""
 
-#: crates/gui/src/widgets/shortcuts/editor.rs
+#: crates/gui/src/widgets/shortcuts/action.rs
 msgid "Sway command"
 msgstr ""
 
@@ -17328,6 +17477,7 @@ msgid "Back to Your Config's Binding"
 msgstr ""
 
 #: crates/gui/src/widgets/shortcuts/editor.rs
+#: crates/gui/src/widgets/shortcuts/gesture_dialog.rs
 msgid "Action"
 msgstr ""
 
@@ -17344,6 +17494,7 @@ msgid "Press the keys of the shortcut"
 msgstr ""
 
 #: crates/gui/src/widgets/shortcuts/editor.rs
+#: crates/gui/src/widgets/shortcuts/gesture_dialog.rs
 msgid "Pick an app"
 msgstr ""
 
@@ -17406,6 +17557,93 @@ msgstr ""
 
 #: crates/gui/src/widgets/shortcuts/editor.rs
 msgid "The shortcut changed in the meantime. Close this and try again."
+msgstr ""
+
+#: crates/gui/src/widgets/shortcuts/gesture_dialog.rs
+msgid "Gesture"
+msgstr ""
+
+#: crates/gui/src/widgets/shortcuts/gesture_dialog.rs
+msgid "Direction"
+msgstr ""
+
+#: crates/gui/src/widgets/shortcuts/gesture_dialog.rs
+#: crates/gui/src/widgets/shortcuts/gestures.rs
+msgid "Back to Your Config's Gesture"
+msgstr ""
+
+#: crates/gui/src/widgets/shortcuts/gesture_dialog.rs
+msgid "Fingers"
+msgstr ""
+
+#: crates/gui/src/widgets/shortcuts/gesture_dialog.rs
+msgid "Add Gesture"
+msgstr ""
+
+#: crates/gui/src/widgets/shortcuts/gesture_dialog.rs
+msgid "Change Gesture"
+msgstr ""
+
+#: crates/gui/src/widgets/shortcuts/gesture_dialog.rs
+#, rust-format
+msgid "{line} at {place}"
+msgstr ""
+
+#: crates/gui/src/widgets/shortcuts/gesture_dialog.rs
+msgid "Any number"
+msgstr ""
+
+#: crates/gui/src/widgets/shortcuts/gesture_dialog.rs
+msgid "Any direction"
+msgstr ""
+
+#: crates/gui/src/widgets/shortcuts/gesture_dialog.rs
+#, rust-format
+msgid "Taken by “{what}”, which sway reads later, so it stays in effect"
+msgstr ""
+
+#: crates/gui/src/widgets/shortcuts/gesture_dialog.rs
+#, rust-format
+msgid "Saving takes the place of “{what}”"
+msgstr ""
+
+#: crates/gui/src/widgets/shortcuts/gesture_dialog.rs
+msgid "In"
+msgstr ""
+
+#: crates/gui/src/widgets/shortcuts/gesture_dialog.rs
+msgid "Out"
+msgstr ""
+
+#: crates/gui/src/widgets/shortcuts/gesture_dialog.rs
+msgid "Clockwise"
+msgstr ""
+
+#: crates/gui/src/widgets/shortcuts/gesture_dialog.rs
+msgid "Counterclockwise"
+msgstr ""
+
+#: crates/gui/src/widgets/shortcuts/gestures.rs
+msgid "Add Gestures"
+msgstr ""
+
+#: crates/gui/src/widgets/shortcuts/gestures.rs
+msgid ""
+"Swipe left or right with three fingers to go to the next or previous "
+"workspace"
+msgstr ""
+
+#: crates/gui/src/widgets/shortcuts/gestures.rs
+msgid "Add Gesture…"
+msgstr ""
+
+#: crates/gui/src/widgets/shortcuts/gestures.rs
+#: crates/gui/src/widgets/shortcuts/row.rs
+msgid "Removed"
+msgstr ""
+
+#: crates/gui/src/widgets/shortcuts/gestures.rs
+msgid "Another gesture takes its place"
 msgstr ""
 
 #: crates/gui/src/widgets/shortcuts/mod.rs
@@ -17583,10 +17821,6 @@ msgid "{app}, chosen on Apps & Autostart"
 msgstr ""
 
 #: crates/gui/src/widgets/shortcuts/mod.rs
-msgid "Read after Sway Things' file, so it can only be changed in your config"
-msgstr ""
-
-#: crates/gui/src/widgets/shortcuts/mod.rs
 msgid ""
 "The name of its mode can't be written here, so it can only be changed in "
 "your config"
@@ -17730,10 +17964,6 @@ msgstr ""
 #: crates/gui/src/widgets/shortcuts/parts.rs
 #, rust-format
 msgid "Also on these keys: “{what}” at {place}"
-msgstr ""
-
-#: crates/gui/src/widgets/shortcuts/row.rs
-msgid "Removed"
 msgstr ""
 
 #: crates/gui/src/widgets/shortcuts/row.rs

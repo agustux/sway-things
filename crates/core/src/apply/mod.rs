@@ -920,7 +920,7 @@ impl<V: Validate> Applier<V> {
     /// a binding that can't be sent exactly, the change waits for a reload. After a command
     /// failed, the bindings of `before` are put back as far as sway allows.
     async fn apply_bindings(&mut self, before: &State) -> Result<Effect, ApplyError> {
-        use crate::bindings::live::commands as binding_commands;
+        use crate::bindings::live::{commands as binding_commands, gesture_commands};
         if self.client.is_none() {
             return Ok(Effect::NoSession);
         }
@@ -928,10 +928,18 @@ impl<V: Validate> Applier<V> {
             return Ok(Effect::AfterReload);
         };
         let directives = &config.directives;
-        let Ok(commands) = binding_commands(directives, *position, before, &self.state) else {
+        let (Ok(mut commands), Ok(gestures)) = (
+            binding_commands(directives, *position, before, &self.state),
+            gesture_commands(directives, *position, before, &self.state),
+        ) else {
             return Ok(Effect::AfterReload);
         };
-        let undo = binding_commands(directives, *position, &self.state, before).unwrap_or_default();
+        commands.extend(gestures);
+        let mut undo =
+            binding_commands(directives, *position, &self.state, before).unwrap_or_default();
+        undo.extend(
+            gesture_commands(directives, *position, &self.state, before).unwrap_or_default(),
+        );
         let Some(client) = &mut self.client else {
             return Ok(Effect::NoSession);
         };

@@ -395,7 +395,8 @@ include.
 - [x] 🟢 On-screen display for the media keys with SwayOSD (`swayosd-client`), per group, with a note while
       `swayosd-server` doesn't run
 - [x] 🟢 Screenshot shortcuts (grim + slurp; the keys of Screenshots & Clipboard, listed here with their clashes)
-- [ ] 🟡 Touchpad gestures (`bindgesture`)
+- [x] 🟡 Touchpad gestures (`bindgesture`): swipe, pinch and hold with fingers and a direction, the suggested
+      three-finger swipes between workspaces
 - [x] 🟡 Binding modes (resize mode, custom modes): bindings edited and moved between modes, _Add Mode…_ with the resize
       keys of sway's sample config, _Remove Mode…_ with the keys that enter it
 - [x] 🟢 Printable / exportable cheat sheet: the bindings in effect by group, printed or exported as a PDF

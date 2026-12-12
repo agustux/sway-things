@@ -59,6 +59,16 @@ This page has the facts about sway and SwayFX themselves and the distributions; 
 | GTK 4 reports no modifier mask for `Mod3` or `Mod5`; a key pressed with AltGr shows as its third shift level. | `GdkModifierType` and `gdk_key_event_get_level` in GTK 4.18. |
 | Bindings sent over IPC take effect at once, and keys of a virtual keyboard (`wtype`) run them. | A headless SwayFX 0.6 (sway 1.12) with `swaymsg -t subscribe '["binding"]'`. |
 
+### Touchpad gestures
+
+| Fact | Source |
+| --- | --- |
+| `bindgesture [--exact] [--input-device=<device>] [--no-warn] <gesture>[:<fingers>][:<directions>] <command>` and `unbindgesture` with the same options and gesture: since sway 1.8, so in every version Sway Things supports. Both are runtime commands too, so they work over IPC. | `man 5 sway`, 1.10 and 1.12; the 1.8 release notes; `handlers` in `sway/commands.c`. |
+| A gesture is `hold`, `pinch` or `swipe`, then fingers as one digit from 1 to 9 (any count if left out), then directions joined with `+`: `up`, `down`, `left`, `right`, `inward`, `outward`, `clockwise`, `counterclockwise`, or `any`, which adds nothing. Of two parts, a lone digit is the fingers, anything else the directions. sway doesn't check that a direction fits the type. The manual gives hold 1 to 5 fingers, swipe 3 to 5 (two fingers scroll), pinch 2 to 5. | `gesture_parse` in `common/gesture.c`; `man 5 sway`, 1.12. |
+| Two gesture bindings are the same when the input device (`*` for every one), the type, the fingers, the set of directions and `--exact` are equal; the command and `--no-warn` don't count. `swipe:left` and `swipe:3:left` are two bindings, `swipe` and `swipe:any` one. Bindings are kept per mode. | `binding_gesture_equal` in `sway/commands/gesture.c`, `gesture_equal` in `common/gesture.c`, 1.12. |
+| A binding with the gesture of an earlier one replaces it, with a swaynag warning unless `--no-warn`. An unbind of a gesture sway doesn't have fails ("Could not find gesture binding"), so an unbind needs a placeholder before it, as for the keys. | `gesture_binding_add`, `gesture_binding_remove` in `sway/commands/gesture.c`, 1.12. |
+| Without `--exact`, a binding matches when the gesture has all of its directions (more are fine); without directions it matches any. A swipe reports one direction, the larger of its movements; a pinch reports in or out and turning, plus the swipe direction of its movement. | `gesture_match`, `gesture_tracker_end` in `common/gesture.c`, 1.12. |
+
 ## Input
 
 | Fact | Source |

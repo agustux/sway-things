@@ -766,6 +766,24 @@ fn shortcuts_section(model: &Model, body: &gtk::Box, first: bool) -> Section {
     section
 }
 
+/// The "Touchpad Gestures" section of Keyboard Shortcuts, after the shortcuts.
+fn gestures_section(model: &Model, body: &gtk::Box) -> Section {
+    let title = msg!("Touchpad Gestures");
+    let section = Section::new(
+        model,
+        Page::KeyboardShortcuts,
+        title.msgid(),
+        tr(title),
+        false,
+    );
+    section
+        .body
+        .append(super::shortcuts::GestureList::new(model).widget());
+    body.append(&section.header);
+    body.append(&section.body);
+    section
+}
+
 /// The "Test area" section of Mouse & Touchpad, to try the pointer and scroll settings.
 fn test_area_section(model: &Model, body: &gtk::Box) -> Section {
     let title = msg!("Test area");

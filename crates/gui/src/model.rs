@@ -866,6 +866,18 @@ impl Model {
         ))
     }
 
+    /// Every touchpad gesture of the user's config and of Sway Things, as last read and stored.
+    /// `None` if the settings couldn't be loaded.
+    pub fn gestures(&self) -> Option<sway_things_core::bindings::gestures::GestureListing> {
+        let core = self.imp().core.borrow();
+        let core = core.as_ref()?;
+        Some(sway_things_core::bindings::gestures::GestureListing::new(
+            &core.status,
+            &core.state,
+            &core.locations.path(ConfigFile::Bindings),
+        ))
+    }
+
     /// The items of `shortcuts.bindings` stored now, or that a change in progress stores.
     pub fn binding_items(&self) -> Vec<String> {
         self.list(sway_things_core::bindings::ours::BINDINGS)

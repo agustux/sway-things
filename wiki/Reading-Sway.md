@@ -370,6 +370,14 @@ single line, its keys and its command are read in `crates/core/src/sway_config/b
   media keys): `bindsym --no-warn <keys> exec <command>`, since choosing one means taking its keys. Their rows on
   Keyboard Shortcuts say where they are set and can't be changed there; the editor refuses their keys like a media key
   group's.
+- **Gestures** (`sway_config::bindings::gesture`, `bindings::gestures`): `bindgesture` and `unbindgesture` read as sway
+  reads them (`Gesture`, `GestureLine`), with an identity of mode, device, type, fingers, directions and `--exact`. They
+  follow the keys: `shortcuts.gestures` holds lines in sway's syntax (checked by `parse_gesture`), an unbind of the
+  user's comes after a placeholder, a change is `unbindgesture … => bindgesture …`, and `GestureListing` gives the rows
+  (_hand-written_, _added_, _changed_, _removed_, whether sway has it, what it replaces). They are written after the
+  keys in `50-bindings.conf` and applied live with the keys' difference (`live::gesture_commands`). The page changes
+  gestures of the default mode for every device with one direction or none; others are locked
+  ([Sway Reference](Sway-Reference.md#touchpad-gestures)).
 
 ## Editor
 

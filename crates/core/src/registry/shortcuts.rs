@@ -9,6 +9,7 @@
 //! lines ([`crate::bindings::ours`]), which the applier sends to a running sway as the
 //! difference to what it has ([`crate::bindings::live`]).
 
+pub mod gesture_item;
 pub mod item;
 
 use super::{Apply, Choice, Page, Setting, Value, ValueError, When};
@@ -19,6 +20,8 @@ use crate::sway_config::bindings::Modifiers;
 pub const MODIFIER: &str = "shortcuts.modifier";
 /// The key of the bindings Sway Things writes and the user's it removes or changes.
 pub const BINDINGS: &str = "shortcuts.bindings";
+/// The key of the touchpad gestures Sway Things binds and the user's it removes or changes.
+pub const GESTURES: &str = "shortcuts.gestures";
 /// The key of the switch of the volume keys.
 pub const VOLUME: &str = "shortcuts.media.volume";
 /// The key of the switch of the brightness keys.
@@ -39,8 +42,9 @@ pub const MODIFIERS: &[Choice] = &[
 ];
 
 /// The keys of every setting of the page.
-pub const KEYS: [&str; 8] = [
+pub const KEYS: [&str; 9] = [
     BINDINGS,
+    GESTURES,
     VOLUME,
     VOLUME_OSD,
     BRIGHTNESS,
@@ -103,6 +107,38 @@ pub fn check_item(text: &str) -> Result<(), ValueError> {
         .map_err(|error| ValueError::NotABinding(error.kind()))
 }
 
+/// The check of the items of `shortcuts.gestures`, as [`check_item`] for the keys.
+///
+/// # Errors
+///
+/// [`ValueError::NotAGesture`] with the reason of [`gesture_item::parse_gesture`].
+pub fn check_gesture(text: &str) -> Result<(), ValueError> {
+    gesture_item::parse_gesture(text)
+        .map(|_| ())
+        .map_err(|error| ValueError::NotAGesture(error.kind()))
+}
+
+/// The setting of the gestures.
+fn gestures() -> Setting {
+    Setting::list(GESTURES, Page::KeyboardShortcuts, &[])
+        .section(msg!("Touchpad Gestures"))
+        .title(msg!("Touchpad gestures"))
+        .subtitle(msg!(
+            "The gestures Sway Things binds, and the gestures of your config it removes or \
+             changes, as sway lines: bindgesture swipe:3:left workspace next"
+        ))
+        .check_text(check_gesture)
+        .apply(Apply::Reload)
+        .keywords(&[
+            msg!("bindgesture"),
+            msg!("gesture"),
+            msg!("swipe"),
+            msg!("pinch"),
+            msg!("touchpad"),
+        ])
+        .build()
+}
+
 pub(super) fn settings() -> Vec<Setting> {
     vec![
         Setting::list(BINDINGS, Page::KeyboardShortcuts, &[])
@@ -121,6 +157,7 @@ pub(super) fn settings() -> Vec<Setting> {
                 msg!("keyboard shortcut"),
             ])
             .build(),
+        gestures(),
         Setting::toggle(VOLUME, Page::KeyboardShortcuts, false)
             .section(msg!("Media Keys"))
             .title(msg!("Volume keys"))
