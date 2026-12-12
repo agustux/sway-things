@@ -132,3 +132,35 @@ fn the_note_is_of_one_session() {
     note_in(&path, "/run/user/1000/sway-ipc.1.sock", &[]);
     assert!(!path.exists());
 }
+
+#[test]
+fn the_outputs_count_once_sway_reported_the_same_for_half_a_second() {
+    use std::time::{Duration, Instant};
+    let asked = |sway: &crate::ipc::stand_in::FakeSway| {
+        sway.requests()
+            .iter()
+            .filter(|(kind, _)| *kind == crate::ipc::wire::GET_OUTPUTS)
+            .count()
+    };
+    let one = format!("[{}]", display("eDP-1", true));
+    let two = format!("[{},{}]", display("eDP-1", true), display("DP-1", true));
+
+    // The same names from the start: asked every 100 ms until half a second passed.
+    let sway = crate::ipc::stand_in::with_outputs(&[&one]);
+    let started = Instant::now();
+    let found = async_io::block_on(settled(&mut sway.connect())).unwrap();
+    let took = started.elapsed();
+    assert_eq!(found.len(), 1);
+    assert!(asked(&sway) >= 3, "asked {} times", asked(&sway));
+    assert!(
+        took >= Duration::from_millis(500) && took < Duration::from_secs(3),
+        "{took:?}"
+    );
+
+    // A display that wakes up starts the half second again, and counts.
+    let sway = crate::ipc::stand_in::with_outputs(&[&one, &two]);
+    let started = Instant::now();
+    let found = async_io::block_on(settled(&mut sway.connect())).unwrap();
+    assert_eq!(found.len(), 2);
+    assert!(started.elapsed() >= Duration::from_millis(600));
+}

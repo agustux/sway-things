@@ -426,6 +426,42 @@ mod tests {
             .collect()
     }
 
+    /// The state of a settings file with `text`.
+    fn state(dir: &tempfile::TempDir, text: &str) -> State {
+        std::fs::write(dir.path().join("settings.toml"), text).unwrap();
+        State::load(
+            crate::registry::Registry::builtin(),
+            crate::paths::Paths::new(dir.path(), dir.path(), "host").unwrap(),
+        )
+    }
+
+    #[test]
+    fn the_stored_names_leave_out_the_empty_ones() {
+        let dir = tempfile::tempdir().unwrap();
+        let state = state(
+            &dir,
+            "[workspace.1]\nname = \"web\"\n[workspace.2]\nname = \"\"\n[workspace.20]\nname = \"last\"\n",
+        );
+        assert_eq!(names(&state), named(&[(1, "web"), (20, "last")]));
+    }
+
+    #[test]
+    fn names_are_offered_for_the_keyed_workspaces_or_as_many_as_are_placed() {
+        let dir = tempfile::tempdir().unwrap();
+        let offered_with = |text: &str| offered(&state(&dir, text));
+        assert_eq!(offered_with(""), KEYED);
+        // sway places them: the count doesn't matter.
+        assert_eq!(offered_with("[workspaces]\ncount = 14\n"), KEYED);
+        assert_eq!(
+            offered_with("[workspaces]\nplacement = \"round_robin\"\ncount = 14\n"),
+            14
+        );
+        assert_eq!(
+            offered_with("[workspaces]\nplacement = \"blocks\"\ncount = 4\n"),
+            KEYED
+        );
+    }
+
     #[test]
     fn a_name_comes_after_the_number_and_a_colon() {
         assert_eq!(full_name(1, "web"), "1:web");

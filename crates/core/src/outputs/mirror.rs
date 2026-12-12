@@ -721,6 +721,32 @@ mod tests {
     use super::Scaling;
 
     #[test]
+    fn the_focus_goes_back_to_the_workspace_a_picture_took_it_from() {
+        use crate::ipc::stand_in::{FakeSway, SWAY_1_10, message};
+        use crate::ipc::wire;
+        // The picture's window took the focus: its workspace on DP-1 has it.
+        const OPEN: &str = r#"[
+          {"id": 1, "num": 3, "name": "3", "layout": "splith", "visible": true,
+           "focused": false, "urgent": false, "representation": null,
+           "orientation": "horizontal", "output": "eDP-1",
+           "rect": {"x": 0, "y": 0, "width": 0, "height": 0}},
+          {"id": 2, "num": -1, "name": "Mirror DP-1", "layout": "splith", "visible": true,
+           "focused": true, "urgent": false, "representation": null,
+           "orientation": "horizontal", "output": "DP-1",
+           "rect": {"x": 0, "y": 0, "width": 0, "height": 0}}
+        ]"#;
+        let sway = FakeSway::with_version(SWAY_1_10, |kind, _| match kind {
+            wire::GET_WORKSPACES => message(kind, OPEN),
+            _ => message(kind, r#"[{"success": true}]"#),
+        });
+        async_io::block_on(super::keep_focus(&mut sway.connect(), "3", 1)).unwrap();
+        assert_eq!(
+            sway.commands(),
+            [r#"workspace --no-auto-back-and-forth "3""#]
+        );
+    }
+
+    #[test]
     fn a_display_goes_apart_and_gets_its_workspace_only_when_the_picture_starts() {
         use crate::command::Target;
         let open: Vec<crate::ipc::types::Workspace> = serde_json::from_str(

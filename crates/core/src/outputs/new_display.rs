@@ -428,6 +428,28 @@ mod tests {
     }
 
     #[test]
+    fn only_a_display_that_is_on_and_shows_its_own_content_can_be_shown() {
+        use super::{can_be_shown, mirror_of};
+        let laptop = display("eDP-1", "Panel", 0, false);
+        let projector = display("HDMI-A-1", "Beamer", 1920, false);
+        let all = outputs(&[laptop.clone(), projector.clone()]);
+        let mut known = Profile::capture(&all).unwrap();
+        assert!(known.set_mirror("Make Beamer SBeamer", Some(mirror_of("Make Panel SPanel"))));
+        assert!(can_be_shown(&known, all.find("eDP-1").unwrap()));
+        // It shows the panel's picture.
+        assert!(!can_be_shown(&known, all.find("HDMI-A-1").unwrap()));
+        // Off.
+        let off = outputs(&[
+            laptop.replace(r#""active": true"#, r#""active": false"#),
+            projector,
+        ]);
+        assert!(!can_be_shown(&known, off.find("eDP-1").unwrap()));
+        // Not in the combination.
+        let other = outputs(&[display("DP-9", "Other", 0, false)]);
+        assert!(!can_be_shown(&known, other.find("DP-9").unwrap()));
+    }
+
+    #[test]
     fn a_display_plugged_in_to_a_known_combination_is_asked_about_once() {
         let laptop = display("eDP-1", "Panel", 0, false);
         let monitor = display("DP-1", "Desk", 1920, true);

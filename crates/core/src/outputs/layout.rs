@@ -932,6 +932,61 @@ mod tests {
     }
 
     #[test]
+    fn of_two_slots_in_reach_the_nearer_one_is_taken_the_first_on_a_tie() {
+        use super::{Slot, slot_at};
+        // A display with one on its right and one below: near the corner, both slots reach.
+        let a = rect(0, 0, 1000, 1000);
+        let right = rect(1000, 0, 1000, 1000);
+        let below = rect(0, 1000, 1000, 1000);
+        let others = [a, right, below];
+        let beside = Slot {
+            before: 0,
+            after: 1,
+            stacked: false,
+        };
+        let stacked = Slot {
+            before: 0,
+            after: 2,
+            stacked: true,
+        };
+        // Its center 10 px left of the edge with the right one and 5 px above the one below.
+        assert_eq!(
+            slot_at(rect(890, 895, 200, 200), &others, None),
+            Some(stacked)
+        );
+        // The other way round: 5 px left of the edge and 10 px above the one below.
+        assert_eq!(
+            slot_at(rect(895, 890, 200, 200), &others, None),
+            Some(beside)
+        );
+        // As far from both: the first.
+        assert_eq!(
+            slot_at(rect(895, 895, 200, 200), &others, None),
+            Some(beside)
+        );
+    }
+
+    #[test]
+    fn the_places_next_to_a_display_are_on_each_of_its_sides() {
+        use super::{candidates, with};
+        let other = rect(0, 0, 2000, 1000);
+        // Dropped far right and a little down: as close as each side allows, sharing at least a
+        // quarter of the shorter edge.
+        assert_eq!(
+            candidates(rect(5000, 300, 1000, 500), &[other]),
+            [
+                rect(-1000, 300, 1000, 500),
+                rect(2000, 300, 1000, 500),
+                rect(1750, -500, 1000, 500),
+                rect(1750, 1000, 1000, 500),
+            ]
+        );
+        let placed = rect(2000, 0, 10, 10);
+        assert_eq!(with(placed, &[other]), [other, placed]);
+        assert_eq!(with(placed, &[]), [placed]);
+    }
+
+    #[test]
     fn a_display_moved_away_leaves_no_gap() {
         use super::place;
         // A | B | C, B dropped right of C: C moves up to A, B lands after it.

@@ -597,6 +597,31 @@ mod tests {
     }
 
     #[test]
+    fn the_displays_that_show_a_picture_are_found_in_the_connected_combination() {
+        use super::mirrored;
+        use crate::outputs::mirror::{Mirror, Scaling};
+        use crate::outputs::profiles::{Profile, Profiles};
+        let three = outputs(THREE, 3);
+        let mut profile = Profile::capture(&three).unwrap();
+        let mirror = Mirror {
+            of: LAPTOP.to_owned(),
+            scaling: Scaling::Fit,
+            gathered: Vec::new(),
+            session: String::new(),
+        };
+        assert!(profile.set_mirror(THIRD, Some(mirror)));
+        let mut profiles = Profiles::empty(std::path::Path::new("/nonexistent/displays.toml"));
+        profiles.remember(profile);
+        assert_eq!(mirrored(Some(&profiles), &three), [THIRD]);
+        // Another combination, or none remembered: none.
+        assert_eq!(
+            mirrored(Some(&profiles), &outputs(THREE, 2)),
+            [] as [String; 0]
+        );
+        assert_eq!(mirrored(None, &three), [] as [String; 0]);
+    }
+
+    #[test]
     fn rules_round_the_displays_fill_them_in_blocks_or_use_the_built_in_one() {
         let two = outputs(THREE, 2);
         let none = BTreeMap::new();
