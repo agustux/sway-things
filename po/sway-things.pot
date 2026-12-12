@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-11 13:30+0100\n"
+"POT-Creation-Date: 2026-12-12 18:20+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1075,7 +1075,7 @@ msgstr ""
 msgid "What mpd plays"
 msgstr ""
 
-#: crates/core/src/bar/catalog.rs
+#: crates/core/src/bar/catalog.rs crates/gui/src/widgets/network/wireguard.rs
 msgid "Server"
 msgstr ""
 
@@ -3434,6 +3434,100 @@ msgstr ""
 
 #: crates/core/src/network/nm.rs crates/gui/src/widgets/network/mod.rs
 msgid "NetworkManager isn't running"
+msgstr ""
+
+#: crates/core/src/network/wireguard.rs
+msgid "This isn't a WireGuard file. It has no [Interface] section."
+msgstr ""
+
+#: crates/core/src/network/wireguard.rs
+#, rust-format
+msgid "Line {line} isn't in a section"
+msgstr ""
+
+#: crates/core/src/network/wireguard.rs
+#, rust-format
+msgid "Line {line} starts a section WireGuard doesn't know"
+msgstr ""
+
+#: crates/core/src/network/wireguard.rs
+#, rust-format
+msgid "Line {line} has no “=”"
+msgstr ""
+
+#: crates/core/src/network/wireguard.rs
+#, rust-format
+msgid "Line {line} has no key before “=”"
+msgstr ""
+
+#: crates/core/src/network/wireguard.rs
+#, rust-format
+msgid "Line {line} has an invalid number"
+msgstr ""
+
+#: crates/core/src/network/wireguard.rs
+msgid "The name is empty"
+msgstr ""
+
+#: crates/core/src/network/wireguard.rs
+msgid "The key is empty"
+msgstr ""
+
+#: crates/core/src/network/wireguard.rs
+msgid "A key is 44 characters of base64 that end in “=”"
+msgstr ""
+
+#: crates/core/src/network/wireguard.rs
+msgid "The VPN needs at least one address"
+msgstr ""
+
+#: crates/core/src/network/wireguard.rs
+#, rust-format
+msgid "“{value}” isn't an address like 10.0.0.2/24"
+msgstr ""
+
+#: crates/core/src/network/wireguard.rs
+#, rust-format
+msgid "“{value}” isn't an IP address or a domain"
+msgstr ""
+
+#: crates/core/src/network/wireguard.rs
+#, rust-format
+msgid "“{value}” isn't a network like 10.0.0.0/24"
+msgstr ""
+
+#: crates/core/src/network/wireguard.rs
+msgid "The endpoint is a host and a port, like vpn.example.org:51820"
+msgstr ""
+
+#: crates/core/src/network/wireguard.rs
+msgid "The VPN needs a peer"
+msgstr ""
+
+#: crates/core/src/network/wireguard.rs
+#, rust-format
+msgid "Couldn't make a key: {error}"
+msgstr ""
+
+#: crates/core/src/network/wireguard.rs
+msgid "All traffic goes through this VPN"
+msgstr ""
+
+#: crates/core/src/network/wireguard.rs
+msgid "All IPv4 traffic goes through this VPN"
+msgstr ""
+
+#: crates/core/src/network/wireguard.rs
+msgid "All IPv6 traffic goes through this VPN"
+msgstr ""
+
+#: crates/core/src/network/wireguard.rs
+#, rust-format
+msgid "Only {networks} goes through this VPN"
+msgstr ""
+
+#: crates/core/src/network/wireguard.rs
+msgid "No traffic goes through this VPN"
 msgstr ""
 
 #: crates/core/src/night_light/mod.rs
@@ -10451,6 +10545,7 @@ msgstr ""
 #: crates/core/src/registry/workspaces.rs
 #: crates/gui/src/widgets/bluetooth/mod.rs
 #: crates/gui/src/widgets/environment/variables.rs
+#: crates/gui/src/widgets/network/wireguard.rs
 #: crates/gui/src/widgets/shortcuts/mode_dialog.rs
 msgid "Name"
 msgstr ""
@@ -11732,6 +11827,7 @@ msgstr ""
 
 #: crates/gui/src/widgets/app_picker.rs crates/gui/src/widgets/apps/dialogs.rs
 #: crates/gui/src/widgets/bar/dialog.rs
+#: crates/gui/src/widgets/network/wireguard.rs
 #: crates/gui/src/widgets/printers/dialogs.rs
 #: crates/gui/src/widgets/shortcuts/mode_dialog.rs
 msgid "Add"
@@ -11944,6 +12040,7 @@ msgstr ""
 
 #: crates/gui/src/widgets/apps/dialogs.rs crates/gui/src/widgets/bar/lanes.rs
 #: crates/gui/src/widgets/environment/variables.rs
+#: crates/gui/src/widgets/network/dialogs.rs
 #: crates/gui/src/widgets/printers/dialogs.rs
 #: crates/gui/src/widgets/shortcuts/editor.rs
 #: crates/gui/src/widgets/shortcuts/mod.rs
@@ -13041,6 +13138,7 @@ msgid ""
 msgstr ""
 
 #: crates/gui/src/widgets/bar/status.rs
+#: crates/gui/src/widgets/network/wireguard.rs
 #: crates/gui/src/widgets/page_view/backup.rs
 msgid "Import"
 msgstr ""
@@ -14779,6 +14877,16 @@ msgid "Couldn't forget “{network}”: {error}"
 msgstr ""
 
 #: crates/gui/src/widgets/network/actions.rs
+#: crates/gui/src/widgets/printers/actions.rs
+msgid "Removing…"
+msgstr ""
+
+#: crates/gui/src/widgets/network/actions.rs
+#, rust-format
+msgid "Couldn't remove “{vpn}”: {error}"
+msgstr ""
+
+#: crates/gui/src/widgets/network/actions.rs
 msgid "This connection can't be opened in nm-connection-editor"
 msgstr ""
 
@@ -14869,6 +14977,15 @@ msgid ""
 msgstr ""
 
 #: crates/gui/src/widgets/network/dialogs.rs
+#, rust-format
+msgid "Remove VPN “{vpn}”?"
+msgstr ""
+
+#: crates/gui/src/widgets/network/dialogs.rs
+msgid "Its settings and keys are removed from this computer for all users"
+msgstr ""
+
+#: crates/gui/src/widgets/network/dialogs.rs
 msgid "Password"
 msgstr ""
 
@@ -14919,6 +15036,10 @@ msgstr ""
 
 #: crates/gui/src/widgets/network/mod.rs
 msgid "Connect to Hidden Network…"
+msgstr ""
+
+#: crates/gui/src/widgets/network/mod.rs
+msgid "Add VPN…"
 msgstr ""
 
 #: crates/gui/src/widgets/network/mod.rs
@@ -15068,6 +15189,10 @@ msgstr ""
 msgid "{speed} Mb/s"
 msgstr ""
 
+#: crates/gui/src/widgets/network/rows.rs
+msgid "Remove…"
+msgstr ""
+
 #: crates/gui/src/widgets/network/scan.rs
 msgid "Stop waiting for the scan"
 msgstr ""
@@ -15166,6 +15291,151 @@ msgstr ""
 
 #: crates/gui/src/widgets/network/text.rs
 msgid "WPA Enterprise (802.1X)"
+msgstr ""
+
+#: crates/gui/src/widgets/network/wireguard.rs
+msgid "Add VPN"
+msgstr ""
+
+#: crates/gui/src/widgets/network/wireguard.rs
+msgid "WireGuard"
+msgstr ""
+
+#: crates/gui/src/widgets/network/wireguard.rs
+msgid "Fill in the keys and addresses"
+msgstr ""
+
+#: crates/gui/src/widgets/network/wireguard.rs
+msgid "Import WireGuard File…"
+msgstr ""
+
+#: crates/gui/src/widgets/network/wireguard.rs
+msgid "A .conf file from whoever runs the server"
+msgstr ""
+
+#: crates/gui/src/widgets/network/wireguard.rs
+msgid "WireGuard files"
+msgstr ""
+
+#: crates/gui/src/widgets/network/wireguard.rs
+msgid "Import WireGuard File"
+msgstr ""
+
+#: crates/gui/src/widgets/network/wireguard.rs
+msgid "The file couldn't be read"
+msgstr ""
+
+#: crates/gui/src/widgets/network/wireguard.rs
+#, rust-format
+msgid "“{file}” can't be imported: {error}"
+msgstr ""
+
+#: crates/gui/src/widgets/network/wireguard.rs
+#, rust-format
+msgid "The file couldn't be read: {error}"
+msgstr ""
+
+#: crates/gui/src/widgets/network/wireguard.rs
+msgid "This isn't a WireGuard file"
+msgstr ""
+
+#: crates/gui/src/widgets/network/wireguard.rs
+msgid "Import WireGuard VPN"
+msgstr ""
+
+#: crates/gui/src/widgets/network/wireguard.rs
+msgid "Add WireGuard VPN"
+msgstr ""
+
+#: crates/gui/src/widgets/network/wireguard.rs
+msgid "Adding…"
+msgstr ""
+
+#: crates/gui/src/widgets/network/wireguard.rs
+#, rust-format
+msgid "Couldn't add the VPN: {error}"
+msgstr ""
+
+#: crates/gui/src/widgets/network/wireguard.rs
+msgid "The file holds your private key. You can delete it once the VPN works."
+msgstr ""
+
+#: crates/gui/src/widgets/network/wireguard.rs
+#, rust-format
+msgid "These lines of the file are left out and never run: {keys}"
+msgstr ""
+
+#: crates/gui/src/widgets/network/wireguard.rs
+msgid "Addresses"
+msgstr ""
+
+#: crates/gui/src/widgets/network/wireguard.rs
+msgid "For example 10.0.0.2/24"
+msgstr ""
+
+#: crates/gui/src/widgets/network/wireguard.rs
+msgid "DNS Servers"
+msgstr ""
+
+#: crates/gui/src/widgets/network/wireguard.rs
+msgid "Optional"
+msgstr ""
+
+#: crates/gui/src/widgets/network/wireguard.rs
+msgid "Public Key"
+msgstr ""
+
+#: crates/gui/src/widgets/network/wireguard.rs
+msgid "Endpoint"
+msgstr ""
+
+#: crates/gui/src/widgets/network/wireguard.rs
+msgid "For example vpn.example.org:51820"
+msgstr ""
+
+#: crates/gui/src/widgets/network/wireguard.rs
+msgid "Allowed IPs"
+msgstr ""
+
+#: crates/gui/src/widgets/network/wireguard.rs
+msgid "Preshared Key"
+msgstr ""
+
+#: crates/gui/src/widgets/network/wireguard.rs
+msgid "Keepalive in Seconds"
+msgstr ""
+
+#: crates/gui/src/widgets/network/wireguard.rs
+msgid "0 sends none"
+msgstr ""
+
+#: crates/gui/src/widgets/network/wireguard.rs
+msgid "Generate"
+msgstr ""
+
+#: crates/gui/src/widgets/network/wireguard.rs
+msgid "Make a new key pair"
+msgstr ""
+
+#: crates/gui/src/widgets/network/wireguard.rs
+msgid "Private Key"
+msgstr ""
+
+#: crates/gui/src/widgets/network/wireguard.rs
+msgid "Public key"
+msgstr ""
+
+#: crates/gui/src/widgets/network/wireguard.rs
+msgid "Copy the public key for the server"
+msgstr ""
+
+#: crates/gui/src/widgets/network/wireguard.rs
+#, rust-format
+msgid "Other Peers ({count})"
+msgstr ""
+
+#: crates/gui/src/widgets/network/wireguard.rs
+msgid "They are saved as they are. Change them later with “Edit…”."
 msgstr ""
 
 #: crates/gui/src/widgets/night_light.rs
@@ -16110,10 +16380,6 @@ msgstr ""
 #: crates/gui/src/widgets/printers/actions.rs
 #, rust-format
 msgid "Couldn't remove “{printer}”: {error}"
-msgstr ""
-
-#: crates/gui/src/widgets/printers/actions.rs
-msgid "Removing…"
 msgstr ""
 
 #: crates/gui/src/widgets/printers/actions.rs

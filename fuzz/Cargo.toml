@@ -39,3 +39,10 @@ path = "fuzz_targets/sway_config.rs"
 test = false
 doc = false
 bench = false
+
+[[bin]]
+name = "wireguard"
+path = "fuzz_targets/wireguard.rs"
+test = false
+doc = false
+bench = false

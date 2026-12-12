@@ -19,6 +19,7 @@ mod prompts;
 mod rows;
 mod scan;
 mod text;
+mod wireguard;
 
 use std::path::PathBuf;
 use std::time::Duration;
@@ -152,6 +153,8 @@ mod imp {
         pub wired: gtk::ListBox,
         pub vpn_heading: gtk::Label,
         pub vpns: gtk::ListBox,
+        /// The last row of the VPNs.
+        pub add_vpn_row: gtk::ListBoxRow,
         /// The "Advanced…" button for the page header, if nm-connection-editor is installed.
         pub advanced: RefCell<Option<gtk::Button>>,
         /// Whether nm-connection-editor is installed.
@@ -354,9 +357,28 @@ impl NetworkPage {
         out
     }
 
+    /// The last row of the VPNs, "Add VPN…", for tests.
+    pub fn add_vpn_row(&self) -> gtk::ListBoxRow {
+        self.imp().add_vpn_row.clone()
+    }
+
     /// The button of the row named `name`, for tests.
     pub fn row_button(&self, name: &str) -> Option<gtk::Button> {
         self.find_row(name).map(|row| row.button)
+    }
+
+    /// The labels of the items the ⋮ menu of the row named `name` shows when it opens, for tests.
+    pub fn row_menu(&self, name: &str) -> Vec<String> {
+        self.find_row(name)
+            .map(|row| {
+                [row.details, row.edit, row.forget]
+                    .iter()
+                    .filter(|item| item.get_visible())
+                    .filter_map(gtk::Button::label)
+                    .map(|label| label.to_string())
+                    .collect()
+            })
+            .unwrap_or_default()
     }
 
     /// The switch of the row named `name`, for tests.
@@ -516,6 +538,7 @@ impl NetworkPage {
         style_heading(&imp.vpn_heading, false);
         imp.controls.append(&imp.vpn_heading);
         section(&imp.vpns, tr(msg!("VPN")));
+        self.build_add_vpn_row();
         imp.controls.append(&imp.vpns);
     }
 
@@ -587,15 +610,8 @@ impl NetworkPage {
     /// The last row of the other networks: "Connect to Hidden Network…".
     fn build_hidden_row(&self) {
         let imp = self.imp();
-        let label = gtk::Label::new(Some(tr(msg!("Connect to Hidden Network…"))));
-        label.set_xalign(0.0);
-        label.set_hexpand(true);
-        let arrow = gtk::Image::from_icon_name("go-next-symbolic");
-        arrow.set_accessible_role(gtk::AccessibleRole::Presentation);
-        let line = gtk::Box::new(gtk::Orientation::Horizontal, 12);
-        line.append(&label);
-        line.append(&arrow);
-        imp.hidden_row.set_child(Some(&line));
+        imp.hidden_row
+            .set_child(Some(&action_line(tr(msg!("Connect to Hidden Network…")))));
         imp.hidden_row
             .update_property(&[gtk::accessible::Property::Label(tr(msg!(
                 "Connect to Hidden Network…"
@@ -606,6 +622,24 @@ impl NetworkPage {
             if let Some(page) = weak.upgrade() {
                 if row == &page.imp().hidden_row {
                     page.ask_hidden();
+                }
+            }
+        });
+    }
+
+    /// The last row of the VPNs: "Add VPN…".
+    fn build_add_vpn_row(&self) {
+        let imp = self.imp();
+        imp.add_vpn_row
+            .set_child(Some(&action_line(tr(msg!("Add VPN…")))));
+        imp.add_vpn_row
+            .update_property(&[gtk::accessible::Property::Label(tr(msg!("Add VPN…")))]);
+        imp.vpns.append(&imp.add_vpn_row);
+        let weak = self.downgrade();
+        imp.vpns.connect_row_activated(move |_, row| {
+            if let Some(page) = weak.upgrade() {
+                if row == &page.imp().add_vpn_row {
+                    page.ask_add_vpn();
                 }
             }
         });
@@ -882,7 +916,8 @@ impl NetworkPage {
     }
 }
 
-/// Shows the ⋮ menu's `items` of `row`, named `name`: Details…, Edit… and Forget…, each if
+/// Shows the ⋮ menu's `items` of `row`, named `name`: Details…, Edit… and Forget… (Remove… for a
+/// VPN), each if
 /// true; the menu itself if it has any, usable while nothing runs (`idle`).
 fn update_menu(row: &NetRow, name: &str, items: [bool; 3], idle: bool) {
     let [details, edit, forget] = items;
@@ -928,4 +963,17 @@ async fn refresh(page: &glib::WeakRef<NetworkPage>, nm: &NetworkManager) -> bool
     }
     page.show(snapshot);
     true
+}
+
+/// The content of a row that opens a dialog: `label` and an arrow.
+fn action_line(label: &str) -> gtk::Box {
+    let label = gtk::Label::new(Some(label));
+    label.set_xalign(0.0);
+    label.set_hexpand(true);
+    let arrow = gtk::Image::from_icon_name("go-next-symbolic");
+    arrow.set_accessible_role(gtk::AccessibleRole::Presentation);
+    let line = gtk::Box::new(gtk::Orientation::Horizontal, 12);
+    line.append(&label);
+    line.append(&arrow);
+    line
 }

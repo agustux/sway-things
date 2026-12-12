@@ -1,0 +1,27 @@
+# SPDX-FileCopyrightText: 2026 Sway Things contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# The section names and keys of a WireGuard .conf file, and the values the reader treats specially.
+"[Interface]"
+"[Peer]"
+"PrivateKey"
+"Address"
+"DNS"
+"ListenPort"
+"MTU"
+"PublicKey"
+"Endpoint"
+"AllowedIPs"
+"PresharedKey"
+"PersistentKeepalive"
+"PostUp"
+"off"
+"="
+"#"
+","
+"/"
+":"
+"0.0.0.0/0"
+"::/0"
+"[::1]:51820"
+".conf"

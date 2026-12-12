@@ -46,14 +46,22 @@ connection give a snapshot of the devices (with their IP configuration), access 
 Wi-Fi networks are the access points of one SSID merged, sorted by signal level (the four bars) so small changes don't
 reorder them. The actions are D-Bus calls: `WirelessEnabled` and `Enable` (polkit), `RequestScan`, `ActivateConnection`
 (a saved connection, the best one for a device with "/", a VPN), `AddAndActivateConnection` for a new or hidden network,
-`Disconnect`, `DeactivateConnection` and `Delete`. The page asks for a scan every 15 s while it is on screen and Wi-Fi
-is on, or with `app.wifi_search = "manual"` for one after _Search_, which waits until the device's `LastScan` moves on
-(at most 15 s). A new connection is built as `nmcli device wifi connect` builds it: no `connection.permissions` (every
-user), the password with `psk-flags` 0 (kept by NetworkManager), `key-mgmt` from the access point's flags (`wpa-psk`,
-`sae`, `owe`). `wait_connected` follows an active connection until it is up, or reports why it ended: the device's state
-reason, or for a VPN the reason of its `StateChanged` signal; `connect_vpn` subscribes to that signal before it
-activates the VPN, because NetworkManager asks our agent for the secrets at once and a VPN that fails then can end
-before `ActivateConnection` returns. The change stream takes every signal of NetworkManager under `/org/freedesktop` and
+`Disconnect`, `DeactivateConnection` and `Delete`, and `AddConnection` of the settings object for a new WireGuard
+connection. The page asks for a scan every 15 s while it is on screen and Wi-Fi is on, or with
+`app.wifi_search = "manual"` for one after _Search_, which waits until the device's `LastScan` moves on (at most 15 s).
+A new connection is built as `nmcli device wifi connect` builds it: no `connection.permissions` (every user), the
+password with `psk-flags` 0 (kept by NetworkManager), `key-mgmt` from the access point's flags (`wpa-psk`, `sae`,
+`owe`). A WireGuard connection (`network::wireguard`) is built as `nmcli connection import type wireguard` builds it:
+the keys with flags 0, an IP family without an address `disabled`, the DNS servers with the search domain `~` unless the
+file has search domains, plus `autoconnect` off and an interface name of its own (`wg-` and the name, cut to 15 bytes,
+numbered when taken by a device or another connection). Its `.conf` file is read by our own parser, as nmcli's importer
+refuses any file whose name isn't an interface name and saves without a preview: unknown keys and the `wg-quick` ones
+(`PreUp`, `PostUp`, `Table`, `SaveConfig`, `FwMark`) are listed and left out, never run. A new private key comes from
+the OS's random bytes (`getrandom`), clamped as `wg genkey` does, its public key from X25519 (`x25519-dalek`).
+`wait_connected` follows an active connection until it is up, or reports why it ended: the device's state reason, or for
+a VPN the reason of its `StateChanged` signal; `connect_vpn` subscribes to that signal before it activates the VPN,
+because NetworkManager asks our agent for the secrets at once and a VPN that fails then can end before
+`ActivateConnection` returns. The change stream takes every signal of NetworkManager under `/org/freedesktop` and
 `NameOwnerChanged`, without traffic counters, `LastSeen`/`LastScan` and NetworkManager's old duplicate
 `PropertiesChanged` signals. Our secret agent (`org.freedesktop.NetworkManager.SecretAgent` at its fixed path,
 registered as `io.github.mowi12.SwayThings` with the capability `VPN_HINTS`) is registered while the page is on screen

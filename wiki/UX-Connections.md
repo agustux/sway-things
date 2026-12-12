@@ -82,17 +82,27 @@ The Network page shows NetworkManager's live state; like Bluetooth it has no res
   address.
 - **Wired:** a row per device with its state, speed and address and a switch. While the cable is unplugged the row only
   says _Cable unplugged_, without a switch.
-- **VPN:** shown when there are VPN or WireGuard connections: each with its type and state and a switch. A VPN that asks
-  for a password or code when it connects gets it through its plugin's auth dialog: the plugin's own window, or, when
-  the plugin supports it, a dialog of the page, _Sign in to VPN “Office”_ (_… again_ after a failed attempt), with the
-  plugin's text and its fields (a password field for a secret, a text field with the current value otherwise) and
-  _Cancel_ / _Connect_. Canceling gives up the connection. Without the plugin's dialog the switch fails with an error
-  that names the plugin and says its GNOME package provides the dialog. An OpenConnect VPN signs in through one dialog
-  of the page that walks through the server's steps: _Sign in to VPN “Uni”_ with the server's message and the field it
-  asks for (username, password, a code; a drop-down for a choice) and _Cancel_ / _Continue_, then _Signing in…_ with a
-  spinner until the next field, or _Continue the sign-in in your browser…_ for a web sign-in; it closes once signed in.
-  A failed sign-in shows the server's message in the switch's error; a server certificate that fails verification is
-  refused.
+- **VPN:** always shown while NetworkManager runs: each VPN and WireGuard connection with its type and state, a switch
+  and a ⋮ menu with _Details…_ (while connected), _Edit…_ and _Remove…_ (which asks first, then deletes the connection
+  for all users), then _Add VPN…_. That asks for the kind: _WireGuard_, typed in, or _Import WireGuard File…_, a file
+  chooser for `.conf` files. The form _Add WireGuard VPN_ (_Import WireGuard VPN_ for a file) has the name, the private
+  key with _Generate_ and the public key to copy to the server, the addresses and the optional DNS servers, then under
+  _Server_ its public key, endpoint, allowed IPs (`0.0.0.0/0, ::/0` by default) with a line that says what goes through
+  the VPN (_All traffic goes through this VPN_, _Only 10.44.0.0/24 goes through this VPN_), an optional preshared key
+  and the keepalive. Each field shows its error below it, and _Add_ stays off until every field is right. An imported
+  file fills the form and its name suggests the connection's: a note says the file holds the private key and can be
+  deleted once the VPN works, another lists the lines left out and never run (`PostUp`, `Table`, unknown keys), and
+  further peers show read-only under _Other Peers_, to change with _Edit…_. A file that isn't WireGuard gives an error
+  with the line. The new VPN is saved for all users and starts switched off. A VPN that asks for a password or code when
+  it connects gets it through its plugin's auth dialog: the plugin's own window, or, when the plugin supports it, a
+  dialog of the page, _Sign in to VPN “Office”_ (_… again_ after a failed attempt), with the plugin's text and its
+  fields (a password field for a secret, a text field with the current value otherwise) and _Cancel_ / _Connect_.
+  Canceling gives up the connection. Without the plugin's dialog the switch fails with an error that names the plugin
+  and says its GNOME package provides the dialog. An OpenConnect VPN signs in through one dialog of the page that walks
+  through the server's steps: _Sign in to VPN “Uni”_ with the server's message and the field it asks for (username,
+  password, a code; a drop-down for a choice) and _Cancel_ / _Continue_, then _Signing in…_ with a spinner until the
+  next field, or _Continue the sign-in in your browser…_ for a web sign-in; it closes once signed in. A failed sign-in
+  shows the server's message in the switch's error; a server certificate that fails verification is refused.
 - **Advanced…:** in the header, while nm-connection-editor is installed.
 - **Not available:** a placeholder while NetworkManager isn't running or there is no adapter and no VPN at all, and
   _Networking is turned off_ with _Turn On_; the page updates by itself.

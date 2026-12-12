@@ -22,6 +22,7 @@ use zbus::{Connection, MatchRule, Message, MessageStream};
 pub(super) use self::snapshot::value_bytes;
 use self::snapshot::{snapshot, state_reason, text};
 use super::agent::{self, Agent, AgentEvent, Settings, VpnState};
+use super::wireguard::{self, WireGuard};
 use super::{
     ActiveState, Device, Error, Network, Security, Snapshot, check_password, check_ssid, clean,
     ssid_text,
@@ -37,6 +38,10 @@ const ROOT: &str = "/org/freedesktop";
 const MANAGER_PATH: &str = "/org/freedesktop/NetworkManager";
 /// The manager's interface.
 const MANAGER: &str = "org.freedesktop.NetworkManager";
+/// The object that keeps the saved connections.
+const SETTINGS_PATH: &str = "/org/freedesktop/NetworkManager/Settings";
+/// Its interface.
+const SETTINGS: &str = "org.freedesktop.NetworkManager.Settings";
 /// The object that takes secret agents.
 const AGENT_MANAGER_PATH: &str = "/org/freedesktop/NetworkManager/AgentManager";
 /// Its interface.
@@ -359,6 +364,63 @@ impl NetworkManager {
         check_ssid(ssid).map_err(Error::Invalid)?;
         let settings = wifi_settings(ssid.as_bytes(), security, password, true)?;
         self.add_and_activate(&settings, device, NONE).await
+    }
+
+    /// Saves `wireguard` as a new WireGuard connection, switched off: for every user of the
+    /// machine, with its keys kept by NetworkManager (flags 0) as its own importer keeps them, not
+    /// connecting by itself, and with an interface name of its own (see
+    /// [`wireguard::interface_name`]). Returns the path of the saved connection.
+    ///
+    /// # Errors
+    ///
+    /// [`Error::Failed`] with what is wrong if [`WireGuard::check`] refuses it or if NetworkManager
+    /// does, [`Error::Denied`] if polkit says no, [`Error::Unavailable`] while NetworkManager
+    /// isn't running.
+    pub async fn add_wireguard(&self, wireguard: &WireGuard) -> Result<String, Error> {
+        wireguard
+            .check()
+            .map_err(|(_, error)| Error::Failed(error.text()))?;
+        let taken = self.interface_names().await?;
+        let interface = wireguard::interface_name(&wireguard.name, &taken);
+        let uuid = gio::glib::uuid_string_random();
+        let settings = wireguard_settings(wireguard, &interface, uuid.as_str());
+        let reply = self
+            .connection
+            .call_method(
+                Some(SERVICE),
+                SETTINGS_PATH,
+                Some(SETTINGS),
+                "AddConnection",
+                &(settings,),
+            )
+            .await
+            .map_err(failure)?;
+        let path: OwnedObjectPath = reply.body().deserialize().map_err(failure)?;
+        Ok(path.to_string())
+    }
+
+    /// The interface names in use: those of the devices and those the saved connections ask
+    /// for.
+    async fn interface_names(&self) -> Result<Vec<String>, Error> {
+        let snapshot = self.snapshot().await?;
+        let mut names: Vec<String> = snapshot
+            .devices
+            .iter()
+            .map(|device| device.interface.clone())
+            .collect();
+        for connection in &snapshot.connections {
+            // A connection that went meanwhile has no name to take.
+            if let Ok(settings) = self.settings(&connection.path).await {
+                if let Some(name) = settings
+                    .get("connection")
+                    .and_then(|c| c.get("interface-name"))
+                    .and_then(|value| <&str>::try_from(value).ok())
+                {
+                    names.push(name.to_owned());
+                }
+            }
+        }
+        Ok(names)
     }
 
     /// Activates the saved connection at `connection` (a VPN, for one), on `device` if it needs
@@ -853,6 +915,121 @@ fn wifi_settings(
         settings.insert("802-11-wireless-security", secured);
     }
     Ok(settings)
+}
+
+/// The settings of a new WireGuard connection for `wireguard`, checked already, on the interface
+/// `interface` with the UUID `uuid`, as `nmcli connection import type wireguard` makes them: an
+/// IP family without an address is disabled, DNS servers come with the search domain `~` (all
+/// names go to them) unless the file has search domains, and the connection is for every user
+/// (no `permissions`) and doesn't connect by itself.
+fn wireguard_settings(wireguard: &WireGuard, interface: &str, uuid: &str) -> NewSettings<'static> {
+    let mut setting = HashMap::from([
+        (
+            "private-key",
+            Value::from(wireguard.private_key.trim().to_owned()),
+        ),
+        ("private-key-flags", Value::from(0u32)),
+    ]);
+    if let Some(port) = wireguard.listen_port {
+        setting.insert("listen-port", Value::from(u32::from(port)));
+    }
+    if let Some(mtu) = wireguard.mtu {
+        setting.insert("mtu", Value::from(mtu));
+    }
+    let peers: Vec<HashMap<&'static str, Value<'static>>> =
+        wireguard.peers.iter().map(peer_settings).collect();
+    setting.insert("peers", Value::from(peers));
+
+    let mut settings = HashMap::from([
+        (
+            "connection",
+            HashMap::from([
+                ("id", Value::from(wireguard.name.trim().to_owned())),
+                ("uuid", Value::from(uuid.to_owned())),
+                ("type", Value::from("wireguard")),
+                ("interface-name", Value::from(interface.to_owned())),
+                ("autoconnect", Value::from(false)),
+            ]),
+        ),
+        ("wireguard", setting),
+    ]);
+    let search: Vec<String> = wireguard
+        .dns
+        .iter()
+        .filter(|entry| entry.parse::<std::net::IpAddr>().is_err())
+        .cloned()
+        .collect();
+    let mut dns4: Vec<u32> = Vec::new();
+    let mut dns6: Vec<Vec<u8>> = Vec::new();
+    for entry in &wireguard.dns {
+        match entry.parse::<std::net::IpAddr>() {
+            // NetworkManager takes IPv4 servers in network byte order.
+            Ok(std::net::IpAddr::V4(v4)) => dns4.push(u32::from_ne_bytes(v4.octets())),
+            Ok(std::net::IpAddr::V6(v6)) => dns6.push(v6.octets().to_vec()),
+            Err(_) => {}
+        }
+    }
+    for (name, v4) in [("ipv4", true), ("ipv6", false)] {
+        let addresses: Vec<HashMap<&'static str, Value<'static>>> = wireguard
+            .addresses
+            .iter()
+            .filter_map(|text| wireguard::cidr(text))
+            .filter(|(address, _)| address.is_ipv4() == v4)
+            .map(|(address, prefix)| {
+                HashMap::from([
+                    ("address", Value::from(address.to_string())),
+                    ("prefix", Value::from(u32::from(prefix))),
+                ])
+            })
+            .collect();
+        if addresses.is_empty() {
+            settings.insert(name, HashMap::from([("method", Value::from("disabled"))]));
+            continue;
+        }
+        let mut ip = HashMap::from([
+            ("method", Value::from("manual")),
+            ("address-data", Value::from(addresses)),
+        ]);
+        let has_dns = if v4 {
+            !dns4.is_empty()
+        } else {
+            !dns6.is_empty()
+        };
+        if has_dns {
+            if v4 {
+                ip.insert("dns", Value::from(dns4.clone()));
+            } else {
+                ip.insert("dns", Value::from(dns6.clone()));
+            }
+            let search = if search.is_empty() {
+                vec!["~".to_owned()]
+            } else {
+                search.clone()
+            };
+            ip.insert("dns-search", Value::from(search));
+        }
+        settings.insert(name, ip);
+    }
+    settings
+}
+
+/// The settings of `peer` in a WireGuard connection; its preshared key kept by NetworkManager.
+fn peer_settings(peer: &wireguard::Peer) -> HashMap<&'static str, Value<'static>> {
+    let mut settings = HashMap::from([
+        ("public-key", Value::from(peer.public_key.trim().to_owned())),
+        ("allowed-ips", Value::from(peer.allowed_ips.clone())),
+    ]);
+    if let Some(endpoint) = &peer.endpoint {
+        settings.insert("endpoint", Value::from(endpoint.trim().to_owned()));
+    }
+    if let Some(key) = &peer.preshared_key {
+        settings.insert("preshared-key", Value::from(key.trim().to_owned()));
+        settings.insert("preshared-key-flags", Value::from(0u32));
+    }
+    if let Some(seconds) = peer.keepalive {
+        settings.insert("persistent-keepalive", Value::from(u32::from(seconds)));
+    }
+    settings
 }
 
 /// `path` as an object path.

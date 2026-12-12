@@ -101,6 +101,8 @@ Native basics, delegate advanced cases. Backend: PulseAudio API via pipewire-pul
 - [x] 🟢 Network details: addresses, gateway, DNS, signal, speed
 - [x] 🟢 Captive portal note with the login page
 - [x] 🟢 Switches for the wired devices and the VPN and WireGuard connections
+- [x] 🟡 Add WireGuard connections: import a .conf file or fill in a form
+- [x] 🟢 Remove a VPN
 - [ ] 🟡 WPA-Enterprise (802.1X) dialog: PEAP and TTLS with MSCHAPv2 or PAP, TLS with certificates, a CA file
 - [x] 🟡 Ask for VPN passwords through the VPN plugin's dialog
 - [x] 🟡 Sign in to OpenConnect VPNs through our own dialog (`openconnect --authenticate`), also with a TOTP or a web

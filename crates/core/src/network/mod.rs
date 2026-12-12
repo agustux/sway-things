@@ -18,6 +18,7 @@ mod openconnect;
 #[cfg(any(test, feature = "test-support"))]
 pub mod stand_in;
 mod vpn;
+pub mod wireguard;
 
 pub(crate) use crate::dbus::clean;
 use std::fmt;

@@ -88,7 +88,9 @@ impl NetworkPage {
         arrange(&imp.known, &pick(&known));
         arrange(&imp.others, &other_rows);
         arrange(&imp.wired, &pick(&wired_rows));
-        arrange(&imp.vpns, &pick(&vpn_rows));
+        let mut vpn_rows = pick(&vpn_rows);
+        vpn_rows.push(imp.add_vpn_row.clone());
+        arrange(&imp.vpns, &vpn_rows);
     }
 
     /// Shows the Wi-Fi section and the networks of `device`; the keys of the known and the other
@@ -222,9 +224,6 @@ impl NetworkPage {
         running: &std::collections::HashMap<String, &'static str>,
         keys: &mut Vec<String>,
     ) -> Vec<String> {
-        let imp = self.imp();
-        imp.vpn_heading.set_visible(!vpns.is_empty());
-        imp.vpns.set_visible(!vpns.is_empty());
         let mut shown = Vec::new();
         for vpn in vpns {
             let key = format!("vpn:{}", vpn.path);
@@ -479,13 +478,14 @@ impl NetworkPage {
         row.switch.set_sensitive(running.is_none());
         row.switch
             .update_property(&[gtk::accessible::Property::Label(&vpn.name)]);
+        row.forget.set_label(tr(msg!("Remove…")));
         update_menu(
             row,
             &vpn.name,
             [
                 active.is_some_and(|a| a.state == ActiveState::Activated),
                 self.imp().editor.get(),
-                false,
+                true,
             ],
             running.is_none(),
         );

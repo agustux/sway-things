@@ -545,6 +545,21 @@ pub async fn confirm_forget(name: &str, window: Option<&gtk::Window>) -> bool {
     .await
 }
 
+/// Asks whether to remove the VPN `name`.
+pub async fn confirm_remove_vpn(name: &str, window: Option<&gtk::Window>) -> bool {
+    let dialog = gtk::AlertDialog::builder()
+        .message(trf(msg!("Remove VPN “{vpn}”?"), &[("vpn", &name)]))
+        .detail(tr(msg!(
+            "Its settings and keys are removed from this computer for all users"
+        )))
+        .buttons([tr(msg!("Cancel")), tr(msg!("Remove"))])
+        .cancel_button(0)
+        .default_button(0)
+        .modal(true)
+        .build();
+    matches!(dialog.choose_future(window).await, Ok(1))
+}
+
 /// A labeled password field for `security` in `content`, with the hint below; both returned.
 fn password_field(content: &gtk::Box, security: Security) -> (gtk::PasswordEntry, gtk::Label) {
     let entry = gtk::PasswordEntry::builder()

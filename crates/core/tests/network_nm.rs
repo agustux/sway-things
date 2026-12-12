@@ -15,6 +15,7 @@ use std::time::{Duration, Instant};
 use async_io::{Timer, block_on};
 use futures_lite::{StreamExt, future};
 use sway_things_core::network::stand_in::{self, FakeDialog, FakeSignIn, StandIn};
+use sway_things_core::network::wireguard::{Peer, WireGuard};
 use sway_things_core::network::{
     ActiveState, AgentEvent, Connectivity, DeviceKind, DeviceState, Error as NetError,
     NetworkManager, SecretPrompt, Security, SignIn, SignInStep, Snapshot, VpnField, VpnPrompt,
@@ -597,6 +598,69 @@ fn wired_and_vpn_connections_are_switched() -> Result<()> {
 
         nm.disconnect_device(&eth).await?;
         until(&nm, |s| s.active_of(&wired).is_none()).await?;
+        Ok(())
+    })
+}
+
+#[test]
+#[ignore = "needs dbus-daemon and python-dbusmock; run scripts/check-integration.sh"]
+fn a_wireguard_connection_is_added_switched_off_with_a_free_interface() -> Result<()> {
+    run(async {
+        let (stand_in, nm, _) = with_wifi().await?;
+        let mut taken = wireguard_settings("Old office");
+        if let Some(connection) = taken.get_mut("connection") {
+            connection.insert("interface-name", Value::from("wg-office"));
+        }
+        stand_in.add_connection(&taken).await?;
+        let mut wireguard = WireGuard {
+            name: "Office".to_owned(),
+            private_key: "yAnz5TF+lXXJte14tji3zlMNq+hd2rYUIgJBgB3fBmk=".to_owned(),
+            addresses: vec!["10.44.0.2/24".to_owned()],
+            peers: vec![Peer {
+                public_key: "xTIBA5rboUvnH4htodjb6e697QjLERt1NAB4mZqp8Dg=".to_owned(),
+                endpoint: Some("vpn.example.org:51820".to_owned()),
+                allowed_ips: vec!["10.44.0.0/24".to_owned()],
+                ..Peer::default()
+            }],
+            ..WireGuard::default()
+        };
+        wireguard.private_key.push('x');
+        assert!(matches!(
+            nm.add_wireguard(&wireguard).await,
+            Err(NetError::Failed(_))
+        ));
+        wireguard.private_key.pop();
+        let path = nm.add_wireguard(&wireguard).await?;
+
+        let calls = stand_in
+            .calls("/org/freedesktop/NetworkManager/Settings", "AddConnection")
+            .await?;
+        let sent: HashMap<String, HashMap<String, OwnedValue>> = calls
+            .last()
+            .and_then(|c| c.first())
+            .ok_or("no call")?
+            .try_clone()?
+            .try_into()?;
+        assert_eq!(
+            sent["connection"]["interface-name"],
+            Value::from("wg-office-2").try_into()?
+        );
+        assert_eq!(
+            sent["connection"]["type"],
+            Value::from("wireguard").try_into()?
+        );
+        assert_eq!(
+            sent["connection"]["autoconnect"],
+            Value::from(false).try_into()?
+        );
+        assert_eq!(sent["ipv6"]["method"], Value::from("disabled").try_into()?);
+        let snapshot = until(&nm, |s| s.connection(&path).is_some()).await?;
+        assert!(
+            snapshot
+                .connection(&path)
+                .is_some_and(sway_things_core::network::Connection::is_vpn)
+        );
+        assert!(snapshot.active_of(&path).is_none(), "added switched off");
         Ok(())
     })
 }

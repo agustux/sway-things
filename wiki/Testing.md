@@ -278,18 +278,21 @@ heuristic: a function counts when it names `std::process::Command` or `Child` an
 
 ## Fuzzing
 
-The sway config parser with `cargo-fuzz` (`fuzz/`, `scripts/fuzz.sh`), on the stable toolchain without a sanitizer (the
-parser has no unsafe code): an input is a main config, and a line `#=> PATH` in it starts a file it can include and a
-line `#=\| PATH` puts something there that isn't a regular file, all in `MemoryFiles`, so the fuzzer never touches the
-file system. The target checks that the parser ends without a panic, in less than 10 s and 2 GB, and within its limits
-(directives, text), that no file is read twice, that nothing but a regular file is read and that every directive and
-diagnostic belongs to a file that was read. It starts from the seeds in `fuzz/seeds/` (includes, globs, cycles,
-variables, blocks, hostile includes) and the sample configs of `ci/integration/` bundled with their includes, with a
-dictionary of the words the parser treats specially. CI lints the fuzz crate and fuzzes each change for 60 s from the
-seeds; `.github/workflows/fuzz.yml` fuzzes daily for 15 minutes with the corpus kept in the Actions cache and minimized,
-uploads what it finds, and opens a Bug issue per crash signature (where it panicked, or timeout or out of memory) with
-the minimized input as base64 and hex, or comments on the open issue with that title. The report job alone may write
-issues, and the input reaches the issue only as base64 and hex.
+The parsers of untrusted files with `cargo-fuzz` (`fuzz/`, `scripts/fuzz.sh`), one target each, on the stable toolchain
+without a sanitizer (the parsers have no unsafe code). The sway config parser (`sway_config`): an input is a main
+config, and a line `#=> PATH` in it starts a file it can include and a line `#=\| PATH` puts something there that isn't
+a regular file, all in `MemoryFiles`, so the fuzzer never touches the file system. The target checks that the parser
+ends without a panic, in less than 10 s and 2 GB, and within its limits (directives, text), that no file is read twice,
+that nothing but a regular file is read and that every directive and diagnostic belongs to a file that was read. It
+starts from the seeds in `fuzz/seeds/sway_config/` (includes, globs, cycles, variables, blocks, hostile includes) and
+the sample configs of `ci/integration/` bundled with their includes, with a dictionary of the words the parser treats
+specially. CI lints the fuzz crate and fuzzes each change for 60 s per target from the seeds;
+`.github/workflows/fuzz.yml` fuzzes each target daily for 15 minutes with the corpus kept in the Actions cache and
+minimized, uploads what it finds, and opens a Bug issue per crash signature (the parser, and where it panicked, or
+timeout or out of memory) with the minimized input as base64 and hex, or comments on the open issue with that title. The
+WireGuard file reader (`wireguard`) gets `.conf` files from `fuzz/seeds/wireguard/`; the target checks that it ends
+without a panic, lists no ignored key twice, and that the form's key check and the public key agree on what a key is.
+The report job alone may write issues, and the input reaches the issue only as base64 and hex.
 
 ## Test quality
 

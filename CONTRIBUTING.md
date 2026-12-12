@@ -239,37 +239,42 @@ which is enough to fix it elsewhere.
 
 ## Fuzzing
 
-The sway config parser reads files from shared dotfiles, so it is fuzzed: `fuzz/fuzz_targets/sway_config.rs` feeds it a
-config and the files it includes, all in memory. `fuzz/` is a workspace of its own, outside `just check`. It needs
-[cargo-fuzz](https://github.com/rust-fuzz/cargo-fuzz) (`cargo install cargo-fuzz --locked`, or its release binary), a
-C++ compiler for libFuzzer (`c++`, or `clang++`) and the GLib headers the core builds against; the stable toolchain is
-enough, as it runs without a sanitizer.
+The parsers of files from elsewhere are fuzzed, one target each in `fuzz/fuzz_targets/`. The sway config parser reads
+files from shared dotfiles: `sway_config.rs` feeds it a config and the files it includes, all in memory. `wireguard.rs`
+feeds the WireGuard `.conf` reader of the Network page a file. `fuzz/` is a workspace of its own, outside `just check`.
+It needs [cargo-fuzz](https://github.com/rust-fuzz/cargo-fuzz) (`cargo install cargo-fuzz --locked`, or its release
+binary), a C++ compiler for libFuzzer (`c++`, or `clang++`) and the GLib headers the core builds against; the stable
+toolchain is enough, as it runs without a sanitizer.
 
 ```sh
-just fuzz 300                         # fuzz for 300 s (scripts/fuzz.sh run 300)
-scripts/fuzz.sh reproduce FILE        # run the target on one input, e.g. from a fuzzer issue
-scripts/fuzz.sh lint                  # clippy and cargo-deny on the fuzz crate
+just fuzz 300                                     # fuzz each target for 300 s (scripts/fuzz.sh run 300)
+scripts/fuzz.sh --target sway_config run 300      # fuzz one target
+scripts/fuzz.sh --target sway_config reproduce FILE  # run a target on one input, e.g. from a fuzzer issue
+scripts/fuzz.sh lint                              # clippy and cargo-deny on the fuzz crate
 ```
 
-A run starts from the seeds in `fuzz/seeds/` and the sample configs of `ci/integration/`, bundled with the files they
-include, and keeps what it learns in `fuzz/corpus/sway_config/` (not committed; `scripts/fuzz.sh minimize` shrinks it).
-An input is one config; a line `#=> PATH` in it starts another file, relative to the main config's directory, and a line
-`#=| PATH` puts something there that isn't a regular file, like a FIFO. An input that panics, takes more than 10 s or
-more than 2 GB lands in `fuzz/artifacts/sway_config/`, and the run fails. `fuzz/sway_config.dict` gives the fuzzer the
-words the parser treats specially.
+A run of a target starts from its seeds in `fuzz/seeds/TARGET/` and keeps what it learns in `fuzz/corpus/TARGET/` (not
+committed; `scripts/fuzz.sh minimize` shrinks it). An input that panics, takes more than 10 s or more than 2 GB lands in
+`fuzz/artifacts/TARGET/`, and the run fails. `fuzz/TARGET.dict` gives the fuzzer the words the parser treats specially.
 
-The daily workflow (`.github/workflows/fuzz.yml`, also started by hand with a duration) fuzzes for 15 minutes and keeps
-its corpus in the Actions cache; CI fuzzes every change for 60 s from the seeds. Inputs the fuzzer finds are uploaded as
-the run's `fuzz-inputs` artifact. `scripts/fuzz.sh triage` minimizes those inputs and `scripts/fuzz.sh report` opens a
-Bug issue for each, titled after where it panicked (or `timeout`, `out of memory`), with the input as base64 and hex, or
-comments on the open issue with that title. To see what it would post, without posting:
+The sway config parser also starts from the sample configs of `ci/integration/`, bundled with the files they include. An
+input is one config; a line `#=> PATH` in it starts another file, relative to the main config's directory, and a line
+`#=| PATH` puts something there that isn't a regular file, like a FIFO.
+
+The daily workflow (`.github/workflows/fuzz.yml`, also started by hand with a duration) fuzzes each target for 15
+minutes and keeps the corpus in the Actions cache; CI fuzzes every change for 60 s per target from the seeds. Inputs the
+fuzzer finds are uploaded as the run's `fuzz-inputs` artifact. `scripts/fuzz.sh triage` minimizes those inputs and
+`scripts/fuzz.sh report` opens a Bug issue for each, titled after where it panicked (or `timeout`, `out of memory`) and
+which parser, with the input as base64 and hex, or comments on the open issue with that title. To see what it would
+post, without posting:
 
 ```sh
-scripts/fuzz.sh triage target/fuzz-reports    # from the inputs in fuzz/artifacts/sway_config/
+scripts/fuzz.sh triage target/fuzz-reports    # from the inputs in fuzz/artifacts/*/
 scripts/fuzz.sh report target/fuzz-reports --dry-run
 ```
 
-A fix for a parser bug the fuzzer found comes with a unit test of that input in `crates/core/src/sway_config/tests.rs`.
+A fix for a parser bug the fuzzer found comes with a unit test of that input in the parser's tests
+(`crates/core/src/sway_config/tests.rs` for the sway config parser).
 
 ## Translatable strings
 
