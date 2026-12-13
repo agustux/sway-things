@@ -247,6 +247,25 @@ pub(super) fn take_with(
     (!shots.images.is_empty()).then_some(shots)
 }
 
+/// `rgb`, a picture `width` pixels wide with three bytes per pixel, blurred by `strength`
+/// percent as the screen behind the indicator is: for a preview of it, at about the size the
+/// screen's picture is blurred at. `None` if `rgb` isn't such a picture.
+pub fn blurred(width: usize, height: usize, rgb: Vec<u8>, strength: u32) -> Option<Vec<u8>> {
+    let size = width.checked_mul(height)?.checked_mul(3)?;
+    (size > 0 && rgb.len() == size).then(|| {
+        Picture {
+            width,
+            height,
+            bytes: rgb,
+        }
+        .with(Effect {
+            blur: strength,
+            darken: 0,
+        })
+        .bytes
+    })
+}
+
 /// Writes `bytes` to the new file `path`, which only the user can read.
 fn write(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
     std::fs::OpenOptions::new()
@@ -590,6 +609,26 @@ mod tests {
             darken: 25,
         });
         assert!(dark.bytes.iter().all(|byte| *byte == 150));
+    }
+
+    #[test]
+    fn a_preview_is_blurred_as_the_screen_is() {
+        let mut rgb = vec![0; 40 * 20 * 3];
+        rgb[(10 * 40 + 20) * 3] = 255;
+        let blurred = blurred(40, 20, rgb.clone(), 100).unwrap();
+        assert_ne!(blurred, rgb);
+        let picture = Picture {
+            width: 40,
+            height: 20,
+            bytes: rgb.clone(),
+        };
+        let effect = Effect {
+            blur: 100,
+            darken: 0,
+        };
+        assert_eq!(blurred, picture.with(effect).bytes);
+        assert_eq!(super::blurred(40, 20, rgb[1..].to_vec(), 100), None);
+        assert_eq!(super::blurred(0, 20, Vec::new(), 100), None);
     }
 
     #[test]

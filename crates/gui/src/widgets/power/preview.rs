@@ -7,8 +7,9 @@
 //! size, with the clock where it has one. Below it, _Lock Now to Try_ locks the screen with the
 //! look shown.
 //!
-//! For the blurred screen, the look's own picture stands in, blurred and darkened as the screen
-//! would be.
+//! For the blurred screen, the look's own picture stands in for the screen and its windows,
+//! blurred with the lock's own blur ([`lock_screen::blurred`]) and darkened as the screen would
+//! be.
 //!
 //! The picture is read off the main loop, scaled down, and kept while the look names it.
 
@@ -45,6 +46,9 @@ struct Pixels {
 /// The picture drawn, with the paths it was looked for at.
 type Drawn = (Vec<PathBuf>, gdk_pixbuf::Pixbuf);
 
+/// A picture blurred for the screen: the blur's strength, the picture and the blurred one.
+type Blurred = (u32, gdk_pixbuf::Pixbuf, gdk_pixbuf::Pixbuf);
+
 /// The preview and the button that tries the look.
 pub struct Preview {
     /// The preview.
@@ -56,6 +60,8 @@ pub struct Preview {
     look: Rc<RefCell<Option<Look>>>,
     /// The picture drawn.
     picture: Rc<RefCell<Option<Drawn>>>,
+    /// The picture drawn, blurred for the screen last.
+    blurred: Rc<RefCell<Option<Blurred>>>,
     /// Why the last try didn't lock.
     error: gtk::Label,
 }
@@ -94,19 +100,21 @@ impl Preview {
             area,
             look: Rc::default(),
             picture: Rc::default(),
+            blurred: Rc::default(),
             error,
         };
         let (look, picture) = (Rc::clone(&preview.look), Rc::clone(&preview.picture));
+        let blurred = Rc::clone(&preview.blurred);
         preview.area.set_draw_func(move |_, cairo, width, height| {
             if let Some(look) = look.borrow().as_ref() {
-                let picture = picture.borrow();
-                draw(
-                    cairo,
-                    look,
-                    picture.as_ref().map(|(_, pixbuf)| pixbuf),
-                    width,
-                    height,
-                );
+                let picture = picture.borrow().as_ref().map(|(_, pixbuf)| pixbuf.clone());
+                let picture = match (&look.background, picture) {
+                    (Background::Screen(effect), Some(picture)) => {
+                        Some(blurred_for(&blurred, &picture, effect.blur))
+                    }
+                    (_, picture) => picture,
+                };
+                draw(cairo, look, picture.as_ref(), width, height);
             }
         });
         let weak = preview.error.downgrade();
@@ -246,8 +254,57 @@ fn draw(
     }
 }
 
-/// Draws `picture` as `look.scaling` says, blurred for the screen and for swaylock-effects' blur:
-/// drawn small and scaled up again, which is close enough at this size.
+/// `picture` blurred by `strength` percent as the screen is, the one kept in `kept` if it is
+/// that; `picture` itself if it can't be.
+fn blurred_for(
+    kept: &RefCell<Option<Blurred>>,
+    picture: &gdk_pixbuf::Pixbuf,
+    strength: u32,
+) -> gdk_pixbuf::Pixbuf {
+    if let Some((kept_strength, source, blurred)) = kept.borrow().as_ref() {
+        if *kept_strength == strength && source == picture {
+            return blurred.clone();
+        }
+    }
+    let Some(blurred) = blur(picture, strength) else {
+        return picture.clone();
+    };
+    kept.replace(Some((strength, picture.clone(), blurred.clone())));
+    blurred
+}
+
+/// `picture` blurred by `strength` percent ([`lock_screen::blurred`]), without its alpha.
+fn blur(picture: &gdk_pixbuf::Pixbuf, strength: u32) -> Option<gdk_pixbuf::Pixbuf> {
+    let width = usize::try_from(picture.width()).ok()?;
+    let height = usize::try_from(picture.height()).ok()?;
+    let stride = usize::try_from(picture.rowstride()).ok()?;
+    let channels = usize::try_from(picture.n_channels()).ok()?;
+    if picture.bits_per_sample() != 8 || channels < 3 {
+        return None;
+    }
+    let bytes = picture.read_pixel_bytes();
+    let mut rgb = Vec::with_capacity(width * height * 3);
+    for row in 0..height {
+        let start = row * stride;
+        let line = bytes.get(start..start + width * channels)?;
+        for pixel in line.chunks_exact(channels) {
+            rgb.extend_from_slice(pixel.get(..3)?);
+        }
+    }
+    let rgb = lock_screen::blurred(width, height, rgb, strength)?;
+    Some(gdk_pixbuf::Pixbuf::from_bytes(
+        &glib::Bytes::from_owned(rgb),
+        gdk_pixbuf::Colorspace::Rgb,
+        false,
+        8,
+        picture.width(),
+        picture.height(),
+        picture.width() * 3,
+    ))
+}
+
+/// Draws `picture` as `look.scaling` says, blurred for swaylock-effects' blur: drawn small and
+/// scaled up again, which is close enough at this size.
 fn draw_picture(
     cairo: &cairo::Context,
     look: &Look,
@@ -287,11 +344,8 @@ fn draw_picture(
         cairo.scale(scale_x, scale_y);
     }
     // How much smaller the copy is that is drawn large again.
-    let factor = match look.background {
-        Background::Screen(effect) => Some(f64::from(effect.blur) / 8.0 + 2.0),
-        _ => look.extras.blur.then_some(8.0),
-    };
-    if let Some(factor) = factor {
+    let factor = 8.0;
+    if look.extras.blur {
         // A small copy, drawn large with smoothing.
         let small = cairo::ImageSurface::create(
             cairo::Format::ARgb32,

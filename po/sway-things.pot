@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-13 18:09+0100\n"
+"POT-Creation-Date: 2026-12-13 19:50+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -8128,7 +8128,7 @@ msgid "Blur strength"
 msgstr ""
 
 #: crates/core/src/registry/lock_screen.rs
-msgid "How much the screen is blurred, in percent"
+msgid "How much the screen and its windows are blurred, in percent"
 msgstr ""
 
 #: crates/core/src/registry/lock_screen.rs

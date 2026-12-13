@@ -167,7 +167,9 @@ fn background() -> Vec<Setting> {
         Setting::integer(SCREEN_BLUR, page, 50, 10, 100)
             .section(SECTION)
             .title(msg!("Blur strength"))
-            .subtitle(msg!("How much the screen is blurred, in percent"))
+            .subtitle(msg!(
+                "How much the screen and its windows are blurred, in percent"
+            ))
             .slider(10.0, 100.0, 5.0)
             .requires_tools(&["swaylock"])
             .depends_on(BACKGROUND, screen)

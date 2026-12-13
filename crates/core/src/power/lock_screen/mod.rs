@@ -30,7 +30,7 @@ mod tests;
 
 use std::path::{Path, PathBuf};
 
-pub use background::{Background, Effect, GRIM, Shots};
+pub use background::{Background, Effect, GRIM, Shots, blurred};
 
 use crate::command::Color;
 use crate::command::output::Fill;
