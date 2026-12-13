@@ -160,12 +160,15 @@ impl Participant for Workspaces {
         if !places && crate::outputs::names::names(ctx.state).is_empty() {
             return Vec::new();
         }
-        vec![hook_line(
-            Hook::Workspaces,
-            vec![
-                crate::registry::workspaces::PLACEMENT,
-                crate::registry::workspaces::NAME,
-            ],
+        vec![(
+            ConfigFile::Hooks,
+            Line::rendered(
+                &command::hook_workspaces(),
+                Source::of(vec![
+                    crate::registry::workspaces::PLACEMENT,
+                    crate::registry::workspaces::NAME,
+                ]),
+            ),
         )]
     }
 

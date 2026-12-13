@@ -235,7 +235,8 @@ fn the_workspaces_hook_runs_while_a_rule_places_them() {
     );
     let files = generate(Registry::builtin(), &placing, SWAY_1_10);
     assert!(
-        text(&files, ConfigFile::Hooks).contains("exec_always sway-things hook workspaces\n"),
+        text(&files, ConfigFile::Hooks)
+            .contains("exec_always sway-things hook workspaces --started\n"),
         "{}",
         text(&files, ConfigFile::Hooks)
     );

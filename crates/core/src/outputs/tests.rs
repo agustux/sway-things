@@ -379,6 +379,8 @@ fn hook_env(dir: &std::path::Path, shared: &str) -> super::hooks::HookEnv {
         kanshi: None,
         lid_closed: None,
         programs: super::mirror::Programs::Session,
+        started: false,
+        declared: None,
     }
 }
 
@@ -419,6 +421,8 @@ fn the_displays_hook_switches_a_display_on_and_starts_no_mirror_without_profiles
         kanshi: None,
         lid_closed: None,
         programs: super::mirror::Programs::Session,
+        started: false,
+        declared: None,
     };
     let sway = with_outputs(&[ALL_OFF]);
     let switched = block_on(super::hooks::displays(
@@ -467,6 +471,46 @@ fn the_workspaces_hook_places_by_the_rule_and_leaves_sway_alone_without_one() {
             r#"workspace "3" output "eDP-1" "DP-4" "DP-5""#
         )]
     );
+}
+
+#[test]
+fn the_workspaces_hook_reloads_sway_where_it_kept_the_displays_of_before() {
+    use crate::ipc::tests::{FakeSway, SWAY_1_10, message};
+    use crate::ipc::wire;
+    let dir = tempfile::tempdir().unwrap();
+    let mut env = hook_env(
+        dir.path(),
+        "version = 1\n\n[workspaces]\nplacement = \"round_robin\"\ncount = 2\n",
+    );
+    let note = dir.path().join("note");
+    env.declared = Some(note.clone());
+    let sway = FakeSway::with_version(SWAY_1_10, |kind, _| match kind {
+        wire::GET_OUTPUTS => message(kind, DESK),
+        wire::GET_WORKSPACES => message(kind, "[]"),
+        _ => message(kind, r#"[{"success": true}]"#),
+    });
+    let mut client = sway.connect();
+    let session = client.socket().display().to_string();
+    let mut run = |env: &super::hooks::HookEnv| {
+        let before = sway.commands().len();
+        block_on(super::hooks::workspaces(&mut client, env, &mut Vec::new())).unwrap();
+        sway.commands().split_off(before)
+    };
+    let placed = concat!(
+        r#"workspace "1" output "DP-4" "DP-5" "eDP-1"; "#,
+        r#"workspace "2" output "DP-5" "DP-4" "eDP-1""#,
+    );
+    assert_eq!(run(&env), [placed]);
+    // The same displays again: what leads is right.
+    assert_eq!(run(&env), [placed]);
+    // Told while another combination was connected: 2 would open on the laptop's panel.
+    std::fs::write(&note, format!("{session}\n\n2\teDP-1\tDP-4\n")).unwrap();
+    assert_eq!(run(&env), ["reload", placed]);
+    assert_eq!(run(&env), [placed]);
+    // sway just read its config, so whatever is noted is gone.
+    std::fs::write(&note, format!("{session}\n\n2\teDP-1\tDP-4\n")).unwrap();
+    env.started = true;
+    assert_eq!(run(&env), [placed]);
 }
 
 #[test]

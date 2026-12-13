@@ -14,13 +14,15 @@
 //! goes away moves to the next one, and comes back when its display returns (sway moves a
 //! workspace to an output higher on its list once that is there). sway's `workspace N output`
 //! only adds to a list that is never cleared over IPC, so a workspace that is open already is
-//! moved too; the focus goes back to where it was at the end.
+//! moved too; the focus goes back to where it was at the end. One opened later goes by that list,
+//! so the hook reloads sway where it leads to the wrong display ([`super::declared`]).
 //!
 //! A named workspace is placed by its full name (`1:web`, [`super::names`]): sway matches
 //! `workspace <name> output` by the whole name. [`apply`] renames the open workspaces first.
 
 use std::collections::BTreeMap;
 
+use super::declared::{Declared, Lists};
 use crate::command::{SwayCmd, SwayText, TextError};
 use crate::registry::{Value, workspaces as keys};
 use crate::state::State;
@@ -244,7 +246,8 @@ pub(crate) fn commands(
 /// The sway commands for `placement`, each workspace with its displays, most wanted first:
 /// `workspace N output A B C` with the connected ones that are on, and a move for each open
 /// workspace that isn't on the first of them. A workspace none of whose displays is there, or a
-/// name that can't be a sway argument, is left alone.
+/// name that can't be a sway argument, is left alone. With one display on, there is nothing to
+/// declare: every workspace opens there, and sway would keep it as the first choice for later.
 ///
 /// # Errors
 ///
@@ -256,26 +259,22 @@ pub(crate) fn placing(
 ) -> Result<Vec<SwayCmd>, TextError> {
     let mut declared = Vec::new();
     let mut moves = Vec::new();
-    for (workspace, displays) in placement {
-        let names: Vec<&str> = displays
-            .iter()
-            .filter_map(|display| outputs.find(display))
-            .filter(|output| output.is_connected() && output.is_enabled())
-            .map(Output::name)
-            .collect();
-        let Some(first) = names.first().copied() else {
+    for (workspace, names) in &on_outputs(placement, outputs) {
+        let Some(first) = names.first() else {
             continue;
         };
-        let mut command = SwayCmd::new("workspace")
-            .text(SwayText::new(workspace)?)
-            .keyword("output");
-        for name in &names {
-            command = command.text(SwayText::new(*name)?);
+        if on(outputs).len() > 1 {
+            let mut command = SwayCmd::new("workspace")
+                .text(SwayText::new(workspace)?)
+                .keyword("output");
+            for name in names {
+                command = command.text(SwayText::new(name)?);
+            }
+            declared.push(command);
         }
-        declared.push(command);
         let elsewhere = open
             .iter()
-            .any(|open| open.name == *workspace && open.output != first);
+            .any(|open| open.name == *workspace && open.output != *first);
         if elsewhere {
             moves.push(
                 SwayCmd::new("workspace")
@@ -310,6 +309,33 @@ pub(crate) fn placing(
     }
     declared.extend(moves);
     Ok(declared)
+}
+
+/// The names of the outputs of `outputs` that are connected and on.
+fn on(outputs: &Outputs) -> Vec<&str> {
+    outputs
+        .iter()
+        .filter(|output| output.is_connected() && output.is_enabled())
+        .map(Output::name)
+        .collect()
+}
+
+/// `placement` by the names of the outputs, with the connected ones that are on; without the
+/// workspaces none of whose displays is there.
+fn on_outputs(placement: &Lists, outputs: &Outputs) -> Lists {
+    placement
+        .iter()
+        .map(|(workspace, displays)| {
+            let names: Vec<String> = displays
+                .iter()
+                .filter_map(|display| outputs.find(display))
+                .filter(|output| output.is_connected() && output.is_enabled())
+                .map(|output| output.name().to_owned())
+                .collect();
+            (workspace.clone(), names)
+        })
+        .filter(|(_, names)| !names.is_empty())
+        .collect()
 }
 
 /// The displays of the connected combination in `profiles` that show another display's
@@ -351,7 +377,8 @@ pub fn fixed(
 /// Puts the workspaces on the displays connected now as the rule and count stored in `state`
 /// say, with the fixed placement of the combination from `profiles`: for `sway-things hook
 /// workspaces`, which runs when sway starts or reloads and when kanshi applied a profile, and
-/// for the page. Nothing for sway's own placement. Returns how many commands were sent.
+/// for the page. Nothing for sway's own placement. What sway was told is added to `declared`.
+/// Returns how many commands were sent.
 ///
 /// # Errors
 ///
@@ -360,6 +387,7 @@ pub(crate) async fn apply(
     client: &mut crate::ipc::Client,
     state: &State,
     profiles: Option<&super::profiles::Profiles>,
+    declared: &mut Declared,
 ) -> Result<usize, crate::ipc::IpcError> {
     let named = super::names::name_open(client, state).await?;
     let rule = Rule::of(state);
@@ -368,21 +396,15 @@ pub(crate) async fn apply(
     }
     let outputs = Outputs::new(&client.outputs().await?);
     let mirrors = mirrored(profiles, &outputs);
-    let placement = place(
-        rule,
-        &outputs,
-        &mirrors,
-        count(state),
-        &fixed(profiles, &outputs),
-    );
-    let lists = by_full_name(
-        with_fallbacks(&placement, &outputs, &mirrors),
-        &super::names::names(state),
-    );
+    let lists = wanted(state, profiles, &outputs);
     let open = client.workspaces().await?;
     let Ok(commands) = placing(&lists, &outputs, &open) else {
         return Ok(0);
     };
+    // Before sending: sway keeps the first ones also where a later command fails.
+    if on(&outputs).len() > 1 {
+        declared.add(&on_outputs(&lists, &outputs));
+    }
     // One message: nobody else's command comes between a focus and the move after it.
     client.run_together(&commands).await?;
     // sway gave a display that lost its workspace the next free number, which may be another
@@ -392,6 +414,40 @@ pub(crate) async fn apply(
     let own = showing_own(&lists, &shown, &outputs, &open, count(state)).unwrap_or_default();
     client.run_together(&own).await?;
     Ok(named + commands.len() + own.len())
+}
+
+/// The displays of each workspace on `outputs` by the rule, count and names stored in `state`,
+/// most wanted first, each workspace by its full name.
+fn wanted(state: &State, profiles: Option<&super::profiles::Profiles>, outputs: &Outputs) -> Lists {
+    let mirrors = mirrored(profiles, outputs);
+    let placement = place(
+        Rule::of(state),
+        outputs,
+        &mirrors,
+        count(state),
+        &fixed(profiles, outputs),
+    );
+    by_full_name(
+        with_fallbacks(&placement, outputs, &mirrors),
+        &super::names::names(state),
+    )
+}
+
+/// Whether sway, told `declared` so far, would open a workspace on another display than the one
+/// the rule gives it on the displays connected now.
+///
+/// # Errors
+///
+/// The IPC error of asking sway for its outputs.
+pub(crate) async fn misled(
+    client: &mut crate::ipc::Client,
+    state: &State,
+    profiles: Option<&super::profiles::Profiles>,
+    declared: &Declared,
+) -> Result<bool, crate::ipc::IpcError> {
+    let outputs = Outputs::new(&client.outputs().await?);
+    let lists = on_outputs(&wanted(state, profiles, &outputs), &outputs);
+    Ok(declared.misleads(&lists, &on(&outputs)))
 }
 
 /// `lists` with each workspace named by `names` under its full name (`1:web`).

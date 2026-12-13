@@ -107,7 +107,7 @@ async fn run_app_hook(hook: &Hook, err: &mut Stream<'_>) -> Option<Exit> {
         Hook::Autostart => Some(hook_autostart(err).await),
         Hook::Gsettings
         | Hook::Displays
-        | Hook::Workspaces
+        | Hook::Workspaces { .. }
         | Hook::Mirror
         | Hook::NewDisplay
         | Hook::Lid { .. }
@@ -147,7 +147,7 @@ pub(super) async fn run_without_session(
         | Hook::Autostart
         | Hook::Gsettings
         | Hook::Displays
-        | Hook::Workspaces
+        | Hook::Workspaces { .. }
         | Hook::Mirror
         | Hook::NewDisplay
         | Hook::Lid { .. }
@@ -167,6 +167,7 @@ pub(super) async fn hook_for_user(hook: &Hook, err: &mut Stream<'_>) -> Exit {
     if matches!(hook, Hook::Displays | Hook::Lid { action: None }) {
         env.lid_closed = logind::lid_closed(&PowerBus::System).await;
     }
+    env.started = matches!(hook, Hook::Workspaces { started: true });
     let ran = match hook {
         Hook::Lid { action } => hooks::lid(action.map(LidArg::action), &env, env.lid_closed).await,
         _ => hooks::run(hook.name(), &env, &mut problems).await,
@@ -226,7 +227,7 @@ pub(super) async fn run_hook<V: Validate>(
         }
         Hook::Displays
         | Hook::Lid { .. }
-        | Hook::Workspaces
+        | Hook::Workspaces { .. }
         | Hook::Mirror
         | Hook::Launch { .. }
         | Hook::Autostart => {}

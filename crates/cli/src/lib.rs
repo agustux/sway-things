@@ -346,8 +346,12 @@ pub enum Hook {
     Displays,
     /// Put the workspaces on the displays connected now as the Workspaces page says: run at
     /// every start and reload of sway while a rule places them, and by kanshi when it applied a
-    /// profile
-    Workspaces,
+    /// profile. Reloads sway if it still has the displays of an earlier combination
+    Workspaces {
+        /// sway just started or reloaded
+        #[arg(long)]
+        started: bool,
+    },
     /// Show displays on others as remembered for the displays connected now (wl-mirror), and end
     /// the mirrors of other combinations: run by kanshi when it applied a profile, and from a key
     /// binding of yours to bring back a picture that went
@@ -474,7 +478,7 @@ impl Hook {
         match self {
             Self::Gsettings => command::Hook::Gsettings,
             Self::Displays => command::Hook::Displays,
-            Self::Workspaces => command::Hook::Workspaces,
+            Self::Workspaces { .. } => command::Hook::Workspaces,
             Self::Mirror => command::Hook::Mirror,
             Self::NewDisplay => command::Hook::NewDisplay,
             Self::Lid { .. } => command::Hook::Lid,

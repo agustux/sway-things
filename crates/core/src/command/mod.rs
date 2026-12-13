@@ -573,6 +573,12 @@ pub fn hook(hook: Hook) -> SwayCmd {
         .config_only()
 }
 
+/// [`hook`] for the workspaces, with `--started`, which tells it from the same hook run by kanshi:
+/// sway just read its config, so it knows no displays of workspaces.
+pub fn hook_workspaces() -> SwayCmd {
+    hook(Hook::Workspaces).keyword("--started")
+}
+
 /// `exec sway-things hook <hook>`: runs a hook of the command line once, when sway starts, but
 /// not when it reloads its config. Only for generated files.
 pub fn hook_at_start(hook: Hook) -> SwayCmd {

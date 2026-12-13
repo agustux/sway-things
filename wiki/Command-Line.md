@@ -165,7 +165,9 @@ is needed, generated config calls the CLI briefly:
   its profile again (`kanshictl reload`, given five seconds, or `SIGHUP` without kanshictl), since sway just read its
   config, then makes sure a display is on and starts the mirrors again.
 - **`hook workspaces`**: puts the workspaces on the displays by the rule of the Workspaces page
-  ([Workspace placement](Outputs.md#workspace-placement)); `20-output.conf` and each kanshi profile run it.
+  ([Workspace placement](Outputs.md#workspace-placement)); each kanshi profile runs it, and `80-hooks.conf` with
+  `--started`, which says that sway just read its config. Reloads sway if it still has the displays of an earlier
+  combination.
 - **`hook mirror`**: ends the mirrors Sway Things started and starts those of the displays connected now
   ([Mirroring](Outputs.md#mirroring)); kanshi runs it after setting up a profile.
 - **`hook new-display`**: asks once whether a display plugged in to a remembered combination mirrors or extends, through
