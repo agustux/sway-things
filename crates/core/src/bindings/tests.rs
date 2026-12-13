@@ -288,6 +288,12 @@ fn actions_make_commands_and_are_read_back() {
         (Action::Close, "kill"),
         (Action::Fullscreen, "fullscreen toggle"),
         (Action::Floating, "floating toggle"),
+        (Action::Lock, "exec \"sway-things hook idle lock\""),
+        (Action::NotificationPanel, "exec \"swaync-client -t -sw\""),
+        (
+            Action::DoNotDisturb,
+            "exec \"sway-things notifications dnd toggle\"",
+        ),
         (Action::Sway("layout tabbed".to_owned()), "layout tabbed"),
     ];
     for (action, command) in cases {
@@ -838,6 +844,79 @@ const USER: &str = "set $mod Mod4\n\
     bindsym $mod+Shift+q exec other\n\
     include ~/.config/sway/sway-things/*.conf\n\
     bindsym $mod+f fullscreen\n";
+
+#[test]
+fn locking_and_notifications_are_described_and_grouped() {
+    for (command, text) in [
+        ("exec sway-things hook idle lock", "Lock the screen"),
+        ("exec loginctl lock-session", "Lock the screen"),
+        (
+            "exec swaync-client -t -sw",
+            "Open or close the notification panel",
+        ),
+        ("exec swaync-client -d -sw", "Switch Do Not Disturb"),
+        (
+            "exec makoctl mode -t do-not-disturb",
+            "Switch Do Not Disturb",
+        ),
+        ("exec dunstctl set-paused toggle", "Switch Do Not Disturb"),
+        ("exec swaync-client -C -sw", "Clear the notifications"),
+        (
+            "exec sway-things notifications dnd toggle",
+            "Switch Do Not Disturb",
+        ),
+    ] {
+        let described = describe(command).map(|text| text.english());
+        assert_eq!(described.as_deref(), Some(text), "{command}");
+    }
+    for action in [
+        Action::Lock,
+        Action::NotificationPanel,
+        Action::DoNotDisturb,
+    ] {
+        let command = action.command().unwrap();
+        assert_eq!(
+            Category::of(command.as_str()),
+            Category::System,
+            "{action:?}"
+        );
+    }
+}
+
+#[test]
+fn the_binding_that_does_an_action_is_found() {
+    let dir = tempfile::tempdir().unwrap();
+    let locations = locations();
+    let status = status(
+        "mode \"away\" {\nbindsym l exec swaylock\n}\nbindsym Mod4+y exec swaylock -f\n\
+         include ~/.config/sway/sway-things/*.conf\n",
+        &locations,
+    );
+    let mut state = state(&dir);
+    let listing = |state: &State| {
+        let path = locations.path(crate::registry::ConfigFile::Bindings);
+        Listing::new(&status, state, &path, None)
+    };
+    let keys = |listing: &Listing, action: Action| {
+        let index = listing.doing(&action)?;
+        Some(listing.rows()[index].line.keys.clone())
+    };
+    // The user's own lock counts, the one of a mode doesn't.
+    let before = listing(&state);
+    assert_eq!(keys(&before, Action::Lock).as_deref(), Some("Mod4+y"));
+    assert_eq!(keys(&before, Action::NotificationPanel), None);
+    // One that is removed is not in effect.
+    set_items(
+        &mut state,
+        &[
+            "unbindsym Mod4+y",
+            "bindsym $mod+n exec \"swaync-client -t -sw\"",
+        ],
+    );
+    let after = listing(&state);
+    assert_eq!(keys(&after, Action::Lock), None);
+    assert!(keys(&after, Action::NotificationPanel).is_some());
+}
 
 #[test]
 fn the_listing_shows_changes_removals_and_clashes() {

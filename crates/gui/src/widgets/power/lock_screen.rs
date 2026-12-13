@@ -5,8 +5,8 @@
 //! A preview drawn in GTK comes first and follows every change ([`super::preview`]). _Look_
 //! always shows; the rows of the custom look only while _Custom_ is chosen, and the indicator's
 //! size only while it shows. The extras of swaylock-effects (blur, clock) show only when it is
-//! the swaylock installed, the clock only with the indicator. _Lock Now to Try_ comes last and
-//! locks the screen with the look shown. Without swaylock, the command that installs it, and the
+//! the swaylock installed, the clock only with the indicator. _Lock Now to Try_ comes next and
+//! locks the screen with the look shown; below it are the keys that lock. Without swaylock, the command that installs it, and the
 //! rows locked.
 
 use std::cell::Cell;
@@ -19,6 +19,7 @@ use sway_things_core::power::lock_screen::{
     self, BLUR, CLOCK, INDICATOR, INDICATOR_SIZE, KEYS, LOOK,
 };
 use sway_things_core::registry::{Registry, Setting, Value};
+use sway_things_core::sway_config::bindings::Action;
 
 use super::preview::Preview;
 use crate::i18n::{msg, tr};
@@ -26,6 +27,7 @@ use crate::model::Model;
 use crate::widgets::SettingRow;
 use crate::widgets::list::{heading, list_row, section};
 use crate::widgets::message;
+use crate::widgets::shortcuts::ActionRow;
 
 /// The Lock Screen section.
 #[derive(Clone)]
@@ -46,8 +48,8 @@ struct Inner {
     swaylock: Cell<Option<bool>>,
     /// The preview, and the button that tries the look.
     preview: Preview,
-    /// The list row of the button.
-    try_row: gtk::ListBoxRow,
+    /// The list rows of the button and of the shortcut that locks.
+    lock_rows: [gtk::ListBoxRow; 2],
 }
 
 /// The look `model` asks for now, on the displays that are on, and the focused one's name.
@@ -111,6 +113,9 @@ impl LockScreenSection {
         }
         let try_row = list_row(&preview.action_row);
         list.append(&try_row);
+        let shortcut = ActionRow::new(model, msg!("Shortcut to lock the screen"), Action::Lock);
+        let shortcut_row = list_row(shortcut.widget());
+        list.append(&shortcut_row);
         content.append(&list);
         let inner = Rc::new(Inner {
             model: model.downgrade(),
@@ -119,7 +124,7 @@ impl LockScreenSection {
             effects: Cell::new(false),
             swaylock: Cell::new(None),
             preview,
-            try_row,
+            lock_rows: [try_row, shortcut_row],
         });
         let shared = effects;
         // `swaylock --help` tells swaylock-effects apart: off the main loop.
@@ -209,7 +214,9 @@ impl Inner {
         let indicator = value(INDICATOR) != Some(Value::Bool(false));
         let swaylock = self.swaylock.get().unwrap_or(true);
         self.missing.set_visible(!swaylock);
-        self.try_row.set_sensitive(swaylock);
+        for row in &self.lock_rows {
+            row.set_sensitive(swaylock);
+        }
         if let Some((look, focused)) = look_of(&model, self.effects.get()) {
             self.preview.show(look, focused.as_deref());
         }

@@ -9,6 +9,10 @@
 //! bindings in effect is offered in a menu and written as a PDF. The page and the dialog are
 //! checked for contrast with a realistic config of bindings of every kind.
 
+use sway_things_core::msg;
+use sway_things_core::sway_config::bindings::Action;
+use sway_things_gui::widgets::ShortcutActionRow;
+
 use super::*;
 
 /// A config with bindings of every kind: before the include line, in a mode, by keycode, on the
@@ -94,6 +98,11 @@ pub(crate) fn check_shortcuts() -> Vec<(String, Outcome)> {
         (
             "shortcuts: the dialog adds and changes bindings".to_owned(),
             check_shortcut_editor(),
+        ),
+        (
+            "shortcuts: locking and the notification panel are actions, with a row elsewhere"
+                .to_owned(),
+            check_shortcut_actions(),
         ),
         (
             "shortcuts: the dialog warns of keys in use".to_owned(),
@@ -375,6 +384,54 @@ pub(crate) fn check_shortcut_editor() -> Outcome {
     )?;
     wrong.window().close();
     window.destroy();
+    Ok(())
+}
+
+pub(crate) fn check_shortcut_actions() -> Outcome {
+    let fixture = shortcut_fixture()?;
+    let window = open(&fixture, Page::KeyboardShortcuts)?;
+    let row = ShortcutActionRow::new(&fixture.model, msg!("Lock the screen"), Action::Lock);
+    let list = gtk::Box::new(gtk::Orientation::Vertical, 0);
+    list.append(row.widget());
+    let place = gtk::Window::builder().child(&list).build();
+    place.present();
+    ensure(row.keys().is_none(), "  keys shown for no binding")?;
+    // Without a binding, the button opens the dialog for a new one that locks.
+    row.button().emit_clicked();
+    let dialog = ShortcutEditor::last_opened().ok_or("  the button opens no dialog")?;
+    let command = dialog.command().unwrap_or_default();
+    ensure(
+        command == "exec \"sway-things hook idle lock\"",
+        &format!("  the new shortcut runs {command:?}"),
+    )?;
+    dialog.set_keys("$mod+y");
+    dialog.save_button().emit_clicked();
+    wait_for_model(&fixture.model)?;
+    let items = fixture.model.binding_items();
+    ensure(
+        items.last().map(String::as_str)
+            == Some("bindsym $mod+y exec \"sway-things hook idle lock\""),
+        &format!("  stored {items:?}"),
+    )?;
+    ensure(
+        row.keys() == Some(vec!["Super".to_owned(), "Y".to_owned()]),
+        &format!("  the row shows {:?}", row.keys()),
+    )?;
+    // With one, it opens that binding, with its action chosen.
+    row.button().emit_clicked();
+    let dialog = ShortcutEditor::last_opened().ok_or("  the button opens no dialog")?;
+    ensure(
+        dialog.command() == Some(command) && !dialog.is_capturing(),
+        "  the dialog isn't the one of the binding",
+    )?;
+    dialog.window().close();
+    place.destroy();
+    window.destroy();
+    // The model doesn't keep a row whose page is gone.
+    let gone = row.widget().downgrade();
+    place.destroy();
+    drop((row, list, place));
+    ensure(gone.upgrade().is_none(), "  the row outlives its window")?;
     Ok(())
 }
 

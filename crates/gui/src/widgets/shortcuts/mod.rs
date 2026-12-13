@@ -18,6 +18,7 @@
 //! on screen.
 
 mod action;
+mod action_row;
 mod editor;
 mod gesture_dialog;
 mod gestures;
@@ -50,6 +51,7 @@ use crate::model::Model;
 use crate::widgets::message;
 use crate::widgets::placeholder::{Placeholder, Size as PlaceholderSize};
 
+pub use action_row::ActionRow;
 pub(crate) use editor::store_changes;
 pub use editor::{Captured, Editor, capture};
 pub use gesture_dialog::GestureDialog;

@@ -3,7 +3,7 @@
 
 //! What a binding does, as the dialogs of keys and gestures pick it: a drop-down of kinds of
 //! action (an app, a command, focus or move a window, a workspace, close, fullscreen, floating,
-//! or a sway command) and below it the part the kind needs.
+//! lock the screen, the notification panel, Do Not Disturb, or a sway command) and below it the part the kind needs.
 
 use std::rc::Rc;
 
@@ -14,7 +14,7 @@ use super::parts;
 use crate::i18n::{Msg, msg, tr};
 
 /// The kinds of action, in the order of the drop-down.
-const ACTIONS: [Msg; 10] = [
+const ACTIONS: [Msg; 13] = [
     msg!("Open an app"),
     msg!("Run a command"),
     msg!("Focus a window"),
@@ -24,13 +24,16 @@ const ACTIONS: [Msg; 10] = [
     msg!("Close the window"),
     msg!("Toggle fullscreen"),
     msg!("Toggle floating"),
+    msg!("Lock the screen"),
+    msg!("Open or close the notification panel"),
+    msg!("Switch Do Not Disturb"),
     msg!("Sway command"),
 ];
 
 /// The index of _Run a command_ in the drop-down.
 const RUN: u32 = 1;
 /// The index of _Sway command_ in the drop-down.
-const SWAY: u32 = 9;
+const SWAY: u32 = 12;
 
 /// The directions, in the order of their drop-down.
 const DIRECTIONS: [Msg; 4] = [msg!("Left"), msg!("Right"), msg!("Up"), msg!("Down")];
@@ -45,6 +48,8 @@ pub struct ActionPicker {
     direction: gtk::DropDown,
     workspace: gtk::SpinButton,
     app: gtk::DropDown,
+    /// What an action without options does or needs.
+    note: gtk::Label,
     /// The command lines of the apps of the drop-down.
     apps: Rc<Vec<String>>,
 }
@@ -61,6 +66,7 @@ impl ActionPicker {
             direction: gtk::DropDown::from_strings(&DIRECTIONS.map(tr)),
             workspace: gtk::SpinButton::with_range(1.0, f64::from(MAX_WORKSPACE), 1.0),
             app,
+            note: gtk::Label::new(None),
             apps: Rc::new(apps),
         };
         picker.command.set_placeholder_text(Some("foot -e htop"));
@@ -77,6 +83,9 @@ impl ActionPicker {
         picker
             .stack
             .add_named(&gtk::Box::new(gtk::Orientation::Vertical, 0), Some("none"));
+        crate::widgets::text::wrap(&picker.note);
+        picker.note.add_css_class(crate::style::DIM);
+        picker.stack.add_named(&picker.note, Some("note"));
         picker.stack.add_named(&picker.sway, Some("sway"));
         picker.stack.set_vhomogeneous(false);
         picker.stack.set_hhomogeneous(false);
@@ -177,6 +186,9 @@ impl ActionPicker {
             Action::Close => 6,
             Action::Fullscreen => 7,
             Action::Floating => 8,
+            Action::Lock => 9,
+            Action::NotificationPanel => 10,
+            Action::DoNotDisturb => 11,
             Action::Sway(text) => {
                 self.sway.set_text(&text);
                 SWAY
@@ -210,6 +222,9 @@ impl ActionPicker {
             6 => Action::Close,
             7 => Action::Fullscreen,
             8 => Action::Floating,
+            9 => Action::Lock,
+            10 => Action::NotificationPanel,
+            11 => Action::DoNotDisturb,
             _ => Action::Sway(self.sway.text().to_string()),
         })
     }
@@ -222,8 +237,16 @@ impl ActionPicker {
             2 | 3 => "direction",
             4 | 5 => "workspace",
             6..=8 => "none",
+            9..=11 => "note",
             _ => "sway",
         };
+        self.note.set_text(match self.kind.selected() {
+            9 => tr(msg!("Locks with the look of the Lock Screen page")),
+            10 => tr(msg!(
+                "Works while SwayNotificationCenter shows the notifications"
+            )),
+            _ => tr(msg!("Works with mako, SwayNotificationCenter and dunst")),
+        });
         self.stack.set_visible_child_name(page);
     }
 }

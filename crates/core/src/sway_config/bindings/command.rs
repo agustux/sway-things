@@ -16,7 +16,7 @@
 
 use std::fmt;
 
-use crate::command::SwayText;
+use crate::command::{IdleAction, SwayText};
 use crate::i18n::{Msg, Text};
 use crate::msg;
 use crate::sway_config::line::{split_args, strip_quotes};
@@ -391,6 +391,13 @@ impl Direction {
 /// The largest workspace number the editor offers; sway reads numbers up to `INT_MAX`.
 pub const MAX_WORKSPACE: u32 = 999;
 
+/// The command line that opens or closes swaync's panel, without waiting for a daemon that
+/// doesn't run.
+pub const PANEL_LINE: &str = "swaync-client -t -sw";
+
+/// The command line that switches Do Not Disturb, for every daemon Sway Things knows.
+pub const DND_LINE: &str = "sway-things notifications dnd toggle";
+
 /// What a binding does, as the editor offers it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Action {
@@ -410,6 +417,12 @@ pub enum Action {
     Fullscreen,
     /// `floating toggle`
     Floating,
+    /// Locks the screen with the look of the Lock Screen page ([`IdleAction::Lock`]).
+    Lock,
+    /// Opens or closes the notification panel of swaync ([`PANEL_LINE`]).
+    NotificationPanel,
+    /// Switches Do Not Disturb of the notification daemon that runs ([`DND_LINE`]).
+    DoNotDisturb,
     /// Any other sway command, as typed.
     Sway(String),
 }
@@ -431,6 +444,9 @@ impl Action {
             }
         };
         let text = match self {
+            Self::Lock => return Self::Run(IdleAction::Lock.line()).command(),
+            Self::NotificationPanel => return Self::Run(PANEL_LINE.to_owned()).command(),
+            Self::DoNotDisturb => return Self::Run(DND_LINE.to_owned()).command(),
             Self::Run(line) => {
                 let line = SwayText::new(line.trim()).map_err(|_| CommandError::NotAProgram)?;
                 // sway runs a single quoted argument of `exec` as it is, without the quotes.
@@ -462,7 +478,15 @@ impl Action {
         let lower: Vec<String> = words.iter().map(|word| word.to_ascii_lowercase()).collect();
         let lower: Vec<&str> = lower.iter().map(String::as_str).collect();
         match lower.as_slice() {
-            ["exec", ..] if words.len() > 1 => Self::Run(exec_line(command.as_str())),
+            ["exec", ..] if words.len() > 1 => {
+                let line = exec_line(command.as_str());
+                match line.as_str() {
+                    PANEL_LINE => Self::NotificationPanel,
+                    DND_LINE => Self::DoNotDisturb,
+                    _ if line == IdleAction::Lock.line() => Self::Lock,
+                    _ => Self::Run(line),
+                }
+            }
             ["focus", direction] => {
                 Direction::from_keyword(direction).map_or_else(sway, Self::Focus)
             }
@@ -599,7 +623,8 @@ fn exec_category(line: &str) -> Category {
         "wpctl" | "pactl" | "pamixer" | "amixer" | "brightnessctl" | "light" | "playerctl"
         | "swayosd-client" | "volumectl" | "lightctl" => Category::Media,
         "swaylock" | "swaynag" | "systemctl" | "loginctl" | "wlogout" | "swaymsg" | "nwg-bar"
-        | "gtklock" | "waylock" => Category::System,
+        | "gtklock" | "waylock" | "swaync-client" | "makoctl" | "dunstctl" => Category::System,
+        "sway-things" if line == DND_LINE || line == IdleAction::Lock.line() => Category::System,
         _ => Category::Apps,
     }
 }
@@ -611,6 +636,14 @@ pub fn describe(command: &str) -> Option<Text> {
     let parts = command.parts();
     if parts.len() != 1 || command.as_str().starts_with('[') {
         return None;
+    }
+    match Action::of(&command) {
+        Action::Lock => return Some(msg!("Lock the screen").into()),
+        Action::NotificationPanel => {
+            return Some(msg!("Open or close the notification panel").into());
+        }
+        Action::DoNotDisturb => return Some(msg!("Switch Do Not Disturb").into()),
+        _ => {}
     }
     if let Action::Run(line) = Action::of(&command) {
         return Some(describe_run(&line).map_or_else(
@@ -723,6 +756,16 @@ fn describe_run(line: &str) -> Option<Msg> {
         },
         "swayosd-client" => describe_osd(&words[1..])?,
         "swaylock" | "gtklock" | "waylock" => msg!("Lock the screen"),
+        "loginctl" if has("lock-session") => msg!("Lock the screen"),
+        "swaync-client" if has("-t") || has("--toggle-panel") => {
+            msg!("Open or close the notification panel")
+        }
+        "swaync-client" if has("-d") || has("--toggle-dnd") => msg!("Switch Do Not Disturb"),
+        "makoctl" if has("mode") && has("-t") && has("do-not-disturb") => {
+            msg!("Switch Do Not Disturb")
+        }
+        "dunstctl" if has("set-paused") && has("toggle") => msg!("Switch Do Not Disturb"),
+        "swaync-client" if has("-C") || has("--close-all") => msg!("Clear the notifications"),
         "swaynag" if line.contains("swaymsg exit") => msg!("Exit sway, after asking"),
         "grim" if line.contains("slurp") => msg!("Take a screenshot of an area"),
         "grim" => msg!("Take a screenshot"),
