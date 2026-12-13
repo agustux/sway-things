@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-12 22:21+0100\n"
+"POT-Creation-Date: 2026-12-13 10:28+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -14124,11 +14124,6 @@ msgid "Keyboard backlight"
 msgstr ""
 
 #: crates/gui/src/widgets/capture.rs
-#: crates/gui/src/widgets/shortcuts/mode_dialog.rs
-msgid "Press the keys…"
-msgstr ""
-
-#: crates/gui/src/widgets/capture.rs
 #, rust-format
 msgid "Next: {name}"
 msgstr ""
@@ -14229,7 +14224,7 @@ msgid "Clear"
 msgstr ""
 
 #: crates/gui/src/widgets/capture.rs
-msgid "Press the keys. Backspace removes the key, Escape keeps it."
+msgid "Change on Keyboard Shortcuts"
 msgstr ""
 
 #: crates/gui/src/widgets/code_view.rs
@@ -18040,6 +18035,10 @@ msgstr ""
 
 #: crates/gui/src/widgets/shortcuts/mode_dialog.rs
 msgid "There is a mode of this name already"
+msgstr ""
+
+#: crates/gui/src/widgets/shortcuts/mode_dialog.rs
+msgid "Press the keys…"
 msgstr ""
 
 #: crates/gui/src/widgets/shortcuts/mode_dialog.rs

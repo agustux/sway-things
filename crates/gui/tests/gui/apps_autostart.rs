@@ -292,11 +292,38 @@ fn check_terminal_binding() -> Outcome {
         shown == "foot" || shown == "foot (your config)",
         &format!("  the terminal shows {shown:?}"),
     )?;
+    // The keys are those of the config's binding, as keycaps; the row opens it on Keyboard
+    // Shortcuts, where they are changed.
     let keys = row(&window, "apps.terminal_keys")?;
+    let caps: Vec<String> = all::<gtk::Label>(keys.upcast_ref())
+        .iter()
+        .filter(|label| label.has_css_class("st-keycap"))
+        .map(|label| label.text().to_string())
+        .collect();
     ensure(
-        button_labeled(keys.upcast_ref(), "Super + Enter").is_some(),
-        "  the terminal's keys aren't a button of keys",
+        caps == ["Super", "Enter"],
+        &format!("  the terminal's keys show as {caps:?}"),
     )?;
+    let item = keys
+        .parent()
+        .and_downcast::<gtk::ListBoxRow>()
+        .ok_or_else(|| "  the terminal's keys aren't in a list".to_owned())?;
+    ensure(item.is_activatable(), "  the terminal's keys open nothing")?;
+    item.emit_activate();
+    let opened = run_until(Duration::from_secs(2), || {
+        window.page() == Some(Page::KeyboardShortcuts)
+    });
+    ensure(
+        opened,
+        "  the terminal's keys don't open Keyboard Shortcuts",
+    )?;
+    let pointed = run_until(Duration::from_secs(2), || {
+        all::<gtk::ListBoxRow>(window.upcast_ref())
+            .iter()
+            .any(|item| item.has_css_class("st-highlight"))
+    });
+    ensure(pointed, "  the terminal's binding isn't pointed to")?;
+    window.show_page(Page::AppsAutostart);
     fixture
         .model
         .set("apps.terminal", None, Value::Text("kitty".to_owned()));

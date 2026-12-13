@@ -19,7 +19,7 @@
 //! gives its control the keyboard focus and tints it with the accent for a moment.
 
 use super::Services;
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::BTreeSet;
 use std::rc::Rc;
 use std::time::Duration;
@@ -95,6 +95,9 @@ mod imp {
         /// The widgets that stand for the rows a page doesn't show, by key: where a deep link
         /// to one of them points.
         pub(super) anchors: RefCell<Vec<(&'static str, gtk::Widget)>>,
+        /// On Keyboard Shortcuts, what finds the row of the binding whose keys are a setting of
+        /// another page.
+        pub(super) bindings: RefCell<Option<crate::widgets::shortcuts::Finder>>,
     }
 
     #[glib::object_subclass]
@@ -300,6 +303,7 @@ impl PageView {
         view.imp().sections.replace(sections);
         view.imp().displays.replace(displays);
         view.imp().anchors.replace(parts::anchors(page));
+        view.imp().bindings.replace(parts::finder(page));
         view.add_page_reset(model, page);
         Some(view)
     }
@@ -469,24 +473,7 @@ impl PageView {
             group.set_expanded(true);
         }
         let tinted = row.parent().unwrap_or_else(|| row.clone().upcast());
-        if let Some((old, timeout)) = imp.highlight.take() {
-            old.remove_css_class(style::HIGHLIGHT);
-            timeout.remove();
-        }
-        tinted.add_css_class(style::HIGHLIGHT);
-        let timeout = glib::timeout_add_local_once(
-            HIGHLIGHT,
-            glib::clone!(
-                #[weak(rename_to = view)]
-                self,
-                move || {
-                    if let Some((tinted, _)) = view.imp().highlight.take() {
-                        tinted.remove_css_class(style::HIGHLIGHT);
-                    }
-                }
-            ),
-        );
-        imp.highlight.replace(Some((tinted.clone(), timeout)));
+        self.tint(&tinted);
 
         if let Some(old) = imp.pointing.take() {
             old.remove();
@@ -522,6 +509,119 @@ impl PageView {
 impl PageView {
     /// Points to `widget`, which stands for a row the page doesn't show: opens its section,
     /// scrolls it into view once it is laid out and gives it the keyboard focus.
+    /// Tints `widget` with the accent for a moment, as the row a link points to; a row tinted
+    /// before fades back.
+    fn tint(&self, widget: &gtk::Widget) {
+        let imp = self.imp();
+        if let Some((old, timeout)) = imp.highlight.take() {
+            old.remove_css_class(style::HIGHLIGHT);
+            timeout.remove();
+        }
+        widget.add_css_class(style::HIGHLIGHT);
+        let timeout = glib::timeout_add_local_once(
+            HIGHLIGHT,
+            glib::clone!(
+                #[weak(rename_to = view)]
+                self,
+                move || {
+                    if let Some((tinted, _)) = view.imp().highlight.take() {
+                        tinted.remove_css_class(style::HIGHLIGHT);
+                    }
+                }
+            ),
+        );
+        imp.highlight.replace(Some((widget.clone(), timeout)));
+    }
+
+    /// The row of the binding whose keys are the setting `key`, while it is shown.
+    fn binding_row(&self, key: &str) -> Option<gtk::Widget> {
+        self.imp()
+            .bindings
+            .borrow()
+            .as_ref()
+            .and_then(|finder| finder.find(key))
+    }
+
+    /// Points to the row of the binding whose keys are the setting `key` of another page, on
+    /// Keyboard Shortcuts: opens its section, tints it like the row of a link, gives it the
+    /// focus and scrolls it to the middle of the page. Rows above it may still change their
+    /// height in the first frames of a page just built, and the list may be built again, so it
+    /// is looked up and centered again on each frame until it stays where it is.
+    pub fn point_to_binding(&self, key: &str) {
+        let Some(row) = self.binding_row(key) else {
+            return;
+        };
+        let imp = self.imp();
+        if let Some(section) = imp
+            .sections
+            .borrow()
+            .iter()
+            .find(|section| row.is_ancestor(&section.body))
+        {
+            section.show(true);
+        }
+        self.tint(&row);
+        if let Some(old) = imp.pointing.take() {
+            old.remove();
+        }
+        let key = key.to_owned();
+        let focused = Cell::new(false);
+        let last = Cell::new(None);
+        let frames = Cell::new(0_u32);
+        let tick = self.add_tick_callback(move |view, _| {
+            frames.set(frames.get() + 1);
+            if frames.get() > CENTER_FRAMES {
+                view.imp().pointing.take();
+                return glib::ControlFlow::Break;
+            }
+            let Some(row) = view.binding_row(&key) else {
+                return glib::ControlFlow::Continue;
+            };
+            if !row.is_mapped() || row.height() == 0 {
+                return glib::ControlFlow::Continue;
+            }
+            if !row.has_css_class(style::HIGHLIGHT) {
+                view.tint(&row);
+            }
+            // The focus first: a viewport scrolls to what takes it.
+            if !focused.replace(true) {
+                row.grab_focus();
+            }
+            let Some(value) = view.center(&row) else {
+                return glib::ControlFlow::Continue;
+            };
+            if last.replace(Some(value)) == Some(value) {
+                view.imp().pointing.take();
+                return glib::ControlFlow::Break;
+            }
+            glib::ControlFlow::Continue
+        });
+        imp.pointing.replace(Some(tick));
+    }
+
+    /// Scrolls so that the middle of `widget` is in the middle of the page, as far as the page
+    /// can scroll; the scroll position it set, `None` while it can't be placed yet.
+    fn center(&self, widget: &gtk::Widget) -> Option<i64> {
+        let scroller = &self.imp().scroller;
+        let viewport = scroller.child().and_downcast::<gtk::Viewport>()?;
+        let content = viewport.child()?;
+        let top = widget
+            .compute_point(&content, &gtk::graphene::Point::new(0.0, 0.0))?
+            .y();
+        let adjustment = scroller.vadjustment();
+        let middle = f64::from(top) + f64::from(widget.height()) / 2.0;
+        let lowest = adjustment.lower();
+        let highest = (adjustment.upper() - adjustment.page_size()).max(lowest);
+        let value = (middle - adjustment.page_size() / 2.0).clamp(lowest, highest);
+        adjustment.set_value(value);
+        // Whole pixels, so a position that stays is seen as one.
+        #[allow(
+            clippy::cast_possible_truncation,
+            reason = "a scroll position in pixels fits easily"
+        )]
+        Some(value.round() as i64)
+    }
+
     fn point_to_widget(&self, widget: &gtk::Widget) {
         let imp = self.imp();
         if let Some(section) = imp
@@ -558,6 +658,9 @@ impl PageView {
         imp.pointing.replace(Some(tick));
     }
 }
+
+/// The most frames [`PageView::point_to_binding`] centers the row on while the page settles.
+const CENTER_FRAMES: u32 = 60;
 
 /// The paths of the generated `files` a page writes to, for its footer. `None` without files or
 /// without the locations of the generated files.

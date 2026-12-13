@@ -106,10 +106,11 @@ no new patterns for blind spots this watch covers.
   line of the config has a lock instead, and the lists of entries have no rows of their own. A click on a line opens its
   details: a config line's file and line with _Open in Editor_, Sway Things' entry with _Start Now_ and _Remove_, which
   removes it. _Add App…_ lists the apps with a search, and its first item asks for a command, which is stored. The
-  terminal shows the config's binding of its keys without a choice, its keys are a button of keys, and a terminal chosen
-  takes the place of the config's binding and is bound. The page with entries from every source (with the entries that
-  don't start unfolded) and its dialogs are checked for contrast in light and dark; with the XDG directories of a
-  desktop (`XDG_DATA_HOME`, `XDG_CONFIG_HOME`, `XDG_CONFIG_DIRS`) they show its apps and entries.
+  terminal shows the config's binding of its keys without a choice, its keys are keycaps on a row that opens Keyboard
+  Shortcuts, and a terminal chosen takes the place of the config's binding and is bound. The page with entries from
+  every source (with the entries that don't start unfolded) and its dialogs are checked for contrast in light and dark;
+  with the XDG directories of a desktop (`XDG_DATA_HOME`, `XDG_CONFIG_HOME`, `XDG_CONFIG_DIRS`) they show its apps and
+  entries.
 - Environment (`environment.rs`): the four switches have rows and the variables have none, but a list, which shows a
   stored variable; switching SDL 2 on puts its variable before the user's in the file. _Add Variable…_ opens a dialog
   whose _Save_ stays insensitive for `HOME` (with the reason) and for a `PATH` without `/usr/bin`, and stores a `PATH`

@@ -227,6 +227,14 @@ pub(super) fn anchors(page: Page) -> Vec<(&'static str, gtk::Widget)> {
     }
 }
 
+/// What finds the rows of the bindings of other pages' settings on Keyboard Shortcuts, once it
+/// is built.
+pub(super) fn finder(page: Page) -> Option<crate::widgets::shortcuts::Finder> {
+    (page == Page::KeyboardShortcuts)
+        .then(crate::widgets::shortcuts::take_finder)
+        .flatten()
+}
+
 /// The widgets of `page` above `row`, in the row's list: the Bar page's sizes and presets.
 pub(super) fn above(model: &Model, page: Page, row: &SettingRow) -> Vec<gtk::Widget> {
     if page == Page::Bar {

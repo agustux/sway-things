@@ -26,7 +26,7 @@ pub(super) fn without(items: &[String], indexes: &[usize]) -> Vec<String> {
 
 /// What a new binding `line` takes the place of, other than the row at `skip`.
 #[derive(Default)]
-struct Displaced {
+pub(super) struct Displaced {
     /// Unbinds of the user's bindings on the same keys.
     unbinds: Vec<Line>,
     /// Items of Sway Things' bindings on the same keys, which go.
@@ -36,7 +36,7 @@ struct Displaced {
 }
 
 impl Displaced {
-    fn of(
+    pub(super) fn of(
         listing: &Listing,
         line: &Line,
         keymap: Option<&dyn Keymap>,
@@ -62,7 +62,7 @@ impl Displaced {
 
     /// `items` with the bindings of Sway Things it takes the place of gone, and the items at
     /// `also` (by the same indexes) too.
-    fn clear(&self, items: &[String], also: Option<usize>) -> Vec<String> {
+    pub(super) fn clear(&self, items: &[String], also: Option<usize>) -> Vec<String> {
         let mut items = items.to_vec();
         for (item, unbind) in &self.changed {
             if let Some(slot) = items.get_mut(*item) {

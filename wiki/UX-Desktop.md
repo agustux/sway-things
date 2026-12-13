@@ -36,7 +36,8 @@ click away in the binding's dialog.
     its place, an unbind of the user's removes it, a keycode binding of the same key wins (the keyboard's keymap tells),
     or a `--locked` binding runs only on the lock screen next to one without it;
   - a **lock** when it can't be changed here: a line read after Sway Things' file, a mode whose name can't be written
-    back, keys that need quotes, a key of a media key group (_Part of the volume keys, switched on below._);
+    back, keys that need quotes, a key of a media key group (_Part of the volume keys, switched on below._). The keys of
+    the terminal, the launcher and Screenshots & Clipboard have no lock: they are changed here only;
   - _Removed_ and the keys struck through for a binding of the user's that Sway Things removes;
   - a round **↶ button** (_Back to Your Config's Binding_) on a binding of the user's that Sway Things changed or
     removes, which puts it back at once, like GNOME's reset of a changed shortcut.
@@ -78,9 +79,12 @@ click away in the binding's dialog.
     Esc closes (while the field listens, Esc only stops it). The change applies at once, without a reload.
 - **A binding that can't be changed here** opens the same dialog to look at: its title is what it does, the keys show
   without listening, a lock says why (_Read after Sway Things' file, so it can only be changed in your config_), the
-  details are expanded with _Open in Editor_ as the main button, and _Close_. A binding of another setting links to it:
-  a key of a media key group has _Show Switch_, which closes the dialog and points to its switch; a key that a setting
-  of another page owns gets _Open_ and the name of that page, which opens it at the setting.
+  details are expanded with _Open in Editor_ as the main button, and _Close_. A key of a media key group links to its
+  switch with _Show Switch_, which closes the dialog and points to it.
+- **The keys of another page's setting** (the terminal, the launcher, a key of Screenshots & Clipboard) open the dialog
+  with only the keys to change: no mode, action or options, since its page decides what it does, and _Open_ with the
+  name of that page. _Save_ stores the keys in that setting. _Remove_ undoes the choice of the terminal or launcher, so
+  the config's own binding is back on its keys, and leaves a key of Screenshots & Clipboard without keys.
 - **Add Mode…** opens a small dialog: _Name_, _Enter with_ (a field that takes keys like the binding dialog's, with the
   same line about keys in use), _Leave with Escape and Enter_ (on), and _Start with_: _Nothing_ or _Resize keys: H, J,
   K, L and the arrows_. While there is no mode called `resize`, it opens as sway's sample config has it: `resize`,
@@ -139,14 +143,18 @@ a line per item. What is rare or technical is in a dialog or a tooltip, not on e
   `XDG_CURRENT_DESKTOP` doesn't name sway, a framed warning above the rows says that no app reads the choices and how to
   set it.
 - **Terminal and launcher:** _Terminal_ and _App launcher_ offer the installed ones (foot, Alacritty, kitty, …; Fuzzel,
-  Wofi, Rofi, …). Without a choice the drop-down shows what the user's config binds to the keys now, by the name of a
-  known one (_foot_, _Wofi_), and its open list says where (_From your config, ~/.config/sway/config:5_); _Nothing_
-  without such a binding. A choice takes the keys, and the drop-down's tooltip says whose binding it takes the place of.
-  _Terminal keys_ and _Launcher keys_ (`$mod+Return` and `$mod+d`) are buttons that show the keys as people read them
-  (_Super + Enter_) and take new ones as they are pressed, like those of Screenshots & Clipboard. Below a row only what
-  keeps the keys from the choice, such as a line of the user's read after Sway Things' file, with _Open in Editor_. It
-  applies at once, without a reload. On Keyboard Shortcuts the binding has a lock that says _Terminal, chosen on Apps &
-  Autostart_; it can't be changed there, and its dialog has _Open Apps & Autostart_.
+  Wofi, Rofi, …). Without a choice the drop-down shows what the user's config binds now, by the name of a known one
+  (_foot_, _Wofi_), and its open list says where (_From your config, ~/.config/sway/config:5_); _Nothing_ without such a
+  binding. A choice takes over the binding that opens it already, so there is never a second one: the config's line that
+  runs `exec $term` or `exec $menu` as written, also one moved to other keys on Keyboard Shortcuts (with several, the
+  one on `$mod+Return` or `$mod+d`, else the first), else the keys `$mod+Return` and `$mod+d`. The drop-down's tooltip
+  says whose binding it takes the place of. Clearing the choice puts the config's binding back on its own keys. Below a
+  row only what keeps the keys from the choice, such as a line of the user's read after Sway Things' file, with _Open in
+  Editor_. It applies at once, without a reload.
+- **Terminal keys and Launcher keys** show the keys as keycaps (_Super_ _Enter_) with an arrow, and _Change on Keyboard
+  Shortcuts_ below the title. The keys are changed only there: a click on the row opens Keyboard Shortcuts at the
+  binding and points to it, the way a link points to a setting. Without a choice the row shows the keys of the config's
+  binding, else _No key_.
 - **Autostart:** a line that says what the list is, with _Add App…_, then one list, a line per entry: its icon (a
   terminal sign for a command line), its name or command line, and where it comes from in a few words (_Added here_,
   _Command added here_, _System autostart_, _Your autostart folder_, _Your config, line 6_, _Your config, line 8, and at
@@ -176,13 +184,12 @@ a line per item. What is rare or technical is in a dialog or a tooltip, not on e
 
 - **Three parts, each with a switch:** _Screenshot keys_, _Clipboard history_ and _Recording key_. Nothing is bound or
   started while a switch is off, so the page changes nothing until asked.
-- **Keys:** a button per key shows it as people read it (_Alt + Print_); a click takes new keys as they are pressed,
-  like the field of the Keyboard Shortcuts dialog (sway passes every key to it meanwhile; Backspace removes the key,
-  Escape keeps it). A key that types needs Super, Ctrl or Alt. Defaults like other desktops: _Print_ a region (drag, or
-  click a window), _Alt + Print_ the focused window, _Shift + Print_ the focused display, _Ctrl + Print_ all displays,
-  _Super + Shift + V_ the history, _Ctrl + Alt + Shift + R_ start and stop a recording. Below a key, what it takes the
-  place of in the user's config; the Keyboard Shortcuts page lists the keys too, with a lock, can't change them there
-  (their dialog has _Open Screenshots & Clipboard_), and refuses them to its own bindings. A key applies at once.
+- **Keys:** a row per key shows it as keycaps (_Alt_ _Print_) with an arrow, like the terminal's keys on Apps &
+  Autostart: the keys are changed on Keyboard Shortcuts, and a click on the row opens it at the binding. A key that
+  types needs Super, Ctrl or Alt. Defaults like other desktops: _Print_ a region (drag, or click a window), _Alt +
+  Print_ the focused window, _Shift + Print_ the focused display, _Ctrl + Print_ all displays, _Super + Shift + V_ the
+  history, _Ctrl + Alt + Shift + R_ start and stop a recording. Below a key, what it takes the place of in the user's
+  config. Keyboard Shortcuts refuses these keys to its own bindings. A key applies at once.
 - **Where screenshots go:** _Copy and save_ (the default), _Copy to the clipboard_ or _Save to the folder_; the folder
   (empty for _Screenshots_ in the pictures folder, made when the first file goes there); the file name pattern with
   `%Y`, `%m`, `%d`, `%H`, `%M`, `%S` and the next name below it, updated every second. Two screenshots in one second get

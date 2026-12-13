@@ -1544,3 +1544,183 @@ fn removing_a_mode_removes_its_bindings_and_the_keys_that_enter_it() {
         ]
     );
 }
+
+/// Stores `changes` in `state`.
+fn store(state: &mut State, changes: owned::Changes) {
+    for (key, value) in changes {
+        match value {
+            Some(value) => state.set(key, None, value, None).map(drop).unwrap(),
+            None => state.reset(key, None).map(drop).unwrap(),
+        }
+    }
+}
+
+const SAMPLE: &str = "set $mod Mod4\n\
+    set $term foot\n\
+    set $menu wmenu-run\n\
+    bindsym $mod+Return exec $term\n\
+    bindsym $mod+d exec $menu\n\
+    include ~/.config/sway/sway-things/*.conf\n";
+
+#[test]
+fn choosing_a_launcher_takes_over_the_binding_that_opens_it() {
+    use crate::apps::launchers::{Binding, LAUNCHER, LAUNCHER_KEYS};
+    let dir = tempfile::tempdir().unwrap();
+    let mut state = state(&dir);
+    let locations = locations();
+    let path = locations.path(crate::registry::ConfigFile::Bindings);
+    let launcher = Binding::of(LAUNCHER).unwrap();
+    let text = |state: &State, key: &str| match state.get(key, None) {
+        Some(Value::Text(text)) => text.clone(),
+        _ => String::new(),
+    };
+    let launchers = |listing: &Listing| {
+        listing
+            .rows()
+            .iter()
+            .filter(|row| {
+                row.in_effect
+                    && row
+                        .line
+                        .command
+                        .as_deref()
+                        .is_some_and(|c| c.contains("menu"))
+                    || row.kind == (RowKind::App { key: LAUNCHER })
+            })
+            .map(|row| row.line.keys.clone())
+            .collect::<Vec<_>>()
+    };
+
+    // The config's binding moved to other keys on the page, then a launcher chosen: one binding,
+    // on the keys the user gave it.
+    let status = status(SAMPLE, &locations);
+    set_items(
+        &mut state,
+        &["unbindsym Mod4+d => bindsym $mod+space exec wmenu-run"],
+    );
+    let now = Listing::new(&status, &state, &path, None);
+    // Without a choice, its keys are those of the binding a choice takes over.
+    assert_eq!(
+        owned::row_of(&now, LAUNCHER_KEYS).map(|row| row.line.keys.as_str()),
+        Some("Mod4+space")
+    );
+    let changes = owned::choose(&now, &ours::items(&state), launcher, "fuzzel");
+    store(&mut state, changes);
+    assert_eq!(text(&state, LAUNCHER_KEYS), "$mod+space");
+    assert_eq!(ours::items(&state), ["unbindsym Mod4+d"]);
+    let now = Listing::new(&status, &state, &path, None);
+    assert_eq!(launchers(&now), ["Mod4+space"]);
+
+    // The keys of the launcher are those of its row.
+    assert_eq!(
+        owned::row_of(&now, LAUNCHER_KEYS).map(|row| &row.kind),
+        Some(&RowKind::App { key: LAUNCHER })
+    );
+    // Another launcher keeps the keys.
+    let changes = owned::choose(&now, &ours::items(&state), launcher, "wofi --show drun");
+    store(&mut state, changes);
+    assert_eq!(text(&state, LAUNCHER_KEYS), "$mod+space");
+
+    // New keys on the page go to the setting; a binding of Sway Things there goes.
+    set_items(&mut state, &["unbindsym Mod4+d", "bindsym $mod+p kill"]);
+    let now = Listing::new(&status, &state, &path, None);
+    let row = now
+        .rows()
+        .iter()
+        .position(|row| row.kind == (RowKind::App { key: LAUNCHER }))
+        .unwrap();
+    assert!(now.rows()[row].editable());
+    let changes = owned::rekey(&now, &ours::items(&state), row, "$mod+p", None);
+    assert_eq!(
+        changes,
+        [
+            (LAUNCHER_KEYS, Some(Value::Text("$mod+p".to_owned()))),
+            (
+                BINDINGS,
+                Some(Value::List(vec!["unbindsym Mod4+d".to_owned()]))
+            ),
+        ]
+    );
+    store(&mut state, changes);
+
+    // Removing it on the page clears the choice: the config's binding is back on its keys.
+    let now = Listing::new(&status, &state, &path, None);
+    let row = now
+        .rows()
+        .iter()
+        .position(|row| row.kind == (RowKind::App { key: LAUNCHER }))
+        .unwrap();
+    let changes = owned::remove(&now, &ours::items(&state), row);
+    store(&mut state, changes);
+    assert_eq!(text(&state, LAUNCHER), "");
+    assert_eq!(ours::items(&state), Vec::<String>::new());
+    let now = Listing::new(&status, &state, &path, None);
+    assert_eq!(launchers(&now), ["Mod4+d"]);
+}
+
+#[test]
+fn a_launcher_takes_the_binding_on_the_default_keys_first_or_the_default_keys() {
+    use crate::apps::launchers::{Binding, LAUNCHER_KEYS, TERMINAL, TERMINAL_KEYS};
+    let dir = tempfile::tempdir().unwrap();
+    let state = state(&dir);
+    let locations = locations();
+    let path = locations.path(crate::registry::ConfigFile::Bindings);
+    let terminal = Binding::of(TERMINAL).unwrap();
+    let keys_of = |config: &str, binding: Binding| {
+        let status = status(config, &locations);
+        let now = Listing::new(&status, &state, &path, None);
+        owned::choose(&now, &[], binding, "kitty")
+            .into_iter()
+            .find(|(key, _)| *key == binding.keys_key)
+            .and_then(|(_, value)| value)
+    };
+    let text = |text: &str| Some(Value::Text(text.to_owned()));
+    // Two bindings of `$term`: the one on the default keys.
+    let two = "set $mod Mod4\nset $term foot\n\
+        bindsym $mod+t exec $term\nbindsym $mod+Return exec $term\n\
+        include ~/.config/sway/sway-things/*.conf\n";
+    assert_eq!(keys_of(two, terminal), text("$mod+Return"));
+    // Not on the default keys: the first.
+    let moved = "set $mod Mod4\nset $term foot\n\
+        bindsym $mod+t exec $term\nbindsym Ctrl+Mod1+t exec $term\n\
+        include ~/.config/sway/sway-things/*.conf\n";
+    assert_eq!(keys_of(moved, terminal), text("$mod+t"));
+    // None, or only after Sway Things' file: the default keys.
+    let none = "set $mod Mod4\nbindsym $mod+Return exec foot\n\
+        include ~/.config/sway/sway-things/*.conf\nbindsym $mod+y exec $term\n";
+    assert_eq!(keys_of(none, terminal), None);
+    assert_eq!(TERMINAL_KEYS, terminal.keys_key);
+    assert_ne!(LAUNCHER_KEYS, terminal.keys_key);
+}
+
+#[test]
+fn a_key_of_another_page_is_changed_and_emptied_on_the_page() {
+    use crate::capture::{KEY_REGION, SCREENSHOTS};
+    let dir = tempfile::tempdir().unwrap();
+    let mut state = state(&dir);
+    state
+        .set(SCREENSHOTS, None, Value::Bool(true), None)
+        .unwrap();
+    let locations = locations();
+    let path = locations.path(crate::registry::ConfigFile::Bindings);
+    let status = status(USER, &locations);
+    let now = Listing::new(&status, &state, &path, None);
+    let row = now
+        .rows()
+        .iter()
+        .position(|row| row.kind == (RowKind::Feature { key: KEY_REGION }))
+        .unwrap();
+    assert!(now.rows()[row].editable());
+    assert_eq!(
+        owned::rekey(&now, &[], row, "$mod+Print", None),
+        [(KEY_REGION, Some(Value::Text("$mod+Print".to_owned())))]
+    );
+    assert_eq!(
+        owned::remove(&now, &[], row),
+        [(KEY_REGION, Some(Value::Text(String::new())))]
+    );
+    assert_eq!(
+        owned::stored_keys(&line("bindsym Mod4+Shift+x nop"), Modifiers::SUPER),
+        "$mod+Shift+x"
+    );
+}

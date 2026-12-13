@@ -87,12 +87,22 @@ pub const SHOW_GENERATED: &str = "show-generated";
 /// ([`Link::parse`](sway_things_core::registry::Link::parse)).
 pub const OPEN_LINK: &str = "open-link";
 
+/// The window's action that opens Keyboard Shortcuts at the binding whose keys are a setting of
+/// another page; its parameter is the key of that setting.
+pub const SHOW_BINDING: &str = "show-binding";
+
 /// The window's action that asks whether to reload sway, and reloads it on yes.
 pub const RELOAD_SWAY: &str = "reload-sway";
 
 /// The window's action that shows the instructions for the include line while Sway Things is
 /// read-only.
 pub const SHOW_INSTRUCTIONS: &str = "show-instructions";
+
+/// Opens Keyboard Shortcuts in the window of `widget` at the binding whose keys are the setting
+/// `key`, pointed to like a deep link.
+pub fn show_binding(widget: &impl IsA<gtk::Widget>, key: &str) {
+    ask_window(widget, SHOW_BINDING, Some(&key.to_variant()));
+}
 
 /// Asks the window of `widget` whether to reload sway, as the reload banner does.
 pub fn confirm_reload(widget: &impl IsA<gtk::Widget>) {

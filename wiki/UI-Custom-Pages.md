@@ -62,19 +62,26 @@
   says whether they are free, the clashes, the action, the details (`gtk::Expander`) and _Remove_ / _Back to Your
   Config's Binding_ / _Save_; their changes store the list `bindings::edit` makes (`Model::set` of
   `shortcuts.bindings`). A binding that isn't `Row::editable` opens it read only, with a button to the setting that owns
-  it (`owner`, opened through `Window::open_link`). Its key field listens with an `EventControllerKey` in the capture
-  phase and asks for every key (`gdk::Toplevel::inhibit_system_shortcuts`) while it does, taking the keysym of the key's
-  first level in the event's layout, so Shift+1 is `Shift+1` as sway's raw keysyms see it; the modifiers held meanwhile
-  list the keys taken with them. The apps it offers are `gio::AppInfo::all()` with the field codes of their command
-  lines left out. The list item has no row; a media key switch has one only while its program is installed or it is
-  stored, with what its keys clash with below it; the switch of its on-screen display only below a shown switch, while
-  `swayosd-client` is in `Model::search_path` (`$PATH`, or a directory a test sets) or it is stored, with the note of
-  `shortcuts/osd.rs` below it (`swayosd::server`, read again on each change of the model, when the note is mapped and
-  when the window becomes active). The cheat sheet (`sheet.rs`) is a `Sheet` of the rows in effect in the page's groups,
-  drawn by one `gtk::PrintOperation` in points for both entries of the menu: `PrintDialog` to print, `Export` for the
-  PDF, into a new hidden file next to the one picked in a `gtk::FileDialog` that is then renamed over it. `begin-print`
-  lays the blocks out with Pango (pangocairo draws them) and `paginate` puts them in two columns per page, keeping a
-  heading with its first line; `balanced` shortens the columns of a one-page sheet.
+  it (`owner`, opened through `Window::open_link`). The binding of another page's setting (`RowKind::App`,
+  `RowKind::Feature`) shows only the key field: _Save_ and _Remove_ store what `bindings::owned::rekey` and
+  `owned::remove` return (`shortcuts::store_changes`, which sets or resets each setting). The list leaves a `Finder`
+  behind (`shortcuts::take_finder`), which the page view keeps: `PageView::point_to_binding` tints the row of the
+  binding whose keys are a given setting (`owned::row_of`) like a link's, focuses it and scrolls it to the middle of the
+  page, looking it up and centering it again on each frame until it stays put (the rows above a page just built still
+  change height, and the list may be built again), for the window's `show-binding` action (`widgets::show_binding`). Its
+  key field listens with an `EventControllerKey` in the capture phase and asks for every key
+  (`gdk::Toplevel::inhibit_system_shortcuts`) while it does, taking the keysym of the key's first level in the event's
+  layout, so Shift+1 is `Shift+1` as sway's raw keysyms see it; the modifiers held meanwhile list the keys taken with
+  them. The apps it offers are `gio::AppInfo::all()` with the field codes of their command lines left out. The list item
+  has no row; a media key switch has one only while its program is installed or it is stored, with what its keys clash
+  with below it; the switch of its on-screen display only below a shown switch, while `swayosd-client` is in
+  `Model::search_path` (`$PATH`, or a directory a test sets) or it is stored, with the note of `shortcuts/osd.rs` below
+  it (`swayosd::server`, read again on each change of the model, when the note is mapped and when the window becomes
+  active). The cheat sheet (`sheet.rs`) is a `Sheet` of the rows in effect in the page's groups, drawn by one
+  `gtk::PrintOperation` in points for both entries of the menu: `PrintDialog` to print, `Export` for the PDF, into a new
+  hidden file next to the one picked in a `gtk::FileDialog` that is then renamed over it. `begin-print` lays the blocks
+  out with Pango (pangocairo draws them) and `paginate` puts them in two columns per page, keeping a heading with its
+  first line; `balanced` shortens the columns of a one-page sheet.
 - **Touchpad gestures** (`shortcuts/gestures.rs`, `gesture_dialog.rs`): a section after the shortcuts with a
   `GestureList`: the line that offers the suggested swipes (`bindings::gestures::add_suggested`) while no gesture is in
   effect, a `ListBox` of the rows of `Model::gestures` (the core's `GestureListing`) rebuilt when it or whether the
@@ -83,9 +90,9 @@
   fingers of its range and the directions that fit it, the `ActionPicker` the shortcut dialog uses too, the line that
   says which gesture it takes the place of, and stores through `gestures::save` and `gestures::remove`.
 - **Screenshots & Clipboard page** (`crates/gui/src/widgets/capture.rs`): rows from the registry, with the page's parts
-  through `page_view/parts.rs`. A row of keys gets a `KeyButton` in place of its text field (bound to the field's
-  sensitivity), which listens like the Keyboard Shortcuts dialog's field (`EventControllerKey` in the capture phase,
-  `inhibit_system_shortcuts`, the shared `shortcuts::capture`) and stores the keys after `check_keys`; below it, the
+  through `page_view/parts.rs`. A row of keys shows the keys of its binding (`owned::row_of`) as keycaps with a chevron
+  on a flat button in place of its text field (`key_link`); the button, which takes the focus, and its list item, which
+  is activatable but not focusable, open the binding on Keyboard Shortcuts (`widgets::show_binding`). Below it, the
   clashes of its `RowKind::Feature` row in `Model::bindings`. Below the switches: the missing programs and their
   packages (`capture::tools`), the launcher, recorder and editor in use; below a file name, the next name (every second
   while on screen); below the history, the password note, the user's own history (`clipboard::own_history`, or a foreign
@@ -138,15 +145,17 @@
   `crates/gui/src/apps.rs`, read once at startup in `gio::spawn_blocking` while the model loads (`apps::preload`),
   before the window is built. Their choices follow the model (`SettingRow::set_choices`, from `apps::below`): the first
   item, no choice, is named after the app or command in effect without one, which isn't offered twice. The note below a
-  row says only what goes wrong. The keys of the terminal and launcher use the button of keys of Screenshots & Clipboard
-  (`capture::follow`). The `AutostartList` (`apps/autostart.rs`), above the runner's row in the "Autostart" section,
-  puts Sway Things' entries, the XDG autostart entries and the user's `exec` lines in one section list (`widgets::list`)
-  and the entries that don't start in this session in a second one in an expander, a line each, rebuilt when the model
-  changes; its switches change `autostart.entries` and `autostart.hidden` item by item (`Model::list`, `Model::set`). A
-  click on a line opens its details (`apps/dialogs.rs`), where _Remove_ changes `autostart.entries` and _Start Now_
-  starts the entry (`Model::start_autostart`, whose queue has the core start it: `sessions_mut().autostart()`, an
-  `autostart::StartNow`); _Add App…_ and the command it asks for use the Network page's `Dialog`. The two lists have no
-  rows of their own.
+  row says only what goes wrong. A choice of the terminal or launcher, and its reset, go through `apps::choose`, which
+  `apps::follow` gives the row to store with (`SettingRow::store_with`): it stores what `bindings::owned::choose`
+  returns, so the choice takes over the binding that opens it already. The keys of the terminal and launcher use the key
+  rows of Screenshots & Clipboard (`capture::follow`). The `AutostartList` (`apps/autostart.rs`), above the runner's row
+  in the "Autostart" section, puts Sway Things' entries, the XDG autostart entries and the user's `exec` lines in one
+  section list (`widgets::list`) and the entries that don't start in this session in a second one in an expander, a line
+  each, rebuilt when the model changes; its switches change `autostart.entries` and `autostart.hidden` item by item
+  (`Model::list`, `Model::set`). A click on a line opens its details (`apps/dialogs.rs`), where _Remove_ changes
+  `autostart.entries` and _Start Now_ starts the entry (`Model::start_autostart`, whose queue has the core start it:
+  `sessions_mut().autostart()`, an `autostart::StartNow`); _Add App…_ and the command it asks for use the Network page's
+  `Dialog`. The two lists have no rows of their own.
 - **XKB options** (`crates/gui/src/widgets/xkb_options.rs`): below the options row, drop-downs for what Caps Lock does
   (`ctrl:nocaps`, `caps:escape`, `caps:swapescape`, `caps:none`), the Compose key (`compose:`) and the layout switching
   shortcut (`grp:`), a switch for `ctrl:swap_lalt_lctl`, and the `OptionBrowser`: every option of the rules by group,

@@ -198,6 +198,6 @@ in the core or a front end, is a constant of the registry module that defines th
 never a string literal; the architecture test checks it (R4).
 
 Pages that don't fit the row model are hand-written GTK widgets: the Displays canvas, the pages of the live services
-(Bluetooth, Network, Sound), the list of bindings on Keyboard Shortcuts with its dialog, the key buttons and notes of
+(Bluetooth, Network, Sound), the list of bindings on Keyboard Shortcuts with its dialog, the key rows and notes of
 Screenshots & Clipboard, and the bar layout editor (the module chips of the Bar page). They still read and write
 settings through the registry.

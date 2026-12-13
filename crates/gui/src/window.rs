@@ -16,7 +16,8 @@ use crate::i18n::{msg, msg_plural, ntrf, tr, trf};
 use crate::model::Model;
 use crate::widgets::{
     BluetoothBus, Endpoints, GeneratedWindow, NetworkBus, OPEN_LINK, PageView, Panes, PrintService,
-    RELOAD_SWAY, SHOW_GENERATED, SHOW_INSTRUCTIONS, ScanService, Sidebar, SoundServer, Welcome,
+    RELOAD_SWAY, SHOW_BINDING, SHOW_GENERATED, SHOW_INSTRUCTIONS, ScanService, Sidebar,
+    SoundServer, Welcome,
 };
 
 /// The width of the sidebar, in pixels.
@@ -302,6 +303,21 @@ impl Window {
         shortcuts.add_shortcut(escape);
         shortcuts.add_shortcut(search);
         self.add_controller(shortcuts);
+    }
+
+    /// Opens Keyboard Shortcuts at the binding whose keys are the setting `key` of another page,
+    /// pointed to like the row of a link.
+    pub fn show_binding(&self, key: &str) {
+        let page = Page::KeyboardShortcuts;
+        self.show_page(page);
+        if let Some(view) = self
+            .imp()
+            .pages
+            .child_by_name(page.id())
+            .and_downcast::<PageView>()
+        {
+            view.point_to_binding(key);
+        }
     }
 
     /// Opens `page` and marks it in the sidebar. Opening a page from the welcome screen counts as
@@ -869,7 +885,8 @@ impl Window {
 
     /// The actions the pages ask the window for, so none of them reaches for it: show the
     /// generated config ([`crate::widgets::show_generated`]), open a link
-    /// ([`crate::widgets::open_link`]).
+    /// ([`crate::widgets::open_link`]), open the binding of a setting
+    /// ([`crate::widgets::show_binding`]).
     fn build_actions(&self) {
         let show_generated = gtk::gio::ActionEntry::builder(SHOW_GENERATED)
             .parameter_type(Some(glib::VariantTy::STRING))
@@ -894,6 +911,14 @@ impl Window {
                 }
             })
             .build();
+        let show_binding = gtk::gio::ActionEntry::builder(SHOW_BINDING)
+            .parameter_type(Some(glib::VariantTy::STRING))
+            .activate(|window: &Self, _, parameter| {
+                if let Some(key) = parameter.and_then(glib::Variant::get::<String>) {
+                    window.show_binding(&key);
+                }
+            })
+            .build();
         let reload_sway = gtk::gio::ActionEntry::builder(RELOAD_SWAY)
             .activate(|window: &Self, _, _| window.confirm_reload())
             .build();
@@ -905,7 +930,13 @@ impl Window {
                 }
             })
             .build();
-        self.add_action_entries([show_generated, open_link, reload_sway, show_instructions]);
+        self.add_action_entries([
+            show_generated,
+            open_link,
+            show_binding,
+            reload_sway,
+            show_instructions,
+        ]);
     }
 
     fn build_page(&self, page: Page) -> PageView {
