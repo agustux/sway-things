@@ -35,11 +35,14 @@ use gtk::glib;
 use gtk::prelude::*;
 use gtk::subclass::prelude::*;
 use sway_things_core::delegate;
-use sway_things_core::printers::{Bus, Cups, Endpoint, Error, Snapshot, Watch};
+use sway_things_core::printers::{
+    Bus, Cups, Endpoint, Error, PACKAGE, START_COMMAND, Snapshot, Watch,
+};
 
+use super::copy_block::install_command;
 use super::list::{heading, hint, labels_in, remove_row, section};
 use super::{Placeholder, search_button};
-use crate::i18n::{Rich, msg, tr, tr_rich};
+use crate::i18n::{Rich, msg, tr};
 use crate::style;
 
 /// How often the page asks CUPS whether its state changed while it is on screen.
@@ -61,9 +64,20 @@ pub enum Service {
     },
     /// No CUPS: the page shows it as unavailable (windows in tests that don't need it).
     Off,
+    /// No CUPS, and it isn't installed either (tests).
+    NotInstalled,
 }
 
 impl Service {
+    /// Whether CUPS is installed there.
+    fn is_installed(&self) -> bool {
+        match self {
+            Self::System => sway_things_core::printers::installed(),
+            Self::At { .. } | Self::Off => true,
+            Self::NotInstalled => false,
+        }
+    }
+
     /// The bus where cups-pk-helper and Avahi are.
     fn bus(&self) -> Bus {
         match self {
@@ -71,9 +85,19 @@ impl Service {
             Self::At {
                 bus: Some(address), ..
             } => Bus::Address(address.clone()),
-            Self::At { bus: None, .. } | Self::Off => Bus::Off,
+            Self::At { bus: None, .. } | Self::Off | Self::NotInstalled => Bus::Off,
         }
     }
+}
+
+/// What the placeholder in place of the printers shows.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Missing {
+    icon: String,
+    title: String,
+    text: Rich,
+    /// The command that helps, to copy.
+    command: Option<String>,
 }
 
 /// The widgets of the section of the scanners, and what it shows.
@@ -132,8 +156,8 @@ mod imp {
         pub content: gtk::Box,
         /// Shown instead of the controls while CUPS can't be reached.
         pub missing: gtk::Box,
-        /// The icon, title and text the placeholder in `missing` was built with.
-        pub missing_shown: RefCell<Option<(String, String, crate::i18n::Rich)>>,
+        /// What the placeholder in `missing` was built with.
+        pub missing_shown: RefCell<Option<super::Missing>>,
         /// The sections.
         pub controls: gtk::Box,
         /// The error of the last action that failed.
@@ -521,7 +545,7 @@ impl PrintersPage {
             Service::At { socket, .. } => {
                 Ok(Cups::at(Endpoint::Socket(socket.clone())).with_admin_bus(service.bus()))
             }
-            Service::Off => Err(Error::Unavailable(msg!("no CUPS").into())),
+            Service::Off | Service::NotInstalled => Err(Error::Unavailable(msg!("no CUPS").into())),
         };
         match cups {
             Ok(cups) => {
@@ -579,15 +603,32 @@ impl PrintersPage {
             }
             Err(error) => {
                 imp.snapshot.replace(None);
-                let (icon, title, text) = match &error {
-                    Error::Unavailable(_) => (
-                        "printer-error-symbolic",
-                        tr(msg!("CUPS isn't running")),
-                        tr_rich(msg!(
-                            "The printing service isn't running. Start it with `systemctl start \
-                             cups.socket`. This page updates automatically."
-                        )),
-                    ),
+                let mut command = None;
+                let (icon, title, text): (_, _, Rich) = match &error {
+                    Error::Unavailable(_) if !imp.service.borrow().is_installed() => {
+                        command = Some(install_command(&[PACKAGE]));
+                        (
+                            "printer-error-symbolic",
+                            tr(msg!("CUPS isn't installed")),
+                            tr(msg!(
+                                "CUPS is the service that prints. Install it with this command. \
+                                 This page updates automatically."
+                            ))
+                            .into(),
+                        )
+                    }
+                    Error::Unavailable(_) => {
+                        command = Some(START_COMMAND.to_owned());
+                        (
+                            "printer-error-symbolic",
+                            tr(msg!("CUPS isn't running")),
+                            tr(msg!(
+                                "CUPS is the service that prints. This command makes it ready now and \
+                                 after every restart. This page updates automatically."
+                            ))
+                            .into(),
+                        )
+                    }
                     Error::Remote(_) => (
                         "printer-network-symbolic",
                         tr(msg!("Printers are on another computer")),
@@ -599,23 +640,36 @@ impl PrintersPage {
                         error.text().rich(),
                     ),
                 };
-                self.show_missing(icon, title, text);
+                self.show_missing(icon, title, text, command);
             }
         }
     }
 
-    /// Shows the placeholder with `icon`, `title` and `text` instead of the printers; the
-    /// scanners stay. It is only built again when one of them changes, so every poll doesn't
+    /// Shows the placeholder with `icon`, `title`, `text` and the `command` that helps instead
+    /// of the printers; the scanners stay. It is only built again when one of them changes, so every poll doesn't
     /// make a screen reader read it again.
-    pub(super) fn show_missing(&self, icon: &str, title: &str, text: impl Into<Rich>) {
+    pub(super) fn show_missing(
+        &self,
+        icon: &str,
+        title: &str,
+        text: impl Into<Rich>,
+        command: Option<String>,
+    ) {
         let imp = self.imp();
-        let text = text.into();
-        let wanted = (icon.to_owned(), title.to_owned(), text.clone());
+        let wanted = Missing {
+            icon: icon.to_owned(),
+            title: title.to_owned(),
+            text: text.into(),
+            command,
+        };
         if imp.missing_shown.borrow().as_ref() != Some(&wanted) {
             while let Some(child) = imp.missing.first_child() {
                 imp.missing.remove(&child);
             }
-            let placeholder = Placeholder::new(icon, title, text);
+            let placeholder = Placeholder::new(icon, title, wanted.text.clone());
+            if let Some(command) = &wanted.command {
+                placeholder.add_command(command);
+            }
             placeholder.set_hexpand(true);
             imp.missing.append(&placeholder);
             imp.missing_shown.replace(Some(wanted));

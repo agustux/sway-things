@@ -11,6 +11,8 @@ use crate::i18n::{Rich, msg, tr};
 use crate::style;
 
 mod imp {
+    use std::cell::RefCell;
+
     use gtk::glib;
     use gtk::prelude::*;
     use gtk::subclass::prelude::*;
@@ -20,6 +22,8 @@ mod imp {
         pub icon: gtk::Image,
         pub title: gtk::Label,
         pub text: gtk::Label,
+        /// The command below the text, if one helps.
+        pub command: RefCell<Option<gtk::Box>>,
     }
 
     impl Default for Placeholder {
@@ -33,6 +37,7 @@ mod imp {
                     .accessible_role(gtk::AccessibleRole::Heading)
                     .build(),
                 text: gtk::Label::default(),
+                command: RefCell::default(),
             }
         }
     }
@@ -70,6 +75,9 @@ mod imp {
             self.icon.unparent();
             self.title.unparent();
             self.text.unparent();
+            if let Some(command) = self.command.take() {
+                command.unparent();
+            }
         }
     }
 
@@ -132,6 +140,19 @@ impl Placeholder {
         imp.icon.set_icon_name(Some(icon_name));
         imp.title.set_text(title);
         super::verbatim::set(&imp.text, text);
+    }
+
+    /// Adds `command`, to copy and run in a terminal, below the text: for a page that shows
+    /// something once the user ran it.
+    pub fn add_command(&self, command: &str) {
+        let block = super::CopyBlock::command(command);
+        let root = block.widget().clone();
+        root.set_halign(gtk::Align::Center);
+        root.set_margin_top(6);
+        root.set_parent(self);
+        if let Some(old) = self.imp().command.replace(Some(root)) {
+            old.unparent();
+        }
     }
 
     /// The placeholder for a page that isn't built yet.

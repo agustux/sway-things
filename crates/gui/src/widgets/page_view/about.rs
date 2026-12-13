@@ -121,7 +121,7 @@ pub(super) async fn read_details(
     let cups = match services.print {
         PrintService::System => Cups::local().ok(),
         PrintService::At { socket, .. } => Some(Cups::at(Endpoint::Socket(socket))),
-        PrintService::Off => None,
+        PrintService::Off | PrintService::NotInstalled => None,
     };
     Details::read(
         compositor,

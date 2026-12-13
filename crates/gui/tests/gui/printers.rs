@@ -3,6 +3,8 @@
 
 //! The Printers page against CUPS's stand-in.
 
+use sway_things_core::packages::Manager;
+
 use super::*;
 
 /// Two printers CUPS knows from before: "Front Desk", paused and low on toner, and "Office", the
@@ -398,20 +400,35 @@ pub(crate) fn check_printers_add() -> Outcome {
 
 /// Without CUPS, the page says so instead of an empty list.
 pub(crate) fn check_printers_missing() -> Outcome {
-    let page = PrintersPage::new(&PrintService::Off);
-    let window = gtk::Window::new();
-    window.set_child(Some(&page));
-    window.present();
-    settle(&window)?;
-    let texts = page.placeholder().ok_or("  no placeholder")?;
-    ensure(
-        texts.first().map(String::as_str) == Some("CUPS isn't running")
-            && texts
-                .get(1)
-                .is_some_and(|text| text.contains("cups.socket")),
-        &format!("  placeholder: {texts:?}"),
-    )?;
-    window.destroy();
+    let install = Manager::detect().map_or_else(
+        || "cups".to_owned(),
+        |manager| manager.install_command(&["cups"]),
+    );
+    for (service, title, command) in [
+        (
+            PrintService::Off,
+            "CUPS isn't running",
+            "sudo systemctl enable --now cups.socket",
+        ),
+        (
+            PrintService::NotInstalled,
+            "CUPS isn't installed",
+            install.as_str(),
+        ),
+    ] {
+        let page = PrintersPage::new(&service);
+        let window = gtk::Window::new();
+        window.set_child(Some(&page));
+        window.present();
+        settle(&window)?;
+        let texts = page.placeholder().ok_or("  no placeholder")?;
+        ensure(
+            texts.first().map(String::as_str) == Some(title)
+                && texts.last().map(String::as_str) == Some(command),
+            &format!("  placeholder: {texts:?}"),
+        )?;
+        window.destroy();
+    }
     Ok(())
 }
 

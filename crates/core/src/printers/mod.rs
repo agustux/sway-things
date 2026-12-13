@@ -458,6 +458,21 @@ pub struct Job {
     pub created: Option<i64>,
 }
 
+/// The package with CUPS's server: named the same on every distribution Sway Things is packaged
+/// for.
+pub const PACKAGE: &str = "cups";
+/// The command that makes CUPS ready now and at every boot, to show; never run. The socket is
+/// enough: systemd starts `cupsd` when something connects to it.
+pub const START_COMMAND: &str = "sudo systemctl enable --now cups.socket";
+
+/// Where the distributions keep `cupsd`: not always in a user's `$PATH`.
+const CUPSD: [&str; 3] = ["/usr/sbin/cupsd", "/usr/bin/cupsd", "/sbin/cupsd"];
+
+/// Whether CUPS's server is installed, to tell a CUPS that doesn't run from one that is missing.
+pub fn installed() -> bool {
+    CUPSD.iter().any(|path| std::path::Path::new(path).exists())
+}
+
 /// What went wrong.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Error {
