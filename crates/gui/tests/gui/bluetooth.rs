@@ -234,6 +234,13 @@ pub(crate) fn check_bluetooth_adapter(page: &BluetoothPage, stand_in: &StandIn) 
 pub(crate) fn check_bluetooth_pages() -> Vec<(String, Outcome)> {
     vec![
         (
+            "bluetooth: without its service, the command that starts it".to_owned(),
+            offers_command(
+                &BluetoothPage::new(&BluetoothBus::Off),
+                "sudo systemctl enable --now bluetooth",
+            ),
+        ),
+        (
             "bluetooth: devices, pairing and power".to_owned(),
             check_bluetooth(),
         ),

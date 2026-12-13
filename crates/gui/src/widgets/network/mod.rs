@@ -763,18 +763,22 @@ impl NetworkPage {
                 // NetworkManager is gone, and with it our agent.
                 imp.agent.set(false);
                 self.close_prompt();
-                let (title, text) = match error {
+                let (title, text, command) = match error {
                     Error::Unavailable(_) => (
                         tr(msg!("NetworkManager isn't running")),
-                        tr_rich(msg!(
-                            "The network service isn't running. Start it with `systemctl start \
-                             NetworkManager`. This page updates automatically."
-                        ))
-                        .clone(),
+                        Rich::from(tr(msg!(
+                            "The network service isn't running. This command starts it now and \
+                             after every restart. This page updates automatically."
+                        ))),
+                        Some("sudo systemctl enable --now NetworkManager"),
                     ),
-                    other => (tr(msg!("The network can't be read")), other.text().rich()),
+                    other => (
+                        tr(msg!("The network can't be read")),
+                        other.text().rich(),
+                        None,
+                    ),
                 };
-                self.show_missing("network-offline-symbolic", title, text, false);
+                self.show_missing("network-offline-symbolic", title, text, command, false);
                 self.update_scan();
                 return;
             }
@@ -914,15 +918,22 @@ impl NetworkPage {
         off.is_visible().then(|| labels_in(off.upcast_ref()))
     }
 
-    fn show_missing(&self, icon: &str, title: &str, text: impl Into<Rich>, turn_on: bool) {
+    /// Shows the placeholder with `icon`, `title`, `text` and the `command` that helps instead
+    /// of the controls, with a button that turns networking on if `turn_on`.
+    fn show_missing(
+        &self,
+        icon: &str,
+        title: &str,
+        text: impl Into<Rich>,
+        command: Option<&str>,
+        turn_on: bool,
+    ) {
         let imp = self.imp();
-        while let Some(child) = imp.missing.first_child() {
-            imp.missing.remove(&child);
-        }
         let placeholder = Placeholder::new(icon, title, text);
-        placeholder.set_hexpand(true);
-        imp.missing.append(&placeholder);
-        if turn_on {
+        if let Some(command) = command {
+            placeholder.add_command(command);
+        }
+        if placeholder.replace_in(&imp.missing) && turn_on {
             let button = gtk::Button::with_label(tr(msg!("Turn On")));
             button.set_halign(gtk::Align::Center);
             button.add_css_class("suggested-action");

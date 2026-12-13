@@ -155,6 +155,28 @@ impl Placeholder {
         }
     }
 
+    /// Shows this placeholder in `slot` instead of what it holds. A placeholder there that says the
+    /// same stays, so a page that looks again every few seconds doesn't take the focus or the
+    /// _Copied_ from its copy button. Whether `slot` changed.
+    pub fn replace_in(&self, slot: &gtk::Box) -> bool {
+        let says = |placeholder: &Self| {
+            (
+                placeholder.imp().icon.icon_name(),
+                super::list::labels_in(placeholder.upcast_ref()),
+            )
+        };
+        let old = slot.first_child().and_downcast::<Self>();
+        if old.is_some_and(|old| says(&old) == says(self)) {
+            return false;
+        }
+        while let Some(child) = slot.first_child() {
+            slot.remove(&child);
+        }
+        self.set_hexpand(true);
+        slot.append(self);
+        true
+    }
+
     /// The placeholder for a page that isn't built yet.
     pub fn unbuilt() -> Self {
         Self::new(

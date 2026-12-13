@@ -15,24 +15,27 @@ use sway_things_core::registry::Value;
 use sway_things_core::swayosd::{self, Server};
 
 use super::tilde;
-use crate::i18n::{msg, tr, trf};
+use crate::i18n::{Rich, msg, tr, trf_rich};
 use crate::model::Model;
-use crate::widgets::message;
+use crate::widgets::{CopyBlock, message, text};
+
+/// The line that starts the server with sway.
+const START_LINE: &str = "exec swayosd-server";
+
+/// The command that starts the server now: as a child of sway, so it outlives the terminal.
+const START_NOW: &str = "swaymsg exec swayosd-server";
 
 /// The note below the switch of the on-screen display of `group`, following `model` and checked
 /// again whenever it is shown and the window comes back to the front.
 pub(super) fn note(model: &Model, group: Group) -> gtk::Widget {
-    let text = crate::widgets::text::wrapped("");
     let note = gtk::Box::new(gtk::Orientation::Horizontal, 0);
     note.add_css_class("st-shortcut-osd");
-    note.append(&message::wrap(message::Kind::Warning, &text));
     note.set_visible(false);
+    let shown = std::rc::Rc::new(std::cell::RefCell::new(None));
     let turn = std::rc::Rc::new(std::cell::Cell::new(0u64));
     let follow = std::rc::Rc::new(glib::clone!(
         #[weak]
         note,
-        #[weak]
-        text,
         move |model: &Model| {
             let started = turn.get().wrapping_add(1);
             turn.set(started);
@@ -41,6 +44,7 @@ pub(super) fn note(model: &Model, group: Group) -> gtk::Widget {
                 return;
             };
             let turn = turn.clone();
+            let shown = shown.clone();
             // Reading the unit directories blocks: off the main context.
             glib::spawn_future_local(async move {
                 let server =
@@ -48,11 +52,14 @@ pub(super) fn note(model: &Model, group: Group) -> gtk::Widget {
                 if turn.get() != started {
                     return;
                 }
-                let said = server.ok().and_then(server_text);
-                note.set_visible(said.is_some());
-                if let Some(said) = said {
-                    text.set_text(&said);
-                    note.update_property(&[gtk::accessible::Property::Label(&said)]);
+                let server = server.ok().filter(|server| *server != Server::Runs);
+                note.set_visible(server.is_some());
+                // Checked often: the same note stays, with the focus in it.
+                if server.is_some() && *shown.borrow() != server {
+                    if let Some(server) = &server {
+                        fill(&note, server);
+                    }
+                    shown.replace(server);
                 }
             });
         }
@@ -96,31 +103,53 @@ fn asked(model: &Model, group: Group) -> Option<(IncludeStatus, PathBuf)> {
     Some((status, locations.directory().to_path_buf()))
 }
 
-/// What the note says about `server` while the display is on: `None` while it runs.
-fn server_text(server: Server) -> Option<String> {
-    Some(match server {
-        Server::Runs => return None,
-        Server::StartedByConfig { file, line } => trf(
-            msg!(
-                "swayosd-server isn't running, so these keys do nothing. Your config starts it \
-                 with sway at {place}. Start it now with swayosd-server, or log in again."
-            ),
-            &[("place", &format!("{}:{line}", tilde(&file)))],
-        ),
-        Server::Unit(unit) => trf(
-            msg!(
-                "swayosd-server isn't running, so these keys do nothing. The service {unit} should \
-                 start it. Run systemctl --user status {unit} to see why it didn't."
-            ),
-            &[("unit", &unit)],
-        ),
-        Server::Missing => tr(msg!(
-            "swayosd-server isn't running, so these keys do nothing. Add exec \
-                 swayosd-server to your sway config to start it with sway, and start it now \
-                 with swayosd-server."
-        ))
-        .to_owned(),
-    })
+/// Puts into `note` what to do about `server`, which doesn't run.
+fn fill(note: &gtk::Box, server: &Server) {
+    while let Some(child) = note.first_child() {
+        note.remove(&child);
+    }
+    let say = |said: Rich| text::wrapped(said).upcast::<gtk::Widget>();
+    let block = |block: &CopyBlock| block.widget().clone().upcast::<gtk::Widget>();
+    let parts = match server {
+        Server::Runs => return,
+        Server::StartedByConfig { file, line } => vec![
+            say(trf_rich(
+                msg!(
+                    "swayosd-server isn't running, so these keys do nothing. Your config starts \
+                     it with sway at {place}. This command starts it now:"
+                ),
+                &[("place", &format!("{}:{line}", tilde(file)))],
+            )),
+            block(&CopyBlock::command(START_NOW)),
+        ],
+        Server::Unit(unit) => vec![
+            say(trf_rich(
+                msg!(
+                    "swayosd-server isn't running, so these keys do nothing. The service \
+                     {service} should start it. This command shows why it didn't:"
+                ),
+                &[("service", unit)],
+            )),
+            block(&CopyBlock::command(&format!(
+                "systemctl --user status {unit}"
+            ))),
+        ],
+        Server::Missing => vec![
+            say(tr(msg!(
+                "swayosd-server isn't running, so these keys do nothing. Add this line to your \
+                 sway config to start it with sway:"
+            ))
+            .into()),
+            block(&CopyBlock::line(START_LINE)),
+            say(tr(msg!("This command starts it now:")).into()),
+            block(&CopyBlock::command(START_NOW)),
+        ],
+    };
+    let parts: Vec<&gtk::Widget> = parts.iter().collect();
+    note.append(&message::inline(
+        message::Kind::Warning,
+        &message::blocks(&parts),
+    ));
 }
 
 /// Whether the switch of the on-screen display `setting` belongs on the page: while

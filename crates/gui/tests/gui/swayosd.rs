@@ -54,9 +54,9 @@ fn server_note(window: &Window) -> Option<String> {
         .find(|note| note.has_css_class("st-shortcut-osd") && note.is_visible())
         .and_then(|note| {
             all::<gtk::Label>(note.upcast_ref())
-                .into_iter()
-                .next()
+                .iter()
                 .map(|label| label.text().to_string())
+                .reduce(|all, text| format!("{all}\n{text}"))
         })
 }
 
@@ -156,7 +156,9 @@ fn check_osd_server() -> Outcome {
     }
     let note = server_note(&window).unwrap_or_default();
     ensure(
-        note.contains("isn't running") && note.contains("exec swayosd-server"),
+        note.contains("isn't running")
+            && note.contains("\nexec swayosd-server\n")
+            && note.ends_with("\nswaymsg exec swayosd-server"),
         &format!("  without a server the note says {note:?}"),
     )?;
     window.destroy();

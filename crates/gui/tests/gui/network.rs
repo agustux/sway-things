@@ -214,6 +214,13 @@ pub(crate) fn check_network_wifi_off(page: &NetworkPage, stand_in: &NmStandIn) -
 pub(crate) fn check_network_pages() -> Vec<(String, Outcome)> {
     vec![
         (
+            "network: without its service, the command that starts it".to_owned(),
+            offers_command(
+                &NetworkPage::new(&NetworkBus::Off),
+                "sudo systemctl enable --now NetworkManager",
+            ),
+        ),
+        (
             "network: networks, passwords, wired, VPN and Wi-Fi".to_owned(),
             check_network(),
         ),

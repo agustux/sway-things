@@ -38,7 +38,8 @@ and no generated file.
   underlined), enter a PIN or a code, or allow a device without a code. A dialog closes when the device cancels.
 - **Advanced…:** in the header, while blueman is installed: starts blueman-manager for what the page doesn't do.
 - **Not available:** without BlueZ or without an adapter, the page shows a placeholder and updates by itself once either
-  appears.
+  appears. While the service doesn't run, it has the command that starts it now and after every restart to copy
+  (`sudo systemctl enable --now bluetooth`).
 
 ## Searching for devices and networks
 
@@ -125,8 +126,9 @@ The Network page shows NetworkManager's live state; like Bluetooth it has no res
   answer once the VPN is up. _Forget Sign-In_ in the VPN's ⋮ menu, shown while something is remembered, forgets them all
   at once.
 - **Advanced…:** in the header, while nm-connection-editor is installed.
-- **Not available:** a placeholder while NetworkManager isn't running or there is no adapter and no VPN at all, and
-  _Networking is turned off_ with _Turn On_; the page updates by itself.
+- **Not available:** a placeholder while NetworkManager isn't running (with
+  `sudo systemctl enable --now NetworkManager`, which also starts it after every restart, to copy) or there is no
+  adapter and no VPN at all, and _Networking is turned off_ with _Turn On_; the page updates by itself.
 
 ## Printers & Scanners
 
@@ -195,10 +197,11 @@ when something did, at once when it comes on screen and after every action.
   distribution's package: `sane-utils`, `sane-backends` or `sane`); sane-airscan isn't installed, naming the scanners on
   the network it would make usable, or, without any scanner, that most scanners are driverless and need it; sane-airscan
   is installed but SANE doesn't list a scanner Avahi finds (search again, check `/etc/sane.d/dll.d`); a device that
-  speaks IPP over USB is plugged in but ipp-usb doesn't run (start it) or isn't installed; a USB scanner the user can't
-  use, with the group its device file belongs to (join it and log in again), or without a group, that only the user at
-  the computer's screen may. `sway-things doctor` reports the same in its _Scanners_ section, without asking SANE or
-  Avahi.
+  speaks IPP over USB is plugged in but ipp-usb doesn't run (with `sudo systemctl enable --now ipp-usb` to copy) or
+  isn't installed; a USB scanner the user can't use, with the group its device file belongs to
+  (`sudo usermod -aG <group> $USER` to copy, then log in again), or without a group, that only the user at the
+  computer's screen may. `sway-things doctor` reports the same in its _Scanners_ section, with the command as its hint,
+  without asking SANE or Avahi.
 - **Open Document Scanner:** below, while Document Scanner, Skanpage or XSane is installed (the first of them): it
   starts that app, for several pages from the glass with editing, OCR, and the rest.
 - **Scan dialog:** the scanner's name and connection at the top; on the left the preview frame ("Put the document on the

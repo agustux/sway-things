@@ -32,6 +32,7 @@ impl NetworkPage {
                 tr(msg!(
                     "NetworkManager has networking turned off, for Wi-Fi, cables and VPNs alike"
                 )),
+                None,
                 true,
             );
             return;
@@ -46,6 +47,7 @@ impl NetworkPage {
                 tr(msg!(
                     "Plug in a network adapter. This page updates automatically."
                 )),
+                None,
                 false,
             );
             return;

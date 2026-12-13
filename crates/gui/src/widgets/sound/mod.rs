@@ -26,7 +26,7 @@ use sway_things_core::sound::{Device, Error, Meter, Snapshot, Sound};
 
 use self::volume::{Kind, VolumeControl};
 use super::Placeholder;
-use crate::i18n::{msg, tr, tr_rich, trf};
+use crate::i18n::{msg, tr, trf};
 use crate::style;
 use crate::widgets::list::{heading, hint, list_row, plain_row, row, section};
 use crate::widgets::live::follow_changes;
@@ -563,23 +563,23 @@ impl SoundPage {
     fn show_missing(&self, error: &Error) {
         let imp = self.imp();
         let placeholder = match error {
-            Error::Unavailable => Placeholder::new(
-                "audio-volume-muted-symbolic",
-                tr(msg!("No sound server")),
-                tr_rich(msg!(
-                    "No PulseAudio-compatible sound server is running. Start PipeWire’s with \
-                     `systemctl --user start pipewire-pulse`. This page updates automatically."
-                )),
-            ),
+            Error::Unavailable => {
+                let placeholder = Placeholder::new(
+                    "audio-volume-muted-symbolic",
+                    tr(msg!("No sound server")),
+                    tr(msg!(
+                        "No PulseAudio-compatible sound server is running. This command starts \
+                         PipeWire’s now and at every login. This page updates automatically."
+                    )),
+                );
+                placeholder.add_command("systemctl --user enable --now pipewire-pulse.socket");
+                placeholder
+            }
             Error::Failed(_) => {
                 Placeholder::failed(tr(msg!("Sound can’t be read")), error.text().translated())
             }
         };
-        while let Some(child) = imp.missing.first_child() {
-            imp.missing.remove(&child);
-        }
-        placeholder.set_hexpand(true);
-        imp.missing.append(&placeholder);
+        placeholder.replace_in(&imp.missing);
         imp.controls.set_visible(false);
         imp.missing.set_visible(true);
     }
