@@ -11,6 +11,9 @@
 //! - [`ours`]: the bindings Sway Things writes to `50-bindings.conf` from `shortcuts.*`.
 //! - [`live`]: the IPC commands that apply a change without a reload.
 //! - [`edit`]: the changes the page makes to the items of Sway Things.
+//! - [`owned`]: the bindings whose keys are settings of other pages (the terminal, the launcher,
+//!   the screenshot keys): changed on the page, and taken over when a terminal or launcher is
+//!   chosen.
 //! - [`gestures`]: touchpad gestures, read, listed, written and applied like the keys.
 //! - [`modes`]: new binding modes, with the resize keys of sway's sample config to start from.
 
@@ -20,6 +23,7 @@ mod listing;
 pub mod live;
 pub mod modes;
 pub mod ours;
+pub mod owned;
 mod table;
 #[cfg(test)]
 mod tests;

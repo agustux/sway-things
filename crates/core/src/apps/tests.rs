@@ -780,7 +780,7 @@ fn the_user_s_binding_on_the_same_keys_is_replaced_and_says_so() {
     assert!(ours.in_effect);
     assert_eq!(ours.clashes[0].kind, ClashKind::Replaces);
     assert_eq!(ours.clashes[0].command.as_deref(), Some("exec foot"));
-    assert!(!ours.editable());
+    assert!(ours.editable());
 }
 
 #[test]

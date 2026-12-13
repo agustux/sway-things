@@ -131,7 +131,9 @@ impl Row {
     }
 
     /// Whether Sway Things can change or remove it: a binding of the user's read before the
-    /// generated files, whose mode and keys can be written without quotes.
+    /// generated files, whose mode and keys can be written without quotes, one of Sway Things,
+    /// or the binding of a setting of another page, whose keys are that setting
+    /// ([`super::owned`]).
     pub fn editable(&self) -> bool {
         match self.kind {
             RowKind::Hand => {
@@ -143,11 +145,11 @@ impl Row {
                         .config(Modifiers::SUPER, false)
                         .is_ok()
             }
-            RowKind::Added { .. } | RowKind::Changed { .. } => true,
-            RowKind::Removed { .. }
-            | RowKind::Group { .. }
+            RowKind::Added { .. }
+            | RowKind::Changed { .. }
             | RowKind::Feature { .. }
-            | RowKind::App { .. } => false,
+            | RowKind::App { .. } => true,
+            RowKind::Removed { .. } | RowKind::Group { .. } => false,
         }
     }
 

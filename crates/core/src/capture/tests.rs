@@ -228,7 +228,7 @@ fn the_keyboard_shortcuts_page_lists_the_keys_with_what_they_replace() {
         .iter()
         .find(|row| row.kind == RowKind::Feature { key: KEY_REGION })
         .unwrap();
-    assert!(region.in_effect && !region.editable());
+    assert!(region.in_effect && region.editable());
     assert_eq!(region.clashes[0].kind, ClashKind::Replaces);
     assert_eq!(region.clashes[0].source.line, 1);
     let user = listing

@@ -33,6 +33,8 @@ pub struct Binding {
     pub keys_key: &'static str,
     /// The keys by default.
     pub default_keys: &'static str,
+    /// The variable of sway's sample config whose binding opens it (`$term`, `$menu`).
+    pub variable: &'static str,
     /// What it opens, for the rows that name it.
     pub title: Msg,
 }
@@ -43,12 +45,14 @@ pub const BINDINGS: [Binding; 2] = [
         key: TERMINAL,
         keys_key: TERMINAL_KEYS,
         default_keys: "$mod+Return",
+        variable: "$term",
         title: msg!("Terminal"),
     },
     Binding {
         key: LAUNCHER,
         keys_key: LAUNCHER_KEYS,
         default_keys: "$mod+d",
+        variable: "$menu",
         title: msg!("Launcher"),
     },
 ];
