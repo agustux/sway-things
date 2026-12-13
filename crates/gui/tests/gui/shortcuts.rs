@@ -429,7 +429,6 @@ pub(crate) fn check_shortcut_actions() -> Outcome {
         "  the dialog isn't the one of the binding",
     )?;
     dialog.window().close();
-    place.destroy();
     window.destroy();
     // The model doesn't keep a row whose page is gone.
     let gone = row.widget().downgrade();

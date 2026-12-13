@@ -2,10 +2,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 //! The preview of the lock screen, drawn in GTK from the same [`Look`] the idle hook writes for
-//! swaylock: the focused display's background (its color, its picture with the fit, blurred
-//! with swaylock-effects' blur), or the first picture of the folder, and the indicator as it shows while typing, in its colors and
-//! size, with the clock where it has one. Below it, _Lock Now to Try_ locks the screen with the
-//! look shown.
+//! swaylock: the focused display's background (its color, its picture with the fit, blurred with
+//! swaylock-effects' blur), or the first picture of the folder, and the indicator as it shows while
+//! typing, in its colors and size, with the clock where it has one. Below it, _Lock Now to Try_
+//! locks the screen with the look shown.
 //!
 //! For the blurred screen, the look's own picture stands in for the screen and its windows,
 //! blurred with the lock's own blur ([`lock_screen::blurred`]) and darkened as the screen would
