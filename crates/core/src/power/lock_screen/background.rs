@@ -391,13 +391,13 @@ impl Picture {
         self
     }
 
-    /// The radius of each pass for a blur of `strength` percent: by the width, so the blur looks
-    /// the same on every display. 50 percent of a picture 480 pixels wide, a display of 1920, is
-    /// a Gaussian blur with a deviation of 12; three passes of a box as wide as twice that come
-    /// to the same.
+    /// The radius of each pass for a blur of `strength` percent: by the longer side, so the blur
+    /// looks the same on every display, a turned one too. 50 percent of a picture 480 pixels
+    /// wide, a display of 1920, is a Gaussian blur with a deviation of 12; three passes of a box
+    /// as wide as twice that come to the same.
     fn radius(&self, strength: u32) -> usize {
         let strength = usize::try_from(strength.min(100)).unwrap_or(100);
-        self.width * strength / 2000
+        self.width.max(self.height) * strength / 2000
     }
 
     /// The picture as a PNG, not compressed: it is read once, from memory, right away.
@@ -590,6 +590,19 @@ mod tests {
             darken: 25,
         });
         assert!(dark.bytes.iter().all(|byte| *byte == 150));
+    }
+
+    #[test]
+    fn a_turned_display_is_blurred_as_much_as_one_that_isn_t() {
+        let picture = |width, height| Picture {
+            width,
+            height,
+            bytes: vec![0; width * height * 3],
+        };
+        let (wide, tall) = (picture(480, 270), picture(270, 480));
+        assert_eq!(wide.radius(100), 24);
+        assert_eq!(tall.radius(100), wide.radius(100));
+        assert_eq!(tall.radius(50), wide.radius(50));
     }
 
     #[test]
