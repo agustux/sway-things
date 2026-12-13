@@ -364,12 +364,21 @@ single line, its keys and its command are read in `crates/core/src/sway_config/b
   switch of their part is on. `ours::file_lines` writes them after the media keys, with `--no-warn` like those and
   `--no-repeat` (a key held down would take screenshots in a row, or start and stop a recording), each
   `exec "sway-things <command>"`; their origin is `Origin::Feature(<key>)` and their row `RowKind::Feature`, which the
-  Keyboard Shortcuts page lists with what they take the place of and can't change, and whose keys its dialog refuses. A
+  Keyboard Shortcuts page lists with what they take the place of, and whose keys its dialog refuses to other bindings. A
   change of one is sent like any binding change (`Applier::apply_bindings`).
 - **The terminal and the launcher** of the Apps & Autostart page are bindings of this file too (`Origin::App`, after the
-  media keys): `bindsym --no-warn <keys> exec <command>`, since choosing one means taking its keys. Their rows on
-  Keyboard Shortcuts say where they are set and can't be changed there; the editor refuses their keys like a media key
-  group's.
+  media keys): `bindsym --no-warn <keys> exec <command>`, since choosing one means taking its keys. The editor refuses
+  their keys to other bindings like a media key group's.
+- **Keys owned by a setting** (`bindings::owned`): the rows of the terminal, the launcher and the keys of Screenshots &
+  Clipboard are `Row::editable`, and their keys are changed on Keyboard Shortcuts only, through their setting, which
+  stays where they are stored: `rekey` stores the new keys there (Sway Things' bindings on them go, a change there keeps
+  its unbind), `remove` clears the choice of the terminal or launcher (`clear`) and empties a key of Screenshots &
+  Clipboard. `choose` takes over the binding that opens the terminal or launcher already, instead of adding a second: of
+  the user's bindings in effect in the default mode whose line, as written, runs `exec $term` or `exec $menu`
+  (`Source::text`, since the reader replaces variables), the one on the default keys, else the first; its keys go to
+  `apps.*_keys`, and a change of it keeps only its unbind. Without one, the default keys. `clear` resets the command and
+  keys and drops the unbinds of those lines, so the config's binding is back on its own keys. `row_of` finds the row a
+  key setting stands for, which its page shows and points to. Each returns the settings to store, `None` for a reset.
 - **Gestures** (`sway_config::bindings::gesture`, `bindings::gestures`): `bindgesture` and `unbindgesture` read as sway
   reads them (`Gesture`, `GestureLine`), with an identity of mode, device, type, fingers, directions and `--exact`. They
   follow the keys: `shortcuts.gestures` holds lines in sway's syntax (checked by `parse_gesture`), an unbind of the
