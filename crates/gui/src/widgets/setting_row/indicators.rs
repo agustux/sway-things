@@ -160,6 +160,9 @@ impl SettingRow {
                 (Scope::PerWorkspace, Some(_)) if setting.overrides().is_some() => {
                     tr(msg!("Use the value of every workspace")).to_owned()
                 }
+                (Scope::PerApp, Some(_)) if setting.overrides().is_some() => {
+                    tr(msg!("Use the value of all windows")).to_owned()
+                }
                 _ => tr(msg!("Reset to default")).to_owned(),
             }));
         imp.machine.set_visible(layer.is_some());

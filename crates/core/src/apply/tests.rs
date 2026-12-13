@@ -560,7 +560,7 @@ fn an_apps_opacity_reaches_its_open_windows_at_best_and_its_new_ones() {
         )
     );
 
-    // Without a value of its own, the app's windows are opaque again.
+    // Without a value of its own, the app's windows get the one of all windows: opaque.
     let result = block_on(setup.applier.reset(OPACITY, Some("foot"), &setup.access)).unwrap();
     assert_eq!(
         result.effect,
@@ -568,6 +568,48 @@ fn an_apps_opacity_reaches_its_open_windows_at_best_and_its_new_ones() {
             r#"for_window [app_id="^foot\z"] opacity 1"#,
             r#"for_window [class="^foot\z"] opacity 1"#,
             r#"[app_id="^foot\z"] opacity 1"#,
+        ])
+    );
+}
+
+#[test]
+fn an_apps_opacity_wins_over_the_one_of_all_windows() {
+    const ALL: &str = "windows.opacity";
+    const APP: &str = "app_rule.opacity";
+    let sway = obedient(SWAY);
+    let mut setup = Setup::live(&sway, "version = 1\n\n[app_rule.foot]\nopacity = 0.8\n");
+    // sway runs the rules of a new window in order, so the app's comes again after the new one.
+    let result = setup.set(ALL, Value::Decimal(0.9)).unwrap();
+    assert_eq!(
+        result.effect,
+        live(&[
+            "for_window [all] opacity 0.9",
+            r#"for_window [app_id="^foot\z"] opacity 0.8"#,
+            r#"for_window [class="^foot\z"] opacity 0.8"#,
+            "[all] opacity 0.9",
+            r#"[app_id="^foot\z"] opacity 0.8"#,
+            r#"[class="^foot\z"] opacity 0.8"#,
+        ])
+    );
+    setup.persist(&[]);
+    assert_eq!(
+        setup.generated(ConfigFile::Appearance),
+        format!(
+            "{HEADER}for_window [all] opacity 0.9\n\
+             for_window [app_id=\"^foot\\\\z\"] opacity 0.8\n\
+             for_window [class=\"^foot\\\\z\"] opacity 0.8\n"
+        )
+    );
+
+    // Without a value of its own, the app's windows get the one of all windows.
+    let result = block_on(setup.applier.reset(APP, Some("foot"), &setup.access)).unwrap();
+    assert_eq!(
+        result.effect,
+        live(&[
+            r#"for_window [app_id="^foot\z"] opacity 0.9"#,
+            r#"for_window [class="^foot\z"] opacity 0.9"#,
+            r#"[app_id="^foot\z"] opacity 0.9"#,
+            r#"[class="^foot\z"] opacity 0.9"#,
         ])
     );
 }

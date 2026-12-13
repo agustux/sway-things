@@ -20,8 +20,8 @@ use super::{
 use crate::model::Model;
 use crate::widgets::displays::{self, Arrangement};
 use crate::widgets::{
-    AppOpacity, SettingRow, WorkspaceGaps, accessibility, apps, bar, capture, cursor, environment,
-    keyboard, look, night_light, notifications, shortcuts, workspace_gaps,
+    AppOpacity, SettingRow, WorkspaceGaps, accessibility, app_opacity, apps, bar, capture, cursor,
+    environment, keyboard, look, night_light, notifications, shortcuts, workspace_gaps,
 };
 
 /// What the parts above the rows hand to the rest of the page.
@@ -250,7 +250,8 @@ pub(super) fn above(model: &Model, page: Page, row: &SettingRow) -> Vec<gtk::Wid
 /// Clipboard, the lists of swaync's widgets and buttons on Notifications, the notes of the night
 /// light, which line of another environment.d file replaces a variable of a setting; the Bar
 /// page's status of the bar, displays, module chips and presets; the workspaces with gaps of
-/// their own below the outer gaps of the Windows page.
+/// their own below the outer gaps of the Windows page, and the note below its
+/// blur switch.
 pub(super) fn below(model: &Model, page: Page, row: &SettingRow) -> Vec<gtk::Widget> {
     if page == Page::Bar {
         return bar::below(model, row);
@@ -263,6 +264,7 @@ pub(super) fn below(model: &Model, page: Page, row: &SettingRow) -> Vec<gtk::Wid
     widgets.extend(night_light::below(model, row));
     widgets.extend(notifications::below(model, row));
     widgets.extend(displays::lid::below(model, row));
+    widgets.extend(app_opacity::blur_note(model, row));
     if row.setting().map(Setting::key) == Some(workspace_gaps::BELOW) {
         widgets.push(WorkspaceGaps::new(model).widget().clone().upcast());
     }

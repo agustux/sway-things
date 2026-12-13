@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-13 17:12+0100\n"
+"POT-Creation-Date: 2026-12-13 17:36+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -4557,6 +4557,7 @@ msgid "vim"
 msgstr ""
 
 #: crates/core/src/registry/app.rs crates/core/src/registry/look.rs
+#: crates/core/src/registry/windows.rs
 msgid "terminal"
 msgstr ""
 
@@ -10521,12 +10522,12 @@ msgstr ""
 msgid "height"
 msgstr ""
 
-#: crates/core/src/registry/windows.rs crates/gui/src/widgets/app_opacity.rs
-msgid "Opacity per App"
+#: crates/core/src/registry/windows.rs
+msgid "Opacity of all windows"
 msgstr ""
 
 #: crates/core/src/registry/windows.rs
-msgid "1 is opaque. The app's windows change at once."
+msgid "1 is opaque. An app's own opacity below wins over it."
 msgstr ""
 
 #: crates/core/src/registry/windows.rs
@@ -10539,6 +10540,14 @@ msgstr ""
 
 #: crates/core/src/registry/windows.rs
 msgid "for_window"
+msgstr ""
+
+#: crates/core/src/registry/windows.rs crates/gui/src/widgets/app_opacity.rs
+msgid "Opacity per App"
+msgstr ""
+
+#: crates/core/src/registry/windows.rs
+msgid "1 is opaque. The app's windows change at once."
 msgstr ""
 
 #: crates/core/src/registry/windows/presets.rs
@@ -12026,7 +12035,17 @@ msgstr ""
 
 #: crates/gui/src/widgets/app_opacity.rs
 msgid ""
-"The windows of these apps are see-through, matched by their app_id or class"
+"These apps have an opacity of their own, matched by their app_id or class"
+msgstr ""
+
+#: crates/gui/src/widgets/app_opacity.rs
+msgid "Set Opacity…"
+msgstr ""
+
+#: crates/gui/src/widgets/app_opacity.rs
+msgid ""
+"Blur only shows behind see-through windows. Make all windows or single apps "
+"see-through to see it."
 msgstr ""
 
 #: crates/gui/src/widgets/app_opacity.rs
@@ -12035,7 +12054,7 @@ msgid "Opacity of {app}"
 msgstr ""
 
 #: crates/gui/src/widgets/app_opacity.rs
-msgid "Make the app's windows opaque again"
+msgid "Use the opacity of all windows again"
 msgstr ""
 
 #: crates/gui/src/widgets/app_opacity.rs
@@ -17548,6 +17567,10 @@ msgstr ""
 
 #: crates/gui/src/widgets/setting_row/indicators.rs
 msgid "Use the value of every workspace"
+msgstr ""
+
+#: crates/gui/src/widgets/setting_row/indicators.rs
+msgid "Use the value of all windows"
 msgstr ""
 
 #: crates/gui/src/widgets/setting_row/indicators.rs

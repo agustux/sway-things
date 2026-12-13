@@ -255,7 +255,11 @@ on numbers taken from sway's and SwayFX's own checks:
 - `command::window::App` builds the rules of one app, by an identifier that is its windows' `app_id` (Wayland) or
   `class` (Xwayland): each rule comes twice, `for_window [app_id="^<id>\z"] opacity <v>` and the same with `class`. The
   open windows get the value through `[app_id="^<id>\z"] opacity <v>` and `[class=…]` (`App::open_opacity`, sent at best
-  as `open_instance`: one of the two finds no window). A reset renders 1, so the open windows are opaque again.
+  as `open_instance`: one of the two finds no window). A reset renders the opacity of all windows (`windows.opacity`,
+  `for_window [all] opacity <v>`), which an app's own takes the place of (`Setting::overrides`). In the generated file
+  the rule for all windows comes first. After a live change of it, the applier sends the rules of the apps again, since
+  the rule sent last wins. A per-app opacity rule in the user's own config comes before the include, so the rule for all
+  windows takes its place; it isn't reported as a conflict, since it names an app, not all windows.
 - **Live `for_window` rules:** sway can't remove a rule and skips one equal to a rule it has, and a new window runs the
   matching rules in order. So the IPC client sends every `for_window` through `SwayCmd::render_live`, which ends it with
   `"," nop <token>` (a `RuleToken`: the time, the process id and a counter): each rule is new to sway and the one sent

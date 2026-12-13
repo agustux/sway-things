@@ -15,7 +15,8 @@ use crate::version::SwayFxVersion;
 
 const CORNER_RADIUS: &str = "effects.corner_radius";
 const SMART_CORNER_RADIUS: &str = "effects.smart_corner_radius";
-const BLUR: &str = "effects.blur";
+/// Whether SwayFX blurs what is behind see-through windows.
+pub const BLUR: &str = "effects.blur";
 const BLUR_PASSES: &str = "effects.blur_passes";
 const BLUR_RADIUS: &str = "effects.blur_radius";
 const BLUR_NOISE: &str = "effects.blur_noise";

@@ -39,7 +39,7 @@ pub mod bar;
 mod behavior;
 pub mod capture;
 pub mod cursor;
-mod effects;
+pub mod effects;
 pub mod environment;
 pub mod idle;
 pub mod input;

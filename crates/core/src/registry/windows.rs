@@ -46,6 +46,8 @@ pub const WORKSPACE_GAPS_INNER: &str = "workspace.gaps.inner";
 pub const WORKSPACE_GAPS_OUTER: &str = "workspace.gaps.outer";
 /// The opacity of one app's windows.
 pub const APP_OPACITY: &str = "app_rule.opacity";
+/// The opacity of every window without one of its app.
+pub const OPACITY: &str = "windows.opacity";
 /// The least opacity an app's windows can get here: a window below it can hardly be found again.
 const LEAST_OPACITY: f64 = 0.1;
 const FONT: &str = "windows.font";
@@ -916,8 +918,46 @@ pub(super) fn settings() -> Vec<Setting> {
             )
             .build(),
     ]);
+    // sway runs the rules of a new window in order: an app's own comes after the one for all.
+    settings.push(opacity());
     settings.push(app_opacity());
     settings
+}
+
+/// The opacity of every window.
+fn opacity() -> Setting {
+    Setting::decimal(OPACITY, Page::Windows, 1.0, LEAST_OPACITY, 1.0)
+        .section(msg!("Opacity"))
+        .title(msg!("Opacity of all windows"))
+        .slider(LEAST_OPACITY, 1.0, 0.05)
+        .subtitle(msg!(
+            "1 is opaque. An app's own opacity below wins over it."
+        ))
+        .keywords(&[
+            msg!("transparency"),
+            msg!("translucent"),
+            msg!("see-through"),
+            msg!("alpha"),
+            msg!("terminal"),
+            msg!("for_window"),
+        ])
+        .sway(
+            Directive::top("for_window").arguments(&["[all]", "opacity"]),
+            ConfigFile::Appearance,
+            |ctx| Ok(vec![window::every_opacity(ctx.decimal(OPACITY)?)?]),
+            read_opacity,
+        )
+        .open_instance(|ctx| Ok(vec![window::open_every_opacity(ctx.decimal(OPACITY)?)?]))
+        .build()
+}
+
+/// The opacity of the app a rule is rendered for: its own, or the one of every window.
+fn opacity_of_app(ctx: &Context<'_>) -> Result<f64, RenderError> {
+    ctx.decimal(if ctx.is_stored(APP_OPACITY) {
+        APP_OPACITY
+    } else {
+        OPACITY
+    })
 }
 
 /// The opacity of one app's windows, in a section of its own after the title bars.
@@ -938,9 +978,10 @@ fn app_opacity() -> Setting {
         .sway(
             Directive::app("opacity"),
             ConfigFile::Appearance,
-            |ctx| Ok(ctx.app()?.opacity(ctx.decimal(APP_OPACITY)?)?),
+            |ctx| Ok(ctx.app()?.opacity(opacity_of_app(ctx)?)?),
             read_opacity,
         )
-        .open_instance(|ctx| Ok(ctx.app()?.open_opacity(ctx.decimal(APP_OPACITY)?)?))
+        .open_instance(|ctx| Ok(ctx.app()?.open_opacity(opacity_of_app(ctx)?)?))
+        .overrides(OPACITY)
         .build()
 }

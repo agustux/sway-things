@@ -5,21 +5,26 @@
 //! app a row with its name, the opacity and a remove button, then _Add App…_
 //! ([`AppPicker`]).
 //!
-//! An app is added at the default, opaque, and keeps its value while it is listed: its reset
-//! button sets the default again. Removing it resets its value, and its open windows are opaque
-//! again.
+//! An app is added at the opacity of all windows and keeps its value while it is listed: its
+//! reset button sets the one of all windows again. Removing it resets its value, and its open
+//! windows follow the opacity of all windows.
+//!
+//! Below the blur switch a note says that blur needs see-through windows while there are none
+//! ([`blur_note`]).
 
 use std::cell::RefCell;
 use std::rc::Rc;
 
 use gtk::glib;
 use gtk::prelude::*;
-use sway_things_core::registry::windows::APP_OPACITY;
-use sway_things_core::registry::{Registry, Scope};
+use sway_things_core::registry::effects::BLUR;
+use sway_things_core::registry::windows::{APP_OPACITY, OPACITY};
+use sway_things_core::registry::{Registry, Scope, Setting, Value};
 use sway_things_core::state::State;
 
-use super::SettingRow;
 use super::app_picker::{AppPicker, label};
+use super::message;
+use super::{SettingRow, open_link};
 use crate::i18n::{msg, tr, trf};
 use crate::model::Model;
 use crate::style;
@@ -48,7 +53,7 @@ impl AppOpacity {
             })
         });
         let hint = gtk::Label::new(Some(tr(msg!(
-            "The windows of these apps are see-through, matched by their app_id or class"
+            "These apps have an opacity of their own, matched by their app_id or class"
         ))));
         crate::widgets::text::wrap(&hint);
         hint.add_css_class(style::DIM);
@@ -129,8 +134,67 @@ fn add(model: &Model, id: &str) {
         return;
     }
     if let Some(setting) = Registry::builtin().get(APP_OPACITY) {
-        model.set(APP_OPACITY, Some(id), setting.default_value());
+        let value = super::setting_row::every_instance(model, setting)
+            .unwrap_or_else(|| setting.default_value());
+        model.set(APP_OPACITY, Some(id), value);
     }
+}
+
+/// The note below the blur switch, while blur is on and no opacity set here makes a window
+/// see-through: there is nothing to see then, as if the switch did nothing.
+pub(super) fn blur_note(model: &Model, row: &SettingRow) -> Option<gtk::Widget> {
+    row.setting().filter(|setting| setting.key() == BLUR)?;
+    let button = gtk::Button::with_label(tr(msg!("Set Opacity…")));
+    button.connect_clicked(|button| open_link(button, OPACITY));
+    let notes = message::notes();
+    notes.append(&message::line(
+        message::Kind::Info,
+        tr(msg!(
+            "Blur only shows behind see-through windows. Make all windows or single apps \
+             see-through to see it."
+        )),
+        &[&button],
+    ));
+    let sync = |notes: &gtk::Box, model: &Model| notes.set_visible(blurs_nothing(model));
+    sync(&notes, model);
+    let weak = notes.downgrade();
+    let handler = RefCell::new(Some(model.connect_changed(move |model| {
+        if let Some(notes) = weak.upgrade() {
+            sync(&notes, model);
+        }
+    })));
+    notes.connect_destroy(glib::clone!(
+        #[weak]
+        model,
+        move |_| {
+            if let Some(handler) = handler.take() {
+                model.disconnect(handler);
+            }
+        }
+    ));
+    Some(notes.upcast())
+}
+
+/// Whether blur is on while every window is opaque as far as the settings go.
+fn blurs_nothing(model: &Model) -> bool {
+    let value = |key| {
+        let setting = Registry::builtin().get(key)?;
+        model.view(setting, None).map(|view| view.value)
+    };
+    value(BLUR) == Some(Value::Bool(true))
+        && value(OPACITY).is_none_or(|value| is_opaque(&value))
+        && model.state().is_none_or(|state| {
+            state
+                .entries()
+                .into_iter()
+                .filter(|entry| Setting::key(entry.setting) == APP_OPACITY)
+                .all(|entry| is_opaque(entry.value))
+        })
+}
+
+/// Whether `value` is the opacity of a window nothing shows through.
+fn is_opaque(value: &Value) -> bool {
+    !matches!(value, Value::Decimal(opacity) if *opacity < 1.0)
 }
 
 /// The apps with an opacity of their own in `state`, sorted.
@@ -161,7 +225,7 @@ fn app_row(model: &Model, id: &str) -> Option<gtk::ListBoxRow> {
     let remove = gtk::Button::from_icon_name("window-close-symbolic");
     remove.add_css_class("flat");
     remove.set_valign(gtk::Align::Center);
-    remove.set_tooltip_text(Some(tr(msg!("Make the app's windows opaque again"))));
+    remove.set_tooltip_text(Some(tr(msg!("Use the opacity of all windows again"))));
     remove.update_property(&[gtk::accessible::Property::Label(&trf(
         msg!("Remove the opacity of {app}"),
         &[("app", &name)],

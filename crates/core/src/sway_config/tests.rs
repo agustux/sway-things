@@ -772,8 +772,8 @@ const SAMPLE_HOOKS: [&str; 6] = [
     "sway-things hook workspaces",
 ];
 
-/// The `for_window` rules of the generated files: the rules of an app come first, from
-/// 30-appearance.conf.
+/// The `for_window` rules of the generated files: the one for all windows comes first,
+/// from 30-appearance.conf, then those of an app.
 fn check_rules(generated: &[&Directive]) {
     let rules: Vec<String> = generated
         .iter()
@@ -781,8 +781,8 @@ fn check_rules(generated: &[&Directive]) {
         .map(|directive| directive.args.join(" "))
         .collect();
     assert_eq!(
-        rules.first().map(String::as_str),
-        Some(r#"[app_id="^foot\z"] opacity 0.85"#)
+        rules[..2],
+        ["[all] opacity 0.98", r#"[app_id="^foot\z"] opacity 0.85"#]
     );
     assert_eq!(
         rules.last().map(String::as_str),
@@ -827,7 +827,7 @@ fn the_sample_and_generated_configs_parse() {
             .find(|directive| directive.is(block, name))
             .map(|directive| directive.args.join(" "))
     };
-    assert_eq!(generated.len(), 140);
+    assert_eq!(generated.len(), 141);
     let workspace = find(&[], "workspace");
     assert_eq!(workspace.as_deref(), Some("3: mail gaps inner 0"));
     // The quotes for `wordexp` stay; sway removes them when it expands the path.

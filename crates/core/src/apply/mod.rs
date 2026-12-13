@@ -1070,7 +1070,7 @@ impl<V: Validate> Applier<V> {
             }
             own
         } else {
-            Vec::new()
+            self.later_rules(over, setting)?
         };
         let open = self.open_commands(over, setting, device)?;
         let Some(client) = &mut self.client else {
@@ -1100,6 +1100,31 @@ impl<V: Validate> Applier<V> {
             }
         }
         Ok(Effect::Live { commands: sent })
+    }
+
+    /// The rules of the apps with a value of their own, to send after a changed rule for every
+    /// window (`for_window [all] opacity`): a new window runs the rules in the order sway got them,
+    /// so the one for every window would win until sway reads the generated file again.
+    fn later_rules(
+        &self,
+        over: &BTreeMap<String, Value>,
+        setting: &Setting,
+    ) -> Result<Vec<SwayCmd>, ApplyError> {
+        let mut rules = Vec::new();
+        for entry in self.state.entries() {
+            if entry.setting.scope() == Scope::PerApp
+                && entry.setting.overrides() == Some(setting.key())
+            {
+                rules.extend(render(
+                    &self.state,
+                    over,
+                    entry.setting,
+                    entry.device,
+                    Target::Ipc,
+                )?);
+            }
+        }
+        Ok(rules)
     }
 
     /// The commands that bring open instances up to date after a change of `setting`, to send at

@@ -45,6 +45,7 @@ hide_after = 2.5
 hide_when_typing = true
 
 [windows]
+opacity = 0.98
 font = "Noto Sans 11"
 title_align = "center"
 hide_edge_borders = "both"

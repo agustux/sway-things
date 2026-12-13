@@ -1281,6 +1281,24 @@ fn window_and_effect_lines_are_read_as_sway_and_swayfx_read_them() {
 }
 
 #[test]
+fn only_a_rule_for_all_windows_is_the_opacity_of_all() {
+    let opacity = |line: &str| read("windows.opacity", line);
+    assert!(matches!(
+        opacity("for_window [all] opacity 0.9"),
+        Some(Ok(Value::Decimal(0.9)))
+    ));
+    assert_eq!(opacity(r#"for_window [app_id="foot"] opacity 0.9"#), None);
+    assert!(matches!(
+        opacity("for_window [all] opacity minus 0.1"),
+        Some(Err(ReadError::Unsupported(_)))
+    ));
+    assert!(matches!(
+        opacity("for_window [all] opacity 2"),
+        Some(Err(ReadError::Rejected(_)))
+    ));
+}
+
+#[test]
 fn behavior_lines_are_read_as_sway_reads_them() {
     let ok = |key: &str, line: &str| match read(key, line) {
         Some(Ok(value)) => value,

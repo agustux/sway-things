@@ -41,13 +41,12 @@ pub(super) use self::controls::shows_directives;
 
 /// The value the reset button of the row of `setting` for `device` stores in place of removing
 /// the stored one: an app or a workspace is listed while it has a value, so its reset keeps it in
-/// the list, and only its remove button takes it out. An app goes back to the default, a
-/// workspace to the value of every workspace.
+/// the list, and only its remove button takes it out. An app goes back to the value of all windows,
+/// a workspace to the value of every workspace.
 fn reset_in_place(model: &Model, setting: &Setting, device: Option<&str>) -> Option<Value> {
     device?;
     match setting.scope() {
-        Scope::PerApp => Some(setting.default_value()),
-        Scope::PerWorkspace => every_instance(model, setting),
+        Scope::PerApp | Scope::PerWorkspace => every_instance(model, setting),
         _ => None,
     }
 }
