@@ -61,8 +61,8 @@ type Interfaces = HashMap<String, Properties>;
 pub struct Bluez {
     connection: Connection,
     agent_events: Receiver<AgentEvent>,
-    /// Where the kernel's power supplies are read without UPower; `None` on a bus other than the
-    /// system bus, whose devices aren't the machine's.
+    /// Where the kernel's power supplies are read; `None` on a bus other than the system bus,
+    /// whose devices aren't the machine's.
     power_supply: Option<PathBuf>,
     /// The object paths of UPower's batteries that power the computer, as last read: their
     /// changes aren't reported.
@@ -157,7 +157,8 @@ impl Bluez {
     }
 
     /// The adapters and their devices, as BlueZ reports them now, with whether the devices
-    /// charge as UPower reports it, or without UPower the kernel's power supplies.
+    /// charge as UPower reports it. Where UPower isn't running or leaves a device out, the
+    /// kernel's power supplies say it.
     ///
     /// # Errors
     ///
@@ -181,6 +182,23 @@ impl Bluez {
         if let Some(upower) = battery::upower(&self.connection).await {
             attach(&mut snapshot, &upower.supplies);
             snapshot.charge_source = ChargeSource::UPower;
+            if let Some(dir) = &self.power_supply {
+                // The kernel says `online` 0 for some devices while they charge (Logitech mice),
+                // and UPower drops them from its list just then.
+                let kernel = battery::kernel_unblocked(dir.clone()).await;
+                let only_there = attach(&mut snapshot, &left_out(kernel, &upower.supplies));
+                // One whose state nobody knows yet may be there a moment later.
+                let unknown = snapshot.devices.iter().any(|device| {
+                    device.paired
+                        && device.connected
+                        && device
+                            .battery
+                            .is_some_and(|battery| battery.charge == battery::Charge::Unknown)
+                });
+                if only_there || unknown {
+                    snapshot.charge_source = ChargeSource::Kernel;
+                }
+            }
             *self
                 .upower_system
                 .lock()
@@ -570,6 +588,18 @@ fn relevant_change<'a>(interface: &str, mut names: impl Iterator<Item = &'a Stri
         && names.any(|name| !NOISY.contains(&name.as_str()))
 }
 
+/// The supplies of the `kernel` that UPower doesn't have among its `upower`.
+fn left_out(kernel: Vec<Supply>, upower: &[Supply]) -> Vec<Supply> {
+    kernel
+        .into_iter()
+        .filter(|supply| {
+            !upower
+                .iter()
+                .any(|known| known.native_path == supply.native_path)
+        })
+        .collect()
+}
+
 /// Ties the connected devices of `snapshot` to the batteries among `supplies`: each with a
 /// battery there gets its level and whether it charges. Only connected ones: a device paired
 /// with two adapters has the same address twice, and only the connected one has a live battery.
@@ -850,6 +880,56 @@ mod tests {
             })
         );
         assert!(!attach(&mut snapshot, &[]));
+    }
+
+    #[test]
+    fn a_device_upower_drops_while_it_charges_keeps_its_battery() {
+        const MOUSE: &str = "/org/bluez/hci0/dev_DF_54_EE_3C_AC_81";
+        let supply = |native_path: &str, serial: &str, charge| Supply {
+            native_path: native_path.to_owned(),
+            serial: serial.to_owned(),
+            percent: Some(60.0),
+            coarse: None,
+            charge,
+            present: true,
+            powers_system: false,
+        };
+        let mut mouse = device_object("/org/bluez/hci0", "DF:54:EE:3C:AC:81", "Mouse");
+        if let Some(properties) = mouse.get_mut(DEVICE) {
+            properties.insert("Connected".to_owned(), value(true));
+        }
+        let objects = HashMap::from([
+            (
+                path("/org/bluez/hci0"),
+                adapter_object("00:00:00:00:00:00", true),
+            ),
+            (path(MOUSE), mouse),
+        ]);
+        let mut snapshot = snapshot(&objects);
+        let keyboard = supply(
+            "hidpp_battery_8",
+            "11:22:33:44:55:66",
+            battery::Charge::Discharging,
+        );
+        // UPower still has its copy of BlueZ's battery, which doesn't know whether it charges.
+        let copy = supply(MOUSE, "DF:54:EE:3C:AC:81", battery::Charge::Unknown);
+        let upower = [keyboard.clone(), copy];
+        let charging = supply(
+            "hidpp_battery_10",
+            "df:54:ee:3c:ac:81",
+            battery::Charge::Charging,
+        );
+        attach(&mut snapshot, &upower);
+        let left_out = left_out(vec![charging.clone(), keyboard], &upower);
+        assert_eq!(left_out, [charging]);
+        assert!(attach(&mut snapshot, &left_out));
+        assert_eq!(
+            snapshot.device(MOUSE).and_then(|device| device.battery),
+            Some(Battery {
+                level: Level::Percent(60),
+                charge: battery::Charge::Charging
+            })
+        );
     }
 
     #[test]

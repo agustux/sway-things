@@ -4,9 +4,9 @@
 //! The battery of a Bluetooth device and whether it charges.
 //!
 //! BlueZ's `org.bluez.Battery1` has only a percentage. Whether a device charges comes from UPower
-//! (`org.freedesktop.UPower.Device` on the system bus) or, without UPower, from the kernel's
-//! power supply of the device (`/sys/class/power_supply/*`, scope `Device`). Both are tied to a
-//! BlueZ device by its Bluetooth address:
+//! (`org.freedesktop.UPower.Device` on the system bus) or, for a device UPower doesn't have, from
+//! the kernel's power supply of the device (`/sys/class/power_supply/*`, scope `Device`). Both are
+//! tied to a BlueZ device by its Bluetooth address:
 //!
 //! - UPower's own BlueZ devices have the device's object path as `NativePath`
 //!   (`/org/bluez/hci0/dev_AA_BB_CC_DD_EE_FF`) and its address as `Serial`. They know no more than
@@ -114,8 +114,9 @@ pub enum ChargeSource {
     /// UPower, which reports changes.
     UPower,
     /// The kernel's power supplies, which report no changes: read them again now and then. Set
-    /// without UPower while a paired device is connected or a device's battery is among the
-    /// supplies, so a battery that shows up after its device connects is found too.
+    /// where UPower leaves a device out or doesn't know whether it charges, and without UPower
+    /// while a paired device is connected or a device's battery is among the supplies, so a battery
+    /// that shows up after its device connects is found too.
     Kernel,
 }
 
