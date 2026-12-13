@@ -381,11 +381,13 @@ pub(super) async fn hook_waybar<V: Validate>(
     let handover = process::handover(&starter, &files).unwrap_or_default();
     match process::ensure(&files, &starter).await {
         Ok(process::Ensured::Other(pid)) => {
-            // To sway's log: two bars would show.
+            // To sway's log: two bars would show. Ours never started, or ended again when theirs
+            // came up right after.
             io.warn(trf(
                 msg!(
-                    "A waybar with another config runs as process {pid}, so Sway Things doesn't \
-                     start a second one. To use the bar of the Bar page, start it with: {line}"
+                    "A waybar with another config runs as process {pid}, so the waybar of Sway \
+                     Things doesn't run beside it. To use the bar of the Bar page, start it with: \
+                     {line}"
                 ),
                 &[
                     ("pid", &pid),

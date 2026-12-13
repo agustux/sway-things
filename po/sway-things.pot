@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-13 19:50+0100\n"
+"POT-Creation-Date: 2026-12-13 20:28+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -343,8 +343,9 @@ msgstr ""
 #: crates/cli/src/hook.rs
 #, rust-format
 msgid ""
-"A waybar with another config runs as process {pid}, so Sway Things doesn't "
-"start a second one. To use the bar of the Bar page, start it with: {line}"
+"A waybar with another config runs as process {pid}, so the waybar of Sway "
+"Things doesn't run beside it. To use the bar of the Bar page, start it with: "
+"{line}"
 msgstr ""
 
 #: crates/cli/src/hook.rs
