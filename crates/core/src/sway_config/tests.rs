@@ -769,7 +769,7 @@ const SAMPLE_HOOKS: [&str; 6] = [
     "sway-things hook clipboard",
     "sway-things hook night-light",
     "sway-things hook idle",
-    "sway-things hook workspaces",
+    "sway-things hook workspaces --started",
 ];
 
 /// The `for_window` rules of the generated files: the one for all windows comes first,

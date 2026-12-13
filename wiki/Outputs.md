@@ -173,11 +173,12 @@ have no sway directive, since the placement depends on the displays connected. `
 (by its name in the settings), leaving out displays that show another one's picture; a fixed placement is remembered per
 combination in `displays.toml` (`[[profile]] workspaces`), and what it misses is placed round robin. `with_fallbacks`
 adds the other displays from left to right, and `placing` declares `workspace N output A B C` with the connected ones,
-so a workspace whose display goes away moves to the next one and back when it returns. It also moves an open workspace
-that stands elsewhere (`workspace --no-auto-back-and-forth N`, `move workspace to output A`), since sway's declaration
-only appends to a list that is never cleared, then gives the focus back. `apply` does all that for the session; it runs
-from `sway-things hook workspaces`, which every kanshi profile runs while a rule places (kanshi's file is written again
-when the rule changes) and `80-hooks.conf` runs at every start and reload of sway while a rule places (sway forgets the
+so a workspace whose display goes away moves to the next one and back when it returns. With one display on, nothing is
+declared: sway would keep that display first when others join. It also moves an open workspace that stands elsewhere
+(`workspace --no-auto-back-and-forth N`, `move workspace to output A`), since sway's declaration only appends to a list
+that is never cleared, then gives the focus back. `apply` does all that for the session; it runs from
+`sway-things hook workspaces`, which every kanshi profile runs while a rule places (kanshi's file is written again when
+the rule changes) and `80-hooks.conf` runs at every start and reload of sway while a rule places (sway forgets the
 declarations then), and from the applier after a change of either setting. The hook first waits for the displays to
 stand (`workspaces::settled`: where our profile of the combination puts them, or still for 0.7 seconds, at most four
 seconds), since after a start or reload kanshi puts them in place a moment later and "left to right" read before that
@@ -189,6 +190,16 @@ then, so fast moves all count, remembered for the combination, and makes the rul
 once. Both settings apply after a reload (`Apply::Reload`, which a setting without a sway directive honors with
 `Effect::AfterReload`, and so does a move on the map): sway keeps a session's declarations in order, so open workspaces
 move at once, but one closed and opened again goes to its old display until sway reloads.
+
+The same goes for other displays in the same session, where nobody asks for a reload: at a dock, or at login where they
+appear one after the other. The hook notes what sway was told in `$XDG_RUNTIME_DIR/sway-things-workspace-displays`
+(`outputs::declared`), since sway doesn't say it over IPC. Where a display noted earlier is connected and leads before
+the one the rule wants (`Declared::misleads`), the hook reloads sway once, which clears its lists, and places the
+workspaces anew. Coming back to a combination seen before needs no reload, as long as its displays still lead.
+`80-hooks.conf` runs the hook with `--started`, so it knows that sway just read its config and the note is void; hooks
+that run at the same time take turns at the note (`Turn`). At most three reloads a minute, so displays that never come
+to rest don't keep sway reloading. A reload runs every `exec_always` again, so the screen may flicker once. What the app
+tells sway itself (a mirror, a move on the map) is noted too.
 
 ## Workspace names
 

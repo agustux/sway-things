@@ -355,6 +355,60 @@ fn the_workspaces_are_placed_while_the_users_own_kanshi_profile_sets_up_the_disp
 
 #[test]
 #[ignore = "needs sway; run scripts/check-integration.sh"]
+fn a_workspace_opens_where_it_belongs_after_the_displays_changed() -> Result<()> {
+    if swayfx()? {
+        eprintln!("Skipped: SwayFX can't turn a display on in a container");
+        return Ok(());
+    }
+    let home = tempfile::tempdir()?;
+    let runtime = home.path().join("runtime");
+    let config_home = home.path().join("config");
+    let state_home = home.path().join("state");
+    for dir in [&runtime, &config_home, &state_home] {
+        fs::create_dir_all(dir)?;
+    }
+    // Wayland wants a runtime directory only its user can enter.
+    fs::set_permissions(&runtime, fs::Permissions::from_mode(0o700))?;
+    let sway_config = home.path().join("sway.conf");
+    fs::write(
+        &sway_config,
+        format!(
+            "include {}/sway/sway-things/*.conf\n",
+            config_home.display()
+        ),
+    )?;
+    let sway = Sway::start(&runtime, &config_home, &state_home, &sway_config)?;
+    let set = sway.sway_things(&["set", "workspaces.placement", "round_robin"])?;
+    assert_eq!(set.status.code(), Some(0), "{set:?}");
+    sway.msg(&["reload"])?;
+    std::thread::sleep(Duration::from_secs(2));
+
+    // A display more each time, as at a dock, where they come one after the other. The hook runs
+    // as kanshi runs it. Each workspace is opened only now, so sway decides where.
+    for displays in 2..=3_i64 {
+        let created = sway.msg(&["create_output"])?;
+        assert!(created.status.success(), "{created:?}");
+        std::thread::sleep(Duration::from_secs(1));
+        let hook = sway.sway_things(&["hook", "workspaces"])?;
+        assert_eq!(hook.status.code(), Some(0), "{hook:?}");
+        // sway may have reloaded, which runs the hook once more.
+        std::thread::sleep(Duration::from_secs(2));
+        for number in 1..=9 {
+            sway.msg(&["workspace", &number.to_string()])?;
+            let display = format!("HEADLESS-{}", (number - 1) % displays + 1);
+            assert_eq!(
+                sway.workspace_output(number).as_deref(),
+                Some(display.as_str()),
+                "{displays} displays: workspace {number}\n{}",
+                sway.log()
+            );
+        }
+    }
+    Ok(())
+}
+
+#[test]
+#[ignore = "needs sway; run scripts/check-integration.sh"]
 fn the_lid_is_bound_at_once_and_opening_it_turns_on_only_what_was_turned_off() -> Result<()> {
     if swayfx()? {
         eprintln!("Skipped: SwayFX can't turn a display on in a container");

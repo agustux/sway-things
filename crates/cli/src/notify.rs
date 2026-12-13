@@ -189,7 +189,7 @@ pub(super) async fn run_notification_hook(
         }
         Hook::Gsettings
         | Hook::Displays
-        | Hook::Workspaces
+        | Hook::Workspaces { .. }
         | Hook::Mirror
         | Hook::NewDisplay
         | Hook::Lid { .. }

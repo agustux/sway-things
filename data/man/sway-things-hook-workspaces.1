@@ -2,12 +2,15 @@
 .el .ds Aq '
 .TH sway-things-hook-workspaces 1 "" "Sway Things 0.11.0" "Sway Things Manual"
 .SH NAME
-sway\-things\-hook\-workspaces \- Put the workspaces on the displays connected now as the Workspaces page says: run at every start and reload of sway while a rule places them, and by kanshi when it applied a profile
+sway\-things\-hook\-workspaces \- Put the workspaces on the displays connected now as the Workspaces page says: run at every start and reload of sway while a rule places them, and by kanshi when it applied a profile. Reloads sway if it still has the displays of an earlier combination
 .SH SYNOPSIS
-\fBsway\-things hook workspaces\fR [\fB\-\-color\fR] [\fB\-h\fR|\fB\-\-help\fR] 
+\fBsway\-things hook workspaces\fR [\fB\-\-started\fR] [\fB\-\-color\fR] [\fB\-h\fR|\fB\-\-help\fR] 
 .SH DESCRIPTION
-Put the workspaces on the displays connected now as the Workspaces page says: run at every start and reload of sway while a rule places them, and by kanshi when it applied a profile
+Put the workspaces on the displays connected now as the Workspaces page says: run at every start and reload of sway while a rule places them, and by kanshi when it applied a profile. Reloads sway if it still has the displays of an earlier combination
 .SH OPTIONS
+.TP
+\fB\-\-started\fR
+sway just started or reloaded
 .TP
 \fB\-\-color\fR \fI<WHEN>\fR [default: auto]
 Controls when to use color

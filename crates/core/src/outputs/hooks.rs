@@ -11,12 +11,14 @@
 //! ours ([`KanshiFiles::refresh`]) and the remembered displays (the workspaces a picture took
 //! along).
 
-use std::time::Duration;
+use std::path::PathBuf;
+use std::time::{Duration, SystemTime};
 
 use crate::command::{Hook, LidAction};
 use crate::i18n::Text;
 use crate::ipc::{Client, IpcError};
 use crate::msg;
+use crate::outputs::declared::{Declared, Turn};
 use crate::outputs::kanshi::{self, Inclusion, KanshiFiles};
 use crate::outputs::new_display::{self, Asked, Decision};
 use crate::outputs::profiles::{Profile, Profiles};
@@ -40,6 +42,12 @@ pub struct HookEnv {
     pub lid_closed: Option<bool>,
     /// The `wl-mirror` processes of the pictures.
     pub programs: mirror::Programs,
+    /// Whether sway just started or read its config again (`hook workspaces --started`): then it
+    /// knows no displays of workspaces.
+    pub started: bool,
+    /// The note of the displays sway was told for the workspaces ([`super::declared`]); `None`
+    /// leaves it out, and sway isn't reloaded for them.
+    pub declared: Option<PathBuf>,
 }
 
 impl HookEnv {
@@ -50,6 +58,8 @@ impl HookEnv {
             kanshi: KanshiFiles::from_env().filter(|_| kanshi::installed()),
             lid_closed: None,
             programs: mirror::Programs::Session,
+            started: false,
+            declared: Declared::path(),
         }
     }
 
@@ -174,7 +184,9 @@ pub(crate) async fn displays(
 }
 
 /// `hook workspaces`: puts the workspaces on the displays by the rule of the Workspaces page,
-/// as remembered for the displays connected now. Returns how many workspaces it moved.
+/// as remembered for the displays connected now. Where sway was told other displays before and
+/// would open a workspace there, it is reloaded first, which makes it forget them
+/// ([`super::declared`]). Returns how many workspaces it moved.
 ///
 /// # Errors
 ///
@@ -191,12 +203,58 @@ pub(crate) async fn workspaces(
         return Ok(0);
     };
     let profiles = env.profiles();
+    let session = client.socket().display().to_string();
+    let load = || {
+        env.declared
+            .as_deref()
+            .map(|path| Declared::load(path, &session))
+            .unwrap_or_default()
+    };
+    let store = |declared: &Declared| {
+        if let Some(path) = &env.declared {
+            declared.store(path, &session);
+        }
+    };
+    let turn = async || match &env.declared {
+        Some(path) => Turn::wait(path).await,
+        None => None,
+    };
+    if env.started {
+        let _turn = turn().await;
+        // At once: kanshi may run the hook too while this one waits for the displays.
+        let mut declared = load();
+        declared.clear();
+        store(&declared);
+    }
     // After a start or reload of sway, kanshi puts the displays in place a moment later: what
     // is left and right is read once they stand.
     if workspaces::Rule::of(&state).places() && env.kanshi_runs() {
         workspaces::settled(client, profiles.as_ref()).await?;
     }
-    let placed = workspaces::apply(client, &state, profiles.as_ref()).await;
+    let mut held = turn().await;
+    let mut declared = load();
+    if workspaces::Rule::of(&state).places()
+        && workspaces::misled(client, &state, profiles.as_ref(), &declared).await?
+        && declared.may_reload(SystemTime::now())
+    {
+        let before = declared.clone();
+        declared.clear();
+        store(&declared);
+        if let Err(error) = client.run(&crate::command::reload()).await {
+            // sway still has what it was told.
+            store(&before);
+            return Err(error);
+        }
+        // The reload runs this hook too, which has its turn meanwhile.
+        drop(held);
+        // The config may set up the displays otherwise until kanshi applied its profile again.
+        workspaces::settled(client, profiles.as_ref()).await?;
+        held = turn().await;
+        declared = load();
+    }
+    let placed = workspaces::apply(client, &state, profiles.as_ref(), &mut declared).await;
+    store(&declared);
+    drop(held);
     if let Some(mut profiles) = profiles {
         // A picture of this combination that went (its window closed, say) comes back.
         // Its IPC errors are those of a picture that doesn't start: the placement stands.

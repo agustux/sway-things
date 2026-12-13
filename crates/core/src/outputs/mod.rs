@@ -8,6 +8,7 @@
 //!
 //! The outputs as sway reports them are in [`crate::sway_outputs`].
 
+mod declared;
 pub mod hooks;
 pub mod kanshi;
 pub mod kanshi_config;

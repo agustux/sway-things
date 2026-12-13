@@ -9,6 +9,7 @@
 
 use std::time::{Duration, Instant};
 
+use super::declared::{Declared, Turn};
 use super::kanshi::{self, KanshiFiles};
 use super::profiles::{Profile, Profiles};
 use crate::best_effort::repeated_later;
@@ -836,10 +837,30 @@ impl Session {
         let Some(client) = live.client.as_deref_mut() else {
             return Ok(());
         };
-        crate::outputs::workspaces::apply(client, live.state, self.profiles.as_ref())
-            .await
-            .map(drop)
-            .map_err(DisplaysError::Ipc)
+        // Noted as the hook does: until sway reloads, which the change only offers, it keeps what
+        // it is told here too.
+        let session = client.socket().display().to_string();
+        let note = Declared::path_in(&session);
+        let turn = match &note {
+            Some(path) => Turn::wait(path).await,
+            None => None,
+        };
+        let mut declared = note
+            .as_deref()
+            .map(|path| Declared::load(path, &session))
+            .unwrap_or_default();
+        let placed = crate::outputs::workspaces::apply(
+            client,
+            live.state,
+            self.profiles.as_ref(),
+            &mut declared,
+        )
+        .await;
+        if let Some(path) = &note {
+            declared.store(path, &session);
+        }
+        drop(turn);
+        placed.map(drop).map_err(DisplaysError::Ipc)
     }
 }
 
@@ -907,6 +928,8 @@ impl<'a> DisplaySync<'a> {
             kanshi: self.session.kanshi_files().cloned(),
             lid_closed: None,
             programs: self.session.programs.clone(),
+            started: false,
+            declared: None,
         };
         let Some(client) = self.live.client.as_deref_mut() else {
             return Ok(super::hooks::Ran::Done);

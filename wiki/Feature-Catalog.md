@@ -239,7 +239,7 @@ filter, ICC profile) · 🟡 custom modes / modelines · 🟡 show which profile
       unplugged and back when it returns
 - [x] 🟢 Number of workspaces placed (1–20)
 - [x] 🟡 Applied at every start and reload of sway and each kanshi profile (`sway-things hook workspaces`), and at once
-      from the page
+      from the page; a workspace opened later goes to the right display too after the displays changed
 - [x] 🟡 Also where the user's own kanshi profiles set up the displays: a copy of each runs the placement in place of
       their own `exec swaymsg workspace` lines (see [Profiles](#profiles-kanshi-backend))
 - [x] 🟢 Layout, split and back-and-forth of new workspaces (moved from Window Behavior)
