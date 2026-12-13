@@ -127,11 +127,12 @@ its definition there.
   it would be a second bar (`process::surplus`): when the user's config surely starts their own waybar (a `bar` block's
   `swaybar_command waybar`, an `exec` line or a unit start without our config, a running unit) or a waybar with another
   config runs; one the user's own line starts with our config stays. Then nothing if one of ours runs or the user's
-  config or a unit starts waybar; nothing either if a waybar with another config runs or comes up within two seconds (at
-  login the user's own lines start theirs at the same time), which the hook says on stderr, in sway's log. Otherwise
-  waybar is started (`setsid -f waybar -c … -s …`, an argument list), after checking that it is installed, and checked
-  to run our config a moment later. What went wrong (not installed, `setsid` or `kill` missing, waybar ended at once) is
-  noted in `$XDG_RUNTIME_DIR/sway-things-waybar.problem` for the page and `doctor`.
+  config or a unit starts waybar; nothing either if a waybar with another config runs, which the hook says on stderr, in
+  sway's log. Otherwise waybar is started at once (`setsid -f waybar -c … -s …`, an argument list), after checking that
+  it is installed, and checked to run our config a moment later. If a waybar with another config comes up within two
+  seconds (at login the user's own lines start theirs at the same time), ours ends again, and the hook says so the same
+  way. What went wrong (not installed, `setsid` or `kill` missing, waybar ended at once) is noted in
+  `$XDG_RUNTIME_DIR/sway-things-waybar.problem` for the page and `doctor`.
 - **Applied at once** (`bar::Session::keep`, the bar's part of `participant::Sessions`, after every `persist`, and
   `set_modules` for the page through `applier.sessions_mut().bar()`): with waybar, the files are written where they
   changed, and only the waybar processes of this session that run our config get `SIGUSR2` (`kill -s USR2 -- <pids>`),
