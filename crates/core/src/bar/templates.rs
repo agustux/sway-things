@@ -24,7 +24,7 @@ use std::path::{Path, PathBuf};
 
 use serde_json::{Map, Value};
 
-use super::{BarError, WaybarFiles, process};
+use super::{BarError, WaybarFiles};
 use crate::i18n::Msg;
 use crate::msg;
 use crate::push;
@@ -351,7 +351,7 @@ impl Template {
     ) -> Vec<(String, Map<String, Value>)> {
         let script = self
             .script_path(files)
-            .map(|path| process::shell_path(&path))
+            .map(|path| crate::shell::path(&path))
             .unwrap_or_default();
         let main = AGENTS
             .iter()

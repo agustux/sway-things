@@ -12,44 +12,107 @@ use crate::model::Model;
 use crate::widgets::CopyBlock;
 use crate::widgets::message;
 
-/// The note about kanshi above the canvas, a [framed message](crate::widgets::message::framed), hidden: an icon, and
-/// what is said with the line to put in the kanshi config under it, to copy. Also the label of
-/// what is said and the block of the line, which [`Arrangement`](super::Arrangement) fills in.
-pub(super) fn kanshi_note() -> (gtk::Box, gtk::Label, CopyBlock) {
-    let note = gtk::Label::new(None);
-    crate::widgets::text::wrap(&note);
-    note.set_selectable(true);
-    let line = CopyBlock::line("");
-    line.widget().set_visible(false);
-    let said = gtk::Box::new(gtk::Orientation::Vertical, 8);
-    said.append(&note);
-    said.append(line.widget());
-    let kanshi = message::framed(message::Kind::Info, &said, &[]);
-    kanshi.set_visible(false);
-    (kanshi, note, line)
+/// What the note gives to copy, which puts the line of Sway Things at the top of the kanshi
+/// config.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) enum Way {
+    /// The command that does it, to run in a terminal.
+    Command(String),
+    /// The line, where no command is safe.
+    Line(String),
 }
 
-/// What the note says (`said`, with whether something is to do about it) with how to do it:
-/// the line to put at the top of the kanshi config, to copy. Sway Things never edits that file
-/// and gives no command for it either.
+/// The note about kanshi above the canvas, a [framed message](crate::widgets::message::framed).
+#[derive(Debug, Clone)]
+pub(super) struct Note {
+    /// The note, hidden without a text.
+    pub(super) root: gtk::Box,
+    text: gtk::Label,
+    command: CopyBlock,
+    line: CopyBlock,
+}
+
+impl Note {
+    /// A hidden note: an icon, and what is said with the command or the line under it, to copy.
+    pub(super) fn new() -> Self {
+        let text = gtk::Label::new(None);
+        crate::widgets::text::wrap(&text);
+        text.set_selectable(true);
+        let command = CopyBlock::command("");
+        let line = CopyBlock::line("");
+        let said = gtk::Box::new(gtk::Orientation::Vertical, 8);
+        said.append(&text);
+        said.append(command.widget());
+        said.append(line.widget());
+        let root = message::framed(message::Kind::Info, &said, &[]);
+        let note = Self {
+            root,
+            text,
+            command,
+            line,
+        };
+        note.show(None, None, false);
+        note
+    }
+
+    /// Shows `text` and the `way` under it, as a warning if it `warns`; hidden without a text.
+    pub(super) fn show(&self, text: Option<&str>, way: Option<&Way>, warns: bool) {
+        message::set_kind(
+            &self.root,
+            if warns {
+                message::Kind::Warning
+            } else {
+                message::Kind::Info
+            },
+        );
+        let (command, line) = match way {
+            Some(Way::Command(command)) => (Some(command), None),
+            Some(Way::Line(line)) => (None, Some(line)),
+            None => (None, None),
+        };
+        for (block, content) in [(&self.command, command), (&self.line, line)] {
+            block.set_text(content.map_or("", String::as_str));
+            block.widget().set_visible(content.is_some());
+        }
+        self.text.set_text(text.unwrap_or_default());
+        self.root.set_visible(text.is_some());
+    }
+
+    /// What it says, if it is shown.
+    pub(super) fn said(&self) -> Option<String> {
+        self.root.is_visible().then(|| self.text.text().to_string())
+    }
+}
+
+/// What the note says (`said`, with whether something is to do about it) with how to do it: the
+/// command that puts the line at the top of the kanshi config, which the user runs, or the line
+/// where no command is safe. Sway Things never edits that file.
 pub(super) fn with_the_way(
     said: Option<(String, bool)>,
     look: &crate::model::KanshiLook,
-) -> (Option<String>, Option<String>) {
-    match said {
-        Some((text, true)) => (
-            Some(format!(
-                "{text} {}",
-                tr(msg!(
-                    "Put this line at the top of your kanshi config, above your profiles, and \
-                     take a line further down that includes it away:"
-                ))
-            )),
-            Some(look.include_line.clone()),
+) -> (Option<String>, Option<Way>) {
+    let (text, how, way) = match (said, &look.include_command) {
+        (Some((text, true)), Some(command)) => (
+            text,
+            msg!(
+                "Run this in a terminal. It puts the line at the top and keeps a copy of your \
+                 config next to it."
+            ),
+            Way::Command(command.clone()),
         ),
-        Some((text, false)) => (Some(text), None),
-        None => (None, None),
-    }
+        (Some((text, true)), None) => (
+            text,
+            msg!(
+                "Put this line at the top of your kanshi config, above your profiles, and \
+                 take a line further down that includes it away:"
+            ),
+            Way::Line(look.include_line.clone()),
+        ),
+        (said, _) => return (said.map(|(text, _)| text), None),
+    };
+    // What is said ends without a period where it is one sentence.
+    let stop = if text.ends_with('.') { "" } else { "." };
+    (Some(format!("{text}{stop} {}", tr(how))), Some(way))
 }
 
 /// The identifier of the display `criteria` names among `outputs`, or `criteria` itself.
@@ -107,13 +170,10 @@ fn set_up_by_theirs(model: &Model, name: &str) -> String {
     }
 }
 
-/// What the note about kanshi says for the displays `outputs` connected now, the line for the
-/// kanshi config with it, and whether it is a warning. From what the model saw when it last looked:
+/// What the note about kanshi says for the displays `outputs` connected now, what it gives to
+/// copy, and whether it is a warning. From what the model saw when it last looked:
 /// nothing is read from the machine here.
-pub(super) fn kanshi_says(
-    model: &Model,
-    outputs: &Outputs,
-) -> (Option<String>, Option<String>, bool) {
+pub(super) fn kanshi_says(model: &Model, outputs: &Outputs) -> (Option<String>, Option<Way>, bool) {
     // What the model saw when it last looked: nothing is read from the machine here.
     let look = model.displays().kanshi();
     let displays = model.displays().setup();
@@ -215,6 +275,32 @@ pub(super) fn kanshi_says(
         }
         sway_things_core::sway_outputs::Displays::Sway => without_kanshi(&look),
     };
-    let (text, line) = with_the_way(said, &look);
-    (text, line, warns)
+    let (text, way) = with_the_way(said, &look);
+    (text, way, warns)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::model::KanshiLook;
+
+    #[test]
+    fn the_note_gives_the_command_or_else_the_line() {
+        let mut look = KanshiLook {
+            include_line: "include x".to_owned(),
+            include_command: Some("sed x".to_owned()),
+            ..KanshiLook::default()
+        };
+        let todo = || Some(("It is late".to_owned(), true));
+        let (text, way) = with_the_way(todo(), &look);
+        assert!(text.unwrap().starts_with("It is late. Run this"));
+        assert_eq!(way, Some(Way::Command("sed x".to_owned())));
+        look.include_command = None;
+        let (text, way) = with_the_way(todo(), &look);
+        assert!(text.unwrap().starts_with("It is late. Put this line"));
+        assert_eq!(way, Some(Way::Line("include x".to_owned())));
+        // Nothing to do about it: nothing to copy.
+        let said = Some(("Fine".to_owned(), false));
+        assert_eq!(with_the_way(said, &look), (Some("Fine".to_owned()), None));
+    }
 }

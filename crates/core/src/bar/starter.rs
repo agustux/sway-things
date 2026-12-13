@@ -414,36 +414,12 @@ pub(crate) fn names_config(text: &str, path: &Path) -> bool {
     false
 }
 
-/// `path` for a POSIX shell: `~/` and the rest where it is in the home directory, quoted where
-/// it needs to be.
-pub fn shell_path(path: &Path) -> String {
-    let quote = |text: &str| {
-        let plain = !text.is_empty()
-            && text
-                .chars()
-                .all(|char| char.is_ascii_alphanumeric() || "_./-+,:@%=".contains(char));
-        if plain {
-            text.to_owned()
-        } else {
-            format!("'{}'", text.replace('\'', "'\\''"))
-        }
-    };
-    let home = std::env::var_os("HOME").map(PathBuf::from);
-    match home
-        .as_deref()
-        .and_then(|home| path.strip_prefix(home).ok())
-    {
-        Some(relative) => format!("~/{}", quote(&relative.display().to_string())),
-        None => quote(&path.display().to_string()),
-    }
-}
-
 /// The arguments that point waybar at our files: `-c <config> -s <style>`, for a shell.
 pub fn arguments(files: &WaybarFiles) -> String {
     format!(
         "-c {} -s {}",
-        shell_path(&files.config()),
-        shell_path(&files.style())
+        crate::shell::path(&files.config()),
+        crate::shell::path(&files.style())
     )
 }
 
@@ -586,8 +562,8 @@ pub fn handover_commands(edit: &Handover) -> Option<Commands> {
             block_around(&text, edit.line.line)?
         }
     };
-    let file = quoted(&real.to_string_lossy());
-    let backup = quoted(&format!("{}.bak-sway-things", real.to_string_lossy()));
+    let file = crate::shell::quoted(&real.to_string_lossy());
+    let backup = crate::shell::quoted(&format!("{}.bak-sway-things", real.to_string_lossy()));
     let range = if first == last {
         first.to_string()
     } else {
@@ -605,11 +581,6 @@ pub fn unit_commands() -> Commands {
         change: "systemctl --user disable --now waybar.service".to_owned(),
         undo: "systemctl --user enable --now waybar.service".to_owned(),
     }
-}
-
-/// `text` in single quotes for a shell.
-fn quoted(text: &str) -> String {
-    format!("'{}'", text.replace('\'', "'\\''"))
 }
 
 /// The first and last line (counted from 1) of the `bar { … }` block that holds line `line`.
@@ -876,7 +847,6 @@ mod tests {
                 .unwrap()
                 .contains("ExecStart=\n")
         );
-        assert_eq!(shell_path(Path::new("/a b/c")), "'/a b/c'");
     }
 
     #[test]

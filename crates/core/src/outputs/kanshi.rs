@@ -21,6 +21,7 @@ use crate::i18n::Text;
 use crate::ipc::Client;
 use crate::msg;
 use crate::paths::xdg_dir;
+use crate::shell;
 use crate::sway_config::SwayConfig;
 
 /// The first line of the files Sway Things writes for kanshi.
@@ -86,7 +87,7 @@ impl KanshiFiles {
 
     /// How the user puts the include of ours at the top of their kanshi config, in words: kanshi
     /// applies the first profile that matches, so ours come first. Sway Things never edits the
-    /// user's config, and gives no command to paste either: the user changes their own file.
+    /// user's config; [`KanshiFiles::include_command`] is the command for it.
     pub fn how_to_include(&self) -> Text {
         let text = std::fs::read_to_string(&self.config).unwrap_or_default();
         let message = if self.includes_ours(&text) {
@@ -100,6 +101,62 @@ impl KanshiFiles {
         Text::new(message)
             .arg("line", self.include_line())
             .arg("file", self.config.display())
+    }
+
+    /// A command for a terminal that the user runs themselves to put the include of ours at the
+    /// top of their kanshi config, and to take one further down away: Sway Things never writes
+    /// that file. It copies the config first, and running it again changes nothing more. The
+    /// config is named by its real path, with links into a dotfiles repository resolved, so
+    /// `sed -i` changes the file and doesn't replace a link with a copy.
+    ///
+    /// `None` where no command is safe: without a config that can be read, or where a pattern
+    /// (`include ~/.config/kanshi/*.conf`) includes ours, which may name other files as well.
+    pub fn include_command(&self) -> Option<String> {
+        let real = std::fs::canonicalize(&self.config).ok()?;
+        let text = std::fs::read_to_string(&real).ok()?;
+        let include = self.include_line();
+        // The lines to take away: also the one the command adds, for a second run.
+        let mut old = vec![include.as_str()];
+        for line in text.split('\n') {
+            if !self.includes_ours(line) || old.contains(&line) {
+                continue;
+            }
+            let path = super::kanshi_config::include_path(line)?;
+            if expand(&path) != self.ours.to_string_lossy() {
+                return None;
+            }
+            old.push(line);
+        }
+        // A `|` would end the expression below.
+        if old
+            .iter()
+            .any(|line| line.contains(|char: char| char.is_control() || char == '|'))
+        {
+            return None;
+        }
+        let file = shell::path(&real);
+        // kanshi rejects a config that includes a file that isn't there.
+        let made = if self.ours.exists() {
+            String::new()
+        } else {
+            format!("touch {} && ", shell::path(&self.ours))
+        };
+        if text.is_empty() {
+            // sed has no line to put it before.
+            return Some(format!("{made}echo {} >> {file}", shell::quoted(&include)));
+        }
+        let mut script = format!("-e {}", shell::quoted(&format!("1i {}", escaped(&include))));
+        for line in old {
+            script.push_str(" -e ");
+            script.push_str(&shell::quoted(&format!("\\|^{}$|d", escaped(line))));
+        }
+        let mut backup = real.clone().into_os_string();
+        backup.push(".bak-sway-things");
+        // Numbered: a second run keeps the copy of the first.
+        Some(format!(
+            "{made}cp --backup=numbered {file} {} && sed -i {script} {file}",
+            shell::path(Path::new(&backup))
+        ))
     }
 
     /// The user's profiles in their kanshi config that come before the include of ours, which
@@ -506,6 +563,18 @@ fn hang_up() {
     }
 }
 
+/// `line` for sed, as it is: in an expression (between `|`) and as the text of `i`.
+fn escaped(line: &str) -> String {
+    let mut text = String::with_capacity(line.len() + 8);
+    for char in line.chars() {
+        if "\\.*[^$".contains(char) {
+            text.push('\\');
+        }
+        text.push(char);
+    }
+    text
+}
+
 /// `path` with a leading `~` and `$HOME`, `$XDG_CONFIG_HOME` replaced.
 fn expand(path: &str) -> String {
     let home = std::env::var("HOME").unwrap_or_default();
@@ -565,7 +634,9 @@ mod tests {
         std::fs::write(&files.config, pattern).unwrap();
         assert_eq!(files.inclusion(), Inclusion::Included);
         assert!(matches("/a/*.conf", "/a/sway-things.conf"));
-        // The way to put it first is said in words: no command to paste.
+        // A pattern may include other files too: no command takes it away.
+        assert_eq!(files.include_command(), None);
+        // The way to put it first, in words.
         let how = files.how_to_include().english();
         assert!(how.starts_with("Put the line include "), "{how}");
         assert!(
@@ -582,6 +653,66 @@ mod tests {
             "{how}"
         );
         assert!(!matches("/a/*.conf", "/a/b/c.conf"));
+    }
+
+    /// Runs the command for `files` as the user does, in a terminal.
+    fn run_include_command(files: &KanshiFiles) {
+        let command = files.include_command().unwrap();
+        let status = std::process::Command::new("sh")
+            .args(["-c", &command])
+            .status()
+            .unwrap();
+        assert!(status.success(), "{command}");
+    }
+
+    #[test]
+    fn the_command_puts_the_include_first_and_takes_an_old_one_away() {
+        let dir = tempfile::tempdir().unwrap();
+        // A link into a dotfiles repository, with characters a shell and sed read.
+        let dotfiles = dir.path().join("it's my $dot.files");
+        std::fs::create_dir(&dotfiles).unwrap();
+        let kanshi = dir.path().join("kanshi");
+        std::fs::create_dir(&kanshi).unwrap();
+        let files = KanshiFiles::in_dir(&kanshi);
+        let real = dotfiles.join("config");
+        let profile = "profile a {\n    output eDP-1 enable\n}\n";
+        let include = format!("{}\n", files.include_line());
+        let quoted = format!("  include \"{}\"  # old\n", files.ours.display());
+        std::os::unix::fs::symlink(&real, &files.config).unwrap();
+        for old in [
+            profile.to_owned(),
+            format!("{profile}{include}"),
+            format!("{include}{profile}{quoted}"),
+            format!("{profile}{quoted}{include}"),
+            format!("{quoted}{profile}").trim_end().to_owned(),
+        ] {
+            std::fs::write(&real, &old).unwrap();
+            let expected = format!("{include}{profile}");
+            for _ in 0..2 {
+                run_include_command(&files);
+                let new = std::fs::read_to_string(&files.config).unwrap();
+                assert_eq!(new.trim_end(), expected.trim_end(), "from {old:?}");
+            }
+            assert_eq!(files.before_ours(), Vec::new());
+            assert!(files.config.is_symlink() && files.ours.exists());
+        }
+        // The first copy stays: later ones are numbered.
+        let copies: Vec<_> = std::fs::read_dir(&dotfiles)
+            .unwrap()
+            .map(|entry| std::fs::read_to_string(entry.unwrap().path()).unwrap())
+            .collect();
+        assert!(copies.iter().any(|copy| copy == profile), "{copies:?}");
+    }
+
+    #[test]
+    fn the_command_fills_an_empty_config_and_needs_one() {
+        let dir = tempfile::tempdir().unwrap();
+        let files = KanshiFiles::in_dir(dir.path());
+        assert_eq!(files.include_command(), None);
+        std::fs::write(&files.config, "").unwrap();
+        run_include_command(&files);
+        assert_eq!(files.inclusion(), Inclusion::Included);
+        assert!(files.ours.exists());
     }
 
     #[test]
