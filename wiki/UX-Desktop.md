@@ -65,8 +65,9 @@ click away in the binding's dialog.
   - **saving on keys in use asks** what happens to the binding that has them (_These keys belong to “Close the
     window”_): _Choose New Keys…_, the default, saves and opens the dialog again for the old binding, which keeps what
     it does and its options and waits for its new keys (_New Keys for “Close the window”_; canceling that leaves it
-    without keys, as it says); _Replace_ leaves it without keys; _Cancel_ goes back to the dialog with nothing saved.
-    Nothing is asked where both do the same;
+    without keys, as it says); for the terminal, the launcher or a screenshot key it is the dialog of that binding, so
+    the new keys go to its setting and it stays that page's binding; _Replace_ leaves it without keys; _Cancel_ goes
+    back to the dialog with nothing saved. Nothing is asked where both do the same;
   - the binding's **clashes** in words, each with a warning sign (_Takes the place of fullscreen at file:line_);
   - _Mode_, shown only while there is a mode besides the default one: _Default_ or the name of a mode. It selects the
     mode of the row, and changing it moves the binding to that mode. In a mode, a key alone is fine (what a mode is

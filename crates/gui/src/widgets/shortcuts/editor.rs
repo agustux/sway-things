@@ -13,8 +13,9 @@
 //! of the buttons.
 //!
 //! Saving on keys that another binding has asks what happens to that one ([`Answer`]): _Choose New
-//! Keys…_ saves, then opens the dialog again for the old binding, without keys; _Replace_ leaves
-//! it without any.
+//! Keys…_ saves, then opens the dialog again for the old binding, without keys (for a binding of
+//! another page's setting its own dialog, so the keys go to the setting); _Replace_ leaves it
+//! without any.
 //!
 //! A binding that can't be changed here opens the same dialog without the parts that change it:
 //! why it can't, its details, and a button to the setting that owns it, if one does. The binding
@@ -131,6 +132,9 @@ pub enum Answer {
 #[derive(Debug)]
 struct Question {
     old: Line,
+    /// The setting with its keys, for a binding of another page's setting: the terminal's, the
+    /// launcher's, a screenshot key.
+    setting: Option<&'static str>,
     /// What it does, in words.
     what: String,
     /// Closes the question when it is answered another way.
@@ -253,16 +257,7 @@ impl Editor {
         keymap: Rc<Option<GdkKeymap>>,
     ) -> Self {
         let editor = Self::open(parent, model, None, keymap);
-        let title = trf(
-            msg!("New Keys for \u{201c}{what}\u{201d}"),
-            &[("what", &what)],
-        );
-        editor.window.set_title(Some(&title));
-        editor.heading.set_text(&title);
-        editor.locked_text.set_text(tr(msg!(
-            "The shortcut you just saved has its keys now. If you cancel, it stays without keys."
-        )));
-        editor.locked.set_visible(true);
+        editor.show_moved(what);
         let mode = editor
             .state
             .borrow()
@@ -279,6 +274,45 @@ impl Editor {
         editor.state.borrow_mut().base = Some(old);
         editor.refresh();
         editor
+    }
+
+    /// Opens the dialog of the binding whose keys are `setting`, which another binding took
+    /// (`what` says what it does): it waits for new keys, which go to the setting
+    /// ([`owned::rekey`]), so the binding stays the setting's. `None` if it has no row.
+    fn open_rekeyed(
+        parent: &gtk::Window,
+        model: &Model,
+        setting: &'static str,
+        what: &str,
+        keymap: Rc<Option<GdkKeymap>>,
+    ) -> Option<Self> {
+        let index = {
+            let keymap = (*keymap).as_ref().map(|keymap| keymap as &dyn Keymap);
+            let listing = model.bindings(keymap)?;
+            listing
+                .rows()
+                .iter()
+                .position(|row| owned::keys_setting(&row.kind) == Some(setting))?
+        };
+        let editor = Self::open(parent, model, Some(index), keymap);
+        editor.show_moved(what);
+        editor.listen(true);
+        Some(editor)
+    }
+
+    /// Says in the title and the note that the binding that does `what` lost its keys to the one
+    /// just saved.
+    fn show_moved(&self, what: &str) {
+        let title = trf(
+            msg!("New Keys for \u{201c}{what}\u{201d}"),
+            &[("what", &what)],
+        );
+        self.window.set_title(Some(&title));
+        self.heading.set_text(&title);
+        self.locked_text.set_text(tr(msg!(
+            "The shortcut you just saved has its keys now. If you cancel, it stays without keys."
+        )));
+        self.locked.set_visible(true);
     }
 
     /// The dialog opened last, while it is open: the one a click on a row or _Add Shortcut…_
@@ -1142,21 +1176,24 @@ impl Editor {
                 .as_ref()
                 .and_then(|row| listing.rows().iter().position(|other| other == row));
             let old = listing.replaced_by(&line, keymap, skip)?;
-            Some((old.line.clone(), super::title_of(old).0))
+            let setting = owned::keys_setting(&old.kind);
+            Some((old.line.clone(), setting, super::title_of(old).0))
         });
         match replaced {
-            Some((old, what)) => self.ask(old, &what),
+            Some((old, setting, what)) => self.ask(old, setting, &what),
             None => {
                 self.store();
             }
         }
     }
 
-    /// Asks what happens to `old`, which does `what` and has the keys.
-    fn ask(&self, old: Line, what: &str) {
+    /// Asks what happens to `old`, which does `what` and has the keys; `setting` holds its keys
+    /// if it is a binding of another page's setting.
+    fn ask(&self, old: Line, setting: Option<&'static str>, what: &str) {
         let open = gtk::gio::Cancellable::new();
         self.state.borrow_mut().question = Some(Question {
             old,
+            setting,
             what: what.to_owned(),
             open: open.clone(),
         });
@@ -1210,8 +1247,16 @@ impl Editor {
         if !self.store() || answer != Answer::NewKeys {
             return;
         }
-        if let (Some(parent), Some(model)) = (parent, model) {
-            Self::open_moved(&parent, &model, question.old, &question.what, keymap);
+        let (Some(parent), Some(model)) = (parent, model) else {
+            return;
+        };
+        match question.setting {
+            Some(setting) => {
+                Self::open_rekeyed(&parent, &model, setting, &question.what, keymap);
+            }
+            None => {
+                Self::open_moved(&parent, &model, question.old, &question.what, keymap);
+            }
         }
     }
 
@@ -1237,11 +1282,18 @@ impl Editor {
         let new = match &row {
             None => edit::add(&listing, &items, &line, keymap),
             Some(row) => {
-                let Some(index) = listing.rows().iter().position(|other| other == row) else {
+                // A setting has one binding, whatever changed about it meanwhile: another one
+                // that took its keys leaves it out of effect.
+                let setting = owned::keys_setting(&row.kind);
+                let found = listing.rows().iter().position(|other| match setting {
+                    Some(setting) => owned::keys_setting(&other.kind) == Some(setting),
+                    None => other == row,
+                });
+                let Some(index) = found else {
                     self.changed_meanwhile();
                     return false;
                 };
-                if owned::keys_setting(&row.kind).is_some() {
+                if setting.is_some() {
                     let keys = self.state.borrow().keys.clone().unwrap_or_default();
                     store_changes(&model, owned::rekey(&listing, &items, index, &keys, keymap));
                     self.window.close();
