@@ -180,12 +180,13 @@
   swaylock below _Lock the screen_), or that the user's config starts one, and lock the rows meanwhile. The Style
   section (`power/lock_screen.rs`) does the same for the look and shows the custom rows only while _Custom_ is chosen;
   its preview (`power/preview.rs`) is a `gtk::DrawingArea` that draws the core's `lock_screen::Look` with cairo (the
-  picture read off the main loop at a third of a screen's width, the blur as a small copy drawn large), and _Lock Now to
-  Try_ runs `lock_screen::lock_with` on the look of the model. Bluetooth follows UPower's changes too and, while the
-  snapshot says `ChargeSource::Kernel` (no UPower, and a paired device connected or a device's battery among the
-  kernel's power supplies, which report nothing), reads a snapshot every 30 s; `bluetooth/rows.rs` turns a battery into
-  the row's text and icon. The sections, rows and hints are the shared ones of `widgets/list.rs` (the messages of every
-  page are `widgets/message.rs`, every command or line to copy a `widgets::CopyBlock`), the forget dialog is
+  picture read off the main loop at a third of a screen's width, swaylock-effects' blur as a small copy drawn large, the
+  blurred screen's with `lock_screen::blurred`, kept until the picture or the strength changes), and _Lock Now to Try_
+  runs `lock_screen::lock_with` on the look of the model. Bluetooth follows UPower's changes too and, while the snapshot
+  says `ChargeSource::Kernel` (no UPower, and a paired device connected or a device's battery among the kernel's power
+  supplies, which report nothing), reads a snapshot every 30 s; `bluetooth/rows.rs` turns a battery into the row's text
+  and icon. The sections, rows and hints are the shared ones of `widgets/list.rs` (the messages of every page are
+  `widgets/message.rs`, every command or line to copy a `widgets::CopyBlock`), the forget dialog is
   `live::confirm_forget`, and `window::live_view` puts each page under its title with its _Advanced…_ button. Bluetooth
   and Network search only while the page is on screen and the radio is on, or after _Search_ with the preference set to
   manual. Their dialogs (`dialogs.rs`) take the pairing agent's and the secret agent's questions (Wi-Fi passwords, a VPN

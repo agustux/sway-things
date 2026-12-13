@@ -33,11 +33,11 @@ pub use collection::{
     CHANGE, COLLECTION, Change, Collection, EXTENSIONS, INTERVAL, ORDER, Order, PICTURES, expand,
     home, is_collection_name, is_picture, pictures_in, tilde,
 };
-pub(crate) use cycle::start_command;
 pub use cycle::{
     Cycle, CycleError, Moment, Shown, Timer, choose, current, has_timers, is_due, point, prepare,
     program, reschedule, schedule, shown, shown_on, timers, unit, unschedule,
 };
+pub(crate) use cycle::{random, start_command};
 
 use crate::sway_config::{Directive, SwayConfig};
 

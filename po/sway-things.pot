@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-13 17:36+0100\n"
+"POT-Creation-Date: 2026-12-13 19:50+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -5510,7 +5510,8 @@ msgstr ""
 msgid "frosted glass"
 msgstr ""
 
-#: crates/core/src/registry/bar.rs crates/core/src/registry/notifications.rs
+#: crates/core/src/registry/bar.rs crates/core/src/registry/lock_screen.rs
+#: crates/core/src/registry/notifications.rs
 #: crates/core/src/registry/wallpaper.rs
 msgid "Background"
 msgstr ""
@@ -6278,7 +6279,7 @@ msgstr ""
 msgid "Take screenshots with the keys below, with grim and slurp"
 msgstr ""
 
-#: crates/core/src/registry/capture.rs
+#: crates/core/src/registry/capture.rs crates/core/src/registry/lock_screen.rs
 msgid "screenshot"
 msgstr ""
 
@@ -6360,7 +6361,7 @@ msgstr ""
 msgid "copy"
 msgstr ""
 
-#: crates/core/src/registry/capture.rs
+#: crates/core/src/registry/capture.rs crates/core/src/registry/lock_screen.rs
 msgid "Folder"
 msgstr ""
 
@@ -8049,6 +8050,18 @@ msgid "Follow the app's theme"
 msgstr ""
 
 #: crates/core/src/registry/lock_screen.rs
+msgid "From the look"
+msgstr ""
+
+#: crates/core/src/registry/lock_screen.rs
+msgid "The screen, blurred"
+msgstr ""
+
+#: crates/core/src/registry/lock_screen.rs
+msgid "Pictures from a folder"
+msgstr ""
+
+#: crates/core/src/registry/lock_screen.rs
 #: crates/core/src/registry/wallpaper.rs
 msgid "Fill the display, cut off what doesn’t fit"
 msgstr ""
@@ -8107,6 +8120,61 @@ msgid "time"
 msgstr ""
 
 #: crates/core/src/registry/lock_screen.rs
+msgid "What shows behind the ring while the screen is locked"
+msgstr ""
+
+#: crates/core/src/registry/lock_screen.rs
+msgid "Blur strength"
+msgstr ""
+
+#: crates/core/src/registry/lock_screen.rs
+msgid "How much the screen and its windows are blurred, in percent"
+msgstr ""
+
+#: crates/core/src/registry/lock_screen.rs
+msgid "Darken"
+msgstr ""
+
+#: crates/core/src/registry/lock_screen.rs
+msgid "How much darker the screen gets, in percent"
+msgstr ""
+
+#: crates/core/src/registry/lock_screen.rs
+msgid "dark"
+msgstr ""
+
+#: crates/core/src/registry/lock_screen.rs
+msgid "dim"
+msgstr ""
+
+#: crates/core/src/registry/lock_screen.rs
+msgid ""
+"An absolute path, or one in your home folder (~/…). Each display shows one "
+"of its pictures."
+msgstr ""
+
+#: crates/core/src/registry/lock_screen.rs
+msgid "No folder"
+msgstr ""
+
+#: crates/core/src/registry/lock_screen.rs
+msgid "image"
+msgstr ""
+
+#: crates/core/src/registry/lock_screen.rs
+msgid "Shuffle the pictures"
+msgstr ""
+
+#: crates/core/src/registry/lock_screen.rs
+msgid "Every lock shows them in a new order. When off, they go by name."
+msgstr ""
+
+#: crates/core/src/registry/lock_screen.rs
+#: crates/core/src/registry/wallpaper.rs
+msgid "random"
+msgstr ""
+
+#: crates/core/src/registry/lock_screen.rs
 msgid ""
 "Following the app's theme, the lock screen shows each display's wallpaper "
 "with the window colors and the accent"
@@ -8137,10 +8205,6 @@ msgstr ""
 
 #: crates/core/src/registry/lock_screen.rs
 msgid "No picture"
-msgstr ""
-
-#: crates/core/src/registry/lock_screen.rs
-msgid "image"
 msgstr ""
 
 #: crates/core/src/registry/lock_screen.rs
@@ -10131,10 +10195,6 @@ msgstr ""
 
 #: crates/core/src/registry/wallpaper.rs
 msgid "shuffle"
-msgstr ""
-
-#: crates/core/src/registry/wallpaper.rs
-msgid "random"
 msgstr ""
 
 #: crates/core/src/registry/wallpaper.rs
@@ -16585,6 +16645,12 @@ msgstr ""
 
 #: crates/gui/src/widgets/power/lock_screen.rs
 msgid "The lock screen is swaylock's. Install it to lock the screen:"
+msgstr ""
+
+#: crates/gui/src/widgets/power/lock_screen.rs
+msgid ""
+"The picture of the screen needs grim. Until it is installed, the background "
+"of the look shows."
 msgstr ""
 
 #: crates/gui/src/widgets/power/lock_screen.rs

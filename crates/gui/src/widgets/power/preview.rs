@@ -3,9 +3,13 @@
 
 //! The preview of the lock screen, drawn in GTK from the same [`Look`] the idle hook writes for
 //! swaylock: the focused display's background (its color, its picture with the fit, blurred
-//! with swaylock-effects' blur) and the indicator as it shows while typing, in its colors and
+//! with swaylock-effects' blur), or the first picture of the folder, and the indicator as it shows while typing, in its colors and
 //! size, with the clock where it has one. Below it, _Lock Now to Try_ locks the screen with the
 //! look shown.
+//!
+//! For the blurred screen, the look's own picture stands in for the screen and its windows,
+//! blurred with the lock's own blur ([`lock_screen::blurred`]) and darkened as the screen would
+//! be.
 //!
 //! The picture is read off the main loop, scaled down, and kept while the look names it.
 
@@ -18,7 +22,7 @@ use gtk::prelude::*;
 use gtk::{cairo, gdk_pixbuf};
 use sway_things_core::command::Color;
 use sway_things_core::command::output::Fill;
-use sway_things_core::power::lock_screen::{self, Look};
+use sway_things_core::power::lock_screen::{self, Background, Look};
 
 use crate::i18n::{msg, tr};
 use crate::style;
@@ -39,6 +43,12 @@ struct Pixels {
     bytes: glib::Bytes,
 }
 
+/// The picture drawn, with the paths it was looked for at.
+type Drawn = (Vec<PathBuf>, gdk_pixbuf::Pixbuf);
+
+/// A picture blurred for the screen: the blur's strength, the picture and the blurred one.
+type Blurred = (u32, gdk_pixbuf::Pixbuf, gdk_pixbuf::Pixbuf);
+
 /// The preview and the button that tries the look.
 pub struct Preview {
     /// The preview.
@@ -48,8 +58,10 @@ pub struct Preview {
     area: gtk::DrawingArea,
     /// The look drawn.
     look: Rc<RefCell<Option<Look>>>,
-    /// The picture drawn, with its path.
-    picture: Rc<RefCell<Option<(PathBuf, gdk_pixbuf::Pixbuf)>>>,
+    /// The picture drawn.
+    picture: Rc<RefCell<Option<Drawn>>>,
+    /// The picture drawn, blurred for the screen last.
+    blurred: Rc<RefCell<Option<Blurred>>>,
     /// Why the last try didn't lock.
     error: gtk::Label,
 }
@@ -88,19 +100,21 @@ impl Preview {
             area,
             look: Rc::default(),
             picture: Rc::default(),
+            blurred: Rc::default(),
             error,
         };
         let (look, picture) = (Rc::clone(&preview.look), Rc::clone(&preview.picture));
+        let blurred = Rc::clone(&preview.blurred);
         preview.area.set_draw_func(move |_, cairo, width, height| {
             if let Some(look) = look.borrow().as_ref() {
-                let picture = picture.borrow();
-                draw(
-                    cairo,
-                    look,
-                    picture.as_ref().map(|(_, pixbuf)| pixbuf),
-                    width,
-                    height,
-                );
+                let picture = picture.borrow().as_ref().map(|(_, pixbuf)| pixbuf.clone());
+                let picture = match (&look.background, picture) {
+                    (Background::Screen(effect), Some(picture)) => {
+                        Some(blurred_for(&blurred, &picture, effect.blur))
+                    }
+                    (_, picture) => picture,
+                };
+                draw(cairo, look, picture.as_ref(), width, height);
             }
         });
         let weak = preview.error.downgrade();
@@ -132,13 +146,24 @@ impl Preview {
 
     /// Draws `look`, on the display named `display` (the focused one).
     pub fn show(&self, look: Look, display: Option<&str>) {
-        let wanted = look.image_on(display).map(PathBuf::from);
+        let folder = match &look.background {
+            Background::Folder { folder, .. } => Some(folder.clone()),
+            Background::Look | Background::Screen(_) => None,
+        };
+        let wanted: Vec<PathBuf> = folder
+            .into_iter()
+            .chain(look.image_on(display).map(PathBuf::from))
+            .collect();
         let same = self.look.borrow().as_ref() == Some(&look);
         self.look.replace(Some(look));
-        let known = self.picture.borrow().as_ref().map(|(path, _)| path.clone());
-        if wanted.is_none() {
+        let known = self
+            .picture
+            .borrow()
+            .as_ref()
+            .is_some_and(|(paths, _)| *paths == wanted);
+        if wanted.is_empty() {
             self.picture.replace(None);
-        } else if wanted != known {
+        } else if !known {
             self.read(wanted);
         }
         if !same {
@@ -146,17 +171,14 @@ impl Preview {
         }
     }
 
-    /// Reads the picture at `path` off the main loop, then draws it.
-    fn read(&self, path: Option<PathBuf>) {
-        let Some(path) = path else {
-            return;
-        };
+    /// Reads the first of `paths` that has a picture off the main loop, then draws it.
+    fn read(&self, paths: Vec<PathBuf>) {
         self.picture.replace(None);
         let (picture, area) = (Rc::downgrade(&self.picture), self.area.downgrade());
         glib::spawn_future_local(async move {
             let read = {
-                let path = path.clone();
-                gtk::gio::spawn_blocking(move || pixels(&path)).await
+                let paths = paths.clone();
+                gtk::gio::spawn_blocking(move || paths.iter().find_map(|path| pixels(path))).await
             };
             let (Some(picture), Some(area), Ok(Some(pixels))) =
                 (picture.upgrade(), area.upgrade(), read)
@@ -172,14 +194,21 @@ impl Preview {
                 pixels.height,
                 pixels.stride,
             );
-            picture.replace(Some((path, pixbuf)));
+            picture.replace(Some((paths, pixbuf)));
             area.queue_draw();
         });
     }
 }
 
-/// Reads `path` scaled down to [`PICTURE`]; `None` if it can't be read.
+/// Reads `path`, or the first picture in it if it is a folder, scaled down to [`PICTURE`]; `None`
+/// if it can't be read.
 fn pixels(path: &std::path::Path) -> Option<Pixels> {
+    let first = path
+        .is_dir()
+        .then(|| sway_things_core::wallpaper::pictures_in(path).ok())
+        .flatten()
+        .and_then(|pictures| pictures.into_iter().next());
+    let path = first.as_deref().unwrap_or(path);
     let pixbuf = gdk_pixbuf::Pixbuf::from_file_at_scale(path, PICTURE.0, PICTURE.1, true).ok()?;
     Some(Pixels {
         width: pixbuf.width(),
@@ -216,9 +245,62 @@ fn draw(
     if let Some(picture) = picture {
         draw_picture(cairo, look, picture, width, height);
     }
+    if let Background::Screen(effect) = look.background {
+        cairo.set_source_rgba(0.0, 0.0, 0.0, f64::from(effect.darken) / 100.0);
+        crate::draw::done(cairo.paint());
+    }
     if look.indicator {
         draw_indicator(cairo, look, width, height);
     }
+}
+
+/// `picture` blurred by `strength` percent as the screen is, the one kept in `kept` if it is
+/// that; `picture` itself if it can't be.
+fn blurred_for(
+    kept: &RefCell<Option<Blurred>>,
+    picture: &gdk_pixbuf::Pixbuf,
+    strength: u32,
+) -> gdk_pixbuf::Pixbuf {
+    if let Some((kept_strength, source, blurred)) = kept.borrow().as_ref() {
+        if *kept_strength == strength && source == picture {
+            return blurred.clone();
+        }
+    }
+    let Some(blurred) = blur(picture, strength) else {
+        return picture.clone();
+    };
+    kept.replace(Some((strength, picture.clone(), blurred.clone())));
+    blurred
+}
+
+/// `picture` blurred by `strength` percent ([`lock_screen::blurred`]), without its alpha.
+fn blur(picture: &gdk_pixbuf::Pixbuf, strength: u32) -> Option<gdk_pixbuf::Pixbuf> {
+    let width = usize::try_from(picture.width()).ok()?;
+    let height = usize::try_from(picture.height()).ok()?;
+    let stride = usize::try_from(picture.rowstride()).ok()?;
+    let channels = usize::try_from(picture.n_channels()).ok()?;
+    if picture.bits_per_sample() != 8 || channels < 3 {
+        return None;
+    }
+    let bytes = picture.read_pixel_bytes();
+    let mut rgb = Vec::with_capacity(width * height * 3);
+    for row in 0..height {
+        let start = row * stride;
+        let line = bytes.get(start..start + width * channels)?;
+        for pixel in line.chunks_exact(channels) {
+            rgb.extend_from_slice(pixel.get(..3)?);
+        }
+    }
+    let rgb = lock_screen::blurred(width, height, rgb, strength)?;
+    Some(gdk_pixbuf::Pixbuf::from_bytes(
+        &glib::Bytes::from_owned(rgb),
+        gdk_pixbuf::Colorspace::Rgb,
+        false,
+        8,
+        picture.width(),
+        picture.height(),
+        picture.width() * 3,
+    ))
 }
 
 /// Draws `picture` as `look.scaling` says, blurred for swaylock-effects' blur: drawn small and
@@ -261,13 +343,14 @@ fn draw_picture(
         );
         cairo.scale(scale_x, scale_y);
     }
+    // How much smaller the copy is that is drawn large again.
+    let factor = 8.0;
     if look.extras.blur {
         // A small copy, drawn large with smoothing.
-        let factor = 8.0;
         let small = cairo::ImageSurface::create(
             cairo::Format::ARgb32,
-            picture.width() / 8 + 1,
-            picture.height() / 8 + 1,
+            smaller(picture_width, factor),
+            smaller(picture_height, factor),
         );
         if let Ok(small) = small {
             if let Ok(context) = cairo::Context::new(&small) {
@@ -287,6 +370,15 @@ fn draw_picture(
     }
     crate::draw::done(cairo.paint());
     crate::draw::done(cairo.restore());
+}
+
+/// `size` pixels in a copy `factor` times as small.
+#[allow(
+    clippy::cast_possible_truncation,
+    reason = "the size of a preview's picture, which is at most a few hundred pixels"
+)]
+fn smaller(size: f64, factor: f64) -> i32 {
+    (size / factor).ceil() as i32 + 1
 }
 
 /// Draws the indicator as it shows while typing: the inside, the ring with a key press on it,

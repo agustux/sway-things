@@ -142,6 +142,13 @@ Shortcut to lock the screen                  Super + Y  [Change…]
   swaylock-effects (told apart from swaylock by its help), _Blur the background_ and _Show the clock_ show for either
   look; the clock is locked while the custom indicator is off. Without swaylock, a note gives the command that installs
   it, and the rows are locked.
+- **Background** (either look): what shows behind the ring. _From the look_ (the default) is the wallpaper or the
+  picture of the look. _The screen, blurred_ is what was on each display, with _Blur strength_ and _Darken_ in percent;
+  it needs grim, and a note gives the command that installs it. Until then, and for a display whose picture isn't there
+  within a second, the look's own shows. _Pictures from a folder_ gives each display one picture: with _Shuffle the
+  pictures_ (on by default) in a new order at each lock, else by name from the left display to the right, from the start
+  again when they run out. Only the rows of the background chosen show. The preview blurs the look's picture with the
+  lock's own blur and darkens it, in place of the screen and its windows, and shows the first picture of the folder.
 
 ## Region & Time
 

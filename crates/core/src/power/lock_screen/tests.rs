@@ -3,7 +3,9 @@
 
 use std::path::{Path, PathBuf};
 
-use super::{Colors, Display, HEADER, Image, Look, WriteError, quoted, write_config};
+use super::{
+    Background, Colors, Display, Effect, HEADER, Image, Look, WriteError, quoted, write_config,
+};
 use crate::command::Color;
 use crate::command::output::Fill;
 use crate::generate::tests::state as load;
@@ -184,6 +186,8 @@ fn paths_and_names_that_would_reach_wordexp_unquoted_are_left_out() {
             Color::rgb(10, 11, 12),
         ),
         extras: super::Extras::default(),
+        background: Background::Look,
+        displays: Vec::new(),
     };
     assert!(!look.config().contains("image="), "{}", look.config());
 }
@@ -223,4 +227,91 @@ fn the_extras_of_swaylock_effects_are_written_only_for_it() {
         "version = 1\n",
     );
     assert!(!Look::of(&hidden, None, &[], true).extras.clock);
+}
+
+#[test]
+fn the_background_is_the_look_s_the_screen_or_a_folder() {
+    let of = |lock: &str, effects| {
+        let (_dir, state) = load(&format!("version = 1\n\n[lock]\n{lock}"), "version = 1\n");
+        let displays = [display("DP-1", "x", true), display("DP-2", "y", false)];
+        Look::of(&state, None, &displays, effects)
+    };
+    assert_eq!(of("shuffle = false\n", false).background, Background::Look);
+    let screen = of(
+        "background = \"screen\"\nscreen_blur = 80\nblur = true\n",
+        true,
+    );
+    assert_eq!(
+        screen.background,
+        Background::Screen(Effect {
+            blur: 80,
+            darken: 10
+        })
+    );
+    // The screen is blurred already: not again by swaylock-effects.
+    assert!(!screen.extras.blur);
+    assert_eq!(screen.displays, ["DP-1", "DP-2"]);
+    // Without a folder, the look has its own.
+    assert_eq!(
+        of("background = \"folder\"\n", false).background,
+        Background::Look
+    );
+}
+
+#[test]
+fn the_folder_s_pictures_replace_the_look_s_own_unless_there_are_none() {
+    let dir = tempfile::tempdir().unwrap();
+    let look = |shuffle: bool| {
+        let (_dir, state) = load(
+            &format!(
+                "version = 1\n\n[lock]\nlook = \"custom\"\nimage = \"/own.png\"\n\
+                 background = \"folder\"\nfolder = \"{}\"\nshuffle = {shuffle}\n",
+                dir.path().display()
+            ),
+            "version = 1\n",
+        );
+        let displays = [display("DP-1", "x", true), display("DP-2", "y", false)];
+        Look::of(&state, None, &displays, false)
+    };
+    let (empty, shots) = look(false).for_now();
+    assert!(shots.is_none());
+    assert_eq!(empty.image_on(Some("DP-1")), Some(Path::new("/own.png")));
+    for name in ["b.png", "a.jpg", "notes.txt"] {
+        std::fs::write(dir.path().join(name), "").unwrap();
+    }
+    let (named, _) = look(false).for_now();
+    assert_eq!(
+        named.images,
+        [("DP-1", "a.jpg"), ("DP-2", "b.png")].map(|(output, name)| Image {
+            output: Some(output.into()),
+            path: dir.path().join(name),
+        })
+    );
+}
+
+#[test]
+fn a_display_without_a_picture_of_its_own_keeps_the_look_s() {
+    let image = |output: Option<&str>, path: &str| Image {
+        output: output.map(str::to_owned),
+        path: path.into(),
+    };
+    let (_dir, state) = load("version = 1\n", "version = 1\n");
+    let displays = [display("DP-1", "x", true), display("DP-2", "y", false)];
+    let mut look = Look::of(&state, None, &displays, false);
+    look.images = vec![image(None, "/all.png")];
+    look.show(&[image(Some("DP-1"), "/1.png")]);
+    assert_eq!(look.image_on(Some("DP-1")), Some(Path::new("/1.png")));
+    assert_eq!(look.image_on(Some("DP-2")), Some(Path::new("/all.png")));
+    look.images = vec![
+        image(Some("DP-1"), "/wall-1.png"),
+        image(Some("DP-2"), "/wall-2.png"),
+    ];
+    look.show(&[image(Some("DP-1"), "/1.png")]);
+    assert_eq!(
+        look.images,
+        [
+            image(Some("DP-2"), "/wall-2.png"),
+            image(Some("DP-1"), "/1.png")
+        ]
+    );
 }

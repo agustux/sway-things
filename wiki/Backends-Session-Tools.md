@@ -123,13 +123,25 @@ light's tool. The facts behind it are in the [Sway Reference](Sway-Reference-Ses
   and the text; the inside stays, and the cleared state looks like the normal one. Every path goes in single quotes for
   swaylock's `wordexp`; a path with a control character or two spaces, and a display name with `:` or a control
   character, are left out, so the color shows instead.
+- **The background** (`lock_screen::Background`, `lock.background`): made ready right before swaylock's config is
+  written (`Look::for_now`), and not at all while the screen is locked. For the blurred screen, `background::take` runs
+  `grim -t ppm -o <name> -` for every display at once, shrinks each to a quarter in Rust (grim's own `-s` takes ten
+  times as long as the picture itself, 0.8 s at 3440×1440), blurs each picture in Rust (three passes of a box blur, with
+  a radius by the longer side, so it looks the same on every display, a turned one too), darkens it and writes a PNG
+  without compression. The pictures are in `$XDG_RUNTIME_DIR/sway-things-lock-<pid>-<number>` (mode 0700), and go as
+  soon as `swaylock -f` returns: swaylock reads them before it locks. A folder whose process is gone goes at the next
+  lock. After a second the screen locks with what is there (a display that is turned off gives no picture); a display
+  without one keeps the look's. Two displays take under half a second in the container, with software rendering. A
+  folder's pictures are dealt one per display, read whole before; if that takes more than a second, such as on a network
+  drive that doesn't answer, the look's own show, since swaylock would wait for them before it locks. swaylock gets no
+  picture that no display shows, since it reads every one it is given.
 - **Trying the look** (`lock_screen::lock_with`): _Lock Now to Try_ writes the config of the look the page shows and
   locks with it, as the hook does.
 - **swaylock-effects** (`lock_screen::is_effects`): the same binary name and version line, told apart by `--effect-blur`
   in `swaylock --help` (on standard error); only then does the page show its extras and the config get them: _Blur the
-  background_ (`effect-blur=7x5`, the picture, never a screenshot of the screen) and _Show the clock_ (`clock` and
-  `indicator`, which keeps the indicator on screen; none while the custom indicator is off). swaylock stops reading its
-  config at an option it doesn't know, so a plain swaylock never gets them.
+  background_ (`effect-blur=7x5`, the picture; not while the screen itself is the background, which is blurred already)
+  and _Show the clock_ (`clock` and `indicator`, which keeps the indicator on screen; none while the custom indicator is
+  off). swaylock stops reading its config at an option it doesn't know, so a plain swaylock never gets them.
 
 ## Brightness and night light
 
