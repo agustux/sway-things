@@ -10746,7 +10746,8 @@ msgstr ""
 #, rust-format
 msgid ""
 "{devices} is plugged in over USB and works driverless, but ipp-usb doesn't "
-"run. Plug it in again, or start ipp-usb: systemctl start ipp-usb."
+"run. This command starts it now and after every restart. Plugging it in "
+"again works too."
 msgstr ""
 
 #: crates/core/src/scanners/look.rs
@@ -10760,8 +10761,14 @@ msgstr ""
 #, rust-format
 msgid ""
 "You can't use {scanner}, because its device file belongs to the group "
-"“{group}”. As an administrator, add yourself with usermod -aG {group} YOUR-"
-"NAME, then log in again."
+"“{group}”. This command adds you to the group. Log in again afterwards."
+msgstr ""
+
+#: crates/core/src/scanners/look.rs
+#, rust-format
+msgid ""
+"You can't use {scanner}, because its device file belongs to the group "
+"“{group}”. An administrator can add you to it. Log in again afterwards."
 msgstr ""
 
 #: crates/core/src/scanners/look.rs

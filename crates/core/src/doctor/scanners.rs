@@ -26,7 +26,11 @@ pub(super) fn findings(look: &Look, findings: &mut Vec<Finding>) {
             Hint::IppUsb { .. } => (Code::IppUsbNotRunning, Severity::Problem),
             Hint::Access(_) => (Code::ScannerAccess, Severity::Problem),
         };
-        findings.push(Finding::new(code, severity, hint.text()));
+        let finding = Finding::new(code, severity, hint.text());
+        findings.push(match hint.command() {
+            Some(command) => finding.with_hint(Text::data(command)),
+            None => finding,
+        });
     }
     if look.scanimage && !look.airscan {
         findings.push(

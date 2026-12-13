@@ -217,6 +217,10 @@ impl Look {
     }
 }
 
+/// The command that starts ipp-usb now and at every boot, to show; never run. Where only udev
+/// starts it (Debian), `enable` says so and `--now` still starts it.
+pub const IPP_USB_START: &str = "sudo systemctl enable --now ipp-usb";
+
 /// What is missing for scanners, and what to do.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Hint {
@@ -248,6 +252,19 @@ pub enum Hint {
 }
 
 impl Hint {
+    /// The command that does what [`Hint::text`] says, to copy and run in a terminal; never run.
+    pub fn command(&self) -> Option<String> {
+        match self {
+            Self::IppUsb {
+                installed: true, ..
+            } => Some(IPP_USB_START.to_owned()),
+            Self::Access(Denied {
+                group: Some(group), ..
+            }) if is_plain(group) => Some(format!("sudo usermod -aG {group} $USER")),
+            _ => None,
+        }
+    }
+
     /// The hint in words.
     pub fn text(&self) -> Text {
         match self {
@@ -276,7 +293,8 @@ impl Hint {
                 installed: true,
             } => Text::new(msg!(
                 "{devices} is plugged in over USB and works driverless, but ipp-usb doesn't \
-                 run. Plug it in again, or start ipp-usb: systemctl start ipp-usb."
+                 run. This command starts it now and after every restart. Plugging it in again \
+                 works too."
             ))
             .arg("devices", devices.join(", ")),
             Self::IppUsb { devices, .. } => Text::new(msg!(
@@ -287,10 +305,18 @@ impl Hint {
             Self::Access(Denied {
                 name,
                 group: Some(group),
+            }) if is_plain(group) => Text::new(msg!(
+                "You can't use {scanner}, because its device file belongs to the group “{group}”. \
+                 This command adds you to the group. Log in again afterwards."
+            ))
+            .arg("scanner", name)
+            .arg("group", group),
+            Self::Access(Denied {
+                name,
+                group: Some(group),
             }) => Text::new(msg!(
                 "You can't use {scanner}, because its device file belongs to the group “{group}”. \
-                 As an administrator, add yourself with usermod -aG {group} YOUR-NAME, then log in \
-                 again."
+                 An administrator can add you to it. Log in again afterwards."
             ))
             .arg("scanner", name)
             .arg("group", group),
@@ -301,6 +327,15 @@ impl Hint {
             .arg("scanner", name),
         }
     }
+}
+
+/// Whether `group` can stand in a command to copy as it is: the names `groupadd` makes.
+fn is_plain(group: &str) -> bool {
+    !group.is_empty()
+        && !group.starts_with('-')
+        && group
+            .chars()
+            .all(|char| char.is_ascii_alphanumeric() || "_-".contains(char))
 }
 
 /// A USB device plugged in.
@@ -709,10 +744,15 @@ mod tests {
                 group: (own_gid != 0).then(|| "scanner".to_owned()),
             }]
         );
-        let text = look.hints(true, &[])[0].text().english();
+        let hint = &look.hints(true, &[])[0];
+        let text = hint.text().english();
         assert!(
             text.starts_with("You can't use Canon CanoScan LiDE 110"),
             "{text}"
+        );
+        assert_eq!(
+            hint.command(),
+            (own_gid != 0).then(|| "sudo usermod -aG scanner $USER".to_owned())
         );
     }
 
@@ -748,5 +788,30 @@ mod tests {
         assert_eq!(family("ID=nixos"), Family::Other);
         assert_eq!(Family::Suse.scanimage_package(), "sane-backends");
         assert_eq!(Family::Arch.scanimage_package(), "sane");
+    }
+
+    #[test]
+    fn a_hint_gives_a_command_only_where_one_is_safe() {
+        let usb = |installed| Hint::IppUsb {
+            devices: vec!["HP LaserJet".to_owned()],
+            installed,
+        };
+        assert_eq!(usb(true).command().as_deref(), Some(IPP_USB_START));
+        assert_eq!(usb(false).command(), None);
+        let access = |group: &str| {
+            let hint = Hint::Access(Denied {
+                name: "Canon".to_owned(),
+                group: Some(group.to_owned()),
+            });
+            (hint.command(), hint.text().english())
+        };
+        let (command, text) = access("scanner");
+        assert_eq!(command.as_deref(), Some("sudo usermod -aG scanner $USER"));
+        assert!(text.contains("This command adds you"), "{text}");
+        for odd in ["a b", "$(x)", "-r", ""] {
+            let (command, text) = access(odd);
+            assert_eq!(command, None, "{odd}");
+            assert!(text.contains("An administrator can add you"), "{text}");
+        }
     }
 }

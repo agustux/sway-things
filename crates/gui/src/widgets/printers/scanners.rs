@@ -4,8 +4,8 @@
 //! The scanners of Printers & Scanners: a line per scanner SANE lists, with how it is connected;
 //! a line per driverless scanner Avahi finds on the network that SANE doesn't list, with a
 //! warning; and the hints for what is missing (scanimage, sane-airscan, ipp-usb, the access to a
-//! USB scanner). _Open Document Scanner_ (or Skanpage, `xsane`) hands over to a
-//! scan app.
+//! USB scanner), each with the command that helps in a copy block where there is one. _Open
+//! Document Scanner_ (or Skanpage, `xsane`) hands over to a scan app.
 //!
 //! SANE has no change events, and listing takes a few seconds while its backends look on USB
 //! and the network: the list is read when the page comes on screen and with _Search Again_,
@@ -307,10 +307,16 @@ impl PrintersPage {
             parts.hints.remove(&child);
         }
         for hint in &found.hints {
-            parts.hints.append(&message::new(
-                message::Kind::Warning,
-                hint.text().translated(),
-            ));
+            let text = crate::widgets::text::wrapped(hint.text().translated());
+            let shown = match hint.command() {
+                Some(command) => {
+                    let block = crate::widgets::CopyBlock::command(&command);
+                    let parts = [text.upcast_ref(), block.widget().upcast_ref()];
+                    message::inline(message::Kind::Warning, &message::blocks(&parts))
+                }
+                None => message::wrap(message::Kind::Warning, &text),
+            };
+            parts.hints.append(&shown);
         }
     }
 
