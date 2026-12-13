@@ -37,9 +37,9 @@ use gtk::gdk;
 use gtk::gio;
 use gtk::glib;
 use gtk::prelude::*;
-use sway_things_core::bindings::modes;
 use sway_things_core::bindings::ours::{BINDINGS, Group};
 use sway_things_core::bindings::{Clash, ClashKind, DEFAULT_MODE, Listing, Row, RowKind, Source};
+use sway_things_core::bindings::{modes, owned};
 use sway_things_core::registry::{Page, Registry, Value};
 use sway_things_core::sway_config::bindings::{Category, Flags, Keymap, Origin, is_mode_name};
 
@@ -50,7 +50,7 @@ use crate::model::Model;
 use crate::widgets::message;
 use crate::widgets::placeholder::{Placeholder, Size as PlaceholderSize};
 
-pub(crate) use editor::first_level;
+pub(crate) use editor::store_changes;
 pub use editor::{Captured, Editor, capture};
 pub use gesture_dialog::GestureDialog;
 pub use gestures::GestureList;
@@ -169,6 +169,36 @@ impl BindingId {
     }
 }
 
+/// What finds the row of the binding whose keys are a setting of another page, by the key of
+/// that setting: its list item, while it is shown.
+pub struct Finder(Box<Find>);
+
+/// The function of a [`Finder`].
+type Find = dyn Fn(&str) -> Option<gtk::Widget>;
+
+impl Finder {
+    /// The list item of the binding whose keys are the setting `key`, while it is shown.
+    pub fn find(&self, key: &str) -> Option<gtk::Widget> {
+        (self.0)(key)
+    }
+}
+
+impl std::fmt::Debug for Finder {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter.write_str("Finder")
+    }
+}
+
+thread_local! {
+    /// What finds the rows of the list built last, until its page takes it.
+    static FINDER: RefCell<Option<Finder>> = const { RefCell::new(None) };
+}
+
+/// What finds the rows of the list built last ([`Finder`]), for its page.
+pub fn take_finder() -> Option<Finder> {
+    FINDER.with(RefCell::take)
+}
+
 impl ShortcutList {
     /// The list, following `model` until it is gone.
     pub fn new(model: &Model) -> Self {
@@ -257,7 +287,26 @@ impl ShortcutList {
             model,
             move |button| adding.open_editor(button, &model, None)
         ));
+        let finding = list.clone();
+        FINDER.with(|finder| {
+            finder.replace(Some(Finder(Box::new(move |key| {
+                finding.item_of_setting(key)
+            }))));
+        });
         list
+    }
+
+    /// The list item of the binding whose keys are the setting `key` of another page
+    /// ([`owned::row_of`]), while it is shown.
+    fn item_of_setting(&self, key: &str) -> Option<gtk::Widget> {
+        let built = self.built.borrow();
+        let listing = built.as_ref()?.listing.as_ref()?;
+        let row = owned::row_of(listing, key)?;
+        self.shown
+            .borrow()
+            .iter()
+            .find(|shown| listing.rows().get(shown.index) == Some(row))
+            .and_then(|shown| shown.content.parent())
     }
 
     /// The widget to show.
@@ -931,23 +980,16 @@ fn locked_reason(row: &Row) -> Option<String> {
             "Its keys need quotes, so it can only be changed in your config"
         ))
         .to_owned(),
-        RowKind::Added { .. } | RowKind::Changed { .. } | RowKind::Removed { .. } => return None,
+        // Changed here, or through the setting of its page.
+        RowKind::Added { .. }
+        | RowKind::Changed { .. }
+        | RowKind::Removed { .. }
+        | RowKind::Feature { .. }
+        | RowKind::App { .. } => return None,
         RowKind::Group { key } => Group::of(key).map_or_else(String::new, |group| {
             trf(
                 msg!("Part of the {group}, turned on below"),
                 &[("group", &tr(group.title).to_lowercase())],
-            )
-        }),
-        RowKind::Feature { key } => feature(key).map_or_else(String::new, |(title, page)| {
-            trf(
-                msg!("{title}, set on the {page} page"),
-                &[("title", &title), ("page", &page)],
-            )
-        }),
-        RowKind::App { key } => app_title(key).map_or_else(String::new, |title| {
-            trf(
-                msg!("{app}, chosen on Apps & Autostart"),
-                &[("app", &tr(title))],
             )
         }),
     })

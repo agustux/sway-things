@@ -34,7 +34,7 @@ use sway_things_core::apps::App;
 use sway_things_core::apps::autostart::{self as core_autostart, RUNNER, Runner, Runners, Systemd};
 use sway_things_core::apps::launchers::{self, Binding};
 use sway_things_core::apps::mime::{self, Kind, Source};
-use sway_things_core::bindings::{ClashKind, Listing, RowKind};
+use sway_things_core::bindings::{ClashKind, Listing, RowKind, owned};
 use sway_things_core::paths::Dirs;
 use sway_things_core::registry::{Registry, Setting, Value};
 use sway_things_core::sway_config::bindings::{Keymap, Origin};
@@ -43,7 +43,7 @@ pub use autostart::AutostartList;
 
 use super::SettingRow;
 use super::setting_row::tilde;
-use super::shortcuts::{GdkKeymap, clash_line, place};
+use super::shortcuts::{self, GdkKeymap, clash_line, place};
 use crate::i18n::{msg, tr, trf, trf_rich};
 use crate::model::{Model, Start};
 use crate::style;
@@ -230,9 +230,18 @@ fn replaced(listing: &Listing, binding: Binding) -> Option<(String, String)> {
 }
 
 /// What the user's config binds to the keys of `binding`, as the command after `exec`, and
-/// where: the binding a choice here takes the place of, or the one in effect without a choice.
+/// where: the binding a choice here takes the place of, or without a choice the one a choice
+/// would take over ([`owned::taken_over`]), else the one in effect on the keys.
 fn configured(model: &Model, listing: &Listing, binding: Binding) -> Option<(String, String)> {
-    let (command, place) = replaced(listing, binding).or_else(|| {
+    let taken_over = || {
+        owned::taken_over(listing, binding).map(|row| {
+            (
+                row.line.command.clone().unwrap_or_default(),
+                place(&row.source),
+            )
+        })
+    };
+    let (command, place) = replaced(listing, binding).or_else(taken_over).or_else(|| {
         let keys = text_of(model, binding.keys_key).unwrap_or_else(|| binding.default_keys.into());
         let line = launchers::line(&keys, "true").ok()?;
         let keymap = GdkKeymap::of_default();
@@ -325,9 +334,35 @@ fn binding_picks(model: Option<&Model>, binding: Binding) -> Picks {
     (choices, all)
 }
 
+/// Stores the choice `value` of the terminal or the launcher of `binding`, `None` to clear it:
+/// the choice takes over the binding that opens it already ([`owned::choose`]).
+fn choose(model: &Model, binding: Binding, value: Option<&Value>) {
+    let keymap = GdkKeymap::of_default();
+    let keymap = keymap.as_ref().map(|keymap| keymap as &dyn Keymap);
+    let command = match value {
+        Some(Value::Text(command)) => command.as_str(),
+        _ => "",
+    };
+    let Some(listing) = model.bindings(keymap) else {
+        // Before the settings are loaded there is no binding to take over.
+        match value {
+            Some(value) => model.set(binding.key, None, value.clone()),
+            None => model.reset(binding.key, None),
+        }
+        return;
+    };
+    let items = model.binding_items();
+    shortcuts::store_changes(model, owned::choose(&listing, &items, binding, command));
+}
+
 /// Readies the drop-down of a default app, the terminal or the launcher: its few items need no
-/// search. [`below`] has it draw them with their icons.
+/// search. [`below`] has it draw them with their icons. A choice of the terminal or launcher, and
+/// its reset, go through [`choose`].
 pub fn follow(row: &SettingRow) {
+    let binding = row.setting().and_then(|setting| Binding::of(setting.key()));
+    if let Some(binding) = binding {
+        row.store_with(move |model, value| choose(model, binding, value));
+    }
     let ours = row.setting().is_some_and(|setting| {
         Kind::of(setting.key()).is_some() || Binding::of(setting.key()).is_some()
     });

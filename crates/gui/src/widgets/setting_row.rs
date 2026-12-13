@@ -146,6 +146,19 @@ impl Control {
     }
 }
 
+/// What stores a row's new value or reset in place of the row ([`SettingRow::store_with`]).
+#[derive(Clone)]
+pub struct Store(Rc<StoreFn>);
+
+/// The function of a [`Store`].
+type StoreFn = dyn Fn(&Model, Option<&Value>);
+
+impl std::fmt::Debug for Store {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter.write_str("Store")
+    }
+}
+
 mod imp {
     use std::cell::{Cell, OnceCell, RefCell};
 
@@ -168,6 +181,9 @@ mod imp {
         pub(super) control: OnceCell<super::Control>,
         /// Set while the row writes a value into its control, so that isn't sent as a change.
         pub(super) updating: Cell<bool>,
+        /// What stores a new value (`Some`) or a reset (`None`) in place of the row, if a page
+        /// set one ([`super::SettingRow::store_with`]).
+        pub(super) store: RefCell<Option<super::Store>>,
         /// Set while a pointer button is down on a number control whose changes wait for it
         /// ([`super::SettingRow::defers`]).
         pub(super) held: Cell<bool>,
@@ -435,6 +451,9 @@ impl SettingRow {
             return;
         };
         self.show_error(None);
+        if self.stored_elsewhere(model, None) {
+            return;
+        }
         let device = imp.device.borrow().clone();
         if let Some(value) = reset_in_place(model, setting, device.as_deref()) {
             model.set(setting.key(), device.as_deref(), value);
@@ -546,6 +565,21 @@ impl SettingRow {
         imp.title.set_text(title);
         imp.subtitle.set_text(subtitle);
         imp.subtitle.set_visible(!subtitle.is_empty());
+    }
+
+    /// Has `store` store the row's new values and resets in place of the row, for a page whose
+    /// setting changes others with it (the terminal's choice, its keys).
+    pub fn store_with(&self, store: impl Fn(&Model, Option<&Value>) + 'static) {
+        self.imp().store.replace(Some(Store(Rc::new(store))));
+    }
+
+    /// Whether a store of the page took `value` (`None` for a reset).
+    pub(super) fn stored_elsewhere(&self, model: &Model, value: Option<&Value>) -> bool {
+        let store = self.imp().store.borrow().clone();
+        store.is_some_and(|store| {
+            (store.0)(model, value);
+            true
+        })
     }
 
     /// Adds `widget` after the row's own control, for a page that splits one value over two

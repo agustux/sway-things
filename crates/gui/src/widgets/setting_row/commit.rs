@@ -22,6 +22,9 @@ impl SettingRow {
             return;
         };
         self.show_error(None);
+        if self.stored_elsewhere(model, Some(&value)) {
+            return;
+        }
         model.set(setting.key(), imp.device.borrow().as_deref(), value);
     }
 

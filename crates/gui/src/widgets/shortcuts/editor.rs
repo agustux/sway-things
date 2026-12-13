@@ -13,7 +13,9 @@
 //! of the buttons.
 //!
 //! A binding that can't be changed here opens the same dialog without the parts that change it:
-//! why it can't, its details, and a button to the setting that owns it, if one does.
+//! why it can't, its details, and a button to the setting that owns it, if one does. The binding
+//! of a setting of another page (the terminal, the launcher, a screenshot key) shows only its
+//! keys to change: saving stores them in that setting, _Remove_ clears it ([`owned`]).
 //!
 //! While the field listens, the dialog asks sway to pass every key to it
 //! (`keyboard-shortcuts-inhibit`), so a binding that exists already doesn't run instead.
@@ -25,7 +27,7 @@ use gtk::gdk;
 use gtk::glib;
 use gtk::prelude::*;
 use sway_things_core::bindings::ours::{self, BINDINGS};
-use sway_things_core::bindings::{DEFAULT_MODE, Listing, Row, RowKind, edit};
+use sway_things_core::bindings::{DEFAULT_MODE, Listing, Row, RowKind, edit, owned};
 use sway_things_core::registry::Value;
 use sway_things_core::sway_config::bindings::{Action, BindCommand, Keymap, Line, Modifiers};
 
@@ -481,8 +483,7 @@ impl Editor {
         let editor = self.clone();
         self.save.connect_clicked(move |_| editor.store());
         let editor = self.clone();
-        self.remove
-            .connect_clicked(move |_| editor.change_row(edit::remove));
+        self.remove.connect_clicked(move |_| editor.remove_row());
         let editor = self.clone();
         self.restore
             .connect_clicked(move |_| editor.change_row(edit::restore));
@@ -627,6 +628,8 @@ impl Editor {
             return;
         };
         let read_only = !row.editable();
+        // The binding of another page's setting: only its keys change here.
+        let keys_only = owned::keys_setting(&row.kind).is_some();
         let (title, _) = super::title_of(&row);
         if read_only {
             self.window.set_title(Some(&title));
@@ -644,7 +647,7 @@ impl Editor {
         self.locked.set_visible(reason.is_some());
         self.locked_text
             .set_text(reason.as_deref().unwrap_or_default());
-        self.edit_part.set_visible(!read_only);
+        self.edit_part.set_visible(!read_only && !keys_only);
         self.save.set_visible(!read_only);
         self.remove.set_visible(!read_only);
         self.restore.set_visible(edit::can_restore(&row));
@@ -658,7 +661,7 @@ impl Editor {
         self.owner.set_visible(owner_title.is_some());
         self.owner
             .set_label(owner_title.as_deref().unwrap_or_default());
-        if owner_title.is_some() {
+        if owner_title.is_some() && read_only {
             self.window.set_default_widget(Some(&self.owner));
         }
         // Shown as it is, not greyed out, but nothing to click.
@@ -1048,12 +1051,46 @@ impl Editor {
                     self.changed_meanwhile();
                     return;
                 };
+                if owned::keys_setting(&row.kind).is_some() {
+                    let keys = self.state.borrow().keys.clone().unwrap_or_default();
+                    store_changes(&model, owned::rekey(&listing, &items, index, &keys, keymap));
+                    self.window.close();
+                    return;
+                }
                 edit::change(&listing, &items, index, &line, keymap)
             }
         };
         if new != items {
             model.set(BINDINGS, None, Value::List(new));
         }
+        self.window.close();
+    }
+
+    /// Removes the binding and closes the dialog: the binding of another page's setting through
+    /// that setting ([`owned::remove`]), any other through the items ([`edit::remove`]).
+    fn remove_row(&self) {
+        let (model, row) = {
+            let editing = self.state.borrow();
+            (editing.model.clone(), editing.row.clone())
+        };
+        let (Some(model), Some(row)) = (model, row) else {
+            return;
+        };
+        if owned::keys_setting(&row.kind).is_none() {
+            self.change_row(edit::remove);
+            return;
+        }
+        let Some(listing) = self.listing() else {
+            return;
+        };
+        let Some(index) = listing.rows().iter().position(|other| *other == row) else {
+            self.changed_meanwhile();
+            return;
+        };
+        store_changes(
+            &model,
+            owned::remove(&listing, &model.binding_items(), index),
+        );
         self.window.close();
     }
 
@@ -1088,6 +1125,16 @@ impl Editor {
             ))
             .to_owned(),
         )));
+    }
+}
+
+/// Stores `changes` of [`owned`]: each setting set, or reset for `None`.
+pub(crate) fn store_changes(model: &Model, changes: owned::Changes) {
+    for (key, value) in changes {
+        match value {
+            Some(value) => model.set(key, None, value),
+            None => model.reset(key, None),
+        }
     }
 }
 

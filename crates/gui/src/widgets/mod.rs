@@ -92,8 +92,8 @@ pub use region::RegionTimePage;
 pub use row_layout::{RowLayout, TEXT_WIDTH};
 pub use scroll_line::{FULL_OFFSET, ScrollLine, scroller_in};
 pub use services::{
-    Endpoints, OPEN_LINK, RELOAD_SWAY, SHOW_GENERATED, SHOW_INSTRUCTIONS, Services, confirm_reload,
-    gtk_version, open_link, show_generated, show_instructions,
+    Endpoints, OPEN_LINK, RELOAD_SWAY, SHOW_BINDING, SHOW_GENERATED, SHOW_INSTRUCTIONS, Services,
+    confirm_reload, gtk_version, open_link, show_binding, show_generated, show_instructions,
 };
 pub use setting_row::SettingRow;
 pub use shortcuts::{
