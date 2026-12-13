@@ -1,9 +1,10 @@
 // SPDX-FileCopyrightText: 2026 Sway Things contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! What a binding does, as the dialogs of keys and gestures pick it: a drop-down of kinds of
-//! action (an app, a command, focus or move a window, a workspace, close, fullscreen, floating,
-//! lock the screen, the notification panel, Do Not Disturb, or a sway command) and below it the part the kind needs.
+//! What a binding does, as the dialogs of keys and gestures pick it: a drop-down of kinds of action
+//! (an app, a command, focus or move a window, a workspace, close, fullscreen, floating, lock the
+//! screen, the notification panel, Do Not Disturb, or a sway command) and below it the part the
+//! kind needs.
 
 use std::rc::Rc;
 

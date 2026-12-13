@@ -645,9 +645,9 @@ impl PrintersPage {
         }
     }
 
-    /// Shows the placeholder with `icon`, `title`, `text` and the `command` that helps instead
-    /// of the printers; the scanners stay. It is only built again when one of them changes, so every poll doesn't
-    /// make a screen reader read it again.
+    /// Shows the placeholder with `icon`, `title`, `text` and the `command` that helps instead of
+    /// the printers; the scanners stay. It is only built again when one of them changes, so every
+    /// poll doesn't make a screen reader read it again.
     pub(super) fn show_missing(
         &self,
         icon: &str,

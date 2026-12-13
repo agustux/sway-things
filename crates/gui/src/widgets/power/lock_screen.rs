@@ -1,14 +1,14 @@
 // SPDX-FileCopyrightText: 2026 Sway Things contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! The Style section of the Lock Screen page: the look of swaylock, rows built from the registry.
-//! A preview drawn in GTK comes first and follows every change ([`super::preview`]). _Look_
-//! and _Background_ always show, the rows of the blurred screen and of the folder while that is the
-//! background; the rows of the custom look only while _Custom_ is chosen, and the indicator's
-//! size only while it shows. The extras of swaylock-effects (blur, clock) show only when it is
-//! the swaylock installed, the clock only with the indicator. _Lock Now to Try_ comes next and
-//! locks the screen with the look shown; below it are the keys that lock. Without swaylock, the command that installs it, and the
-//! rows locked.
+//! The Style section of the Lock Screen page: the look of swaylock, rows built from the registry. A
+//! preview drawn in GTK comes first and follows every change ([`super::preview`]). _Look_ and
+//! _Background_ always show, the rows of the blurred screen and of the folder while that is the
+//! background; the rows of the custom look only while _Custom_ is chosen, and the indicator's size
+//! only while it shows. The extras of swaylock-effects (blur, clock) show only when it is the
+//! swaylock installed, the clock only with the indicator. _Lock Now to Try_ comes next and locks
+//! the screen with the look shown; below it are the keys that lock. Without swaylock, the command
+//! that installs it, and the rows locked.
 
 use std::cell::Cell;
 use std::rc::{Rc, Weak};
