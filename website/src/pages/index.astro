@@ -955,20 +955,22 @@ pre {
   font-size: 0.85em;
 }
 
-/* Graphite band */
+/* Graphite band. Six groups fill two rows of three. The lines between them are the cells' own shadows, one pixel
+   each into the gap, so a row that isn't full shows the band, not a block of the line's color. */
 .groups {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 2px;
   margin-top: 36px;
   overflow: hidden;
   border-radius: var(--radius);
-  background: var(--line);
+  background: var(--band-low);
 }
 
 .group {
   padding: 22px;
   background: var(--band-low);
+  box-shadow: 0 0 0 1px var(--line);
 }
 
 .group h3 {
