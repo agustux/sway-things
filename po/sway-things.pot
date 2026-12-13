@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-13 16:58+0100\n"
+"POT-Creation-Date: 2026-12-13 17:12+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -17660,6 +17660,17 @@ msgid "{title}: {keys}"
 msgstr ""
 
 #: crates/gui/src/widgets/shortcuts/editor.rs
+#, rust-format
+msgid "New Keys for “{what}”"
+msgstr ""
+
+#: crates/gui/src/widgets/shortcuts/editor.rs
+msgid ""
+"The shortcut you just saved has its keys now. If you cancel, it stays "
+"without keys."
+msgstr ""
+
+#: crates/gui/src/widgets/shortcuts/editor.rs
 msgid "Shortcut"
 msgstr ""
 
@@ -17757,6 +17768,23 @@ msgstr ""
 #: crates/gui/src/widgets/shortcuts/editor.rs
 #, rust-format
 msgid "Taken with {modifiers}:"
+msgstr ""
+
+#: crates/gui/src/widgets/shortcuts/editor.rs
+#, rust-format
+msgid "These keys belong to “{what}”"
+msgstr ""
+
+#: crates/gui/src/widgets/shortcuts/editor.rs
+msgid "Choose new keys for it, or replace it and leave it without keys"
+msgstr ""
+
+#: crates/gui/src/widgets/shortcuts/editor.rs
+msgid "Replace"
+msgstr ""
+
+#: crates/gui/src/widgets/shortcuts/editor.rs
+msgid "Choose New Keys…"
 msgstr ""
 
 #: crates/gui/src/widgets/shortcuts/editor.rs
@@ -18169,7 +18197,7 @@ msgstr ""
 
 #: crates/gui/src/widgets/shortcuts/parts.rs
 #, rust-format
-msgid "In use by “{what}” at {place}. Saving puts this in its place."
+msgid "In use by “{what}” at {place}. Saving asks what happens to it."
 msgstr ""
 
 #: crates/gui/src/widgets/shortcuts/parts.rs

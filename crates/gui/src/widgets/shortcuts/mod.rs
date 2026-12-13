@@ -53,7 +53,7 @@ use crate::widgets::placeholder::{Placeholder, Size as PlaceholderSize};
 
 pub use action_row::ActionRow;
 pub(crate) use editor::store_changes;
-pub use editor::{Captured, Editor, capture};
+pub use editor::{Answer, Captured, Editor, capture};
 pub use gesture_dialog::GestureDialog;
 pub use gestures::GestureList;
 pub use mode_dialog::ModeDialog;

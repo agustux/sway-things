@@ -183,7 +183,7 @@ pub(super) fn conflict_text(other: &Row, same: bool, fixed: bool) -> String {
             args,
         ),
         (true, false) => trf(
-            msg!("In use by \u{201c}{what}\u{201d} at {place}. Saving puts this in its place."),
+            msg!("In use by \u{201c}{what}\u{201d} at {place}. Saving asks what happens to it."),
             args,
         ),
         (false, _) => trf(

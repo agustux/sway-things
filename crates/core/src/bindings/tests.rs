@@ -919,6 +919,36 @@ fn the_binding_that_does_an_action_is_found() {
 }
 
 #[test]
+fn the_binding_a_new_one_replaces_is_named() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut state = state(&dir);
+    set_items(&mut state, &["bindsym $mod+x exec \"firefox\""]);
+    let locations = locations();
+    let status = status(USER, &locations);
+    let path = locations.path(crate::registry::ConfigFile::Bindings);
+    let listing = Listing::new(&status, &state, &path, None);
+    let replaced = |text: &str, skip: Option<usize>| {
+        listing
+            .replaced_by(&ours::parse_item(text).unwrap(), None, skip)
+            .and_then(|row| row.line.command.clone())
+    };
+    // One of the user's and one of Sway Things.
+    let menu = replaced("bindsym $mod+d exec foot", None);
+    assert_eq!(menu.as_deref(), Some("exec menu"));
+    assert!(replaced("bindsym $mod+x exec foot", None).is_some());
+    // Free keys, the same command, and a line after the include that can't be replaced.
+    assert_eq!(replaced("bindsym $mod+z exec foot", None), None);
+    assert_eq!(replaced("bindsym $mod+d exec menu", None), None);
+    assert_eq!(replaced("bindsym $mod+f exec foot", None), None);
+    // The binding being edited isn't replaced by itself.
+    let own = listing
+        .rows()
+        .iter()
+        .position(|row| row.line.command.as_deref() == Some("exec menu"));
+    assert_eq!(replaced("bindsym $mod+d exec foot", own), None);
+}
+
+#[test]
 fn the_listing_shows_changes_removals_and_clashes() {
     let dir = tempfile::tempdir().unwrap();
     let mut state = state(&dir);
@@ -1735,6 +1765,63 @@ fn choosing_a_launcher_takes_over_the_binding_that_opens_it() {
     assert_eq!(ours::items(&state), Vec::<String>::new());
     let now = Listing::new(&status, &state, &path, None);
     assert_eq!(launchers(&now), ["Mod4+d"]);
+}
+
+/// A new binding on the launcher's keys, then new keys for the launcher: they go to its setting,
+/// and its binding stays the setting's.
+#[test]
+fn new_keys_for_a_launcher_whose_keys_another_binding_took_go_to_its_setting() {
+    use crate::apps::launchers::{Binding, LAUNCHER, LAUNCHER_KEYS};
+    let dir = tempfile::tempdir().unwrap();
+    let mut state = state(&dir);
+    let locations = locations();
+    let path = locations.path(crate::registry::ConfigFile::Bindings);
+    let status = status(SAMPLE, &locations);
+    let now = Listing::new(&status, &state, &path, None);
+    let launcher = Binding::of(LAUNCHER).unwrap();
+    let changes = owned::choose(&now, &ours::items(&state), launcher, "fuzzel");
+    store(&mut state, changes);
+
+    // The launcher is what a new binding on its keys replaces, and its keys are a setting.
+    let now = Listing::new(&status, &state, &path, None);
+    let new = ours::parse_item("bindsym $mod+d exec foot").unwrap();
+    let old = now.replaced_by(&new, None, None).unwrap();
+    assert_eq!(owned::keys_setting(&old.kind), Some(LAUNCHER_KEYS));
+    let items = edit::add(&now, &ours::items(&state), &new, None);
+    set_items(
+        &mut state,
+        &items.iter().map(String::as_str).collect::<Vec<_>>(),
+    );
+
+    // Its row is still there, out of effect, and takes new keys through its setting.
+    let now = Listing::new(&status, &state, &path, None);
+    let row = now
+        .rows()
+        .iter()
+        .position(|row| owned::keys_setting(&row.kind) == Some(LAUNCHER_KEYS))
+        .unwrap();
+    assert!(!now.rows()[row].in_effect);
+    let changes = owned::rekey(&now, &ours::items(&state), row, "$mod+p", None);
+    store(&mut state, changes);
+    assert_eq!(
+        state.get(LAUNCHER_KEYS, None),
+        Some(&Value::Text("$mod+p".to_owned()))
+    );
+    assert_eq!(ours::items(&state), ["bindsym $mod+d exec foot"]);
+    let now = Listing::new(&status, &state, &path, None);
+    let in_effect: Vec<_> = now
+        .rows()
+        .iter()
+        .filter(|row| row.in_effect && row.line.keys != "Mod4+Return")
+        .map(|row| (row.kind.clone(), row.line.keys.as_str()))
+        .collect();
+    assert_eq!(
+        in_effect,
+        [
+            (RowKind::App { key: LAUNCHER }, "Mod4+p"),
+            (RowKind::Added { item: 0 }, "Mod4+d"),
+        ]
+    );
 }
 
 #[test]

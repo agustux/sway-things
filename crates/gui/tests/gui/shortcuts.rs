@@ -11,7 +11,7 @@
 
 use sway_things_core::msg;
 use sway_things_core::sway_config::bindings::Action;
-use sway_things_gui::widgets::ShortcutActionRow;
+use sway_things_gui::widgets::{ShortcutActionRow, ShortcutAnswer};
 
 use super::*;
 
@@ -107,6 +107,10 @@ pub(crate) fn check_shortcuts() -> Vec<(String, Outcome)> {
         (
             "shortcuts: the dialog warns of keys in use".to_owned(),
             check_shortcut_conflicts(),
+        ),
+        (
+            "shortcuts: saving on keys in use asks what happens to the old shortcut".to_owned(),
+            check_shortcut_replacing(),
         ),
         (
             "shortcuts: rows open their dialog, which takes keys, saves and removes".to_owned(),
@@ -465,6 +469,102 @@ pub(crate) fn check_shortcut_conflicts() -> Outcome {
     new.set_keys("$mod+Ctrl+F12");
     ensure(new.conflict().is_none(), "  free keys show a warning")?;
     new.window().close();
+    window.destroy();
+    Ok(())
+}
+
+pub(crate) fn check_shortcut_replacing() -> Outcome {
+    let fixture = shortcut_fixture()?;
+    let window = open(&fixture, Page::KeyboardShortcuts)?;
+    let before = fixture.model.binding_items();
+    let new = editor(&fixture, &window, None);
+    new.set_run("foot");
+    new.set_keys("$mod+Shift+q");
+    new.save_button().emit_clicked();
+    ensure(
+        new.asks() && fixture.model.binding_items() == before,
+        "  keys in use are taken without asking",
+    )?;
+    // Cancel saves nothing and keeps the dialog.
+    new.answer(ShortcutAnswer::Cancel);
+    ensure(
+        !new.asks() && new.window().is_visible() && fixture.model.binding_items() == before,
+        "  Cancel saved or closed the dialog",
+    )?;
+    // New keys: the new one is saved, then the old one waits for its keys.
+    new.save_button().emit_clicked();
+    new.answer(ShortcutAnswer::NewKeys);
+    wait_for_model(&fixture.model)?;
+    let mut expected = before;
+    expected.push("unbindsym Mod4+Shift+q => bindsym $mod+Shift+q exec \"foot\"".to_owned());
+    let items = fixture.model.binding_items();
+    ensure(items == expected, &format!("  stored {items:?}"))?;
+    let moved = ShortcutEditor::last_opened().ok_or("  the old shortcut isn't opened")?;
+    ensure(
+        moved.heading().contains("Close the window")
+            && moved.is_capturing()
+            && !moved.save_button().is_sensitive(),
+        &format!("  the dialog of the old shortcut: {:?}", moved.heading()),
+    )?;
+    moved.set_keys("$mod+Ctrl+F12");
+    moved.save_button().emit_clicked();
+    wait_for_model(&fixture.model)?;
+    expected.push("bindsym $mod+Ctrl+F12 kill".to_owned());
+    let items = fixture.model.binding_items();
+    ensure(items == expected, &format!("  stored {items:?}"))?;
+    // Replace leaves the old one without keys and opens nothing.
+    let new = editor(&fixture, &window, None);
+    new.set_run("alacritty");
+    new.set_keys("$mod+Ctrl+F12");
+    new.save_button().emit_clicked();
+    new.answer(ShortcutAnswer::Replace);
+    wait_for_model(&fixture.model)?;
+    let items = fixture.model.binding_items();
+    ensure(
+        items.last().map(String::as_str) == Some("bindsym $mod+Ctrl+F12 exec \"alacritty\"")
+            && !items.iter().any(|item| item.ends_with("kill"))
+            && ShortcutEditor::last_opened().is_none(),
+        &format!("  after Replace: {items:?}"),
+    )?;
+    // The launcher's keys are a setting: its new keys go there, and it stays the launcher.
+    let launcher_keys = || {
+        fixture
+            .model
+            .state()
+            .and_then(|state| state.get("apps.launcher_keys", None).cloned())
+    };
+    fixture
+        .model
+        .set("apps.launcher", None, Value::Text("fuzzel".to_owned()));
+    fixture.model.set(
+        "apps.launcher_keys",
+        None,
+        Value::Text("$mod+Ctrl+F11".to_owned()),
+    );
+    wait_for_model(&fixture.model)?;
+    let before = fixture.model.binding_items();
+    let new = editor(&fixture, &window, None);
+    new.set_run("foot");
+    new.set_keys("$mod+Ctrl+F11");
+    new.save_button().emit_clicked();
+    ensure(new.asks(), "  the launcher's keys are taken without asking")?;
+    new.answer(ShortcutAnswer::NewKeys);
+    wait_for_model(&fixture.model)?;
+    let moved = ShortcutEditor::last_opened().ok_or("  the launcher isn't opened")?;
+    ensure(
+        moved.heading().starts_with("New Keys for") && moved.is_capturing(),
+        &format!("  the dialog of the launcher: {:?}", moved.heading()),
+    )?;
+    moved.set_keys("$mod+Ctrl+F10");
+    moved.save_button().emit_clicked();
+    wait_for_model(&fixture.model)?;
+    let items = fixture.model.binding_items();
+    let mut expected = before;
+    expected.push("bindsym $mod+Ctrl+F11 exec \"foot\"".to_owned());
+    ensure(
+        launcher_keys() == Some(Value::Text("$mod+Ctrl+F10".to_owned())) && items == expected,
+        &format!("  launcher keys {:?}, stored {items:?}", launcher_keys()),
+    )?;
     window.destroy();
     Ok(())
 }
