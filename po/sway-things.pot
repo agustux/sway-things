@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-13 20:28+0100\n"
+"POT-Creation-Date: 2026-12-14 12:23+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1633,6 +1633,12 @@ msgstr ""
 
 #: crates/core/src/bindings/ours.rs crates/core/src/registry/shortcuts.rs
 msgid "Media player keys"
+msgstr ""
+
+#: crates/core/src/bindings/tests.rs
+#: crates/core/src/sway_config/bindings/keys.rs
+#: crates/gui/src/widgets/wallpaper/collections.rs
+msgid "Delete"
 msgstr ""
 
 #: crates/core/src/bluetooth/bluez.rs crates/core/src/network/nm.rs
@@ -11602,11 +11608,6 @@ msgstr ""
 
 #: crates/core/src/sway_config/bindings/keys.rs
 msgid "Backspace"
-msgstr ""
-
-#: crates/core/src/sway_config/bindings/keys.rs
-#: crates/gui/src/widgets/wallpaper/collections.rs
-msgid "Delete"
 msgstr ""
 
 #: crates/core/src/sway_config/bindings/keys.rs

@@ -194,6 +194,11 @@ fn every_named_key_has_its_label() {
     ] {
         assert_eq!(keys::key_label(name).english(), label, "{name}");
     }
+    // A named key's label is translated, not its keysym shown as it is.
+    assert_eq!(
+        keys::key_label("Delete"),
+        crate::i18n::Text::new(crate::msg!("Delete"))
+    );
 }
 
 #[test]
@@ -256,6 +261,13 @@ fn commands_are_kept_as_sway_keeps_them() {
     assert_eq!(BindCommand::new("exec \"a "), Err(CommandError::Unbalanced));
     assert_eq!(
         BindCommand::new("[app_id=x kill"),
+        Err(CommandError::Unbalanced)
+    );
+    // A bracket inside quotes neither opens nor closes criteria.
+    assert!(BindCommand::new("exec \"a [b\"").is_ok());
+    assert!(BindCommand::new("exec 'a [b'").is_ok());
+    assert_eq!(
+        BindCommand::new("[title=\"]\" kill"),
         Err(CommandError::Unbalanced)
     );
     assert!(BindCommand::checked("focus left; kill").is_ok());
@@ -435,6 +447,10 @@ fn commands_are_described_and_grouped() {
             "Dim the display",
         ),
         ("exec playerctl play-pause", "Play or pause"),
+        ("exec playerctl previous", "Previous track"),
+        ("exec playerctl stop", "Stop playing"),
+        ("scratchpad show", "Show the scratchpad"),
+        ("layout stacking", "Stacked layout"),
         ("exec swaylock -f", "Lock the screen"),
         (
             "exec swaynag -t warning -m 'Exit?' -B 'Yes' 'swaymsg exit'",

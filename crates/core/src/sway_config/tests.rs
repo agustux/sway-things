@@ -898,6 +898,14 @@ fn the_sample_and_generated_configs_parse() {
 }
 
 #[test]
+fn every_escape_reads_like_sway() {
+    assert_eq!(
+        line::unescape_string(br#"\a\b\f\n\r\t\v\\\'\"\?"#).as_deref(),
+        Some(&b"\x07\x08\x0c\n\r\t\x0b\\'\"?"[..])
+    );
+}
+
+#[test]
 fn a_hex_escape_reads_its_digits_like_sway() {
     // sway takes one or two decimal digits and reads the first one as times 0x10, not as hex.
     for (input, expected) in [
