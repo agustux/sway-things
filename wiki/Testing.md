@@ -313,6 +313,7 @@ request and never a gate on a number, since both measures point to gaps rather t
   its files when the job reaches its limit. A job stops after 5 hours and keeps what it tested. The test binaries run
   with at most 8 GiB of memory and files of at most 1 GiB (`prlimit`), so a mutant that makes a loop allocate or write
   without end aborts its own tests and counts as caught, rather than filling the runner and losing the job's results.
+  Each job notes the free memory and disk once a minute in `resources.tsv` with its results and logs the lowest.
 - **Coverage** (`cargo-llvm-cov`) of the workspace's tests that run anywhere (`cargo test --workspace`), without the
   stand-ins: an HTML report and a summary. The tests that need sway, a display or the stand-ins' services run only in
   the containers, so the code they test shows as uncovered here.

@@ -42,9 +42,30 @@ usage() {
   exit 2
 }
 
+# Writes the free memory and disk into FILE once a minute, until it is killed: the builds and the mutants' tests take
+# both from the runner, and a job that ends shows how close it came to running out.
+resources() {
+  local file=$1 tmp=${TMPDIR:-/tmp}
+  printf 'time\tmemory available (MiB)\tswap free (MiB)\tdisk free in %s (MiB)\n' "$tmp" >"$file"
+  while true; do
+    printf '%s\t%s\t%s\t%s\n' "$(date -u +%H:%M:%S)" \
+      "$(awk '$1 == "MemAvailable:" { print int($2 / 1024) }' /proc/meminfo)" \
+      "$(awk '$1 == "SwapFree:" { print int($2 / 1024) }' /proc/meminfo)" \
+      "$(df --output=avail --block-size=M "$tmp" | tail -n 1 | tr -dc '0-9')" >>"$file"
+    sleep 60
+  done
+}
+
+# Prints the lowest free memory and disk in FILE of resources.
+lowest_resources() {
+  awk -F '\t' 'NR == 2 || (NR > 2 && $2 < memory) { memory = $2 }
+    NR == 2 || (NR > 2 && $4 < disk) { disk = $4 }
+    END { if (NR > 1) printf "lowest free memory: %d MiB, lowest free disk: %d MiB\n", memory, disk }' "$1"
+}
+
 # cargo mutants on the core with the given arguments, writing DIR/mutants.out; its stand-ins are test code.
 mutants() {
-  local dir=$1 status=0
+  local dir=$1 status=0 sampler
   shift
   require cargo-mutants prlimit
   mkdir -p "$dir"
@@ -55,10 +76,15 @@ mutants() {
   local host
   host=$(rustc -vV | sed -n 's/^host: //p')
   export "CARGO_TARGET_$(tr 'a-z-' 'A-Z_' <<<"$host")_RUNNER=prlimit --as=$((8 << 30)) --fsize=$((1 << 30)) --"
+  resources "$dir/resources.tsv" &
+  sampler=$!
   # SIGINT makes cargo-mutants stop and write what it has; it exits 124 then, through timeout.
   timeout --signal=INT --kill-after=10m "${QUALITY_MINUTES:-300}m" \
     cargo mutants --package sway-things-core --features test-support --exclude stand_in.rs \
     --output "$dir" "$@" || status=$?
+  kill "$sampler"
+  wait "$sampler" || true
+  lowest_resources "$dir/resources.tsv"
   # 2: mutants were missed, 3: tests timed out; both are findings. 124: stopped at the time limit.
   case $status in
     0 | 2 | 3) ;;
