@@ -180,13 +180,26 @@ impl Bluez {
             reply.body().deserialize().map_err(failure)?;
         let mut snapshot = snapshot(&objects);
         if let Some(upower) = battery::upower(&self.connection).await {
-            attach(&mut snapshot, &upower.supplies);
+            // The kernel says `online` 0 for some devices while they charge (Logitech mice),
+            // and UPower drops them from its list just then.
+            let left_out = match &self.power_supply {
+                Some(dir) => left_out(
+                    battery::kernel_unblocked(dir.clone()).await,
+                    &upower.supplies,
+                ),
+                None => Vec::new(),
+            };
+            // In one pass, so the supply that knows whether it charges wins.
+            attach(
+                &mut snapshot,
+                &[upower.supplies.as_slice(), &left_out].concat(),
+            );
             snapshot.charge_source = ChargeSource::UPower;
-            if let Some(dir) = &self.power_supply {
-                // The kernel says `online` 0 for some devices while they charge (Logitech mice),
-                // and UPower drops them from its list just then.
-                let kernel = battery::kernel_unblocked(dir.clone()).await;
-                let only_there = attach(&mut snapshot, &left_out(kernel, &upower.supplies));
+            if self.power_supply.is_some() {
+                let only_there = snapshot.devices.iter().any(|device| {
+                    device.connected
+                        && battery::find(&device.path, &device.address, &left_out).is_some()
+                });
                 // One whose state nobody knows yet may be there a moment later.
                 let unknown = snapshot.devices.iter().any(|device| {
                     device.paired
@@ -919,16 +932,32 @@ mod tests {
             "df:54:ee:3c:ac:81",
             battery::Charge::Charging,
         );
-        attach(&mut snapshot, &upower);
         let left_out = left_out(vec![charging.clone(), keyboard], &upower);
-        assert_eq!(left_out, [charging]);
-        assert!(attach(&mut snapshot, &left_out));
+        assert_eq!(left_out, std::slice::from_ref(&charging));
+        assert!(attach(
+            &mut snapshot,
+            &[upower.as_slice(), &left_out].concat()
+        ));
         assert_eq!(
             snapshot.device(MOUSE).and_then(|device| device.battery),
             Some(Battery {
                 level: Level::Percent(60),
                 charge: battery::Charge::Charging
             })
+        );
+        // A supply only the kernel has doesn't hide UPower's that knows whether it charges.
+        let unknown = supply(
+            "hidpp_battery_11",
+            "df:54:ee:3c:ac:81",
+            battery::Charge::Unknown,
+        );
+        assert!(attach(&mut snapshot, &[charging, unknown]));
+        assert_eq!(
+            snapshot
+                .device(MOUSE)
+                .and_then(|device| device.battery)
+                .map(|battery| battery.charge),
+            Some(battery::Charge::Charging)
         );
     }
 
