@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-15 20:34+0100\n"
+"POT-Creation-Date: 2026-12-15 20:31+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -625,6 +625,54 @@ msgstr ""
 #: crates/cli/src/stream.rs
 #, rust-format
 msgid "can't write the output: {error}"
+msgstr ""
+
+#: crates/cli/src/wallpaper.rs
+msgid "neither XDG_DATA_HOME nor HOME is set"
+msgstr ""
+
+#: crates/cli/src/wallpaper.rs
+#, rust-format
+msgid "The {count} photo is in {folder} already."
+msgid_plural "All {count} photos are in {folder} already."
+msgstr[0] ""
+msgstr[1] ""
+
+#: crates/cli/src/wallpaper.rs
+msgid ""
+"the photos are only downloaded after you agree in a terminal. Pass --yes to "
+"download them without asking."
+msgstr ""
+
+#: crates/cli/src/wallpaper.rs
+#, rust-format
+msgid ""
+"Download {count} photo, {megabytes} MB, from github.com to {folder}? [y/N] "
+msgid_plural ""
+"Download {count} photos, {megabytes} MB, from github.com to {folder}? [y/N] "
+msgstr[0] ""
+msgstr[1] ""
+
+#. TRANSLATORS: Shown while a wallpaper photo is downloaded, e.g. "3/11 Lake".
+#: crates/cli/src/wallpaper.rs
+#, rust-format
+msgid "{number}/{count} {title}"
+msgstr ""
+
+#: crates/cli/src/wallpaper.rs
+#, rust-format
+msgid "{title}: {reason}"
+msgstr ""
+
+#: crates/cli/src/wallpaper.rs
+#, rust-format
+msgid "Downloaded {count} photo to {folder}."
+msgid_plural "Downloaded {count} photos to {folder}."
+msgstr[0] ""
+msgstr[1] ""
+
+#: crates/cli/src/wallpaper.rs
+msgid "Run the command again to download the photos that are missing."
 msgstr ""
 
 #: crates/core/src/apply/error.rs

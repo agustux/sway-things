@@ -289,19 +289,26 @@ complete -c sway-things -n "__fish_sway_things_using_subcommand clipboard; and _
 complete -c sway-things -n "__fish_sway_things_using_subcommand clipboard; and __fish_seen_subcommand_from help" -f -a "pick" -d 'Show the history in the launcher that is installed (fuzzel, wofi, rofi, tofi or bemenu) and copy the entry you pick again; the history key runs this'
 complete -c sway-things -n "__fish_sway_things_using_subcommand clipboard; and __fish_seen_subcommand_from help" -f -a "clear" -d 'Remove every entry of the history'
 complete -c sway-things -n "__fish_sway_things_using_subcommand clipboard; and __fish_seen_subcommand_from help" -f -a "help" -d 'Print this message or the help of the given subcommand(s)'
-complete -c sway-things -n "__fish_sway_things_using_subcommand wallpaper; and not __fish_seen_subcommand_from next help" -l color -d 'Controls when to use color' -r -f -a "auto\t''
+complete -c sway-things -n "__fish_sway_things_using_subcommand wallpaper; and not __fish_seen_subcommand_from next download help" -l color -d 'Controls when to use color' -r -f -a "auto\t''
 always\t''
 never\t''"
-complete -c sway-things -n "__fish_sway_things_using_subcommand wallpaper; and not __fish_seen_subcommand_from next help" -s h -l help -d 'Print help (see more with \'--help\')'
-complete -c sway-things -n "__fish_sway_things_using_subcommand wallpaper; and not __fish_seen_subcommand_from next help" -f -a "next" -d 'Show the next picture of the collection'
-complete -c sway-things -n "__fish_sway_things_using_subcommand wallpaper; and not __fish_seen_subcommand_from next help" -f -a "help" -d 'Print this message or the help of the given subcommand(s)'
+complete -c sway-things -n "__fish_sway_things_using_subcommand wallpaper; and not __fish_seen_subcommand_from next download help" -s h -l help -d 'Print help (see more with \'--help\')'
+complete -c sway-things -n "__fish_sway_things_using_subcommand wallpaper; and not __fish_seen_subcommand_from next download help" -f -a "next" -d 'Show the next picture of the collection'
+complete -c sway-things -n "__fish_sway_things_using_subcommand wallpaper; and not __fish_seen_subcommand_from next download help" -f -a "download" -d 'Download the Sway Things wallpaper photos to ~/.local/share/sway-things/wallpapers'
+complete -c sway-things -n "__fish_sway_things_using_subcommand wallpaper; and not __fish_seen_subcommand_from next download help" -f -a "help" -d 'Print this message or the help of the given subcommand(s)'
 complete -c sway-things -n "__fish_sway_things_using_subcommand wallpaper; and __fish_seen_subcommand_from next" -l device -d 'The display, as for `get`; without one, the collection of every display' -r
 complete -c sway-things -n "__fish_sway_things_using_subcommand wallpaper; and __fish_seen_subcommand_from next" -l color -d 'Controls when to use color' -r -f -a "auto\t''
 always\t''
 never\t''"
 complete -c sway-things -n "__fish_sway_things_using_subcommand wallpaper; and __fish_seen_subcommand_from next" -l due -d 'Only if its time has come; without a sway session, stop the timer instead'
 complete -c sway-things -n "__fish_sway_things_using_subcommand wallpaper; and __fish_seen_subcommand_from next" -s h -l help -d 'Print help'
+complete -c sway-things -n "__fish_sway_things_using_subcommand wallpaper; and __fish_seen_subcommand_from download" -l color -d 'Controls when to use color' -r -f -a "auto\t''
+always\t''
+never\t''"
+complete -c sway-things -n "__fish_sway_things_using_subcommand wallpaper; and __fish_seen_subcommand_from download" -l yes -d 'Download without asking'
+complete -c sway-things -n "__fish_sway_things_using_subcommand wallpaper; and __fish_seen_subcommand_from download" -s h -l help -d 'Print help (see more with \'--help\')'
 complete -c sway-things -n "__fish_sway_things_using_subcommand wallpaper; and __fish_seen_subcommand_from help" -f -a "next" -d 'Show the next picture of the collection'
+complete -c sway-things -n "__fish_sway_things_using_subcommand wallpaper; and __fish_seen_subcommand_from help" -f -a "download" -d 'Download the Sway Things wallpaper photos to ~/.local/share/sway-things/wallpapers'
 complete -c sway-things -n "__fish_sway_things_using_subcommand wallpaper; and __fish_seen_subcommand_from help" -f -a "help" -d 'Print this message or the help of the given subcommand(s)'
 complete -c sway-things -n "__fish_sway_things_using_subcommand brightness; and not __fish_seen_subcommand_from get set up down help" -l device -d 'The backlight or keyboard light by its name in /sys/class/backlight or /sys/class/leds, e.g. `intel_backlight` or `tpacpi::kbd_backlight`' -r
 complete -c sway-things -n "__fish_sway_things_using_subcommand brightness; and not __fish_seen_subcommand_from get set up down help" -l color -d 'Controls when to use color' -r -f -a "auto\t''
@@ -404,6 +411,7 @@ complete -c sway-things -n "__fish_sway_things_using_subcommand help; and __fish
 complete -c sway-things -n "__fish_sway_things_using_subcommand help; and __fish_seen_subcommand_from clipboard" -f -a "pick" -d 'Show the history in the launcher that is installed (fuzzel, wofi, rofi, tofi or bemenu) and copy the entry you pick again; the history key runs this'
 complete -c sway-things -n "__fish_sway_things_using_subcommand help; and __fish_seen_subcommand_from clipboard" -f -a "clear" -d 'Remove every entry of the history'
 complete -c sway-things -n "__fish_sway_things_using_subcommand help; and __fish_seen_subcommand_from wallpaper" -f -a "next" -d 'Show the next picture of the collection'
+complete -c sway-things -n "__fish_sway_things_using_subcommand help; and __fish_seen_subcommand_from wallpaper" -f -a "download" -d 'Download the Sway Things wallpaper photos to ~/.local/share/sway-things/wallpapers'
 complete -c sway-things -n "__fish_sway_things_using_subcommand help; and __fish_seen_subcommand_from brightness" -f -a "get" -d 'Print the brightness in percent, or auto for a keyboard light the hardware drives'
 complete -c sway-things -n "__fish_sway_things_using_subcommand help; and __fish_seen_subcommand_from brightness" -f -a "set" -d 'Set the brightness, in percent: 50% or 50'
 complete -c sway-things -n "__fish_sway_things_using_subcommand help; and __fish_seen_subcommand_from brightness" -f -a "up" -d 'Make it brighter by 5 %'

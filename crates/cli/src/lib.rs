@@ -323,6 +323,16 @@ pub enum WallpaperCommand {
         #[arg(long)]
         due: bool,
     },
+    /// Download the Sway Things wallpaper photos to ~/.local/share/sway-things/wallpapers
+    ///
+    /// The photos come from the repository mowi12/sway-things-wallpapers on github.com. Each one
+    /// is kept only if it matches the list built into Sway Things. Photos that are there already
+    /// are skipped. Asks first, with the number and size of the photos.
+    Download {
+        /// Download without asking
+        #[arg(long)]
+        yes: bool,
+    },
 }
 
 impl WallpaperCommand {
@@ -330,6 +340,7 @@ impl WallpaperCommand {
     fn device(&self) -> Option<&str> {
         match self {
             Self::Next { device, .. } => device.as_deref(),
+            Self::Download { .. } => None,
         }
     }
 }
@@ -437,7 +448,9 @@ impl Command {
         use command::Needs;
         match self {
             // What swayidle runs reads what it needs itself, so the lock before sleep is quick.
-            Self::Hook(Hook::Idle { action: Some(_) }) => Needs::Nothing,
+            // The photo download needs neither the settings nor sway.
+            Self::Hook(Hook::Idle { action: Some(_) })
+            | Self::Wallpaper(WallpaperCommand::Download { .. }) => Needs::Nothing,
             Self::Hook(hook) => hook.name().needs(),
             Self::Notifications(NotificationsCommand::ImportSwaync { .. })
             | Self::Get { .. }
@@ -740,6 +753,9 @@ async fn run_alone(command: &Command, out: &mut Stream<'_>, err: &mut Stream<'_>
             power::power_profile(action, &sway_things_core::power::Bus::System, out, err).await
         }
         Command::Notifications(command) => notify::notifications(command, out, err).await,
+        Command::Wallpaper(WallpaperCommand::Download { yes }) => {
+            wallpaper::download(*yes, out, err)
+        }
         Command::Doctor(_)
         | Command::Hook(_)
         | Command::Get { .. }
