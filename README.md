@@ -55,7 +55,7 @@ Sway Things gives sway what you know from a desktop settings app:
 
 It doesn't pull in a desktop environment, and it leaves your hand-written config alone.
 
-> **Status: 0.11.0.** Every page below is released. Before 1.0, settings and the command line may still change. The
+> **Status: 0.12.0.** Every page below is released. Before 1.0, settings and the command line may still change. The
 > [changelog](CHANGELOG.md) lists what each release brought.
 
 <p align="center">
