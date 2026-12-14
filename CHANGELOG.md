@@ -2,6 +2,57 @@
 
 All notable changes to Sway Things, written for users. git-cliff drafts each section from the Conventional Commits.
 
+## 0.12.0 (2026-12-14)
+
+The lock screen shows the screen blurred, or pictures of a folder, with plain swaylock; one slider makes all windows
+translucent; Keyboard Shortcuts asks what happens to a shortcut whose keys a new one takes and offers locking and the
+notification panel as actions; every command to run comes with a copy button; and Arch Linux users install a release
+with `makepkg`.
+
+### Pages
+
+- **Lock Screen:** _Background_ shows the screen blurred, with its blur strength and darkening, or deals the pictures of
+  a folder to the displays. It works with plain swaylock, no swaylock-effects needed: grim takes the picture, and
+  without grim a note gives the command that installs it. The pictures of the screen are readable only by you and gone
+  once the screen is locked.
+- **Windows:** _Opacity of all windows_ makes every window see-through. An app's own opacity still wins. While blur is
+  on and nothing is translucent, a note says that blur needs it.
+- **Keyboard Shortcuts:**
+  - Saving a shortcut on keys another one has asks what happens to the old one: new keys for it, or replace it.
+  - Locking the screen, the notification panel and Do Not Disturb are actions of the shortcut dialog. Lock Screen and
+    Notifications show the keys of such a shortcut, your own included, and open the dialog from there.
+  - The keys of the terminal, the launcher and the screenshots are set here only. Apps & Autostart and Screenshots &
+    Clipboard show them and lead here. Choosing a terminal or launcher takes over the shortcut that opens it already.
+- **Printers & Scanners:** tells a missing CUPS from a stopped one, each with its command to copy, and gives the
+  commands for ipp-usb and the scanner group.
+- **Bluetooth, Network, Sound and more:** every command to run is in a block with a copy button, after a sentence that
+  says what it does.
+- **Displays:** a command to copy adds the include line to the kanshi config, at the top, and takes an older one away.
+  Sway Things still never writes that file.
+
+### Bug reports
+
+- The bar shows up at once at login, not after two seconds.
+- Workspaces open on their display again after docking or another change of displays. To clear what sway kept from the
+  displays before, the workspaces hook reloads sway once where needed, at most three times a minute.
+- The battery icon of a Bluetooth device stays, with its bolt, while the device charges.
+- A display turned upright gets as much blur on the lock screen as the others, and the preview looks like the lock.
+- The page list on the website shows no gray blocks.
+
+### Packages
+
+- **Arch Linux:** every release publishes a `PKGBUILD`. Download it from the latest release and run `makepkg -si`, as
+  the README shows. The AUR package follows once AUR registration reopens. The install script points Arch users there.
+- Same distributions as 0.11 from the openSUSE Build Service: openSUSE Tumbleweed, Fedora 43 and 44, Debian 13 and
+  Ubuntu 26.04; Fedora Rawhide and Debian unstable on a best-effort basis. No new requirements. The blurred lock screen
+  needs grim.
+
+### Project
+
+- Questions go to [GitHub Discussions](https://github.com/mowi12/sway-things/discussions), and every release is
+  announced there. Bugs and feature requests stay issues.
+- The README shows the app in screenshots and is shorter to read.
+
 ## 0.11.0 (2026-12-13)
 
 Network connects to WPA-Enterprise (802.1X) Wi-Fi and adds WireGuard, OpenConnect and OpenVPN connections, from a form
