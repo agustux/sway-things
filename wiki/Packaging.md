@@ -3,11 +3,11 @@
 > Part of the [architecture](Architecture.md). The release tarball, the RPM and Debian packages, the openSUSE Build
 > Service, the install script and the AUR. The release steps are in [Releasing](Releasing.md).
 
-- **openSUSE Build Service** (OBS) builds the openSUSE Tumbleweed, Fedora, Debian 13 and Ubuntu 26.04 packages (and,
-  best effort, Fedora Rawhide and Debian unstable) from one project, from the release tarball with the crates vendored,
-  offline (see [Release tarball](#release-tarball), [RPM packages](#rpm-packages) and
-  [Debian packages](#debian-packages)). **Arch Linux**: a release package, built with `makepkg` from the `PKGBUILD` that
-  every release publishes, and a `-git` package (see [AUR](#aur)); neither is on the AUR yet.
+- **openSUSE Build Service** (OBS) builds the openSUSE Tumbleweed, Fedora, Debian 13, Ubuntu 26.04 and Arch Linux
+  packages (and, best effort, Fedora Rawhide and Debian unstable) from one project, from the release tarball with the
+  crates vendored, offline (see [Release tarball](#release-tarball), [RPM packages](#rpm-packages),
+  [Debian packages](#debian-packages) and [AUR](#aur)). **Arch Linux** also builds the release package with `makepkg`
+  from the `PKGBUILD` that every release publishes, and has a `-git` package; neither is on the AUR yet.
 - Shipped: both binaries, `io.github.mowi12.SwayThings.desktop`, AppStream metainfo, icon, man pages (`clap_mangen`),
   shell completions (`clap_complete`), translations. Every package installs the same files the same way, through two
   plain bash scripts that need neither `just` nor the generators:
@@ -138,10 +138,10 @@ Two specs, each following its distribution's guidelines, from the same tarball:
 ## openSUSE Build Service
 
 Project `home:mowi12:sway-things`, package `sway-things`, repositories `openSUSE_Tumbleweed`, the supported Fedora
-releases (`Fedora_<N>`), `Debian_13` and `xUbuntu_26.04`, for x86_64 and aarch64; Tumbleweed only for x86_64, since
-openSUSE builds aarch64 in another project (`openSUSE:Factory:ARM`), which as a second path breaks the x86_64 build and
-as a repository of its own would need another copy of the openSUSE spec. OBS signs the published repositories with the
-project's key.
+releases (`Fedora_<N>`), `Debian_13` and `xUbuntu_26.04`, for x86_64 and aarch64, and `Arch_Extra`; Tumbleweed and Arch
+only for x86_64 (Arch Linux builds for no other); Tumbleweed since openSUSE builds aarch64 in another project
+(`openSUSE:Factory:ARM`), which as a second path breaks the x86_64 build and as a repository of its own would need
+another copy of the openSUSE spec. OBS signs the published repositories with the project's key.
 
 - **Development branches, best effort:** `Fedora_Rawhide` and `Debian_Unstable` build from the same files (the Fedora
   spec; the `.dsc` and `debian.tar.gz`). They have no container in the package CI, and a failure there, often a library
@@ -157,11 +157,15 @@ project's key.
   `sway-things-<repository>.spec`.
 - **Debian and Ubuntu:** the Debian repositories build from `sway-things.dsc` with `debian.tar.gz`, through
   debtransform.
+- **Arch Linux:** `Arch_Extra` (path `Arch:Extra/standard`) builds the release `PKGBUILD`, which finds the tarball
+  `download_files` fetched for the specs. The project config sets `Prefer: rust` for it: `cargo` in `makedepends` is
+  provided by both `rust` and `rustup`, and OBS doesn't choose between them. OBS publishes a pacman repository named
+  `home_mowi12_sway-things_Arch_Extra`, its database and packages signed with the project's key.
 - **Sources before v0.1:** the maintainer uploads a snapshot (`make-tarball.sh`, then `osc`).
-- **Sources after v0.1:** the package's `_service` fetches the specs, `sway-things.dsc` and `debian.tar.gz` from the
-  latest GitHub release (`download_url`), then the tarball the specs name (`download_files`). The services run on the
-  server; the release workflow triggers them after the release is published, with an OBS token bound to the package that
-  can do nothing but run them.
+- **Sources after v0.1:** the package's `_service` fetches the specs, `sway-things.dsc`, `debian.tar.gz` and (since
+  0.12) the `PKGBUILD` from the latest GitHub release (`download_url`), then the tarball the specs name
+  (`download_files`). The services run on the server; the release workflow triggers them after the release is published,
+  with an OBS token bound to the package that can do nothing but run them.
 
 ## Package CI
 
