@@ -76,6 +76,9 @@ mutants() {
   local host
   host=$(rustc -vV | sed -n 's/^host: //p')
   export "CARGO_TARGET_$(tr 'a-z-' 'A-Z_' <<<"$host")_RUNNER=prlimit --as=$((8 << 30)) --fsize=$((1 << 30)) --"
+  # With full debug info the core's test binaries take over 7 GB in the build directory, with line tables about 3 GB,
+  # and they link faster. A panic still names its line.
+  export CARGO_PROFILE_DEV_DEBUG=line-tables-only
   resources "$dir/resources.tsv" &
   sampler=$!
   # SIGINT makes cargo-mutants stop and write what it has; it exits 124 then, through timeout.
