@@ -2950,6 +2950,18 @@ fn a_binding_is_sent_at_once_only_while_the_applier_follows_the_user_s_config() 
         matches!(&effect, Effect::Live { commands } if !commands.is_empty()),
         "{effect:?}"
     );
+    // So is a gesture.
+    let gestures = Value::List(vec!["bindgesture hold:3 kill".to_owned()]);
+    let effect = setup
+        .set(crate::registry::shortcuts::GESTURES, gestures)
+        .unwrap()
+        .effect;
+    assert_eq!(
+        effect,
+        Effect::Live {
+            commands: vec!["bindgesture --no-warn hold:3 \"kill\"".to_owned()]
+        }
+    );
 }
 
 #[test]

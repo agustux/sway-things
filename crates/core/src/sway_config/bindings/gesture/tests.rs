@@ -28,6 +28,12 @@ fn gestures_are_read_as_sway_reads_them() {
         Gesture::parse("swipe").unwrap()
     );
     assert_eq!(Gesture::parse("swipe").unwrap().text(), "swipe");
+    // Every direction has a bit of its own.
+    for direction in Direction::ALL {
+        let gesture = Gesture::new(Kind::Pinch, 2, &[direction]);
+        assert_eq!(gesture.text(), format!("pinch:2:{}", direction.name()));
+        assert_ne!(gesture, Gesture::new(Kind::Pinch, 2, &[]));
+    }
     // sway doesn't check that a direction fits the type.
     assert!(Gesture::parse("swipe:inward").is_ok());
     assert!(!Direction::Inward.fits(Kind::Swipe));
@@ -120,4 +126,10 @@ fn lines_are_read_and_written_back() {
         Err(GestureError::Missing)
     );
     assert!(GestureLine::read("unbindgesture", &args(&["swipe:3:left"])).is_ok());
+    // A device whose name needs quotes isn't written.
+    for device in ["Touch pad", "\"Touchpad\"", ""] {
+        let mut line = read(&["swipe:3:left", "kill"]);
+        line.input = Some(device.to_owned());
+        assert_eq!(line.config(false), Err(GestureError::NotPlain), "{device}");
+    }
 }
