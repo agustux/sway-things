@@ -5,6 +5,7 @@
 # Takes fresh screenshots of the app (scripts/gui-screenshots.sh, on GTK's Broadway backend: no window opens and no
 # compositor starts) and copies those the website shows, in light and dark, into website/src/assets/screenshots/: the
 # released pages marked "gallery" in website/src/data/released-pages.json, and Mouse & Touchpad. Part of a release pull request (wiki/Releasing.md).
+# README.md shows those of Displays, Mouse & Touchpad and Network, so these three stay among the copied files.
 #
 # Usage: scripts/update-website-screenshots.sh
 #
@@ -39,4 +40,35 @@ for id in "${ids[@]}"; do
     cp "$shots/$id--$scheme.png" "$target/$id--$scheme.png"
   done
 done
+
+# GTK rounds only the top corners of a window. The website rounds the rest in CSS, a README can't, so the bottom
+# corners get the top ones' transparency, mirrored.
+if [[ ! -d website/node_modules/sharp ]]; then
+  echo "error: sharp is missing, run npm ci in website/ first" >&2
+  exit 1
+fi
+node -e '
+  const sharp = require("./website/node_modules/sharp");
+  (async () => {
+    for (const file of process.argv.slice(1)) {
+      const { data, info } = await sharp(file).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+      const { width, height, channels } = info;
+      const alpha = (x, y) => (y * width + x) * channels + 3;
+      const radius = Math.min(16, width, height);
+      for (let y = 0; y < radius; y++) {
+        for (let x = 0; x < radius; x++) {
+          const bottom = height - 1 - y;
+          const right = width - 1 - x;
+          data[alpha(x, bottom)] = Math.min(data[alpha(x, bottom)], data[alpha(x, y)]);
+          data[alpha(right, bottom)] = Math.min(data[alpha(right, bottom)], data[alpha(right, y)]);
+        }
+      }
+      await sharp(data, { raw: { width, height, channels } }).png({ compressionLevel: 9 }).toFile(file);
+    }
+  })().catch((error) => {
+    console.error(error);
+    process.exit(1);
+  });
+' "$target"/*.png
+
 echo "Screenshots of ${#ids[@]} pages in $target"
