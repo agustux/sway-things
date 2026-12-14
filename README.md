@@ -20,6 +20,12 @@
   <a href="https://github.com/mowi12/sway-things/releases">
     <img src="https://img.shields.io/github/v/release/mowi12/sway-things?include_prereleases" alt="Latest release">
   </a>
+  <a href="#requirements">
+    <img
+      src="https://img.shields.io/badge/sway-1.10%2B%20%7C%20SwayFX%200.5%2B-2fb5a8"
+      alt="Needs sway 1.10 or newer, or SwayFX 0.5 or newer"
+    >
+  </a>
   <a href="LICENSES/GPL-3.0-or-later.txt">
     <img src="https://img.shields.io/badge/license-GPL--3.0--or--later-blue" alt="License: GPL-3.0-or-later">
   </a>
@@ -31,6 +37,9 @@
   </a>
   <a href="https://api.reuse.software/info/github.com/mowi12/sway-things">
     <img src="https://api.reuse.software/badge/github.com/mowi12/sway-things" alt="REUSE status">
+  </a>
+  <a href="https://github.com/mowi12/sway-things/discussions">
+    <img src="https://img.shields.io/badge/discussions-ask%20a%20question-2fb5a8" alt="Ask a question in Discussions">
   </a>
 </p>
 
