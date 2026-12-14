@@ -3,7 +3,7 @@ name: Release
 # A signed version tag vX.Y.Z (or vX.Y.Z-rc.N for a dry run) makes a draft release: the tag is checked, the reproducible
 # tarball and the OBS inputs are made from it, every package is built from that tarball, the files are attested, and
 # the draft gets the notes from CHANGELOG.md. Nothing is public until the maintainer publishes the draft; publishing a
-# release (not a pre-release) makes the openSUSE Build Service fetch it.
+# release (not a pre-release) makes the openSUSE Build Service fetch it and opens its announcement in Discussions.
 on:
   push:
     tags: ["v*"]
@@ -122,3 +122,27 @@ jobs:
         env:
           OBS_TOKEN: ${{ secrets.OBS_TOKEN }}
         run: scripts/trigger-obs.sh
+
+  announce:
+    name: Announce Release
+    if: github.event_name == 'release' && !github.event.release.prerelease
+    runs-on: ubuntu-24.04
+    permissions:
+      # Editing the release needs contents, linking a new discussion to it needs discussions.
+      contents: write
+      discussions: write
+    steps:
+      # The API takes no discussion category for a draft, so the discussion is started once the release is published.
+      # A release that already has one keeps it.
+      - name: Start Announcement Discussion
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --discussion-category Announcements
+          url=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" --jq '.discussion_url // empty')
+          if [[ -z $url ]]; then
+            echo "::error::The release $TAG has no linked discussion"
+            exit 1
+          fi
+          echo "Announcement: $url"

@@ -12,7 +12,8 @@ Versions follow Semantic Versioning, `0.x` until 1.0. A milestone is a release; 
 3. `.github/workflows/release.yml` checks the tag, makes the reproducible tarball and the OBS inputs, builds every
    package from that tarball, attests the files and creates a **draft** release with the notes from `CHANGELOG.md`.
 4. The maintainer reviews the draft and publishes it.
-5. Publishing makes OBS fetch the release (its `_service`) and build the packages for every repository.
+5. Publishing makes OBS fetch the release (its `_service`) and build the packages for every repository, and opens an
+   announcement of the release in Discussions.
 
 Nothing is public before step 4. If anything fails before that, the tag is deleted, the problem fixed on `main`, and the
 tag pushed again.
@@ -63,7 +64,10 @@ tag pushed again.
 
 7. **Publish** the draft. _Trigger OBS_ runs; `osc results` in the OBS checkout shows the builds, which take about half
    an hour. A repository that fails only on a flaky test is rebuilt with
-   `osc rebuild home:mowi12:sway-things sway-things <repository> <arch>`.
+   `osc rebuild home:mowi12:sway-things sway-things <repository> <arch>`. _Announce Release_ runs too. It starts a
+   discussion in the Announcements category and links it to the release. A draft can't carry the discussion category, so
+   the job adds it to the published release. If the job fails, rerun it. A release that already has a discussion keeps
+   it.
 8. **Afterwards:** install from OBS on at least one distribution (`curl -fsSL https://sway-things.org/install | sh`; the
    script needs nothing per release, as it installs the newest package, and the Packages workflow tests it), close the
    milestone, and pick the next priorities ([Roadmap](Roadmap.md)).
@@ -72,5 +76,5 @@ tag pushed again.
 
 To test the workflow without releasing (after changing it): tag the current `main` with `vX.Y.Z-rc.N`, where `X.Y.Z` is
 the version in `Cargo.toml`. The workflow runs as for a release, without the changelog and metainfo checks, and creates
-a draft **pre-release** with a fixed note; publishing a pre-release never triggers OBS. Delete the draft and the tag
-afterwards.
+a draft **pre-release** with a fixed note; publishing a pre-release never triggers OBS and opens no announcement. Delete
+the draft and the tag afterwards.
