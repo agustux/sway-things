@@ -32,30 +32,12 @@ pub fn join(words: &[String]) -> String {
         .join(" ")
 }
 
-/// One word for a POSIX shell.
+/// One word for a POSIX shell ([`crate::shell::word`]), with a `~/` at its start unquoted.
 fn quote(word: &str) -> String {
-    let plain = |text: &str| {
-        !text.is_empty()
-            && text
-                .chars()
-                .all(|char| char.is_ascii_alphanumeric() || "_./-+,:@%=".contains(char))
-    };
-    if plain(word) {
-        return word.to_owned();
+    match word.strip_prefix("~/") {
+        Some(rest) if !rest.is_empty() => format!("~/{}", crate::shell::word(rest)),
+        _ => crate::shell::word(word),
     }
-    if let Some(rest) = word.strip_prefix("~/") {
-        if plain(rest) {
-            return word.to_owned();
-        }
-        if !rest.is_empty() {
-            return format!("~/{}", single(rest));
-        }
-    }
-    single(word)
-}
-
-fn single(text: &str) -> String {
-    format!("'{}'", text.replace('\'', "'\\''"))
 }
 
 /// The words of `text` as a POSIX shell would split one simple command: blanks between words,
