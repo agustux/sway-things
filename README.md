@@ -293,6 +293,8 @@ makepkg -si
 - `makepkg -si` installs what the build needs, runs the tests and installs the package.
 - For a new release, run the same commands again.
 - `packaging/aur/sway-things-git/` in this repository builds the latest commit of `main` the same way.
+- To switch between the two, first remove the installed one with its debug package, such as
+  `sudo pacman -R sway-things sway-things-debug`.
 - An AUR package follows.
 
 ### From source
