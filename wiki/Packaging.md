@@ -6,7 +6,8 @@
 - **openSUSE Build Service** (OBS) builds the openSUSE Tumbleweed, Fedora, Debian 13 and Ubuntu 26.04 packages (and,
   best effort, Fedora Rawhide and Debian unstable) from one project, from the release tarball with the crates vendored,
   offline (see [Release tarball](#release-tarball), [RPM packages](#rpm-packages) and
-  [Debian packages](#debian-packages)). **AUR**: release and `-git` packages (see [AUR](#aur)).
+  [Debian packages](#debian-packages)). **Arch Linux**: a release package, built with `makepkg` from the `PKGBUILD` that
+  every release publishes, and a `-git` package (see [AUR](#aur)); neither is on the AUR yet.
 - Shipped: both binaries, `io.github.mowi12.SwayThings.desktop`, AppStream metainfo, icon, man pages (`clap_mangen`),
   shell completions (`clap_complete`), translations. Every package installs the same files the same way, through two
   plain bash scripts that need neither `just` nor the generators:
@@ -71,7 +72,8 @@ package builds from:
   it.
 - Next to the tarball (default `target/dist/`): its `.sha256`, and the OBS inputs under names that don't change with the
   version: `sway-things-openSUSE_Tumbleweed.spec` (the openSUSE spec), `sway-things.spec` (the Fedora spec),
-  `sway-things.dsc` and `debian.tar.gz` (see [Debian packages](#debian-packages)).
+  `sway-things.dsc` and `debian.tar.gz` (see [Debian packages](#debian-packages)), and `PKGBUILD`, the release package
+  for Arch Linux with this version and the tarball's checksum (see [AUR](#aur)).
 
 ## RPM packages
 
@@ -192,7 +194,8 @@ website serves it as `/install` and `/install.sh`, see [Website](Website.md)).
 - **What it finds:** the distribution from `/etc/os-release` (`ID`, `VERSION_ID`; Fedora Rawhide by
   `REDHAT_SUPPORT_PRODUCT_VERSION`, Debian unstable by its missing `VERSION_ID`) and the architecture, mapped to the OBS
   repository. Derivatives aren't mapped to their base (nobody tested them), and Fedora releases count only once OBS has
-  their repository. Anything else changes nothing and points to building from source.
+  their repository. On Arch Linux it changes nothing and points to the README's `makepkg` steps; anything else changes
+  nothing and points to building from source.
 - **The key:** OBS signs every repository of the project with one key, whose fingerprint is pinned in the script. The
   script computes the fingerprint of the downloaded key itself (the SHA-1 of the version 4 public-key packet, with
   `base64`, `od` and `sha1sum`), since minimal Debian and Ubuntu systems have no `gpg`, and stops if it differs. It
@@ -218,10 +221,20 @@ website serves it as `/install` and `/install.sh`, see [Website](Website.md)).
 
 ## AUR
 
-- `packaging/aur/sway-things-git/` holds the `PKGBUILD`, its `.SRCINFO` and the `LICENSE` of the AUR package
-  `sway-things-git`, which builds the latest commit of `main`. The files are 0BSD, as the AUR asks of package sources
-  (`.SRCINFO` through `REUSE.toml`, `LICENSE` for the AUR repository).
-- The `PKGBUILD` follows the Arch Rust and VCS package guidelines:
+- `packaging/aur/sway-things/` holds the release package `sway-things`, and `packaging/aur/sway-things-git/` the package
+  `sway-things-git`, which builds the latest commit of `main`. Each has its `PKGBUILD`, its `.SRCINFO` and the
+  `LICENSE`. The files are 0BSD, as the AUR asks of package sources (`.SRCINFO` through `REUSE.toml`, `LICENSE` for the
+  AUR repository). Neither is on the AUR yet: until then, users build them with `makepkg -si` (README).
+- The release `PKGBUILD` follows the Arch Rust package guidelines:
+  - `source` is the release tarball on GitHub. Its crates are vendored, so `build()` and `check()` run offline with
+    `--frozen`, and there is no `prepare()`. `build()`, `check()` and `package()` are those of the `-git` package.
+  - It conflicts with `sway-things-git`; `depends`, `optdepends` and `arch` are the same.
+  - **The checksum:** the tarball contains the committed `PKGBUILD`, so that file can't hold the tarball's checksum.
+    `scripts/make-tarball.sh` writes a copy next to the tarball with the version and the checksum, and the release
+    publishes it; the README downloads it from the latest release. After a release, the committed file takes the
+    published one ([Releasing](Releasing.md)), until then it names the new version with the previous checksum.
+  - `scripts/bump-version.sh` sets `pkgver`, resets `pkgrel` to 1 and writes the `.SRCINFO`.
+- The `-git` `PKGBUILD` follows the Arch Rust and VCS package guidelines:
   - `prepare()` runs `cargo fetch --locked --target host-tuple`; everything after it is offline and locked (`--frozen`).
     No `--all-features`: it would turn on the core's `test-support` feature.
   - `build()` is `PREFIX=/usr scripts/build.sh -- --frozen`, `check()` runs the unit tests with
@@ -239,12 +252,21 @@ website serves it as `/install` and `/install.sh`, see [Website](Website.md)).
   `sway-things --version` and `--help`. The `PKGBUILD` clones GitHub's `main`, so the build needs the network. `--local`
   builds the HEAD commit of the checkout instead, from a copy of the `PKGBUILD` whose `source` points at a bare clone of
   the checkout; `.SRCINFO` and namcap still check the `PKGBUILD` unchanged.
-- `.github/workflows/packages.yml` builds `arch-git` as a job of its own on every push to `main`, weekly and by hand,
-  but not for a release, since the `-git` package doesn't use the release tarball. It isn't a check on pull requests:
-  the `-git` package builds `main`, not the pull request.
-- `scripts/check-packaging.sh`, a check on every pull request, compares `.SRCINFO` with the `PKGBUILD` without makepkg:
-  it sources the `PKGBUILD` in a subshell and prints what `makepkg --printsrcinfo` would (every field, in makepkg's
-  order), leaving out `pkgver` and `pkgrel`. So a `PKGBUILD` change without a regenerated `.SRCINFO` fails the pull
-  request rather than the Packages workflow on `main`. Fields set per package in `package_*()` aren't supported.
+- `arch-release` builds the release package in the same container, like the OBS builds from the tarball (`--tarball`, or
+  one made from `HEAD`) and the `PKGBUILD` that `make-tarball.sh` wrote next to it. makepkg finds the tarball next to
+  the `PKGBUILD` and downloads nothing; the container keeps the network only for `makepkg -s` to install the
+  dependencies. The committed `.SRCINFO` is compared with the committed `PKGBUILD` in full, then the build, namcap and
+  the install run as for `arch-git`.
+- `.github/workflows/packages.yml` builds `arch-release` with the OBS packages, so the release workflow tests it before
+  the draft, and `arch-git` as a job of its own on every push to `main`, weekly and by hand, but not for a release,
+  since the `-git` package doesn't use the release tarball. `arch-git` isn't a check on pull requests: the `-git`
+  package builds `main`, not the pull request.
+- `scripts/check-packaging.sh`, a check on every pull request, compares each `.SRCINFO` with its `PKGBUILD` without
+  makepkg: `srcinfo_of` in `scripts/lib.sh` sources the `PKGBUILD` in a subshell and prints what
+  `makepkg --printsrcinfo` would (every field, in makepkg's order). For `sway-things-git` it leaves out `pkgver` and
+  `pkgrel`, which `pkgver()` and the AUR maintainer set. So a `PKGBUILD` change without a regenerated `.SRCINFO` fails
+  the pull request rather than the Packages workflow. It also checks that the release package's `pkgver` is the version
+  of `Cargo.toml`. `scripts/update-srcinfo.sh` writes both `.SRCINFO` files the same way, on any host. Fields set per
+  package in `package_*()` aren't supported.
 - `scripts/check-shell.sh` lints the `PKGBUILD`s with shellcheck as bash, without the warnings that makepkg's way of
   sourcing them makes moot (unused metadata variables, `pkgdir`, `cd` without `|| exit` under errexit).
