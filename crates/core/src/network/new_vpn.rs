@@ -429,11 +429,7 @@ pub fn file_kind(file_name: &str, text: &str) -> Option<FileKind> {
     let extension = Path::new(file_name)
         .extension()
         .map(|extension| extension.to_string_lossy().to_ascii_lowercase());
-    let lines = || {
-        text.lines()
-            .map(str::trim)
-            .filter(|line| !line.is_empty() && !line.starts_with(['#', ';']))
-    };
+    let lines = || text.lines().map(str::trim);
     let first_word = |line: &str| {
         line.split_whitespace()
             .next()
