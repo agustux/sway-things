@@ -67,3 +67,49 @@ container_engine() {
 repo_files() {
   git ls-files --cached --others --exclude-standard -- "$@"
 }
+
+# srcinfo_of PKGBUILD: prints what `makepkg --printsrcinfo` prints for PKGBUILD, without makepkg: the PKGBUILD is
+# sourced in a subshell, then its global fields and a pkgname line per package are printed in makepkg's order
+# (pacman's scripts/libmakepkg/srcinfo.sh). Fields set per package in package_*() aren't supported.
+# SC2154: the fields (arch, pkgname, …) come from the sourced PKGBUILD.
+# shellcheck disable=SC2154
+srcinfo_of() (
+  # shellcheck source=/dev/null
+  source "$1"
+  local sums=(cksums md5sums sha1sums sha224sums sha256sums sha384sums sha512sums b2sums)
+  local single=(pkgdesc pkgver pkgrel epoch url install changelog)
+  local multi=(arch groups license checkdepends makedepends depends optdepends provides conflicts replaces noextract
+    options backup source validpgpkeys "${sums[@]}")
+  local per_arch=(source checkdepends makedepends depends optdepends provides conflicts replaces "${sums[@]}")
+  local key value name a
+  printf 'pkgbase = %s\n' "${pkgbase:-${pkgname[0]}}"
+  for key in "${single[@]}"; do
+    if [[ -n ${!key-} ]]; then
+      printf '\t%s = %s\n' "$key" "${!key}"
+    fi
+  done
+  print_array() {
+    local key=$1 name=$2
+    local -n values=$name
+    for value in "${values[@]}"; do
+      printf '\t%s = %s\n' "$key" "$value"
+    done
+  }
+  for key in "${multi[@]}"; do
+    if declare -p "$key" &>/dev/null; then
+      print_array "$key" "$key"
+    fi
+  done
+  for a in "${arch[@]}"; do
+    [[ $a == any ]] && continue
+    for key in "${per_arch[@]}"; do
+      name=${key}_$a
+      if declare -p "$name" &>/dev/null; then
+        print_array "$name" "$name"
+      fi
+    done
+  done
+  for name in "${pkgname[@]}"; do
+    printf '\npkgname = %s\n' "$name"
+  done
+)
