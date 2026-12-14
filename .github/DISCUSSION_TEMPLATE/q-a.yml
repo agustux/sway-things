@@ -1,0 +1,43 @@
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Ask anything about setting up or using Sway Things. Found a bug or have an idea for a feature? Please open an [issue](https://github.com/mowi12/sway-things/issues/new/choose) instead.
+
+  - type: textarea
+    id: question
+    attributes:
+      label: What is your question?
+      description: What are you trying to do? Which page or command?
+      placeholder: e.g. "How do I keep a different keyboard layout for my external keyboard?"
+    validations:
+      required: true
+
+  - type: input
+    id: distribution
+    attributes:
+      label: Distribution
+      placeholder: e.g. "openSUSE Tumbleweed" or "Debian 13"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: installation
+    attributes:
+      label: How did you install Sway Things?
+      options:
+        - With the install script from sway-things.org
+        - From the package repository on the openSUSE Build Service
+        - From source
+        - Another way
+    validations:
+      required: true
+
+  - type: textarea
+    id: doctor
+    attributes:
+      label: Output of `sway-things doctor`
+      description: It starts with the system details (the versions of Sway Things, the compositor, GTK, the distribution, …) and checks the setup and conflicts. Without a terminal, use "Copy System Details" on the About & Maintenance page instead. Remove anything you consider private.
+      render: text
+    validations:
+      required: true
