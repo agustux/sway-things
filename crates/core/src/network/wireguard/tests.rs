@@ -64,14 +64,17 @@ fn keys_are_read_in_any_case_with_crlf_and_several_peers() -> Result<(), ParseEr
     let text = format!(
         "[interface]\r\nprivatekey={KEY}\r\naddress=10.0.0.2\r\n\
          [PEER]\r\npublickey = {PEER_KEY}\r\nallowedips = 10.0.0.1/32\r\n\
-         [Peer]\r\nPublicKey = {KEY}\r\nPersistentKeepalive = off\r\n"
+         [Peer]\r\nPublicKey = {KEY}\r\nPersistentKeepalive = off\r\n\
+         [Peer]\r\nPublicKey = {PEER_KEY}\r\nPersistentKeepalive = 0\r\n"
     );
     let import = parse(&text)?;
     assert_eq!(import.wireguard.addresses, ["10.0.0.2"]);
-    assert_eq!(import.wireguard.peers.len(), 2);
+    assert_eq!(import.wireguard.peers.len(), 3);
     assert_eq!(import.wireguard.peers[0].allowed_ips, ["10.0.0.1/32"]);
     assert_eq!(import.wireguard.peers[1].public_key, KEY);
     assert_eq!(import.wireguard.peers[1].keepalive, None);
+    // 0 seconds turns it off too.
+    assert_eq!(import.wireguard.peers[2].keepalive, None);
     Ok(())
 }
 
@@ -125,6 +128,7 @@ fn the_file_name_suggests_the_name() {
     assert_eq!(suggested_name("lanparty (1).conf"), "lanparty (1)");
     assert_eq!(suggested_name("Office.CONF"), "Office");
     assert_eq!(suggested_name("wg0"), "wg0");
+    assert_eq!(suggested_name("office.txt"), "office.txt");
     assert_eq!(suggested_name(".conf"), "");
     assert_eq!(suggested_name("ä.conf"), "ä");
 }
@@ -261,6 +265,17 @@ fn generated_keys_are_clamped_and_new() -> Result<(), RandomError> {
     assert_eq!(bytes[31] & 0xc0, 0x40);
     assert!(public_key(&first).is_ok());
     Ok(())
+}
+
+#[test]
+fn clamping_clears_and_sets_the_same_bits_of_any_key() {
+    let ones = clamp([0xff; KEY_BYTES]);
+    assert_eq!(
+        (ones[0], ones[1], ones[30], ones[31]),
+        (0xf8, 0xff, 0xff, 0x7f)
+    );
+    let zeros = clamp([0; KEY_BYTES]);
+    assert_eq!((zeros[0], zeros[1], zeros[30], zeros[31]), (0, 0, 0, 0x40));
 }
 
 #[test]

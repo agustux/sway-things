@@ -88,6 +88,20 @@ fn fields_are_checked() {
     assert_eq!(check_server("https://vpn.example.org/staff"), Ok(()));
     assert_eq!(check_file(""), Err(FieldError::NoFile));
     assert_eq!(check_file("/a\nb"), Err(FieldError::RelativeFile));
+    // A new VPN checks the fields of its kind.
+    let openconnect = OpenConnect {
+        name: "Uni".to_owned(),
+        server: "vpn example".to_owned(),
+        ..OpenConnect::default()
+    };
+    assert_eq!(
+        NewVpn::OpenConnect(openconnect).check(),
+        Err((Field::Server, FieldError::BadServer))
+    );
+    assert_eq!(
+        NewVpn::OpenVpn(OpenVpn::default()).check(),
+        Err((Field::Name, FieldError::EmptyName))
+    );
 }
 
 #[test]

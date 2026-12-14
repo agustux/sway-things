@@ -795,6 +795,67 @@ mod tests {
         assert_eq!(Secret::KeyPassword.key(), (EAP, "private-key-password"));
     }
 
+    fn field(key: &str, label: &str, secret: bool) -> VpnField {
+        VpnField {
+            key: key.to_owned(),
+            label: label.to_owned(),
+            value: String::new(),
+            secret,
+            choices: Vec::new(),
+        }
+    }
+
+    #[test]
+    fn a_plugin_s_answers_are_kept_or_forgotten_as_chosen() {
+        let (reply, _answer) = async_channel::bounded(1);
+        let prompt = VpnPrompt {
+            connection: String::new(),
+            name: String::new(),
+            description: String::new(),
+            retry: false,
+            fields: vec![
+                field("username", "User name", false),
+                field("password", "Password", true),
+            ],
+            remembered: vec!["password".to_owned()],
+            reply,
+        };
+        assert_eq!(
+            prompt.keep(&["ada".to_owned(), "secret".to_owned()], &[true, false]),
+            Keep {
+                remember: vec![("username".to_owned(), "ada".to_owned())],
+                forget: vec!["password".to_owned()],
+            }
+        );
+    }
+
+    #[test]
+    fn a_sign_in_s_answers_are_kept_or_forgotten_by_their_label() {
+        let (_steps, steps) = async_channel::unbounded();
+        let (answers, _answered) = async_channel::bounded(1);
+        let (alive, _gone) = async_channel::bounded(1);
+        let sign_in = SignIn {
+            connection: String::new(),
+            name: String::new(),
+            remembered: vec![remember::form_key("Password")],
+            steps,
+            answered: Arc::new(Mutex::new(vec![
+                (field("username", "User name", false), "ada".to_owned()),
+                (field("password", "Password", true), "secret".to_owned()),
+            ])),
+            answers,
+            _alive: alive,
+        };
+        let chosen = HashMap::from([("User name".to_owned(), true)]);
+        assert_eq!(
+            sign_in.keep(&chosen),
+            Keep {
+                remember: vec![(remember::form_key("User name"), "ada".to_owned())],
+                forget: vec![remember::form_key("Password")],
+            }
+        );
+    }
+
     #[test]
     fn a_dropped_prompt_cancels_and_an_answer_arrives() {
         let (reply, answer) = async_channel::bounded(1);
