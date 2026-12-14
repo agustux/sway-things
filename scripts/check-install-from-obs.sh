@@ -104,7 +104,8 @@ offline() {
   check bookworm x86_64 1 'Debian 12 has no packages'
   check ubuntu x86_64 0 "from $obs/xUbuntu_26\\.04" "^    URIs: $obs/xUbuntu_26\\.04/$"
   check mint x86_64 1 "Linux Mint 22 isn't one of the distributions" 'Nothing was changed'
-  check arch x86_64 1 "Arch Linux isn't one of the distributions"
+  check arch x86_64 1 'OBS builds no packages for Arch Linux\. Nothing was changed\.' \
+    'with makepkg instead: https://github\.com/mowi12/sway-things#arch-linux$'
   check debian riscv64 1 'not riscv64'
   check debian x86_64 0 'Neither sway nor SwayFX is installed'
 
