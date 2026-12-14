@@ -749,3 +749,193 @@ fn a_picture_set_for_a_display_starts_and_ends_and_its_display_goes_back() {
         sway.commands()
     );
 }
+
+/// Profiles at `path` in which the projector of [`PROJECTOR`] shows the panel.
+fn projector_profiles(path: &std::path::Path) -> super::profiles::Profiles {
+    use super::profiles::{Profile, Profiles};
+    let mut profile = Profile::capture(&Outputs::new(&outputs(PROJECTOR))).unwrap();
+    assert!(profile.set_mirror("HDMI-A-1", Some(panel_mirror())));
+    let mut profiles = Profiles::empty(path);
+    profiles.remember(profile);
+    profiles
+}
+
+#[test]
+fn a_picture_that_doesn_t_run_is_started_again_and_only_then() {
+    use super::mirror::StandIn;
+    let dir = tempfile::tempdir().unwrap();
+    let (programs, stand_in) = StandIn::programs();
+    let sway = projector_sway();
+    let mut client = sway.connect();
+    let found = Outputs::new(&outputs(PROJECTOR));
+    let mut heal = |profiles: &mut super::profiles::Profiles| {
+        block_on(super::mirror::heal(
+            &mut client,
+            &programs,
+            profiles,
+            &mut Vec::new(),
+        ))
+        .unwrap()
+    };
+
+    // Nothing mirrors: nothing to start, nothing asked.
+    let mut none = super::profiles::Profiles::empty(&dir.path().join("none.toml"));
+    assert_eq!(heal(&mut none), 0);
+    assert_eq!(sway.requests(), []);
+
+    let mut profiles = projector_profiles(&dir.path().join("displays.toml"));
+    assert!(super::mirror::missing(&programs, &profiles, &found));
+    assert_eq!(heal(&mut profiles), 1);
+    assert_eq!(stand_in.noted().started, [projector_picture()]);
+    assert!(!super::mirror::missing(&programs, &profiles, &found));
+    // It runs: nothing is sent, and nothing starts.
+    let sent = sway.commands().len();
+    assert_eq!(heal(&mut profiles), 0);
+    assert_eq!(sway.commands().len(), sent);
+    assert_eq!(stand_in.noted().started.len(), 1);
+}
+
+#[test]
+fn a_display_shows_a_workspace_of_its_own_again_only_when_its_picture_ended() {
+    use super::mirror::StandIn;
+    use crate::ipc::tests::{FakeSway, SWAY_1_10, message};
+    use crate::ipc::wire;
+    const ENDED: &str = r#"[
+      {"id": 1, "num": 1, "name": "1", "layout": "splith", "visible": true, "focused": true,
+       "urgent": false, "representation": null, "orientation": "horizontal",
+       "output": "eDP-1", "rect": {"x": 0, "y": 0, "width": 1920, "height": 1080}},
+      {"id": 2, "num": -1, "name": "Mirror HDMI-A-1", "layout": "splith", "visible": true,
+       "focused": false, "urgent": false, "representation": null,
+       "orientation": "horizontal", "output": "HDMI-A-1",
+       "rect": {"x": 1920, "y": 0, "width": 1920, "height": 1080}}
+    ]"#;
+    let dir = tempfile::tempdir().unwrap();
+    let (programs, _stand_in) = StandIn::programs();
+    let profiles = super::profiles::Profiles::empty(&dir.path().join("displays.toml"));
+    // No picture's workspace: nothing to do.
+    let sway = projector_sway();
+    let left = block_on(super::mirror::leave_ended(
+        &mut sway.connect(),
+        &programs,
+        &profiles,
+    ));
+    assert_eq!(left.unwrap(), 0);
+    assert_eq!(sway.commands(), [] as [&str; 0]);
+
+    // The projector still shows the workspace of a picture no profile asks for any more.
+    let sway = FakeSway::with_version(SWAY_1_10, |kind, _| match kind {
+        wire::GET_OUTPUTS => message(kind, PROJECTOR),
+        wire::GET_WORKSPACES => message(kind, ENDED),
+        _ => message(kind, r#"[{"success": true}]"#),
+    });
+    let left = block_on(super::mirror::leave_ended(
+        &mut sway.connect(),
+        &programs,
+        &profiles,
+    ));
+    assert_eq!(left.unwrap(), 3);
+    assert_eq!(
+        sway.commands(),
+        [concat!(
+            r#"focus output "HDMI-A-1"; workspace --no-auto-back-and-forth "2"; "#,
+            r#"workspace --no-auto-back-and-forth "1""#
+        )]
+    );
+}
+
+#[test]
+fn a_starting_picture_gives_the_focus_back_to_the_workspace_that_had_it() {
+    use super::mirror::StandIn;
+    use crate::ipc::tests::{FakeSway, SWAY_1_10, message};
+    use crate::ipc::wire;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    /// The panel's workspaces, 3 focused, before the picture starts.
+    const BEFORE: &str = r#"[
+      {"id": 1, "num": 1, "name": "1", "layout": "splith", "visible": false, "focused": false,
+       "urgent": false, "representation": null, "orientation": "horizontal",
+       "output": "eDP-1", "rect": {"x": 0, "y": 0, "width": 1920, "height": 1080}},
+      {"id": 3, "num": 3, "name": "3", "layout": "splith", "visible": true, "focused": true,
+       "urgent": false, "representation": null, "orientation": "horizontal",
+       "output": "eDP-1", "rect": {"x": 0, "y": 0, "width": 1920, "height": 1080}}
+    ]"#;
+    /// Then the picture's window took the focus.
+    const AFTER: &str = r#"[
+      {"id": 1, "num": 1, "name": "1", "layout": "splith", "visible": false, "focused": false,
+       "urgent": false, "representation": null, "orientation": "horizontal",
+       "output": "eDP-1", "rect": {"x": 0, "y": 0, "width": 1920, "height": 1080}},
+      {"id": 3, "num": 3, "name": "3", "layout": "splith", "visible": true, "focused": false,
+       "urgent": false, "representation": null, "orientation": "horizontal",
+       "output": "eDP-1", "rect": {"x": 0, "y": 0, "width": 1920, "height": 1080}},
+      {"id": 4, "num": -1, "name": "Mirror HDMI-A-1", "layout": "splith", "visible": true,
+       "focused": true, "urgent": false, "representation": null,
+       "orientation": "horizontal", "output": "HDMI-A-1",
+       "rect": {"x": 1920, "y": 0, "width": 1920, "height": 1080}}
+    ]"#;
+    const TREE: &str = r#"{
+      "id": 1, "name": "root", "type": "root", "border": "none", "current_border_width": 0,
+      "layout": "splith", "orientation": "horizontal", "percent": null,
+      "rect": {"x": 0, "y": 0, "width": 3840, "height": 1080},
+      "window_rect": {"x": 0, "y": 0, "width": 0, "height": 0},
+      "deco_rect": {"x": 0, "y": 0, "width": 0, "height": 0},
+      "geometry": {"x": 0, "y": 0, "width": 0, "height": 0},
+      "urgent": false, "focused": false, "focus": [], "sticky": false,
+      "floating_nodes": [], "nodes": []
+    }"#;
+    let asked = AtomicUsize::new(0);
+    let sway = FakeSway::with_version(SWAY_1_10, move |kind, _| match kind {
+        wire::GET_WORKSPACES if asked.fetch_add(1, Ordering::SeqCst) == 0 => message(kind, BEFORE),
+        wire::GET_WORKSPACES => message(kind, AFTER),
+        wire::GET_TREE => message(kind, TREE),
+        _ => message(kind, r#"[{"success": true}]"#),
+    });
+    let dir = tempfile::tempdir().unwrap();
+    let (programs, _stand_in) = StandIn::programs();
+    let profiles = projector_profiles(&dir.path().join("displays.toml"));
+    let started = block_on(super::mirror::apply_keeping_focus(
+        &mut sway.connect(),
+        &programs,
+        &profiles,
+        &Outputs::new(&outputs(PROJECTOR)),
+    ));
+    assert_eq!(started.unwrap(), 1);
+    assert_eq!(
+        sway.commands(),
+        [r#"workspace --no-auto-back-and-forth "3""#]
+    );
+}
+
+#[test]
+fn the_lid_hook_turns_the_panel_off_only_while_its_switch_is_on() {
+    use crate::command::LidAction;
+    let dir = tempfile::tempdir().unwrap();
+    let note = dir.path().join("lid");
+    let mut env = hook_env(dir.path(), "version = 1\n\n[lid]\npanel_off = true\n");
+    env.lid_note = Some(note.clone());
+    let sway = desk_sway();
+    let lid = |action: LidAction, env: &super::hooks::HookEnv| {
+        let before = sway.commands().len();
+        block_on(super::hooks::lid_on(
+            &mut sway.connect(),
+            Some(action),
+            env,
+            None,
+        ))
+        .unwrap();
+        sway.commands().split_off(before)
+    };
+    // The monitors are on: the panel goes off, and is noted.
+    assert_eq!(lid(LidAction::Closed, &env), [r#"output "eDP-1" disable"#]);
+    assert!(
+        std::fs::read_to_string(&note)
+            .unwrap()
+            .ends_with("\neDP-1\n")
+    );
+    // Opened, it comes back.
+    assert_eq!(lid(LidAction::Open, &env), [r#"output "eDP-1" enable"#]);
+    assert!(!note.exists());
+    // With the switch off, closing the lid does nothing.
+    let mut off = hook_env(dir.path(), "version = 1\n");
+    off.lid_note = Some(note.clone());
+    assert_eq!(lid(LidAction::Closed, &off), [] as [&str; 0]);
+    assert!(!note.exists());
+}

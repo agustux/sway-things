@@ -842,6 +842,31 @@ mod tests {
     }
 
     #[test]
+    fn a_workspace_goes_on_the_first_of_its_displays_that_is_on() {
+        // The wide monitor is connected but off: workspace 1 is the panel's then.
+        let json = THREE.replacen(
+            r#""name": "DP-1", "active": true"#,
+            r#""name": "DP-1", "active": false"#,
+            1,
+        );
+        let outputs = Outputs::new(&serde_json::from_str::<Vec<_>>(&json).unwrap());
+        let panel = outputs.find("eDP-1").unwrap();
+        let lists = BTreeMap::from([
+            ("1".to_owned(), vec!["DP-1".to_owned(), "eDP-1".to_owned()]),
+            ("2".to_owned(), vec!["eDP-1".to_owned()]),
+        ]);
+        let sent = super::showing_own(
+            &lists,
+            &[panel],
+            &outputs,
+            &opened(&[("1", "eDP-1", true, true, "")]),
+            2,
+        )
+        .unwrap();
+        assert_eq!(rendered(&sent), Vec::<String>::new());
+    }
+
+    #[test]
     fn a_display_left_with_another_ones_empty_workspace_shows_its_own() {
         let outputs = Outputs::new(&serde_json::from_str::<Vec<_>>(THREE).unwrap());
         let shown = super::targets(&outputs, &[]);

@@ -1008,6 +1008,12 @@ mod tests {
         let d = rect(200, 500, 600, 400);
         let (_, moved) = place(rect(3100, 0, 1000, 500), b, &[a, c, d], None);
         assert_eq!(moved, [a, rect(1000, 0, 1000, 500), d]);
+        // A over B over C, B dropped right of C: C moves up to A, and B with it.
+        let b = rect(0, 500, 1000, 500);
+        let c = rect(0, 1000, 1000, 500);
+        let (placed, moved) = place(rect(1000, 1000, 1000, 500), b, &[a, c], None);
+        assert_eq!(moved, [a, rect(0, 500, 1000, 500)]);
+        assert_eq!(placed, rect(1000, 500, 1000, 500));
     }
 
     #[test]
