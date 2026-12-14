@@ -12,10 +12,11 @@
 #   mutants changed SINCE DIR    the mutants in the lines of the core changed since SINCE (`7 days ago`), in a random
 #                                order
 #   coverage DIR                 the workspace's tests that run anywhere, with coverage: an HTML report and a summary
-#   report DIR JOBS [--dry-run]  the findings in DIR as a comment on the open issue "Weekly test quality report", or a
-#                                new one; with --dry-run, only print it. DIR holds the outputs of the steps above:
-#                                mutants-changed/, mutants-slice-JOB/ for each of the JOBS parts, and coverage/; a part
-#                                missing there, because its job failed before it wrote anything, is named without results
+#   report DIR JOBS [--dry-run]  the findings in DIR as a new issue "Weekly test quality report of DATE", assigned to
+#                                the repository's owner; with --dry-run, only print it. DIR holds the outputs of the
+#                                steps above: mutants-changed/, mutants-slice-JOB/ for each of the JOBS parts, and
+#                                coverage/; a part missing there, because its job failed before it wrote anything, is
+#                                named without results
 #
 # A mutants run stops after QUALITY_MINUTES (default 300) and keeps what it tested, so a job ends inside its timeout.
 # Its test binaries run with at most 8 GiB of memory and files of at most 1 GiB each.
@@ -33,8 +34,7 @@ help_option "$@"
 cd "$(dirname "$0")/.."
 
 readonly slices=12
-readonly title="Weekly test quality report"
-# Lines of a list in the report; the rest is in the run's artifacts. An issue comment holds at most 65536 characters.
+# Lines of a list in the report; the rest is in the run's artifacts. An issue body holds at most 65536 characters.
 readonly list_lines=150
 
 usage() {
@@ -252,7 +252,7 @@ missing_section() {
 }
 
 report() {
-  local dir=$1 jobs=$2 dry_run=${3-} run body slice job section existing
+  local dir=$1 jobs=$2 dry_run=${3-} run body slice job section title owner
   if [[ ! $jobs =~ ^[1-9][0-9]*$ ]] || [[ -n $dry_run && $dry_run != --dry-run ]]; then
     usage
   fi
@@ -274,17 +274,8 @@ report() {
     fi
   done
   body+=$(coverage_section "$dir/coverage")
-  if [[ -n $dry_run ]]; then
-    printf '==> Would report on "%s":\n%s\n' "$title" "$body"
-    return
-  fi
-  require gh
-  existing=$(gh issue list --state open --search "\"$title\" in:title" --json number,title \
-    --jq ".[] | select(.title == \"$title\") | .number" | head -n 1)
-  if [[ -n $existing ]]; then
-    gh issue comment "$existing" --body-file - <<<"$body"
-    return
-  fi
+  # Every run opens an issue of its own, so the findings of two weeks never mix.
+  title="Weekly test quality report of $(date -u +%F)"
   body="### Is there an existing issue for this?
 
 - [X] I have searched the existing issues
@@ -299,14 +290,21 @@ Code whose result no test checks, or that no test runs, can break without a test
 
 ### What outcome do you expect?
 
-A test issue for each finding worth one; close this issue once they are opened. The next report then opens a new one.
+A test issue for each finding worth one, linked to this issue as a sub-issue. Close this issue once they are all done.
 
 ### Anything else?
 
-Opened by the weekly test quality workflow (.github/workflows/quality.yml). Its later reports are added as comments while this issue is open."
-  if ! gh issue create --title "$title" --type Maintenance --label area:ci --body-file - <<<"$body"; then
+Opened by the weekly test quality workflow (.github/workflows/quality.yml)."
+  if [[ -n $dry_run ]]; then
+    printf '==> Would open "%s":\n%s\n' "$title" "$body"
+    return
+  fi
+  require gh
+  # The owner triages the findings; GH_REPO or the checkout names the repository.
+  owner=$(gh repo view --json owner --jq .owner.login)
+  if ! gh issue create --title "$title" --type Maintenance --label area:ci --assignee "$owner" --body-file - <<<"$body"; then
     echo "warning: can't open the issue with the type Maintenance, opening it without" >&2
-    gh issue create --title "$title" --label area:ci --body-file - <<<"$body"
+    gh issue create --title "$title" --label area:ci --assignee "$owner" --body-file - <<<"$body"
   fi
 }
 

@@ -321,12 +321,13 @@ request and never a gate on a number, since both measures point to gaps rather t
   stand-ins: an HTML report and a summary. The tests that need sway, a display or the stand-ins' services run only in
   the containers, so the code they test shows as uncovered here.
 
-The report job comments the missed and timed-out mutants, those that hit a limit, and the files with the least coverage
-on the open issue _Weekly test quality report_, or opens one; the full results are the run's artifacts. Turn the
-findings worth a test into issues of their own and close the report, and the next one opens a new issue. A part whose
-job failed before it wrote anything still gets its section, saying it has no results. Locally, run a slice or the
-changed lines with `scripts/quality.sh mutants …` (it needs the temporary directory outside `$HOME`, which a doctor test
-expects, and several GB in it) or the coverage with `scripts/quality.sh coverage DIR`.
+Each run's report job opens an issue of its own, _Weekly test quality report of_ and the date, with the missed and
+timed-out mutants, those that hit a limit, and the files with the least coverage, and assigns it to the repository's
+owner; the full results are the run's artifacts. Turn the findings worth a test into issues of their own, linked to the
+report as sub-issues, and close the report once they are all done. A part whose job failed before it wrote anything
+still gets its section, saying it has no results. Locally, run a slice or the changed lines with
+`scripts/quality.sh mutants …` (it needs the temporary directory outside `$HOME`, which a doctor test expects, and
+several GB in it) or the coverage with `scripts/quality.sh coverage DIR`.
 
 ## Install
 
