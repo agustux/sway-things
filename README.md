@@ -136,7 +136,8 @@ Sway Things covers it all in one window:
 
 - **Displays:** drag-and-drop arrangement, resolution, scale, mirroring, profiles with kanshi
 - **Workspaces:** names and icons, placement on displays, a map of the workspaces
-- **Wallpaper:** an image, a color or a collection that takes turns, for all displays or one
+- **Wallpaper:** an image, a color or a collection that takes turns, for all displays or one, and the Sway Things photos
+  to download
 - **Brightness & Night Light:** screen, monitor and keyboard brightness, a night light
 
 ### Appearance
@@ -194,7 +195,8 @@ Everything else depends on the page. A page whose tools are missing tells you ho
 ### Displays and the bar
 
 - **Displays:** kanshi remembers each combination of displays, and wl-mirror mirrors a display. Both are optional.
-- **Wallpaper:** swaybg, through sway. Optional: webp-pixbuf-loader for WebP pictures.
+- **Wallpaper:** swaybg, through sway. Optional: webp-pixbuf-loader for WebP pictures, curl to download the Sway Things
+  photos.
 - **Brightness & Night Light:** systemd-logind, ddcutil for external monitors, wlsunset or gammastep. All optional.
 - **Bar:** waybar or swaybar. The Claude Code and Codex templates need curl and jq. All optional.
 

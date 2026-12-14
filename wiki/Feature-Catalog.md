@@ -262,6 +262,9 @@ filter, ICC profile) · 🟡 custom modes / modelines · 🟡 show which profile
 - [x] 🟢 Warning for a picture that can't be read (no gdk-pixbuf loader for WebP and others)
 - [x] 🟡 Collections: named sets of pictures and folders whose pictures take turns at login, daily (with the local date,
       at midnight) or after an interval, shuffled or in order (systemd user timer, no daemon)
+- [x] 🟡 The Sway Things wallpaper photos: downloaded on a click (or `sway-things wallpaper download`) from the photo
+      repository, checked by SHA-256, as the collection "Sway Things"; new photos of a later release offered in the
+      collection's editor
 
 ### Brightness & Night Light
 

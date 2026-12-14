@@ -181,9 +181,10 @@ through the same hooks and lends it a `live::Live` for the call ([Applying Setti
 
 ## Security model
 
-**Runs as the user. No privileged code, no daemon, no network**. These rules are the app's: the CLI, the GUI and what
-they generate. A bar template that reaches the network is the user's script once added, run by Waybar, never by Sway
-Things, and added only after a dialog says what it sends where
+**Runs as the user. No privileged code, no daemon, no network** but the download of the wallpaper photos, which the user
+starts ([Wallpaper photos](Backends-Desktop-Integration.md#wallpaper-photos)). These rules are the app's: the CLI, the
+GUI and what they generate. A bar template that reaches the network is the user's script once added, run by Waybar,
+never by Sway Things, and added only after a dialog says what it sends where
 ([rule 7](../CONTRIBUTING.md#engineering-rules-non-negotiable), [Templates](Backends-Bar.md#bar)). The install script
 (`scripts/install-from-obs.sh`, served at sway-things.org/install) is distribution tooling outside them, as a package
 manager is: run once by the user, it becomes root (directly, through `sudo` or `doas`) to add the repository and install
@@ -194,6 +195,7 @@ the package, and it downloads from the openSUSE Build Service. Its own row in th
 | Command injection via external strings (device names, **SSIDs**, **Bluetooth names**, **printer names, models and job titles**, **scanner device names and models**, file names, workspace names, window titles) | Typed sway command builders with escaping and quoting; processes started with argument arrays, never `sh -c`; the editor command is split into words without a shell and expands nothing; mako runs its `on-button-left` binding through its own `sh -c` with a fixed string of ours and the notification's numeric id only, and swaync runs our hooks as fixed commands with the notification in their environment, which the hooks only compare; xdg-desktop-portal-wlr runs its `chooser_cmd` through `sh -c`, so only fixed commands are written there and an output name is a plain word |
 | Malicious or broken `settings.toml` from shared dotfiles | Schema validation; `exec`/`bindsym … exec` lines shown verbatim in _Generated Config_; generated sway config validated with `sway --validate` |
 | Corrupting the user's config | We never write user files, except the one file the user picks in a Save dialog for something made in the app (a scan, the cheat sheet of the shortcuts), replaced only after the dialog asked and written next to it first; atomic writes; manifest hashes detect foreign edits to our files |
+| A tampered or hostile download of the wallpaper photos | Only on a click after a dialog, or by `sway-things wallpaper download`; curl as an argument array with `--proto =https`, no redirects and a size limit; only the fixed source and the tag of the built-in index; paths of the index checked to be plain relative names of pictures; a file kept only if its SHA-256 matches the index, renamed into place in Sway Things' own folder |
 | Locking the user out (no display, no keyboard) | Safety net with auto-revert; last-output and last-keyboard protection |
 | Privilege escalation | Only existing polkit-guarded D-Bus services (timedated, localed, NetworkManager, BlueZ, power-profiles-daemon, cups-pk-helper) and CUPS's own authorization (its administrator group, checked through the socket's peer credentials); root-owned files such as `logind.conf` are **read-only**, with a copyable command |
 | Hostile answers of CUPS or printers (IPP is binary, and printers and other users choose names, models, messages and job titles) | The IPP decoder has no `unsafe`, never panics, limits nesting and answer size, and is property-tested on arbitrary bytes; strings are cleaned of control characters and only ever set as label text; requests go only to this computer's CUPS, never to a printer |
