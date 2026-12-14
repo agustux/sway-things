@@ -1,6 +1,6 @@
 pkgbase = sway-things
 	pkgdesc = Settings app for the sway Wayland compositor and SwayFX
-	pkgver = 0.11.0
+	pkgver = 0.12.0
 	pkgrel = 1
 	url = https://github.com/mowi12/sway-things
 	arch = x86_64
@@ -18,7 +18,7 @@ pkgbase = sway-things
 	depends = sway
 	optdepends = webp-pixbuf-loader: WebP wallpapers
 	conflicts = sway-things-git
-	source = https://github.com/mowi12/sway-things/releases/download/v0.11.0/sway-things-0.11.0.tar.xz
+	source = https://github.com/mowi12/sway-things/releases/download/v0.12.0/sway-things-0.12.0.tar.xz
 	sha256sums = 43ca1373c4531e21d9110756c45d69a9bac9bb03c3c0d08788a327e2b43dba57
 
 pkgname = sway-things
