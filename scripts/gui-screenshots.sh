@@ -38,16 +38,20 @@ cleanup() {
 }
 trap cleanup EXIT
 
-# Nothing from a running desktop: the tests see only their stand-ins, never the session this runs in.
-unset WAYLAND_DISPLAY DISPLAY SWAYSOCK I3SOCK
+# The tests are built with this shell's environment, which cargo needs, and then run in one of their own (below).
+executable=$(cargo test --locked --package sway-things-gui --test gui --no-run --message-format=json |
+  grep '"name":"gui"' | grep -o '"executable":"[^"]*"' | tail -n 1 | cut -d '"' -f 4)
+if [[ -z $executable ]]; then
+  echo "error: cargo built no GUI tests" >&2
+  exit 1
+fi
 
 # The daemon and the tests get their own XDG_RUNTIME_DIR, so the daemon's socket lives in $runtime (removed on exit)
 # and never meets the socket of another run. Broadway also listens on TCP port 8080 + the display number; that bind is
 # what tells whether a display is free, so try the next number while the daemon exits right away.
-export XDG_RUNTIME_DIR=$runtime
 display=""
 for number in $(seq 40 99); do
-  gtk4-broadwayd ":$number" >"$runtime/broadway.log" 2>&1 &
+  XDG_RUNTIME_DIR=$runtime gtk4-broadwayd ":$number" >"$runtime/broadway.log" 2>&1 &
   pid=$!
   sleep 1
   if kill -0 "$pid" 2>/dev/null; then
@@ -64,6 +68,19 @@ if [[ -z $display ]]; then
 fi
 
 rm -rf "$directory"
-GDK_BACKEND=broadway BROADWAY_DISPLAY=$display GSK_RENDERER=cairo SWAY_THINGS_SCREENSHOTS=$directory \
-  cargo test --locked --package sway-things-gui --test gui -- --ignored
+# Nothing from a running desktop: the tests see only their stand-ins, never the session this runs in. They start with
+# an empty environment and an empty home of their own, as in the integration containers: no session bus, no sway or
+# display, none of the user's files (enabled systemd units, environment.d, GTK settings and fonts), and a search path
+# with only the system's programs. The language passes through, so scripts/update-website-screenshots.sh can set it.
+home=$runtime/home
+mkdir -p "$home"
+environment=(HOME="$home" XDG_RUNTIME_DIR="$runtime" XDG_CONFIG_HOME="$home/.config" XDG_DATA_HOME="$home/.local/share"
+  XDG_STATE_HOME="$home/.local/state" XDG_CACHE_HOME="$home/.cache" PATH=/usr/local/bin:/usr/bin:/bin
+  GDK_BACKEND=broadway BROADWAY_DISPLAY="$display" GSK_RENDERER=cairo SWAY_THINGS_SCREENSHOTS="$directory")
+for name in LANG LANGUAGE LC_ALL LC_MESSAGES LC_NUMERIC LC_TIME; do
+  if [[ -n ${!name:-} ]]; then
+    environment+=("$name=${!name}")
+  fi
+done
+env -i "${environment[@]}" "$executable" --ignored
 echo "Screenshots in $directory"

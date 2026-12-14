@@ -162,12 +162,13 @@ fn check_environment_dialog() -> Outcome {
         items == ["EDITOR=vim", "PATH=$HOME/.local/bin:$PATH"],
         &format!("  stored {items:?}"),
     )?;
-    ensure(
+    // The list is filled again once the other files are read, in the background.
+    let shown = run_until(Duration::from_secs(5), || {
         variable_rows(&window)
             .iter()
-            .any(|(_, shown)| shown.starts_with("PATH | $HOME/.local/bin:$PATH")),
-        "  the list doesn't show PATH",
-    )?;
+            .any(|(_, shown)| shown.starts_with("PATH | $HOME/.local/bin:$PATH"))
+    });
+    ensure(shown, "  the list doesn't show PATH")?;
     window.destroy();
     Ok(())
 }

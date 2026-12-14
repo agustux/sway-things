@@ -167,7 +167,6 @@ fn check_binding_place() -> Outcome {
         dialog.window(),
         "key-pressed",
         Key::y,
-        29,
         ModifierType::SUPER_MASK,
     )?;
     dialog.save_button().emit_clicked();

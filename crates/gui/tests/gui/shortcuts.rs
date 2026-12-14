@@ -189,10 +189,20 @@ pub(crate) fn key_event(
     window: &gtk::Window,
     signal: &str,
     key: gtk::gdk::Key,
-    code: u32,
     state: gtk::gdk::ModifierType,
 ) -> Outcome {
     use gtk::glib::translate::IntoGlib;
+    // The hardware code of the key as the display's keymap has it: the codes differ between GTK's
+    // backends (Wayland's evdev codes, Broadway's own), and the dialog reads the key from the code.
+    let code = WidgetExt::display(window)
+        .map_keyval(key)
+        .and_then(|keys| {
+            keys.iter()
+                .find(|keymap_key| keymap_key.level() == 0)
+                .or(keys.first())
+                .map(gtk::gdk::KeymapKey::keycode)
+        })
+        .ok_or_else(|| format!("  the keymap has no key for {key:?}"))?;
     let controllers = window.observe_controllers();
     let controller = (0..controllers.n_items())
         .filter_map(|index| controllers.item(index))
@@ -591,7 +601,6 @@ pub(crate) fn check_shortcut_clicks() -> Outcome {
         dialog.window(),
         "key-pressed",
         Key::Super_L,
-        133,
         ModifierType::empty(),
     )?;
     let taken = dialog.taken_keys();
@@ -603,7 +612,6 @@ pub(crate) fn check_shortcut_clicks() -> Outcome {
         dialog.window(),
         "key-released",
         Key::Super_L,
-        133,
         ModifierType::SUPER_MASK,
     )?;
     ensure(
@@ -615,7 +623,6 @@ pub(crate) fn check_shortcut_clicks() -> Outcome {
         dialog.window(),
         "key-pressed",
         Key::p,
-        33,
         ModifierType::SUPER_MASK,
     )?;
     ensure(
@@ -648,7 +655,6 @@ pub(crate) fn check_shortcut_removal() -> Outcome {
         dialog.window(),
         "key-pressed",
         Key::Escape,
-        9,
         ModifierType::empty(),
     )?;
     ensure(
@@ -683,7 +689,6 @@ pub(crate) fn check_shortcut_removal() -> Outcome {
         dialog.window(),
         "key-pressed",
         Key::Escape,
-        9,
         ModifierType::empty(),
     )?;
     ensure(
@@ -930,7 +935,6 @@ pub(crate) fn check_shortcut_screen(screenshots: Option<&Path>, scheme: &str) ->
         dialog.window(),
         "key-pressed",
         Key::Super_L,
-        133,
         ModifierType::empty(),
     )?;
     problems.push_str(&shot(&dialog, "shortcut-capture")?);
@@ -938,7 +942,6 @@ pub(crate) fn check_shortcut_screen(screenshots: Option<&Path>, scheme: &str) ->
         dialog.window(),
         "key-pressed",
         Key::F12,
-        96,
         ModifierType::SUPER_MASK | ModifierType::CONTROL_MASK,
     )?;
     dialog.set_run("foot -e htop");
