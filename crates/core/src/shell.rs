@@ -12,23 +12,34 @@ pub fn quoted(text: &str) -> String {
     format!("'{}'", text.replace('\'', "'\\''"))
 }
 
+/// Whether `text` has only characters that mean nothing to a POSIX shell, so it needs no quotes.
+pub fn is_plain(text: &str) -> bool {
+    !text.is_empty()
+        && text
+            .chars()
+            .all(|char| char.is_ascii_alphanumeric() || "_./-+,:@%=".contains(char))
+}
+
+/// `text` as one word for a POSIX shell: as it is where it [is plain](is_plain), else in single
+/// quotes.
+pub fn word(text: &str) -> String {
+    if is_plain(text) {
+        text.to_owned()
+    } else {
+        quoted(text)
+    }
+}
+
 /// `path` for a POSIX shell: `~/` and the rest where it is in the home directory, quoted where
 /// it needs to be.
 pub fn path(path: &Path) -> String {
-    let quote = |text: &str| {
-        let plain = !text.is_empty()
-            && text
-                .chars()
-                .all(|char| char.is_ascii_alphanumeric() || "_./-+,:@%=".contains(char));
-        if plain { text.to_owned() } else { quoted(text) }
-    };
     let home = std::env::var_os("HOME").map(PathBuf::from);
     match home
         .as_deref()
         .and_then(|home| path.strip_prefix(home).ok())
     {
-        Some(relative) => format!("~/{}", quote(&relative.display().to_string())),
-        None => quote(&path.display().to_string()),
+        Some(relative) => format!("~/{}", word(&relative.display().to_string())),
+        None => word(&path.display().to_string()),
     }
 }
 

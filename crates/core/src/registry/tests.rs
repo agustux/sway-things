@@ -1523,6 +1523,7 @@ fn a_dependency_holds_for_the_values_it_names() {
     assert!(When::OneOf(&["pixel"]).holds(&Value::Choice("pixel".to_owned())));
     assert!(!When::OneOf(&["pixel"]).holds(&Value::Choice("none".to_owned())));
     assert!(When::Above(0.0).holds(&Value::Integer(1)));
+    assert!(!When::Above(0.0).holds(&Value::Integer(0)));
     assert!(!When::Above(0.0).holds(&Value::Decimal(0.0)));
     // A value of another type never meets it.
     assert!(!When::On.holds(&Value::Integer(1)));
@@ -1850,4 +1851,50 @@ fn font_settings_say_which_fonts_they_take() {
     assert_eq!(setting("look.document_font").font(), Some(Font::Any));
     assert_eq!(setting("look.monospace_font").font(), Some(Font::Monospace));
     assert_eq!(setting(super::look::GTK_THEME).font(), None);
+}
+
+#[test]
+fn an_opaque_color_takes_no_translucent_one() {
+    use std::str::FromStr as _;
+    let opaque = Kind::Color {
+        default: Color::rgb(0, 0, 0),
+        alpha: false,
+    };
+    let color = |text: &str| Value::Color(Color::from_str(text).unwrap());
+    assert_eq!(opaque.check(&color("#112233")), Ok(()));
+    assert_eq!(opaque.check(&color("#112233ff")), Ok(()));
+    assert_eq!(
+        opaque.check(&color("#11223380")),
+        Err(ValueError::Translucent)
+    );
+}
+
+#[test]
+fn the_bar_s_font_and_stylesheet_are_checked() {
+    let font = setting(super::bar::FONT);
+    assert_eq!(font.check(&Value::Text("a".repeat(512))), Ok(()));
+    assert_eq!(
+        font.check(&Value::Text("a".repeat(513))),
+        Err(ValueError::NotAFont)
+    );
+    let css = setting(super::bar::EXTRA_CSS);
+    assert_eq!(css.check(&Value::Text(String::new())), Ok(()));
+    assert_eq!(
+        css.check(&Value::Text("/home/me/bar.css".to_owned())),
+        Ok(())
+    );
+    assert_eq!(
+        css.check(&Value::Text("bar.css".to_owned())),
+        Err(ValueError::NotAPath)
+    );
+}
+
+#[test]
+fn the_panel_s_widgets_are_names_swaync_knows() {
+    let check = super::notifications::check_widget;
+    assert_eq!(check("buttons-grid"), Ok(()));
+    assert_eq!(check("menubar#power_menu"), Ok(()));
+    for name in ["", "two words", "a#", "a#b#c", "a.b"] {
+        assert_eq!(check(name), Err(ValueError::NotAWidget), "{name}");
+    }
 }

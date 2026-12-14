@@ -47,6 +47,17 @@ fn each_answer_is_kept_or_forgotten_as_chosen() {
     assert_eq!(keep.remember, [("Username".to_owned(), "ada".to_owned())]);
     assert_eq!(keep.forget, ["Password"]);
     assert!(choose([], &[]).is_empty());
+    // Something to remember or to forget is a change.
+    let forget = Keep {
+        remember: Vec::new(),
+        forget: vec!["Password".to_owned()],
+    };
+    assert!(!forget.is_empty());
+    let remember = Keep {
+        remember: vec![("Username".to_owned(), "ada".to_owned())],
+        forget: Vec::new(),
+    };
+    assert!(!remember.is_empty());
 }
 
 #[test]

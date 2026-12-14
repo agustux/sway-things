@@ -158,3 +158,31 @@ pub fn gesture_text(line: &GestureLine) -> String {
     }
     words.join(" ")
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn items_are_written_back_as_they_were_read() {
+        for text in [
+            "bindgesture swipe:3:left workspace next",
+            "bindgesture --exact --no-warn --input-device=1267:12345:Touchpad pinch:2:inward kill",
+            "mode \"resize\" unbindgesture hold:2",
+            "unbindgesture swipe:4:up => bindgesture --no-warn swipe:4:up fullscreen",
+        ] {
+            assert_eq!(parse_gesture(text).unwrap().text(), text);
+        }
+        // An unbind has no `--no-warn`, even of a binding that had one.
+        let GestureItem::Line(line) = parse_gesture("bindgesture --no-warn hold:3 kill").unwrap()
+        else {
+            panic!("not a line");
+        };
+        let unbind = GestureLine {
+            unbind: true,
+            command: None,
+            ..line
+        };
+        assert_eq!(gesture_text(&unbind), "unbindgesture hold:3");
+    }
+}

@@ -1224,9 +1224,39 @@ mod tests {
             Some("Song %")
         );
         assert_eq!(sample("custom/x", None, now), None);
+        for (name, sampled) in [
+            ("power-profiles-daemon", "balanced"),
+            ("mpris", "Song – Artist"),
+        ] {
+            assert_eq!(sample(name, None, now).as_deref(), Some(sampled), "{name}");
+        }
+        for (name, category_of) in [
+            ("tray", Category::Basics),
+            ("sway/workspaces", Category::Sway),
+            ("keyboard-state", Category::Sway),
+            ("power-profiles-daemon", Category::System),
+            ("bluetooth", Category::NetworkAudio),
+            ("mpris", Category::Media),
+            ("privacy", Category::Privacy),
+        ] {
+            assert_eq!(category(name), category_of, "{name}");
+        }
         for module in MODULES {
             assert!(Category::ALL.contains(&category(module.name)));
         }
+    }
+
+    #[test]
+    fn a_template_s_module_has_its_classes() {
+        assert_eq!(
+            custom_classes("custom/pomodoro"),
+            Some(vec!["idle", "next-work"])
+        );
+        assert_eq!(
+            custom_classes("custom/ai-usage#codex"),
+            Some(vec!["ok", "codex"])
+        );
+        assert_eq!(custom_classes("custom/media"), None);
     }
 
     #[test]

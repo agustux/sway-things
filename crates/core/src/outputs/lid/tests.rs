@@ -116,6 +116,51 @@ fn a_display_that_shows_the_panels_picture_counts_as_none() {
     assert_eq!(panels_to_turn_off(&both, None), ["eDP-1"]);
 }
 
+/// The remembered profiles with `profile`, whose display `target` shows `source`.
+fn mirrored(mut profile: Profile, target: &str, source: &str) -> Profile {
+    assert!(profile.set_mirror(
+        target,
+        Some(Mirror {
+            of: source.to_owned(),
+            scaling: Scaling::Fit,
+            gathered: Vec::new(),
+            session: String::new(),
+        })
+    ));
+    profile
+}
+
+#[test]
+fn only_a_picture_of_the_panel_that_runs_counts() {
+    let id = |outputs: &Outputs, name: &str| outputs.find(name).unwrap().identifier().to_owned();
+    // The profile turns the panel off, so the projector's picture of it doesn't run.
+    let off = outputs(&[display("eDP-1", false), display("HDMI-A-1", true)]);
+    let profile = mirrored(
+        Profile::capture(&off).unwrap(),
+        &id(&off, "HDMI-A-1"),
+        &id(&off, "eDP-1"),
+    );
+    let mut profiles = Profiles::empty(Path::new("/nonexistent/displays.toml"));
+    profiles.remember(profile);
+    let both = outputs(&[display("eDP-1", true), display("HDMI-A-1", true)]);
+    assert_eq!(panels_to_turn_off(&both, Some(&profiles)), ["eDP-1"]);
+
+    // One display shows the panel, the projector shows the monitor, which is off now: the
+    // projector still shows a desktop, though not the panel's.
+    let names = ["eDP-1", "DP-1", "DP-2", "HDMI-A-1"];
+    let all = outputs(&names.map(|name| display(name, true)));
+    let profile = mirrored(
+        Profile::capture(&all).unwrap(),
+        &id(&all, "DP-2"),
+        &id(&all, "eDP-1"),
+    );
+    let profile = mirrored(profile, &id(&all, "HDMI-A-1"), &id(&all, "DP-1"));
+    let mut profiles = Profiles::empty(Path::new("/nonexistent/displays.toml"));
+    profiles.remember(profile);
+    let monitor_off = outputs(&names.map(|name| display(name, name != "DP-1")));
+    assert_eq!(panels_to_turn_off(&monitor_off, Some(&profiles)), ["eDP-1"]);
+}
+
 #[test]
 fn the_note_is_of_one_session() {
     let dir = tempfile::tempdir().unwrap();

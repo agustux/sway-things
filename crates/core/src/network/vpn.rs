@@ -633,6 +633,18 @@ supports-hints=1
     }
 
     #[test]
+    fn a_name_file_counts_for_its_owner() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = write(dir.path(), "openvpn.name", OPENVPN, 0o644);
+        let owner = fs::metadata(&path).unwrap().uid();
+        assert!(is_name_file(&path, owner));
+        // One of root's counts for every user, so another user's only shows when not root.
+        if owner != 0 {
+            assert!(!is_name_file(&path, owner + 1));
+        }
+    }
+
+    #[test]
     fn name_files_others_may_write_are_ignored() {
         let dir = tempfile::tempdir().unwrap();
         write(dir.path(), "openvpn.name", OPENVPN, 0o666);

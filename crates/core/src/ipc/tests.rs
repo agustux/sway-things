@@ -393,6 +393,31 @@ fn subscribed_events_arrive_in_order() {
 }
 
 #[test]
+fn a_window_event_is_read() {
+    const WINDOW: &str = r#"{"change": "focus", "container": {
+      "id": 7, "name": "foot", "type": "con", "border": "normal", "current_border_width": 2,
+      "layout": "none", "orientation": "none", "percent": 1.0,
+      "rect": {"x": 0, "y": 0, "width": 800, "height": 600},
+      "window_rect": {"x": 0, "y": 0, "width": 800, "height": 600},
+      "deco_rect": {"x": 0, "y": 0, "width": 0, "height": 0},
+      "geometry": {"x": 0, "y": 0, "width": 800, "height": 600},
+      "urgent": false, "focused": true, "focus": [], "sticky": false,
+      "floating_nodes": [], "nodes": []}}"#;
+    let sway = FakeSway::with_version(SWAY_1_10, |kind, _| {
+        let mut answer = HANG_UP.to_vec();
+        answer.extend(message(kind, r#"{"success": true}"#));
+        answer.extend(message(wire::EVENT | 0x03, WINDOW));
+        answer
+    });
+    let client = sway.connect();
+    let mut events = block_on(client.subscribe(&[EventType::Window])).unwrap();
+    assert!(matches!(
+        block_on(events.next()),
+        Some(Ok(Event::Window(window))) if window.container.id == 7
+    ));
+}
+
+#[test]
 fn a_refused_or_broken_subscription_is_an_error() {
     let sway = FakeSway::with_version(SWAY_1_10, |kind, _| message(kind, r#"{"success": false}"#));
     assert!(matches!(

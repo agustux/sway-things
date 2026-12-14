@@ -2501,6 +2501,29 @@ fn the_stored_displays_follow_the_combination_kanshi_set_up() {
     assert_eq!(state.get(ENABLED, Some("D E F")), Some(&Value::Bool(false)));
     // Nothing more to follow.
     assert!(!block_on(setup.applier.sessions_mut().displays().follow_combination()).unwrap());
+    // Once a remembered combination holds the other display, its value goes: it comes back
+    // with that combination.
+    let other: Vec<crate::ipc::types::Output> = serde_json::from_str(
+        r#"[{"name": "DP-9", "active": true, "primary": false, "make": "X", "model": "Y",
+             "serial": "Z", "modes": []}]"#,
+    )
+    .unwrap();
+    let mut profiles =
+        crate::outputs::profiles::Profiles::empty(&setup.dir.path().join("displays.toml"));
+    profiles.remember(
+        crate::outputs::profiles::Profile::capture(&crate::sway_outputs::Outputs::new(&other))
+            .unwrap(),
+    );
+    setup
+        .applier
+        .sessions_mut()
+        .displays()
+        .session()
+        .set_profiles(profiles);
+    assert!(block_on(setup.applier.sessions_mut().displays().follow_combination()).unwrap());
+    let state = setup.applier.state();
+    assert_eq!(state.get(SCALE, Some("X Y Z")), None);
+    assert_eq!(state.get(SCALE, Some(PANEL)), Some(&Value::Decimal(1.0)));
     // A change made here isn't undone before it is remembered.
     block_on(
         setup
@@ -2949,6 +2972,18 @@ fn a_binding_is_sent_at_once_only_while_the_applier_follows_the_user_s_config() 
     assert!(
         matches!(&effect, Effect::Live { commands } if !commands.is_empty()),
         "{effect:?}"
+    );
+    // So is a gesture.
+    let gestures = Value::List(vec!["bindgesture hold:3 kill".to_owned()]);
+    let effect = setup
+        .set(crate::registry::shortcuts::GESTURES, gestures)
+        .unwrap()
+        .effect;
+    assert_eq!(
+        effect,
+        Effect::Live {
+            commands: vec!["bindgesture --no-warn hold:3 \"kill\"".to_owned()]
+        }
     );
 }
 

@@ -1,8 +1,8 @@
 name: Test Quality
 
 # Measures the tests once a week (scripts/quality.sh): mutation testing of the core, this week's slice and the lines
-# changed in the last week, and coverage of the tests that run anywhere. The findings go into one issue. Not a check:
-# it never runs on pull requests and fails on no number.
+# changed in the last week, and coverage of the tests that run anywhere. Each run opens an issue with its findings. Not a
+# check: it never runs on pull requests and fails on no number.
 
 on:
   schedule:

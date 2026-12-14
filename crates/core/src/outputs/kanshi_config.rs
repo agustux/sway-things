@@ -598,7 +598,24 @@ impl<'a> Reader<'a> {
 
 #[cfg(test)]
 mod tests {
-    use super::{ANY, Item, Kind, ONE, include_path, parse, profiles};
+    use super::{ANY, Item, Kind, ONE, include_path, parse, profiles, swaymsg_commands};
+
+    #[test]
+    fn swaymsg_s_commands_split_at_commas_and_semicolons_outside_quotes() {
+        assert_eq!(
+            swaymsg_commands("swaymsg -q 'workspace 1, focus output eDP-1; workspace 2'"),
+            Some(vec![
+                "workspace 1".to_owned(),
+                "focus output edp-1".to_owned(),
+                "workspace 2".to_owned(),
+            ])
+        );
+        assert_eq!(
+            swaymsg_commands(r#"swaymsg 'workspace "a, b; c" output DP-1'"#),
+            Some(vec![r#"workspace "a, b; c" output dp-1"#.to_owned()])
+        );
+        assert_eq!(swaymsg_commands("swaymsg -t get_outputs"), None);
+    }
 
     #[test]
     fn profiles_are_read_with_their_displays_and_statements() {

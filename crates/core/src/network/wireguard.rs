@@ -500,9 +500,15 @@ impl RandomError {
 pub fn generate_private_key() -> Result<String, RandomError> {
     let mut bytes = [0u8; KEY_BYTES];
     getrandom::fill(&mut bytes).map_err(|error| RandomError(error.to_string()))?;
+    Ok(STANDARD.encode(clamp(bytes)))
+}
+
+/// `bytes` made a Curve25519 private key as `wg genkey` makes it: the lowest three bits and the
+/// highest bit cleared, the second highest set.
+fn clamp(mut bytes: [u8; KEY_BYTES]) -> [u8; KEY_BYTES] {
     bytes[0] &= 0xf8;
     bytes[31] = (bytes[31] & 0x7f) | 0x40;
-    Ok(STANDARD.encode(bytes))
+    bytes
 }
 
 /// The public key of the private key `private`, as base64, as `wg pubkey` gives it.

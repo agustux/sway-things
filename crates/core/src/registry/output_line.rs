@@ -266,6 +266,17 @@ mod tests {
             names(&["color_profile", "icc", "/a.icc", "toggle"]).map(|v| v.len()),
             Some(2)
         );
+        // A modeline takes the remaining words, eleven of them.
+        let modeline = [
+            "173.00", "1920", "2048", "2248", "2576", "1080", "1083", "1088", "1120", "-hsync",
+            "+vsync",
+        ];
+        let mut words = vec!["scale", "2", "modeline"];
+        words.extend(modeline);
+        assert_eq!(
+            names(&words),
+            Some(vec![owned("scale", &["2"]), owned("modeline", &modeline)])
+        );
     }
 
     #[test]

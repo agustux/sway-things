@@ -531,6 +531,11 @@ mod tests {
             expanded("config.d/[][]x[]]*").unwrap(),
             ["/home/me/.config/sway/config.d/[x].conf"]
         );
+        // Only a dash between two members makes a range.
+        assert_eq!(
+            expanded("config.d/[103]0-*").unwrap(),
+            ["/home/me/.config/sway/config.d/10-input.conf"]
+        );
     }
 
     #[test]

@@ -497,7 +497,15 @@ fn the_editor_guards_names_and_path() {
         check_variable("EDITOR=\"vim"),
         Err(VariableError::Syntax(syntax::SyntaxError::Quote))
     );
-    assert!(warning("LD_PRELOAD").is_some());
+    for name in [
+        "PATH",
+        "LD_PRELOAD",
+        "XDG_CONFIG_HOME",
+        "XDG_DATA_DIRS",
+        "XDG_CONFIG_DIRS",
+    ] {
+        assert!(warning(name).is_some(), "{name}");
+    }
     assert!(warning("EDITOR").is_none());
 }
 

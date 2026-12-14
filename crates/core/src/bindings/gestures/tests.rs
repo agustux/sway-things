@@ -193,6 +193,102 @@ fn the_listing_shows_changes_removals_and_locks() {
 }
 
 #[test]
+fn a_changed_or_removed_gesture_is_one_row_that_can_be_put_back() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut state = state(&dir);
+    set_items(
+        &mut state,
+        &strings(&[
+            "unbindgesture swipe:3:left => bindgesture swipe:3:left workspace prev",
+            "mode \"resize\" unbindgesture hold:2",
+        ]),
+    );
+    let now = listing(&state);
+    // The changed gesture is no row of its own as well.
+    assert_eq!(
+        shown(&now),
+        [
+            (
+                "swipe:3:left".into(),
+                "changed: workspace prev".into(),
+                true
+            ),
+            ("swipe:4:up".into(), "hand: fullscreen".into(), true),
+            ("pinch:up+inward".into(), "hand: move up".into(), true),
+            ("hold:2".into(), "removed: mode default".into(), false),
+            ("swipe:3:down".into(), "hand: kill".into(), true),
+        ]
+    );
+    // The changed row is the user's line.
+    assert_eq!(now.rows()[0].source.line, 1);
+    // The placeholder that removes it replaces it in sway, but the row shows it as removed.
+    // It can be put back, even if a gesture of a mode can't be changed here.
+    let removed = &now.rows()[3];
+    assert_eq!(removed.replaced_by, None);
+    assert_eq!(removed.lock(), None);
+}
+
+#[test]
+fn a_gesture_row_points_to_its_line_in_the_generated_file() {
+    use crate::generate::generate;
+    use crate::generate::tests::SWAY_1_10;
+    let dir = tempfile::tempdir().unwrap();
+    let mut state = state(&dir);
+    // The gestures come after the keys' lines.
+    state
+        .set(
+            crate::registry::shortcuts::BINDINGS,
+            None,
+            Value::List(strings(&[
+                "bindsym Mod4+x kill",
+                "bindsym Mod4+y kill",
+                "bindsym Mod4+z kill",
+            ])),
+            None,
+        )
+        .unwrap();
+    set_items(
+        &mut state,
+        &strings(&[
+            "unbindgesture swipe:4:up",
+            "bindgesture hold:3 kill",
+            "bindgesture hold:4 fullscreen",
+        ]),
+    );
+    let files = generate(Registry::builtin(), &state, SWAY_1_10);
+    let text = files
+        .iter()
+        .find(|file| file.file() == ConfigFile::Bindings)
+        .unwrap()
+        .text();
+    let file: Vec<&str> = text.lines().collect();
+    let listing = listing(&state);
+    let added: Vec<&GestureRow> = listing
+        .rows()
+        .iter()
+        .filter(|row| matches!(row.kind, GestureRowKind::Added { .. }))
+        .collect();
+    assert_eq!(added.len(), 2);
+    for row in added {
+        assert_eq!(file[row.source.line - 1], row.source.text);
+    }
+}
+
+#[test]
+fn a_gesture_that_can_t_be_changed_here_isn_t_unbound_for_a_new_one() {
+    let dir = tempfile::tempdir().unwrap();
+    let state = state(&dir);
+    // The user's down swipe comes after the generated files.
+    let items = save(
+        &listing(&state),
+        &[],
+        None,
+        &GestureLine::bind(Gesture::parse("swipe:3:down").unwrap(), "workspace prev"),
+    );
+    assert_eq!(items, ["bindgesture swipe:3:down workspace prev"]);
+}
+
+#[test]
 fn a_new_gesture_takes_the_place_of_one_with_the_same_gesture() {
     let dir = tempfile::tempdir().unwrap();
     let mut state = state(&dir);
