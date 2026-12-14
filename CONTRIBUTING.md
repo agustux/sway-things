@@ -345,8 +345,8 @@ doesn't fit. See [wiki/Website.md](wiki/Website.md).
 
 Semantic Versioning, `0.x` until 1.0. Closing a milestone means tagging its release. A release pull request sets the
 version (`scripts/bump-version.sh`) and adds the changelog section; the maintainer then pushes a signed tag, the release
-workflow creates a draft release, and publishing it makes the openSUSE Build Service build the packages. The steps and
-the dry run are in [wiki/Releasing.md](wiki/Releasing.md).
+workflow creates a draft release, and publishing it makes the openSUSE Build Service build the packages and announces
+the release in Discussions. The steps and the dry run are in [wiki/Releasing.md](wiki/Releasing.md).
 
 ## AI-assisted contributions
 
