@@ -45,6 +45,16 @@ hand-written config.
 > **Status: 0.11.0.** It covers the pages listed under [Features](#features); packages are in
 > [Installation](#installation), and the [changes](CHANGELOG.md) per release are in the changelog.
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="website/src/assets/screenshots/displays--dark.png">
+    <img
+      src="website/src/assets/screenshots/displays--light.png"
+      alt="The Displays page of Sway Things, with three displays arranged by drag and drop"
+    >
+  </picture>
+</p>
+
 ## Why
 
 Sway is configured entirely through text files. That's great, until you want to try a different pointer speed, find the
@@ -77,6 +87,25 @@ Autostart**, **Notifications** and **Printers** (v0.5), **Bar**, **Brightness & 
 **Environment** and scanning on **Printers & Scanners** (v0.6), **About & Maintenance** and what are now **Power &
 Battery** and **Lock Screen** (v0.8, as one page, Power & Lock), and **Accessibility** (v0.11), so every page below is
 released.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="website/src/assets/screenshots/mouse-touchpad--dark.png">
+    <img
+      src="website/src/assets/screenshots/mouse-touchpad--light.png"
+      width="49%"
+      alt="The Mouse & Touchpad page, with the pointer speed and scrolling"
+    >
+  </picture>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="website/src/assets/screenshots/network--dark.png">
+    <img
+      src="website/src/assets/screenshots/network--light.png"
+      width="49%"
+      alt="The Network page, with known and nearby Wi-Fi networks"
+    >
+  </picture>
+</p>
 
 ### Devices
 
