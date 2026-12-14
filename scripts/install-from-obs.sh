@@ -263,6 +263,14 @@ detect() {
         *) unsupported "Ubuntu $version has no packages; Ubuntu 26.04 has." ;;
       esac
       ;;
+    arch)
+      # OBS has no packages for Arch Linux; the release PKGBUILD builds the same release with makepkg.
+      cat >&2 <<EOF
+error: OBS builds no packages for $name. Nothing was changed.
+Build the latest release with makepkg instead: https://github.com/mowi12/sway-things#arch-linux
+EOF
+      exit 1
+      ;;
     *)
       # Derivatives (ID_LIKE) aren't mapped to their base: nobody has tested them.
       unsupported "$name isn't one of the distributions with packages."

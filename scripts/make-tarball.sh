@@ -4,8 +4,8 @@
 #
 # Makes the release tarball: the source tree of REF (git archive, so uncommitted files never get in) with the crates
 # it depends on in vendor/ (cargo vendor) and a .cargo/config.toml that points cargo at them, so the tarball builds
-# offline. The archive is reproducible: two runs on the same REF give the same bytes. Next to it go a .sha256 file and
-# the inputs of the openSUSE Build Service, under names that don't change with the version:
+# offline. The archive is reproducible: two runs on the same REF give the same bytes. Next to it go a .sha256 file, the
+# release PKGBUILD and the inputs of the openSUSE Build Service, under names that don't change with the version:
 #
 #   sway-things.spec                       the Fedora spec (packaging/rpm/fedora/), used by every repository without a
 #                                          spec of its own
@@ -15,10 +15,13 @@
 #                                          packaging/debian/control: it names the tarball and the build dependencies
 #   debian.tar.gz                          packaging/debian/ as debian/, plus a changelog with this version and a
 #                                          copyright file made by scripts/debian-copyright.sh
+#   PKGBUILD                               the release package for Arch Linux (packaging/aur/sway-things/) with the
+#                                          checksum of this tarball, which the committed one can't hold, since the
+#                                          tarball contains it
 #
 # The version is X.Y.Z for a tag vX.Y.Z, which must match [workspace.package] version and the specs. For any other REF
 # it is a snapshot version, <version>+git<commit count>.g<short hash>, which sorts after <version> and before the next
-# release; it replaces the version in the specs. The Debian version is the same with the revision -1.
+# release; it replaces the version in the specs and the PKGBUILD. The Debian version is the same with the revision -1.
 #
 # Usage: scripts/make-tarball.sh [--ref REF] [--out DIR] [--check]
 #   --ref REF   the commit, branch or tag to package (default HEAD)
@@ -192,4 +195,15 @@ tar --create --format=pax --sort=name --mtime="@$epoch" --owner=0 --group=0 --nu
   -C "$work" "$name" | xz -T1 -9 >"$out/$name.tar.xz"
 (cd "$out" && sha256sum "$name.tar.xz" >"$name.tar.xz.sha256")
 
-echo "Wrote $out/$name.tar.xz, its .sha256, the specs and the Debian inputs"
+# The PKGBUILD with the version and the checksum of this tarball.
+pkgbuild=packaging/aur/sway-things/PKGBUILD
+pkgver=$(sed -n 's/^pkgver=//p' "$tree/$pkgbuild")
+if $release && [[ $pkgver != "$version" ]]; then
+  echo "error: $pkgbuild has the version $pkgver, not $version" >&2
+  exit 1
+fi
+checksum=$(sha256sum "$out/$name.tar.xz")
+checksum=${checksum%% *}
+sed "s/^pkgver=.*/pkgver=$version/; s/^sha256sums=.*/sha256sums=('$checksum')/" "$tree/$pkgbuild" >"$out/PKGBUILD"
+
+echo "Wrote $out/$name.tar.xz, its .sha256, the specs, the Debian inputs and the PKGBUILD"

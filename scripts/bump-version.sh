@@ -6,6 +6,8 @@
 #
 # - [workspace.package] version in Cargo.toml, and the workspace crates in Cargo.lock and fuzz/Cargo.lock;
 # - Version of both RPM specs in packaging/rpm/;
+# - pkgver of the release PKGBUILD in packaging/aur/sway-things/ (pkgrel back to 1) and its .SRCINFO; the checksum
+#   stays that of the last release until the release is published (see wiki/Releasing.md);
 # - a <release version="VERSION" date="DATE"/> at the top of <releases> in the AppStream metainfo (DATE defaults to
 #   today, UTC);
 # - the man pages, whose headers name the version (scripts/update-cli-docs.sh).
@@ -49,6 +51,8 @@ cargo update --workspace --offline --quiet
 cargo update --manifest-path fuzz/Cargo.toml --package sway-things-core --offline --quiet
 sed -i "s/^\(Version:[[:space:]]*\).*/\1$version/" packaging/rpm/opensuse/sway-things.spec \
   packaging/rpm/fedora/sway-things.spec
+sed -i "s/^pkgver=.*/pkgver=$version/; s/^pkgrel=.*/pkgrel=1/" packaging/aur/sway-things/PKGBUILD
+scripts/update-srcinfo.sh >/dev/null
 
 release="<release version=\"$version\" date=\"$date\"/>"
 if grep -q '<releases>' "$metainfo"; then

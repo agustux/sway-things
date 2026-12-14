@@ -24,9 +24,9 @@ tag pushed again.
    MSRV job), and the Packages workflow is green on `main`, which builds every distribution's package from the tarball
    and tests the install script.
 2. **Release pull request** from a branch named after the release issue (e.g. `build/89-release-v0-1`):
-   - `scripts/bump-version.sh X.Y.Z` sets the version in `Cargo.toml`, both lock files and both specs, adds the
-     `<release>` to the AppStream metainfo (dated today, or pass the date as second argument) and regenerates the man
-     pages. Commit: `build: set the version to X.Y.Z`.
+   - `scripts/bump-version.sh X.Y.Z` sets the version in `Cargo.toml`, both lock files, both specs and the release
+     `PKGBUILD` (with its `.SRCINFO`), adds the `<release>` to the AppStream metainfo (dated today, or pass the date as
+     second argument) and regenerates the man pages. Commit: `build: set the version to X.Y.Z`.
    - The changelog section `## X.Y.Z (YYYY-MM-DD)` at the top of `CHANGELOG.md`, with the same date as the metainfo.
      `git cliff --unreleased --tag vX.Y.Z --prepend CHANGELOG.md` drafts it from the commits; then it is rewritten for
      users in the style of the earlier sections: a short summary of the release, then grouped descriptions of what
@@ -55,7 +55,7 @@ tag pushed again.
    job fails: `git push --delete origin vX.Y.Z` and `git tag -d vX.Y.Z` (the ruleset lets the maintainer), fix on `main`
    through a pull request, tag again.
 6. **Review the draft** on the releases page: title, notes, and the files (tarball, `.sha256`, both specs,
-   `sway-things.dsc`, `debian.tar.gz`). Download the tarball and check it:
+   `sway-things.dsc`, `debian.tar.gz`, `PKGBUILD`). Download the tarball and check it:
 
    ```sh
    sha256sum -c sway-things-X.Y.Z.tar.xz.sha256
@@ -71,6 +71,17 @@ tag pushed again.
 8. **Afterwards:** install from OBS on at least one distribution (`curl -fsSL https://sway-things.org/install | sh`; the
    script needs nothing per release, as it installs the newest package, and the Packages workflow tests it), close the
    milestone, and pick the next priorities ([Roadmap](Roadmap.md)).
+9. **The checksum of the release `PKGBUILD`:** the committed `packaging/aur/sway-things/PKGBUILD` can't hold the
+   checksum of a tarball that contains it, so it still has the one of the previous release. Take the published
+   `PKGBUILD`, which has the right one, in a pull request (`build(aur): update the checksum to X.Y.Z`):
+
+   ```sh
+   gh release download vX.Y.Z --repo mowi12/sway-things --pattern PKGBUILD --clobber \
+     --output packaging/aur/sway-things/PKGBUILD
+   scripts/update-srcinfo.sh
+   ```
+
+   Users don't wait for it: the README downloads the published `PKGBUILD`.
 
 ## Dry run
 

@@ -1,9 +1,10 @@
 name: Packages
 
-# Builds the distribution packages in clean containers: the OBS packages from the release tarball as the openSUSE Build
-# Service gets it, and the AUR -git package from GitHub's main. Not a check on pull requests: the builds take long. A
-# break shows up here right after the merge, or in the weekly run that catches changes in the distributions. The release
-# workflow calls it with the tarball of the tag; the AUR -git package isn't built then, since it doesn't use the tarball.
+# Builds the distribution packages in clean containers: the OBS packages and the AUR release package from the release
+# tarball as the openSUSE Build Service gets it, and the AUR -git package from GitHub's main. Not a check on pull
+# requests: the builds take long. A break shows up here right after the merge, or in the weekly run that catches changes
+# in the distributions. The release workflow calls it with the tarball of the tag; the AUR -git package isn't built
+# then, since it doesn't use the tarball.
 on:
   push:
     branches: [main]
@@ -13,7 +14,7 @@ on:
   workflow_call:
     inputs:
       artifact:
-        description: The workflow artifact with the tarball and the specs of scripts/make-tarball.sh; made here if empty
+        description: The workflow artifact with the tarball and the files of scripts/make-tarball.sh; made here if empty
         type: string
         required: false
         default: ""
@@ -58,7 +59,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        name: [opensuse-tumbleweed, fedora, debian-13, ubuntu-26.04]
+        name: [opensuse-tumbleweed, fedora, debian-13, ubuntu-26.04, arch-release]
     steps:
       - name: Check Out Repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

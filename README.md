@@ -221,7 +221,7 @@ Packages come from the [openSUSE Build Service](https://build.opensuse.org) proj
 - Fedora, Debian 13 and Ubuntu 26.04 (x86_64 and aarch64)
 - Fedora Rawhide and Debian unstable, on a best-effort basis. Their packages may lag behind.
 
-The AUR for Arch Linux is planned.
+On Arch Linux, `makepkg` builds the release package.
 
 ### One command
 
@@ -279,6 +279,23 @@ printf 'Types: deb\nURIs: %s/\nSuites: /\nSigned-By: /etc/apt/keyrings/sway-thin
 sudo apt update
 sudo apt install sway-things
 ```
+
+### Arch Linux
+
+Download the PKGBUILD of the latest release, then build and install it:
+
+```sh
+mkdir -p sway-things && cd sway-things
+curl -fsSLO https://github.com/mowi12/sway-things/releases/latest/download/PKGBUILD
+makepkg -si
+```
+
+- `makepkg -si` installs what the build needs, runs the tests and installs the package.
+- For a new release, run the same commands again.
+- `packaging/aur/sway-things-git/` in this repository builds the latest commit of `main` the same way.
+- To switch between the two, first remove the installed one with its debug package, such as
+  `sudo pacman -R sway-things sway-things-debug`.
+- An AUR package follows.
 
 ### From source
 
