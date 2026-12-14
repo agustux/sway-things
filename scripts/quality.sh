@@ -18,10 +18,11 @@
 #                                missing there, because its job failed before it wrote anything, is named without results
 #
 # A mutants run stops after QUALITY_MINUTES (default 300) and keeps what it tested, so a job ends inside its timeout.
+# Its test binaries run with at most 8 GiB of memory and files of at most 1 GiB each.
 #
-# Needs cargo, cargo-mutants, and the GLib and PulseAudio headers the core builds with; coverage needs cargo-llvm-cov,
-# the llvm-tools component and what the whole workspace builds with (GTK 4); report needs gh (logged in, or GH_TOKEN
-# set) and targets the repository of the current checkout, or GH_REPO=owner/name if set.
+# Needs cargo, cargo-mutants, prlimit (util-linux), and the GLib and PulseAudio headers the core builds with; coverage
+# needs cargo-llvm-cov, the llvm-tools component and what the whole workspace builds with (GTK 4); report needs gh
+# (logged in, or GH_TOKEN set) and targets the repository of the current checkout, or GH_REPO=owner/name if set.
 
 set -euo pipefail
 
@@ -41,16 +42,52 @@ usage() {
   exit 2
 }
 
+# Writes the free memory and disk into FILE once a minute, until it is killed: the builds and the mutants' tests take
+# both from the runner, and a job that ends shows how close it came to running out.
+resources() {
+  local file=$1 tmp=${TMPDIR:-/tmp}
+  printf 'time\tmemory available (MiB)\tswap free (MiB)\tdisk free in %s (MiB)\n' "$tmp" >"$file"
+  while true; do
+    printf '%s\t%s\t%s\t%s\n' "$(date -u +%H:%M:%S)" \
+      "$(awk '$1 == "MemAvailable:" { print int($2 / 1024) }' /proc/meminfo)" \
+      "$(awk '$1 == "SwapFree:" { print int($2 / 1024) }' /proc/meminfo)" \
+      "$(df --output=avail --block-size=M "$tmp" | tail -n 1 | tr -dc '0-9')" >>"$file"
+    sleep 60
+  done
+}
+
+# Prints the lowest free memory and disk in FILE of resources.
+lowest_resources() {
+  awk -F '\t' 'NR == 2 || (NR > 2 && $2 < memory) { memory = $2 }
+    NR == 2 || (NR > 2 && $4 < disk) { disk = $4 }
+    END { if (NR > 1) printf "lowest free memory: %d MiB, lowest free disk: %d MiB\n", memory, disk }' "$1"
+}
+
 # cargo mutants on the core with the given arguments, writing DIR/mutants.out; its stand-ins are test code.
 mutants() {
-  local dir=$1 status=0
+  local dir=$1 status=0 sampler
   shift
-  require cargo-mutants
+  require cargo-mutants prlimit
   mkdir -p "$dir"
+  # A mutant can make a loop allocate or write without end. Within cargo-mutants' test timeout that fills the memory or
+  # the disk of a CI runner, which then dies with every result of its job. Each test binary runs with at most 8 GiB of
+  # memory (half a runner's) and files of at most 1 GiB, so such a mutant aborts its own tests and counts as caught.
+  # The builds have no limit; cargo runs only the test binaries through the target's runner.
+  local host
+  host=$(rustc -vV | sed -n 's/^host: //p')
+  export "CARGO_TARGET_$(tr 'a-z-' 'A-Z_' <<<"$host")_RUNNER=prlimit --as=$((8 << 30)) --fsize=$((1 << 30)) --"
+  # With full debug info the core's test binaries take over 7 GB in the build directory, with line tables about 3 GB,
+  # and they link faster. A panic still names its line.
+  export CARGO_PROFILE_DEV_DEBUG=line-tables-only
+  resources "$dir/resources.tsv" &
+  sampler=$!
   # SIGINT makes cargo-mutants stop and write what it has; it exits 124 then, through timeout.
   timeout --signal=INT --kill-after=10m "${QUALITY_MINUTES:-300}m" \
     cargo mutants --package sway-things-core --features test-support --exclude stand_in.rs \
     --output "$dir" "$@" || status=$?
+  kill "$sampler"
+  wait "$sampler" || true
+  lowest_resources "$dir/resources.tsv"
   # 2: mutants were missed, 3: tests timed out; both are findings. 124: stopped at the time limit.
   case $status in
     0 | 2 | 3) ;;
@@ -123,19 +160,33 @@ coverage() {
   fi
 }
 
-# The first lines of FILE as a Markdown list item each, and a note on how many were left out.
+# The first lines of the input as a Markdown list item each, and a note on how many were left out.
 listed() {
-  local file=$1 total
-  total=$(wc -l <"$file")
-  head -n "$list_lines" "$file" | sed "s/^/- \`/; s/\$/\`/"
-  if ((total > list_lines)); then
-    echo "- … and $((total - list_lines)) more, in the run's artifacts"
+  local lines
+  mapfile -t lines
+  printf '%s\n' "${lines[@]:0:list_lines}" | sed "s/^/- \`/; s/\$/\`/"
+  if ((${#lines[@]} > list_lines)); then
+    echo "- … and $((${#lines[@]} - list_lines)) more, in the run's artifacts"
   fi
+}
+
+# The caught mutants in OUT (a mutants.out) whose tests hit a limit of their test binaries: Rust's message when an
+# allocation fails at the memory limit, or the signal at the file size limit, in the mutant's log. A log names its mutant
+# in its first line that starts with `*** `.
+at_limit() {
+  local out=$1 log
+  if [[ ! -d $out/log || ! -f $out/caught.txt ]]; then
+    return
+  fi
+  grep -rlE --include='*.log' 'memory allocation of [0-9]+ bytes failed|SIGXFSZ' "$out/log" | sort |
+    while IFS= read -r log; do
+      awk 'sub(/^\*\*\* /, "") { print; exit }' "$log"
+    done | grep -Fx -f "$out/caught.txt" || true
 }
 
 # One section of the report for the mutants run in DIR.
 mutants_section() {
-  local dir=$1 out=$1/mutants.out count kind
+  local dir=$1 out=$1/mutants.out count kind limited
   printf '### Mutants: %s\n\n' "$(head -n 1 "$dir/what")"
   if [[ -f $dir/empty ]]; then
     printf 'No change.\n\n'
@@ -163,10 +214,16 @@ mutants_section() {
       else
         printf 'Timed out (the tests ran too long with this change):\n\n'
       fi
-      listed "$out/$kind.txt"
+      listed <"$out/$kind.txt"
       echo
     fi
   done
+  limited=$(at_limit "$out")
+  if [[ -n $limited ]]; then
+    printf 'Caught at the memory or file size limit (the tests aborted, likely in a loop without end):\n\n'
+    listed <<<"$limited"
+    echo
+  fi
 }
 
 # The section for the coverage in DIR: the total and the files with the least line coverage.

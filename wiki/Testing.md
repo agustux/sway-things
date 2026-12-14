@@ -310,17 +310,23 @@ request and never a gate on a number, since both measures point to gaps rather t
   checks. The core has about 12,600 mutants (the stand-ins left out), too many for one week, so they are split into 12
   slices tested in turn, each in 4 parallel jobs: the whole core every 12 weeks. Each week also tests the mutants in the
   lines of the core changed on `main` in the last 7 days, in a random order, so a week of many changes is sampled across
-  its files when the job reaches its limit. A job stops after 5 hours and keeps what it tested.
+  its files when the job reaches its limit. A job stops after 5 hours and keeps what it tested. The test binaries run
+  with at most 8 GiB of memory and files of at most 1 GiB (`prlimit`), so a mutant that makes a loop allocate or write
+  without end aborts its own tests and counts as caught, rather than filling the runner and losing the job's results.
+  The report lists these mutants once more on their own, found by the allocation failure or the file size signal in
+  their logs. The mutants are built with line tables only rather than full debug info, which more than halves the build
+  directory (about 3 GB rather than 7). Each job notes the free memory and disk once a minute in `resources.tsv` with
+  its results and logs the lowest.
 - **Coverage** (`cargo-llvm-cov`) of the workspace's tests that run anywhere (`cargo test --workspace`), without the
   stand-ins: an HTML report and a summary. The tests that need sway, a display or the stand-ins' services run only in
   the containers, so the code they test shows as uncovered here.
 
-The report job comments the missed and timed-out mutants and the files with the least coverage on the open issue _Weekly
-test quality report_, or opens one; the full results are the run's artifacts. Turn the findings worth a test into issues
-of their own and close the report, and the next one opens a new issue. A part whose job failed before it wrote anything
-still gets its section, saying it has no results. Locally, run a slice or the changed lines with
-`scripts/quality.sh mutants …` (it needs the temporary directory outside `$HOME`, which a doctor test expects, and
-several GB in it) or the coverage with `scripts/quality.sh coverage DIR`.
+The report job comments the missed and timed-out mutants, those that hit a limit, and the files with the least coverage
+on the open issue _Weekly test quality report_, or opens one; the full results are the run's artifacts. Turn the
+findings worth a test into issues of their own and close the report, and the next one opens a new issue. A part whose
+job failed before it wrote anything still gets its section, saying it has no results. Locally, run a slice or the
+changed lines with `scripts/quality.sh mutants …` (it needs the temporary directory outside `$HOME`, which a doctor test
+expects, and several GB in it) or the coverage with `scripts/quality.sh coverage DIR`.
 
 ## Install
 
