@@ -371,7 +371,11 @@ mod tests {
             );
         }
         // Pages with settings have keywords of their own too.
-        for (word, page) in [("time zone", Page::RegionTime), ("doctor", Page::About)] {
+        for (word, page) in [
+            ("time zone", Page::RegionTime),
+            ("doctor", Page::About),
+            ("logind", Page::PowerBattery),
+        ] {
             let hits = index.search(word);
             assert!(
                 hits.iter().any(|hit| hit.page() == page
