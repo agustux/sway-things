@@ -16,6 +16,10 @@ report security issues privately as described in [SECURITY.md](SECURITY.md), nev
   [wiki/Feature-Catalog.md](wiki/Feature-Catalog.md). Open an issue when you start or plan an item, not before. The PR
   that implements an item ticks its checkbox there; one that drops it strikes it through with the reason.
 - Use the **issue forms** (Bug, Feature, Docs, Refactor). Blank issues are disabled.
+- **Questions** go to [Discussions](https://github.com/mowi12/sway-things/discussions/categories/q-a), not to issues.
+  "Ask a question" in the issue chooser opens one in Q&A with its own form. A discussion that turns out to be a bug or a
+  feature becomes an issue through "Create issue from discussion". An issue that is only a question moves through
+  "Convert to discussion".
 - The **issue type** says what sort of work it is: Bug, Feature, Maintenance, Docs or Security. The forms set it, so
   titles carry no prefix.
 - The **Effort** field (Easy, Medium, Hard) is the expected effort, as in the Feature Catalog. Maintainers set it;

@@ -270,6 +270,9 @@ finds the completions under `/usr/local` if your session's `XDG_DATA_DIRS` inclu
 
 See [CONTRIBUTING.md](CONTRIBUTING.md). The developer documentation lives in the [wiki](wiki/Home.md).
 
+Questions go to [Discussions](https://github.com/mowi12/sway-things/discussions/categories/q-a). Bugs and feature
+requests go to [issues](https://github.com/mowi12/sway-things/issues/new/choose).
+
 ## License
 
 [GPL-3.0-or-later](LICENSE). Every file declares its copyright and license following [REUSE](https://reuse.software/).
