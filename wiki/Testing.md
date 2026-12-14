@@ -310,7 +310,9 @@ request and never a gate on a number, since both measures point to gaps rather t
   checks. The core has about 12,600 mutants (the stand-ins left out), too many for one week, so they are split into 12
   slices tested in turn, each in 4 parallel jobs: the whole core every 12 weeks. Each week also tests the mutants in the
   lines of the core changed on `main` in the last 7 days, in a random order, so a week of many changes is sampled across
-  its files when the job reaches its limit. A job stops after 5 hours and keeps what it tested.
+  its files when the job reaches its limit. A job stops after 5 hours and keeps what it tested. The test binaries run
+  with at most 8 GiB of memory and files of at most 1 GiB (`prlimit`), so a mutant that makes a loop allocate or write
+  without end aborts its own tests and counts as caught, rather than filling the runner and losing the job's results.
 - **Coverage** (`cargo-llvm-cov`) of the workspace's tests that run anywhere (`cargo test --workspace`), without the
   stand-ins: an HTML report and a summary. The tests that need sway, a display or the stand-ins' services run only in
   the containers, so the code they test shows as uncovered here.

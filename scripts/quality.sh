@@ -18,10 +18,11 @@
 #                                missing there, because its job failed before it wrote anything, is named without results
 #
 # A mutants run stops after QUALITY_MINUTES (default 300) and keeps what it tested, so a job ends inside its timeout.
+# Its test binaries run with at most 8 GiB of memory and files of at most 1 GiB each.
 #
-# Needs cargo, cargo-mutants, and the GLib and PulseAudio headers the core builds with; coverage needs cargo-llvm-cov,
-# the llvm-tools component and what the whole workspace builds with (GTK 4); report needs gh (logged in, or GH_TOKEN
-# set) and targets the repository of the current checkout, or GH_REPO=owner/name if set.
+# Needs cargo, cargo-mutants, prlimit (util-linux), and the GLib and PulseAudio headers the core builds with; coverage
+# needs cargo-llvm-cov, the llvm-tools component and what the whole workspace builds with (GTK 4); report needs gh
+# (logged in, or GH_TOKEN set) and targets the repository of the current checkout, or GH_REPO=owner/name if set.
 
 set -euo pipefail
 
@@ -45,8 +46,15 @@ usage() {
 mutants() {
   local dir=$1 status=0
   shift
-  require cargo-mutants
+  require cargo-mutants prlimit
   mkdir -p "$dir"
+  # A mutant can make a loop allocate or write without end. Within cargo-mutants' test timeout that fills the memory or
+  # the disk of a CI runner, which then dies with every result of its job. Each test binary runs with at most 8 GiB of
+  # memory (half a runner's) and files of at most 1 GiB, so such a mutant aborts its own tests and counts as caught.
+  # The builds have no limit; cargo runs only the test binaries through the target's runner.
+  local host
+  host=$(rustc -vV | sed -n 's/^host: //p')
+  export "CARGO_TARGET_$(tr 'a-z-' 'A-Z_' <<<"$host")_RUNNER=prlimit --as=$((8 << 30)) --fsize=$((1 << 30)) --"
   # SIGINT makes cargo-mutants stop and write what it has; it exits 124 then, through timeout.
   timeout --signal=INT --kill-after=10m "${QUALITY_MINUTES:-300}m" \
     cargo mutants --package sway-things-core --features test-support --exclude stand_in.rs \
