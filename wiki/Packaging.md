@@ -3,11 +3,11 @@
 > Part of the [architecture](Architecture.md). The release tarball, the RPM and Debian packages, the openSUSE Build
 > Service, the install script and the AUR. The release steps are in [Releasing](Releasing.md).
 
-- **openSUSE Build Service** (OBS) builds the openSUSE Tumbleweed, Fedora, Debian 13 and Ubuntu 26.04 packages (and,
-  best effort, Fedora Rawhide and Debian unstable) from one project, from the release tarball with the crates vendored,
-  offline (see [Release tarball](#release-tarball), [RPM packages](#rpm-packages) and
-  [Debian packages](#debian-packages)). **Arch Linux**: a release package, built with `makepkg` from the `PKGBUILD` that
-  every release publishes, and a `-git` package (see [AUR](#aur)); neither is on the AUR yet.
+- **openSUSE Build Service** (OBS) builds the openSUSE Tumbleweed, Fedora, Debian 13, Ubuntu 26.04 and Arch Linux
+  packages (and, best effort, Fedora Rawhide and Debian unstable) from one project, from the release tarball with the
+  crates vendored, offline (see [Release tarball](#release-tarball), [RPM packages](#rpm-packages),
+  [Debian packages](#debian-packages) and [AUR](#aur)). **Arch Linux** also builds the release package with `makepkg`
+  from the `PKGBUILD` that every release publishes, and has a `-git` package; neither is on the AUR yet.
 - Shipped: both binaries, `io.github.mowi12.SwayThings.desktop`, AppStream metainfo, icon, man pages (`clap_mangen`),
   shell completions (`clap_complete`), translations. Every package installs the same files the same way, through two
   plain bash scripts that need neither `just` nor the generators:
@@ -138,10 +138,10 @@ Two specs, each following its distribution's guidelines, from the same tarball:
 ## openSUSE Build Service
 
 Project `home:mowi12:sway-things`, package `sway-things`, repositories `openSUSE_Tumbleweed`, the supported Fedora
-releases (`Fedora_<N>`), `Debian_13` and `xUbuntu_26.04`, for x86_64 and aarch64; Tumbleweed only for x86_64, since
-openSUSE builds aarch64 in another project (`openSUSE:Factory:ARM`), which as a second path breaks the x86_64 build and
-as a repository of its own would need another copy of the openSUSE spec. OBS signs the published repositories with the
-project's key.
+releases (`Fedora_<N>`), `Debian_13` and `xUbuntu_26.04`, for x86_64 and aarch64, and `Arch_Extra`; Tumbleweed and Arch
+only for x86_64 (Arch Linux builds for no other); Tumbleweed since openSUSE builds aarch64 in another project
+(`openSUSE:Factory:ARM`), which as a second path breaks the x86_64 build and as a repository of its own would need
+another copy of the openSUSE spec. OBS signs the published repositories with the project's key.
 
 - **Development branches, best effort:** `Fedora_Rawhide` and `Debian_Unstable` build from the same files (the Fedora
   spec; the `.dsc` and `debian.tar.gz`). They have no container in the package CI, and a failure there, often a library
@@ -157,11 +157,15 @@ project's key.
   `sway-things-<repository>.spec`.
 - **Debian and Ubuntu:** the Debian repositories build from `sway-things.dsc` with `debian.tar.gz`, through
   debtransform.
+- **Arch Linux:** `Arch_Extra` (path `Arch:Extra/standard`) builds the release `PKGBUILD`, which finds the tarball
+  `download_files` fetched for the specs. The project config sets `Prefer: rust` for it: `cargo` in `makedepends` is
+  provided by both `rust` and `rustup`, and OBS doesn't choose between them. OBS publishes a pacman repository named
+  `home_mowi12_sway-things_Arch_Extra`, its database and packages signed with the project's key.
 - **Sources before v0.1:** the maintainer uploads a snapshot (`make-tarball.sh`, then `osc`).
-- **Sources after v0.1:** the package's `_service` fetches the specs, `sway-things.dsc` and `debian.tar.gz` from the
-  latest GitHub release (`download_url`), then the tarball the specs name (`download_files`). The services run on the
-  server; the release workflow triggers them after the release is published, with an OBS token bound to the package that
-  can do nothing but run them.
+- **Sources after v0.1:** the package's `_service` fetches the specs, `sway-things.dsc`, `debian.tar.gz` and (since
+  0.12) the `PKGBUILD` from the latest GitHub release (`download_url`), then the tarball the specs name
+  (`download_files`). The services run on the server; the release workflow triggers them after the release is published,
+  with an OBS token bound to the package that can do nothing but run them.
 
 ## Package CI
 
@@ -194,8 +198,7 @@ website serves it as `/install` and `/install.sh`, see [Website](Website.md)).
 - **What it finds:** the distribution from `/etc/os-release` (`ID`, `VERSION_ID`; Fedora Rawhide by
   `REDHAT_SUPPORT_PRODUCT_VERSION`, Debian unstable by its missing `VERSION_ID`) and the architecture, mapped to the OBS
   repository. Derivatives aren't mapped to their base (nobody tested them), and Fedora releases count only once OBS has
-  their repository. On Arch Linux it changes nothing and points to the README's `makepkg` steps; anything else changes
-  nothing and points to building from source.
+  their repository. Arch Linux counts only on x86_64. Anything else changes nothing and points to building from source.
 - **The key:** OBS signs every repository of the project with one key, whose fingerprint is pinned in the script. The
   script computes the fingerprint of the downloaded key itself (the SHA-1 of the version 4 public-key packet, with
   `base64`, `od` and `sha1sum`), since minimal Debian and Ubuntu systems have no `gpg`, and stops if it differs. It
@@ -204,27 +207,37 @@ website serves it as `/install` and `/install.sh`, see [Website](Website.md)).
 - **What it does:** imports the checked key into rpm and adds the repository (zypper's `addrepo`; for dnf it writes the
   `.repo` file as OBS has it, since `dnf config-manager` comes only with a plugin minimal installs lack), or writes the
   armored key to `/etc/apt/keyrings/sway-things.asc` and a deb822 `sway-things.sources` with `Signed-By` (replacing the
-  `.list` and `.gpg` the README used to have users make, but only if the `.list` is exactly that entry), then installs
-  or updates the package. Without `--yes`, every question goes to `/dev/tty`, since standard input is the script itself:
-  its own (before the package manager installs sway along) and the package manager's; without a terminal it needs
-  `--yes`, and says so. A command that fails stops the script with what failed. `--dry-run` prints every command,
-  `--uninstall` removes the package, the repository and the key (from rpm 6 with `rpmkeys --delete` and the full
-  fingerprint, from rpm 4 as the package `gpg-pubkey-<last eight digits>`).
+  `.list` and `.gpg` the README used to have users make, but only if the `.list` is exactly that entry), or, on Arch,
+  adds the key to pacman's keyring and signs it locally (`pacman-key --add`, `--lsign-key` with the pinned fingerprint),
+  writes the repository to `/etc/pacman.d/sway-things.conf` and appends one `Include` of it to `/etc/pacman.conf`, below
+  a comment that marks the two lines as the script's. pacman has no directory for repositories, so this is the one
+  change to a file the script didn't make; appended, the repository comes after the official ones. Then it installs or
+  updates the package (on Arch with `pacman -Syu`, since Arch updates the whole system with its databases). Without
+  `--yes`, every question goes to `/dev/tty`, since standard input is the script itself: its own (before the package
+  manager installs sway along) and the package manager's; without a terminal it needs `--yes`, and says so. A command
+  that fails stops the script with what failed. `--dry-run` prints every command, `--uninstall` removes the package, the
+  repository and the key (from rpm 6 with `rpmkeys --delete` and the full fingerprint, from rpm 4 as the package
+  `gpg-pubkey-<last eight digits>`, on Arch with `pacman-key --delete`), and on Arch exactly the two marked lines of
+  `pacman.conf`.
 - **Tests:** `scripts/check-install-from-obs.sh` (CI job _Check Install Script_) runs dry runs under dash, bash and
   busybox `sh` in a clean Debian container, for each supported system and for unsupported ones, and checks the
   fingerprint it computes from `ci/install/home_mowi12_sway-things.asc` (and that a file with two keys is refused), and
   that without a terminal and `--yes` it stops and says why. With `--container NAME|all`, it installs from the published
   repository in clean containers of every distribution, piped into `sh` on a terminal (`script`) and answering there as
   a user would, runs `sway-things --version`, installs again with `--yes` (which must keep the repository: zypper and
-  dnf say it is there already, apt's files stay the same) and uninstalls (after which the package, the repository and
-  the key, by either name, must be gone); `.github/workflows/packages.yml` does that on every push to `main` and weekly.
+  dnf say it is there already, apt's files stay the same, `pacman.conf` stays the same with one `Include`) and
+  uninstalls (after which the package, the repository and the key, by either name, must be gone, and `pacman.conf` must
+  differ from before only by the two lines); `.github/workflows/packages.yml` does that on every push to `main` and
+  weekly. The Arch container installs sway first, as a system that runs it has: on a bare system pacman asks for a font
+  package by number, which the test's answers can't give.
 
 ## AUR
 
 - `packaging/aur/sway-things/` holds the release package `sway-things`, and `packaging/aur/sway-things-git/` the package
   `sway-things-git`, which builds the latest commit of `main`. Each has its `PKGBUILD`, its `.SRCINFO` and the
   `LICENSE`. The files are 0BSD, as the AUR asks of package sources (`.SRCINFO` through `REUSE.toml`, `LICENSE` for the
-  AUR repository). Neither is on the AUR yet: until then, users build them with `makepkg -si` (README).
+  AUR repository). Neither is on the AUR yet: until then, users install the release from OBS or build it with
+  `makepkg -si` (README).
 - The release `PKGBUILD` follows the Arch Rust package guidelines:
   - `source` is the release tarball on GitHub. Its crates are vendored, so `build()` and `check()` run offline with
     `--frozen`, and there is no `prepare()`. `build()`, `check()` and `package()` are those of the `-git` package.

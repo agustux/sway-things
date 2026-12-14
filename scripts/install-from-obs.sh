@@ -2,8 +2,8 @@
 # SPDX-FileCopyrightText: 2026 Sway Things contributors
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
-# Installs Sway Things from the openSUSE Build Service on openSUSE Tumbleweed, Fedora, Debian and Ubuntu: finds the
-# system, adds the repository of the OBS project home:mowi12:sway-things with its signing key (whose fingerprint is
+# Installs Sway Things from the openSUSE Build Service on openSUSE Tumbleweed, Fedora, Debian, Ubuntu and Arch Linux:
+# finds the system, adds the repository of the OBS project home:mowi12:sway-things with its signing key (whose fingerprint is
 # pinned below and checked before the key is trusted) and installs the package. Served at https://sway-things.org/install
 # (and /install.sh), so that one command installs the app:
 #
@@ -34,6 +34,12 @@ APT_OLD_SOURCE=/etc/apt/sources.list.d/sway-things.list
 # zypper and dnf name the repository after the alias in its .repo file.
 RPM_ALIAS=home_mowi12_sway-things
 DNF_REPO_FILE=/etc/yum.repos.d/home:mowi12:sway-things.repo
+# pacman has no directory for repositories: the repository goes into a file of its own, and pacman.conf gets one line
+# that includes it, below a comment that marks both as ours. The name of the repository is the one of OBS's database.
+PACMAN_CONF=/etc/pacman.conf
+PACMAN_INCLUDE=/etc/pacman.d/sway-things.conf
+PACMAN_REPO=home_mowi12_sway-things_Arch_Extra
+PACMAN_MARK='# Sway Things, from its install script; --uninstall removes this line and the next one.'
 
 say() {
   printf '%s\n' "$*"
@@ -73,6 +79,18 @@ as_root_from() {
   else
     "$@"
   fi
+}
+
+# Appends standard input to the file $1 as root, or prints that with --dry-run. tee gets the lines on its standard
+# input, so this doesn't go through as_root, whose input is the terminal or nothing.
+append_root() {
+  if [ "$dry_run" = 1 ]; then
+    say "+ append to $1:"
+    sed 's/^/    /'
+    return 0
+  fi
+  cat >"$workdir/append"
+  as_root_from tee -a "$1" <"$workdir/append" >/dev/null || die "this failed: append to $1"
 }
 
 # Writes standard input to the file $1 as root, readable by everyone, or prints that with --dry-run.
@@ -207,6 +225,7 @@ fetch_key() {
   key=$workdir/key.asc
   case $manager in
     apt) key_url=$repo/Release.key ;;
+    pacman) key_url=$repo/$arch/$PACMAN_REPO.key ;;
     *) key_url=$repo/repodata/repomd.xml.key ;;
   esac
   if [ "$dry_run" = 1 ]; then
@@ -264,12 +283,8 @@ detect() {
       esac
       ;;
     arch)
-      # OBS has no packages for Arch Linux; the release PKGBUILD builds the same release with makepkg.
-      cat >&2 <<EOF
-error: OBS builds no packages for $name. Nothing was changed.
-Build the latest release with makepkg instead: https://github.com/mowi12/sway-things#arch-linux
-EOF
-      exit 1
+      directory=Arch_Extra manager=pacman
+      [ "$arch" = x86_64 ] || unsupported "OBS builds Sway Things for Arch Linux only on x86_64, not $arch."
       ;;
     *)
       # Derivatives (ID_LIKE) aren't mapped to their base: nobody has tested them.
@@ -290,7 +305,8 @@ EOF
 unsupported() {
   printf 'error: %s\n' "$1" >&2
   cat >&2 <<'EOF'
-Nothing was changed. Packages exist for openSUSE Tumbleweed, Fedora, Debian 13 and unstable, and Ubuntu 26.04.
+Nothing was changed. Packages exist for openSUSE Tumbleweed, Fedora, Debian 13 and unstable, Ubuntu 26.04 and Arch
+Linux.
 Everywhere else, build Sway Things from source: https://github.com/mowi12/sway-things#from-source
 EOF
   exit 1
@@ -337,6 +353,7 @@ check_compositor() {
 installed() {
   case $manager in
     apt) dpkg-query -W -f '${Status}' "$PACKAGE" 2>/dev/null | grep -q 'ok installed' ;;
+    pacman) pacman -Q "$PACKAGE" >/dev/null 2>&1 ;;
     *) rpm -q "$PACKAGE" >/dev/null 2>&1 ;;
   esac
 }
@@ -407,6 +424,35 @@ Signed-By: $APT_KEY
 EOF
 }
 
+# Whether pacman.conf includes our file already.
+pacman_included() {
+  grep -qxF "Include = $PACMAN_INCLUDE" "$PACMAN_CONF" 2>/dev/null
+}
+
+# The repository and key for pacman: the key goes into pacman's keyring, checked, and signed locally so that pacman
+# trusts the packages and the database it signed. The repository is appended after the official ones, so theirs come
+# first.
+add_pacman_repo() {
+  fetch_key
+  as_root pacman-key --add "$key"
+  as_root pacman-key --lsign-key "$KEY_FINGERPRINT"
+  if [ "$dry_run" != 1 ] && pacman_included && [ -f "$PACMAN_INCLUDE" ]; then
+    say "The repository $PACMAN_REPO is there already."
+    return 0
+  fi
+  write_root "$PACMAN_INCLUDE" <<EOF
+[$PACMAN_REPO]
+Server = $repo/$arch
+EOF
+  if [ "$dry_run" = 1 ] || ! pacman_included; then
+    append_root "$PACMAN_CONF" <<EOF
+
+$PACMAN_MARK
+Include = $PACMAN_INCLUDE
+EOF
+  fi
+}
+
 install_package() {
   case $manager in
     zypper)
@@ -428,6 +474,10 @@ install_package() {
       as_root apt-get update
       # install also upgrades an installed package.
       as_root apt-get $yes_flag install "$PACKAGE"
+      ;;
+    pacman)
+      # Arch updates the whole system with the databases, never a part of it.
+      as_root pacman -Syu $yes_flag --needed "$PACKAGE"
       ;;
   esac
 }
@@ -451,6 +501,17 @@ remove() {
       as_root rm -f "$APT_SOURCE" "$APT_KEY"
       if old_apt_entry; then
         as_root rm -f "$APT_OLD_SOURCE" "$APT_OLD_KEY"
+      fi
+      ;;
+    pacman)
+      if installed; then as_root pacman -R $yes_flag "$PACKAGE"; fi
+      # Exactly our two lines; the blank line before them stays.
+      if [ "$dry_run" = 1 ] || pacman_included; then
+        as_root sed -i -e "\\|^$PACMAN_MARK\$|d" -e "\\|^Include = $PACMAN_INCLUDE\$|d" "$PACMAN_CONF"
+      fi
+      as_root rm -f "$PACMAN_INCLUDE"
+      if [ "$dry_run" = 1 ] || as_root_from pacman-key --list-keys "$KEY_FINGERPRINT" >/dev/null 2>&1; then
+        as_root pacman-key --delete "$KEY_FINGERPRINT"
       fi
       ;;
   esac
@@ -504,6 +565,7 @@ main() {
   if [ "$yes" = 1 ]; then
     case $manager in
       zypper) yes_flag=--non-interactive ;;
+      pacman) yes_flag=--noconfirm ;;
       *) yes_flag=-y ;;
     esac
   fi
@@ -522,6 +584,7 @@ main() {
   check_compositor
   case $manager in
     apt) add_apt_repo ;;
+    pacman) add_pacman_repo ;;
     *) add_rpm_repo ;;
   esac
   install_package

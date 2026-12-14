@@ -219,9 +219,8 @@ Packages come from the [openSUSE Build Service](https://build.opensuse.org) proj
 
 - openSUSE Tumbleweed (x86_64)
 - Fedora, Debian 13 and Ubuntu 26.04 (x86_64 and aarch64)
+- Arch Linux (x86_64)
 - Fedora Rawhide and Debian unstable, on a best-effort basis. Their packages may lag behind.
-
-On Arch Linux, `makepkg` builds the release package.
 
 ### One command
 
@@ -282,18 +281,22 @@ sudo apt install sway-things
 
 ### Arch Linux
 
-Download the PKGBUILD of the latest release, then build and install it:
-
 ```sh
-mkdir -p sway-things && cd sway-things
-curl -fsSLO https://github.com/mowi12/sway-things/releases/latest/download/PKGBUILD
-makepkg -si
+repo=https://download.opensuse.org/repositories/home:/mowi12:/sway-things/Arch_Extra/x86_64
+curl -fsSLO "$repo/home_mowi12_sway-things_Arch_Extra.key"
+sudo pacman-key --add home_mowi12_sway-things_Arch_Extra.key
+sudo pacman-key --lsign-key CB6F077B87FAC932145EE0096C2A5AE8E919FAB8
+printf '[home_mowi12_sway-things_Arch_Extra]\nServer = %s\n' "$repo" | sudo tee /etc/pacman.d/sway-things.conf
+echo 'Include = /etc/pacman.d/sway-things.conf' | sudo tee -a /etc/pacman.conf
+sudo pacman -Syu sway-things
 ```
 
-- `makepkg -si` installs what the build needs, runs the tests and installs the package.
-- For a new release, run the same commands again.
+- `--lsign-key` trusts the key only if its fingerprint is the one above.
+- To build it yourself instead, download the PKGBUILD of the latest release and run `makepkg -si`:
+  `curl -fsSLO https://github.com/mowi12/sway-things/releases/latest/download/PKGBUILD && makepkg -si`. For a new
+  release, run it again.
 - `packaging/aur/sway-things-git/` in this repository builds the latest commit of `main` the same way.
-- To switch between the two, first remove the installed one with its debug package, such as
+- To switch between the packages, first remove the installed one with its debug package, such as
   `sudo pacman -R sway-things sway-things-debug`.
 - An AUR package follows.
 

@@ -10,7 +10,7 @@
 # release) must fail without changing anything; and the fingerprint it computes from the project's public key must be
 # the pinned one.
 #
-# With --container NAME (opensuse-tumbleweed, fedora, debian-13, ubuntu-26.04 or all), online: in a clean container of
+# With --container NAME (opensuse-tumbleweed, fedora, debian-13, ubuntu-26.04, archlinux or all), online: in a clean container of
 # that distribution, the script installs the package from the published OBS repository, piped into sh on a terminal
 # (script(1)) and answering its questions and the package manager's there, `sway-things
 # --version` must run, a second run must keep the repository, and --uninstall must remove the package, the repository
@@ -37,7 +37,7 @@ engine=$(container_engine)
 
 # Clean images of the distributions, pinned to a digest in ci/images/Dockerfile, where Dependabot updates them.
 declare -A images=()
-for name in opensuse-tumbleweed fedora debian-13 ubuntu-26.04; do
+for name in opensuse-tumbleweed fedora debian-13 ubuntu-26.04 archlinux; do
   images[$name]=$(sed -n "s/^FROM \([^ ]*\) AS $name\$/\1/p" ci/images/Dockerfile)
   if [[ -z ${images[$name]} ]]; then
     echo "error: ci/images/Dockerfile has no image $name" >&2
@@ -104,8 +104,12 @@ offline() {
   check bookworm x86_64 1 'Debian 12 has no packages'
   check ubuntu x86_64 0 "from $obs/xUbuntu_26\\.04" "^    URIs: $obs/xUbuntu_26\\.04/$"
   check mint x86_64 1 "Linux Mint 22 isn't one of the distributions" 'Nothing was changed'
-  check arch x86_64 1 'OBS builds no packages for Arch Linux\. Nothing was changed\.' \
-    'with makepkg instead: https://github\.com/mowi12/sway-things#arch-linux$'
+  check arch x86_64 0 "from $obs/Arch_Extra" "$obs/Arch_Extra/x86_64/home_mowi12_sway-things_Arch_Extra\\.key" \
+    '^\+ (sudo )?pacman-key --add ' "^\\+ (sudo )?pacman-key --lsign-key $EXPECTED$" \
+    '^\+ write /etc/pacman\.d/sway-things\.conf:' '^    \[home_mowi12_sway-things_Arch_Extra\]$' \
+    "^    Server = $obs/Arch_Extra/x86_64$" '^\+ append to /etc/pacman\.conf:' \
+    '^    Include = /etc/pacman\.d/sway-things\.conf$' '^\+ (sudo )?pacman -Syu --noconfirm --needed sway-things$'
+  check arch aarch64 1 'for Arch Linux only on x86_64' 'Nothing was changed'
   check debian riscv64 1 'not riscv64'
   check debian x86_64 0 'Neither sway nor SwayFX is installed'
 
@@ -119,6 +123,22 @@ offline() {
       failures=$((failures + 1))
     else
       echo "ok: no terminal, no --yes: stops and says why under $shell"
+    fi
+  done
+  # Uninstalling on Arch takes out exactly the two lines in pacman.conf, the file and the key.
+  for shell in dash bash 'busybox sh'; do
+    status=0
+    output=$(SWAY_THINGS_OS_RELEASE=$dir/arch SWAY_THINGS_ARCH=x86_64 $shell /work/install.sh --dry-run --yes \
+      --uninstall 2>&1) || status=$?
+    if ((status == 0)) &&
+      grep -qE '^\+ (sudo )?sed -i -e .*install script; --uninstall removes .* /etc/pacman\.conf$' <<<"$output" &&
+      grep -qE '^\+ (sudo )?rm -f /etc/pacman\.d/sway-things\.conf$' <<<"$output" &&
+      grep -qE "^\\+ (sudo )?pacman-key --delete $EXPECTED$" <<<"$output"; then
+      echo "ok: arch --uninstall under $shell"
+    else
+      echo "FAILED: arch --uninstall under $shell exited $status; output:" >&2
+      printf '%s\n' "$output" | sed 's/^/  | /' >&2
+      failures=$((failures + 1))
     fi
   done
   if dash /work/install.sh --bogus >/dev/null 2>&1; then
@@ -203,6 +223,13 @@ online() {
     debian-* | ubuntu-*) apt-get -qq update && apt-get -qq install -y curl ca-certificates bsdutils >/dev/null ;;
     opensuse-*) zypper --non-interactive --quiet install curl util-linux >/dev/null ;;
     fedora) dnf -q -y install curl util-linux-script >/dev/null ;;
+    # The image has curl and script(1), but no local key for pacman's keyring, which a real system has. sway goes in
+    # first, as on a system someone runs it on: on a bare system pacman asks which of several packages provides a font,
+    # by number, which the "y" below can't answer.
+    archlinux)
+      pacman-key --init >/dev/null 2>&1 && pacman-key --populate archlinux >/dev/null 2>&1
+      pacman -Syu --noconfirm --quiet sway >/dev/null
+      ;;
   esac
   # As the README has it: piped into sh, without --yes, on a terminal. Someone answers "y" on the terminal every few
   # seconds (zypper drops what was typed before it asks): to installing sway along, and to the package manager.
@@ -215,6 +242,8 @@ online() {
   # Again: the repository stays as it is, the package is kept up to date.
   local sources=/etc/apt/sources.list.d/sway-things.sources key=/etc/apt/keyrings/sway-things.asc before
   before=$(cat "$sources" "$key" 2>/dev/null || true)
+  local pacman_conf_before
+  pacman_conf_before=$(cat /etc/pacman.conf 2>/dev/null || true)
   sh /work/install.sh --yes | tee /tmp/again
   case $DISTRO in
     debian-* | ubuntu-*)
@@ -231,6 +260,15 @@ online() {
       fi
       ;;
   esac
+  # pacman.conf has one line of ours after both runs, and the second run left it as it was.
+  if [[ $DISTRO == archlinux ]]; then
+    if [[ $(grep -cxF 'Include = /etc/pacman.d/sway-things.conf' /etc/pacman.conf) != 1 ]] ||
+      [[ $(cat /etc/pacman.conf) != "$pacman_conf_before" ]]; then
+      echo "FAILED: /etc/pacman.conf doesn't include the repository exactly once, or the second run changed it" >&2
+      exit 1
+    fi
+    cp /etc/pacman.conf /tmp/pacman.conf.installed
+  fi
   sh /work/install.sh --yes --uninstall
   # bash remembers where it found sway-things.
   hash -r
@@ -239,7 +277,8 @@ online() {
     exit 1
   fi
   for file in /etc/apt/sources.list.d/sway-things.sources /etc/apt/keyrings/sway-things.asc \
-    /etc/yum.repos.d/home:mowi12:sway-things.repo /etc/zypp/repos.d/home_mowi12_sway-things.repo; do
+    /etc/yum.repos.d/home:mowi12:sway-things.repo /etc/zypp/repos.d/home_mowi12_sway-things.repo \
+    /etc/pacman.d/sway-things.conf; do
     if [[ -e $file ]]; then
       echo "FAILED: $file is still there" >&2
       exit 1
@@ -251,6 +290,19 @@ online() {
       rpmkeys --list 2>/dev/null | grep -qi "^$EXPECTED"; }; then
     echo "FAILED: the signing key is still in rpm's keyring" >&2
     exit 1
+  fi
+  if [[ $DISTRO == archlinux ]]; then
+    # Only our two lines are gone from pacman.conf, and the key from pacman's keyring.
+    # The image has no diff.
+    if [[ $(grep -v -e '^Include = /etc/pacman.d/sway-things.conf$' -e '^# Sway Things, from its install script' \
+      /tmp/pacman.conf.installed) != "$(cat /etc/pacman.conf)" ]]; then
+      echo "FAILED: --uninstall changed more of /etc/pacman.conf than its two lines" >&2
+      exit 1
+    fi
+    if pacman-key --list-keys "$EXPECTED" >/dev/null 2>&1; then
+      echo "FAILED: the signing key is still in pacman's keyring" >&2
+      exit 1
+    fi
   fi
   echo "ok: $DISTRO installs, runs, installs again and uninstalls"
 }
@@ -286,7 +338,7 @@ case ${1:-} in
       exit 2
     }
     if [[ $2 == all ]]; then
-      for name in opensuse-tumbleweed fedora debian-13 ubuntu-26.04; do
+      for name in opensuse-tumbleweed fedora debian-13 ubuntu-26.04 archlinux; do
         run_online "$name"
       done
     else
