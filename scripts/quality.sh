@@ -160,19 +160,33 @@ coverage() {
   fi
 }
 
-# The first lines of FILE as a Markdown list item each, and a note on how many were left out.
+# The first lines of the input as a Markdown list item each, and a note on how many were left out.
 listed() {
-  local file=$1 total
-  total=$(wc -l <"$file")
-  head -n "$list_lines" "$file" | sed "s/^/- \`/; s/\$/\`/"
-  if ((total > list_lines)); then
-    echo "- … and $((total - list_lines)) more, in the run's artifacts"
+  local lines
+  mapfile -t lines
+  printf '%s\n' "${lines[@]:0:list_lines}" | sed "s/^/- \`/; s/\$/\`/"
+  if ((${#lines[@]} > list_lines)); then
+    echo "- … and $((${#lines[@]} - list_lines)) more, in the run's artifacts"
   fi
+}
+
+# The caught mutants in OUT (a mutants.out) whose tests hit a limit of their test binaries: Rust's message when an
+# allocation fails at the memory limit, or the signal at the file size limit, in the mutant's log. A log names its mutant
+# in its first line that starts with `*** `.
+at_limit() {
+  local out=$1 log
+  if [[ ! -d $out/log || ! -f $out/caught.txt ]]; then
+    return
+  fi
+  grep -rlE --include='*.log' 'memory allocation of [0-9]+ bytes failed|SIGXFSZ' "$out/log" | sort |
+    while IFS= read -r log; do
+      awk 'sub(/^\*\*\* /, "") { print; exit }' "$log"
+    done | grep -Fx -f "$out/caught.txt" || true
 }
 
 # One section of the report for the mutants run in DIR.
 mutants_section() {
-  local dir=$1 out=$1/mutants.out count kind
+  local dir=$1 out=$1/mutants.out count kind limited
   printf '### Mutants: %s\n\n' "$(head -n 1 "$dir/what")"
   if [[ -f $dir/empty ]]; then
     printf 'No change.\n\n'
@@ -200,10 +214,16 @@ mutants_section() {
       else
         printf 'Timed out (the tests ran too long with this change):\n\n'
       fi
-      listed "$out/$kind.txt"
+      listed <"$out/$kind.txt"
       echo
     fi
   done
+  limited=$(at_limit "$out")
+  if [[ -n $limited ]]; then
+    printf 'Caught at the memory or file size limit (the tests aborted, likely in a loop without end):\n\n'
+    listed <<<"$limited"
+    echo
+  fi
 }
 
 # The section for the coverage in DIR: the total and the files with the least line coverage.
