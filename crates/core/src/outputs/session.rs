@@ -930,6 +930,7 @@ impl<'a> DisplaySync<'a> {
             programs: self.session.programs.clone(),
             started: false,
             declared: None,
+            lid_note: super::lid::note_path(),
         };
         let Some(client) = self.live.client.as_deref_mut() else {
             return Ok(super::hooks::Ran::Done);

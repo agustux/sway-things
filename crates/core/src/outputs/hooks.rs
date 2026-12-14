@@ -48,6 +48,9 @@ pub struct HookEnv {
     /// The note of the displays sway was told for the workspaces ([`super::declared`]); `None`
     /// leaves it out, and sway isn't reloaded for them.
     pub declared: Option<PathBuf>,
+    /// The note of the panels turned off for the lid ([`lid`]); `None` leaves it out, and
+    /// opening the lid turns none on.
+    pub lid_note: Option<PathBuf>,
 }
 
 impl HookEnv {
@@ -60,6 +63,7 @@ impl HookEnv {
             programs: mirror::Programs::Session,
             started: false,
             declared: Declared::path(),
+            lid_note: lid::note_path(),
         }
     }
 
@@ -327,13 +331,14 @@ pub(crate) async fn lid_on(
         return Ok(());
     };
     let profiles = env.profiles();
+    let note = env.lid_note.as_deref();
     match action {
         Some(LidAction::Closed) if lid::is_on(&state) => {
-            lid::closed(client, profiles.as_ref()).await.map(drop)
+            lid::closed(client, profiles.as_ref(), note).await.map(drop)
         }
         Some(LidAction::Closed) => Ok(()),
-        Some(LidAction::Open) => lid::open(client).await.map(drop),
-        None => lid::check(client, &state, profiles.as_ref(), lid_closed).await,
+        Some(LidAction::Open) => lid::open(client, note).await.map(drop),
+        None => lid::check(client, &state, profiles.as_ref(), lid_closed, note).await,
     }
 }
 

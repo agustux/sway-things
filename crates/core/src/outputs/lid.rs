@@ -164,14 +164,8 @@ fn noted_in(path: &Path, session: &str) -> Vec<String> {
         .collect()
 }
 
-/// Notes `panels` as turned off for the lid in `session`, or removes the note for none.
-fn note(session: &str, panels: &[String]) {
-    if let Some(path) = note_path() {
-        note_in(&path, session, panels);
-    }
-}
-
-/// [`note`] at `path`.
+/// Notes `panels` as turned off for the lid in `session` at `path`, or removes the note for
+/// none.
 fn note_in(path: &Path, session: &str, panels: &[String]) {
     let noted = if panels.is_empty() {
         std::fs::remove_file(path)
@@ -191,7 +185,7 @@ fn note_in(path: &Path, session: &str, panels: &[String]) {
 }
 
 /// Where the note is: in `$XDG_RUNTIME_DIR`, which a new login empties.
-fn note_path() -> Option<PathBuf> {
+pub(crate) fn note_path() -> Option<PathBuf> {
     std::env::var_os("XDG_RUNTIME_DIR")
         .filter(|dir| !dir.is_empty())
         .map(|dir| PathBuf::from(dir).join(NOTE))
@@ -203,7 +197,8 @@ fn session_of(client: &Client) -> String {
 }
 
 /// The lid closed: turns off the panels of [`panels_to_turn_off`] once the displays stand, and
-/// notes them with those noted before. Returns the panels it turned off.
+/// notes them with those noted before in the note at `note` ([`note_path`]). Returns the panels
+/// it turned off.
 ///
 /// # Errors
 ///
@@ -211,11 +206,12 @@ fn session_of(client: &Client) -> String {
 pub async fn closed(
     client: &mut Client,
     profiles: Option<&Profiles>,
+    note: Option<&Path>,
 ) -> Result<Vec<String>, IpcError> {
     let outputs = Outputs::new(&settled(client).await?);
     let panels = panels_to_turn_off(&outputs, profiles);
     let session = session_of(client);
-    let mut noted = noted(&session);
+    let mut noted = note.map_or_else(Vec::new, |path| noted_in(path, &session));
     for panel in &panels {
         let Ok(selector) = OutputSelector::output(panel) else {
             continue;
@@ -225,33 +221,37 @@ pub async fn closed(
             noted.push(panel.clone());
         }
     }
-    note(&session, &noted);
+    if let Some(path) = note {
+        note_in(path, &session, &noted);
+    }
     Ok(panels)
 }
 
-/// The lid opened (or the switch went off): turns on the panels noted as turned off for the lid
-/// and removes the note. Returns the panels it turned on.
+/// The lid opened (or the switch went off): turns on the panels noted at `note` as turned off
+/// for the lid and removes the note. Returns the panels it turned on.
 ///
 /// # Errors
 ///
 /// The IPC error of turning a panel on; the note stays then, so the next try finds it.
-pub async fn open(client: &mut Client) -> Result<Vec<String>, IpcError> {
+pub async fn open(client: &mut Client, note: Option<&Path>) -> Result<Vec<String>, IpcError> {
     let session = session_of(client);
-    let panels = noted(&session);
+    let panels = note.map_or_else(Vec::new, |path| noted_in(path, &session));
     for panel in &panels {
         let Ok(selector) = OutputSelector::output(panel) else {
             continue;
         };
         client.run(&OutputCmd::new(selector).enable(true)).await?;
     }
-    note(&session, &[]);
+    if let Some(path) = note {
+        note_in(path, &session, &[]);
+    }
     Ok(panels)
 }
 
 /// Applies the lid as it is, for a hook that just set up the displays (kanshi's profiles, `hook
 /// displays`): closed (`lid_closed`, logind's `LidClosed`) while the switch is on in `state`,
-/// it turns the panels off as [`closed`]; else it turns on those it turned off, as [`open`].
-/// Nothing while the lid can't be told (`None`).
+/// it turns the panels off as [`closed`]; else it turns on those it turned off, as [`open`],
+/// with the note at `note`. Nothing while the lid can't be told (`None`).
 ///
 /// # Errors
 ///
@@ -261,10 +261,11 @@ pub async fn check(
     state: &State,
     profiles: Option<&Profiles>,
     lid_closed: Option<bool>,
+    note: Option<&Path>,
 ) -> Result<(), IpcError> {
     match lid_closed {
-        Some(true) if is_on(state) => closed(client, profiles).await.map(drop),
-        Some(_) => open(client).await.map(drop),
+        Some(true) if is_on(state) => closed(client, profiles, note).await.map(drop),
+        Some(_) => open(client, note).await.map(drop),
         None => Ok(()),
     }
 }
@@ -288,7 +289,7 @@ pub async fn sync(
             client.run(&binding).await?;
         }
         if lid_closed == Some(true) {
-            closed(&mut client, profiles).await?;
+            closed(&mut client, profiles, note_path().as_deref()).await?;
         }
         return Ok(());
     }
@@ -297,7 +298,7 @@ pub async fn sync(
         // file without them: nothing is bound then, as wanted.
         crate::best_effort::repeated_later(client.run(&unbinding).await);
     }
-    open(&mut client).await.map(drop)
+    open(&mut client, note_path().as_deref()).await.map(drop)
 }
 
 /// The outputs once sway has reported the same names for a moment: closing the lid at the dock

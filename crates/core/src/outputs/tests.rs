@@ -381,6 +381,7 @@ fn hook_env(dir: &std::path::Path, shared: &str) -> super::hooks::HookEnv {
         programs: super::mirror::Programs::Session,
         started: false,
         declared: None,
+        lid_note: None,
     }
 }
 
@@ -423,6 +424,7 @@ fn the_displays_hook_switches_a_display_on_and_starts_no_mirror_without_profiles
         programs: super::mirror::Programs::Session,
         started: false,
         declared: None,
+        lid_note: None,
     };
     let sway = with_outputs(&[ALL_OFF]);
     let switched = block_on(super::hooks::displays(
