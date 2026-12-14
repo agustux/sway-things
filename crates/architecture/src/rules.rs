@@ -239,6 +239,10 @@ pub const BLOCKING_READS: &[(&str, &str)] = &[
         "core::bar::starter::handover_commands",
         "reads the user's sway config file the handover changes",
     ),
+    (
+        "core::wallpaper::photos::download::is_downloaded",
+        "hashes a downloaded wallpaper photo, a file of several megabytes",
+    ),
 ];
 
 /// The names of [`BLOCKING_READS`], for [`Analysis::build_with`].

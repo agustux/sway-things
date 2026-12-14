@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-15 20:19+0100\n"
+"POT-Creation-Date: 2026-12-15 20:34+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -11963,6 +11963,34 @@ msgstr ""
 #: crates/core/src/wallpaper/cycle.rs
 #, rust-format
 msgid "the timer can't be started: {error}"
+msgstr ""
+
+#: crates/core/src/wallpaper/photos/download.rs
+msgid "curl isn't installed"
+msgstr ""
+
+#: crates/core/src/wallpaper/photos/download.rs
+msgid "the download failed"
+msgstr ""
+
+#. TRANSLATORS: {message} is curl's message, in English.
+#: crates/core/src/wallpaper/photos/download.rs
+#, rust-format
+msgid "the download failed: {message}"
+msgstr ""
+
+#: crates/core/src/wallpaper/photos/download.rs
+msgid "the server refuses more downloads for now"
+msgstr ""
+
+#: crates/core/src/wallpaper/photos/download.rs
+msgid "the downloaded file isn't the photo"
+msgstr ""
+
+#. TRANSLATORS: {message} is the operating system's message.
+#: crates/core/src/wallpaper/photos/download.rs
+#, rust-format
+msgid "the photo can't be saved: {message}"
 msgstr ""
 
 #: crates/core/src/watch.rs

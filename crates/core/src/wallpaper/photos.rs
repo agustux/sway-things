@@ -18,6 +18,8 @@
 //! # Ok::<(), Box<dyn std::error::Error>>(())
 //! ```
 
+mod download;
+
 use std::collections::HashSet;
 use std::fmt;
 use std::path::Path;
@@ -25,6 +27,8 @@ use std::path::Path;
 use toml_edit::{DocumentMut, Item, Table};
 
 use super::collection::is_picture;
+
+pub use download::{CURL, Failure, download, downloaded, folder, is_downloaded, missing, remove};
 
 /// The only place the photos are downloaded from: the photo repository's files at a tag.
 pub const SOURCE: &str = "https://raw.githubusercontent.com/mowi12/sway-things-wallpapers/";
@@ -95,9 +99,9 @@ impl Index {
     ///
     /// The first problem found.
     pub fn parse(text: &str) -> Result<Self, IndexError> {
-        let document: DocumentMut = text
-            .parse()
-            .map_err(|error: toml_edit::TomlError| IndexError::Syntax(error.message().to_owned()))?;
+        let document: DocumentMut = text.parse().map_err(|error: toml_edit::TomlError| {
+            IndexError::Syntax(error.message().to_owned())
+        })?;
         if document.get("version").and_then(Item::as_integer) != Some(VERSION) {
             return Err(IndexError::Version);
         }
@@ -148,6 +152,16 @@ impl Index {
         let name = path.file_name()?.to_str()?;
         self.photos.iter().find(|photo| photo.file_name() == name)
     }
+}
+
+/// `bytes` in megabytes, rounded up, as the size of photos is shown.
+pub fn megabytes(bytes: u64) -> u64 {
+    bytes.div_ceil(1_000_000)
+}
+
+/// The size of `photos` in bytes.
+pub fn bytes_of(photos: &[&Photo]) -> u64 {
+    photos.iter().map(|photo| photo.bytes).sum()
 }
 
 /// Reads one photo of the index; the name of the first field that is missing or wrong.
