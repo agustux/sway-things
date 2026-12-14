@@ -15,7 +15,7 @@ optdepends=('webp-pixbuf-loader: WebP wallpapers')
 conflicts=(sway-things-git)
 # The release tarball vendors every crate and points cargo at vendor/, so the build needs no network.
 source=("$url/releases/download/v$pkgver/$pkgname-$pkgver.tar.xz")
-sha256sums=('43ca1373c4531e21d9110756c45d69a9bac9bb03c3c0d08788a327e2b43dba57')
+sha256sums=('9138610364d5e0fd84dd931e4982148b889003ae398dcddd0b454ca54a479a78')
 
 build() {
   cd "$pkgname-$pkgver"
