@@ -27,6 +27,11 @@
 # (committed changes only), from a copy of the PKGBUILD whose source points at a clone of the checkout; .SRCINFO and
 # namcap still check the PKGBUILD as it is.
 #
+# arch-release: the release package sway-things (packaging/aur/sway-things/) in the same container, from the tarball and
+# the PKGBUILD with its checksum that scripts/make-tarball.sh writes next to it, as the release publishes them. The
+# committed .SRCINFO is compared with the committed PKGBUILD (all fields), then it builds, checks with namcap and installs
+# as above. makepkg -s needs the network for the dependencies; the build itself uses only the tarball's vendor/.
+#
 # Usage: scripts/build-packages.sh --container NAME|all [--tarball FILE] [--local]
 #
 # Needs docker or podman (CONTAINER_ENGINE overrides the choice), and without --tarball what scripts/make-tarball.sh
@@ -141,23 +146,63 @@ build_fedora() {
   build_rpm sway-things.spec no-changelogname-tag
 }
 
-# Inside the container: build the AUR package sway-things-git.
-build_arch_git() {
+# Inside the container: update the keyring and the system, so makepkg installs current dependencies.
+update_arch() {
   sudo pacman -Sy --noconfirm --needed archlinux-keyring
   sudo pacman -Su --noconfirm
+}
 
+# Inside the container: compare the .SRCINFO in the current directory with makepkg --printsrcinfo of the PKGBUILD there.
+# For the -git package RECIPE, without pkgver, which pkgver() sets.
+without_pkgver() {
+  grep -v '^[[:space:]]*pkgver = '
+}
+check_srcinfo() {
+  local recipe=$1 filter=cat
+  if [[ $recipe == *-git ]]; then
+    filter=without_pkgver
+  fi
+  echo "Comparing .SRCINFO with makepkg --printsrcinfo"
+  if ! diff -u --label .SRCINFO --label 'makepkg --printsrcinfo' <($filter <.SRCINFO) \
+    <(makepkg --printsrcinfo | $filter); then
+    echo "error: .SRCINFO is out of date; run scripts/update-srcinfo.sh" >&2
+    exit 1
+  fi
+}
+
+# Inside the container: build the package PKGNAME with the PKGBUILD in the current directory, check the PKGBUILD NAMCAP
+# and the package with namcap, install it and run it.
+make_arch_package() {
+  local pkgname=$1 namcap_pkgbuild=$2
+  makepkg --syncdeps --noconfirm
+
+  # namcap after the build, so it isn't there while makepkg looks for missing dependencies.
+  sudo pacman -S --noconfirm --needed namcap
+  # Not the -debug package: its build-id links point into the main package, which namcap reports as errors.
+  local packages=(./"$pkgname"-[0-9]*.pkg.tar.zst)
+  local report
+  report=$(namcap "$namcap_pkgbuild" "${packages[@]}")
+  printf '%s\n' "$report"
+  if grep -q ' E: ' <<<"$report"; then
+    echo "error: namcap found errors" >&2
+    exit 1
+  fi
+
+  sudo pacman -U --noconfirm "${packages[@]}"
+  sway-things --version
+  sway-things --help
+  echo "The package $pkgname built and installed."
+}
+
+# Inside the container: build the AUR package sway-things-git.
+build_arch_git() {
+  update_arch
   local recipe=$PWD/packaging/aur/sway-things-git
   local build=$HOME/build
   rm -rf "$build"
-  cp -r "$recipe" "$build"
+  cp -R "$recipe" "$build"
   cd "$build"
-
-  echo "Comparing .SRCINFO with makepkg --printsrcinfo"
-  if ! diff -u --label .SRCINFO --label 'makepkg --printsrcinfo' <(grep -v '^[[:space:]]*pkgver = ' .SRCINFO) \
-    <(makepkg --printsrcinfo | grep -v '^[[:space:]]*pkgver = '); then
-    echo "error: .SRCINFO is out of date; run makepkg --printsrcinfo >.SRCINFO in packaging/aur/sway-things-git" >&2
-    exit 1
-  fi
+  check_srcinfo "$recipe"
 
   local repo=/work/local/sway-things.git
   if [[ -d $repo ]]; then
@@ -171,24 +216,23 @@ build_arch_git() {
     fi
   fi
 
-  makepkg --syncdeps --noconfirm
+  make_arch_package sway-things-git "$recipe/PKGBUILD"
+}
 
-  # namcap after the build, so it isn't there while makepkg looks for missing dependencies.
-  sudo pacman -S --noconfirm --needed namcap
-  # Not the -debug package: its build-id links point into the main package, which namcap reports as errors.
-  local packages=(./sway-things-git-[0-9]*.pkg.tar.zst)
-  local report
-  report=$(namcap "$recipe/PKGBUILD" "${packages[@]}")
-  printf '%s\n' "$report"
-  if grep -q ' E: ' <<<"$report"; then
-    echo "error: namcap found errors" >&2
-    exit 1
-  fi
+# Inside the container: build the release package sway-things from the tarball and the PKGBUILD that
+# scripts/make-tarball.sh wrote next to it, in /work/input. makepkg finds the tarball next to the PKGBUILD, so it
+# downloads nothing, and the build runs from vendor/ (--frozen).
+build_arch_release() {
+  update_arch
+  local recipe=$PWD/packaging/aur/sway-things
+  local build=$HOME/build
+  rm -rf "$build"
+  cp -R "$recipe" "$build"
+  cd "$build"
+  check_srcinfo "$recipe"
 
-  sudo pacman -U --noconfirm "${packages[@]}"
-  sway-things --version
-  sway-things --help
-  echo "The package sway-things-git built and installed."
+  cp /work/input/PKGBUILD /work/input/sway-things-*.tar.xz .
+  make_arch_package sway-things "$build/PKGBUILD"
 }
 
 container=""
@@ -222,6 +266,7 @@ if [[ -n $build ]]; then
     debian-13) build_debian_13 ;;
     ubuntu-26.04) build_ubuntu_26_04 ;;
     arch-git) build_arch_git ;;
+    arch-release) build_arch_release ;;
     *)
       echo "error: unknown package build: $build" >&2
       exit 1
@@ -248,7 +293,7 @@ fi
 # The builds get the release tarball and the files next to it, made from HEAD unless --tarball names them.
 for name in "${names[@]}"; do
   case $name in
-    opensuse-tumbleweed | fedora | debian-13 | ubuntu-26.04)
+    opensuse-tumbleweed | fedora | debian-13 | ubuntu-26.04 | arch-release)
       if [[ -z $tarball ]]; then
         if [[ -n $(git status --porcelain) ]]; then
           echo "warning: uncommitted changes aren't built, only HEAD" >&2
@@ -288,6 +333,14 @@ for name in "${names[@]}"; do
       files+=(packaging/debian/control)
       mkdir "$context/input"
       cp "$tarball" "$(dirname "$tarball")/debian.tar.gz" "$context/input/"
+      ;;
+    # makepkg -s installs the build dependencies with pacman, so the release package needs the network too; its build
+    # itself runs offline (--frozen, from vendor/).
+    arch-release)
+      files+=(packaging/aur/sway-things)
+      network=()
+      mkdir "$context/input"
+      cp "$tarball" "$(dirname "$tarball")/PKGBUILD" "$context/input/"
       ;;
     # The -git package clones its source from GitHub and fetches the crates in prepare(), as it does for users.
     arch-git)
