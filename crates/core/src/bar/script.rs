@@ -350,7 +350,13 @@ mod tests {
                 .collect();
             assert_eq!(split(&text, Some(home)), Some(expanded), "{text}");
         }
-        assert_eq!(join(&words(&["~/a b"])), "~/'a b'");
+        // Only what needs quotes gets them, and `~/` stays outside them.
+        assert_eq!(
+            join(&words(&[
+                "date", "+%H:%M", "~/bin/x", "~/a b", "a b", "it's", "~/", ""
+            ])),
+            "date +%H:%M ~/bin/x ~/'a b' 'a b' 'it'\\''s' '~/' ''"
+        );
     }
 
     #[test]

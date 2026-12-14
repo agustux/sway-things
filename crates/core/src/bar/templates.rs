@@ -589,6 +589,28 @@ mod tests {
     }
 
     #[test]
+    fn templates_have_their_category_and_agents_their_name() {
+        use super::super::catalog::Category;
+        for (id, category) in [
+            ("camera", Category::Privacy),
+            ("updates", Category::System),
+            ("vpn", Category::NetworkAudio),
+            ("power", Category::Basics),
+            ("notifications", Category::Basics),
+            ("pomodoro", Category::Custom),
+        ] {
+            assert_eq!(find(id).unwrap().category(), category, "{id}");
+        }
+        assert_eq!(agent_name("claude"), Some("Claude"));
+        assert_eq!(agent_name("codex"), Some("Codex"));
+        assert_eq!(agent_name("x"), None);
+        assert_eq!(
+            sample("custom/ai-usage#codex").map(|(text, _)| text),
+            Some("Codex 󰅐 42%".to_owned())
+        );
+    }
+
+    #[test]
     fn the_agents_pill_is_a_drawer_of_the_main_agent_and_the_others() {
         let files = WaybarFiles {
             dir: PathBuf::from("/w"),

@@ -652,6 +652,21 @@ mod tests {
     }
 
     #[test]
+    fn margins_are_read_as_css_reads_them() {
+        let margins = |bar: serde_json::Value| margins(bar.as_object().unwrap());
+        assert_eq!(margins(json!({"margin": 5})), [5; 4]);
+        assert_eq!(margins(json!({"margin": "5"})), [5; 4]);
+        assert_eq!(margins(json!({"margin": "1 2"})), [1, 2, 1, 2]);
+        assert_eq!(margins(json!({"margin": "1 2 3"})), [1, 2, 3, 2]);
+        assert_eq!(margins(json!({"margin": "1 2 3 4"})), [1, 2, 3, 4]);
+        assert_eq!(margins(json!({"margin": "1 2 3 4 5"})), [0; 4]);
+        assert_eq!(
+            margins(json!({"margin": "9", "margin-left": 4})),
+            [0, 0, 0, 4]
+        );
+    }
+
+    #[test]
     fn several_bars_give_the_first_and_includes_that_need_a_shell_are_noted() {
         let files = MemoryFiles::new()
             .var("HOME", "/home/u")

@@ -218,6 +218,23 @@ mod tests {
     }
 
     #[test]
+    fn the_files_are_written_only_when_one_changed() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut state = state(dir.path());
+        let files = WaybarFiles::in_config_dir(dir.path());
+        std::fs::create_dir_all(&files.dir).unwrap();
+        let access = crate::include::WriteAccess::for_tests();
+        let write = |state: &State| write(&files, state, &Modules::default(), None, &access);
+        assert!(write(&state).unwrap());
+        assert!(!write(&state).unwrap());
+        // A change of the look writes again.
+        state
+            .set(keys::THEME, None, Setting::Choice("custom".into()), None)
+            .unwrap();
+        assert!(write(&state).unwrap());
+    }
+
+    #[test]
     fn a_fresh_bar_has_the_common_items_of_waybar_s_default_bar() {
         let dir = tempfile::tempdir().unwrap();
         let state = state(dir.path());

@@ -684,6 +684,26 @@ mod tests {
     }
 
     #[test]
+    fn comments_go_and_one_that_doesn_t_end_runs_to_the_end() {
+        assert_eq!(
+            strip_comments("#a { color: \"/*\"; } /* x */ #b {}"),
+            "#a { color: \"/*\"; }   #b {}"
+        );
+        assert_eq!(strip_comments("#a {} /* open"), "#a {}  ");
+        assert_eq!(strip_comments("#a {} /* open *"), "#a {}  ");
+    }
+
+    #[test]
+    fn a_stylesheet_of_up_to_a_mebibyte_is_read() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("style.css");
+        std::fs::write(&path, vec![b' '; 1024 * 1024]).unwrap();
+        assert!(read_limited(&path).is_some());
+        std::fs::write(&path, vec![b' '; 1024 * 1024 + 1]).unwrap();
+        assert_eq!(read_limited(&path), None);
+    }
+
+    #[test]
     fn broken_css_doesn_t_break_out() {
         // Comments, strings with braces, a rule that isn't closed, stray braces.
         let css = "/* } window { */ #a { font-family: \"a}b\"; }\n\
