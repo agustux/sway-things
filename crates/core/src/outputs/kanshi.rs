@@ -348,6 +348,10 @@ impl KanshiFiles {
     /// # Errors
     ///
     /// [`KanshiError::Foreign`] if ours is someone else's, else the error of writing.
+    ///
+    /// # Blocking
+    ///
+    /// Writes the files, each synced to the disk.
     pub fn write(&self, text: &str) -> Result<bool, KanshiError> {
         let mut written = false;
         match std::fs::read_to_string(&self.ours) {

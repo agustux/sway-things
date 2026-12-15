@@ -180,6 +180,10 @@ pub fn texts(
 ///
 /// The first [`super::BarError`]: a file that isn't ours or can't be written; the others are
 /// still written.
+///
+/// # Blocking
+///
+/// Writes the files, each synced to the disk. [`write_unblocked`] does it on the blocking pool.
 pub fn write(
     files: &WaybarFiles,
     state: &State,
@@ -208,6 +212,10 @@ pub async fn write_unblocked(
 }
 
 /// Writes each of `texts` (from [`texts`]) where it changed. Says whether any was written.
+///
+/// # Blocking
+///
+/// Writes the files.
 fn write_texts(
     texts: Vec<(std::path::PathBuf, &'static str, String)>,
 ) -> Result<bool, super::BarError> {

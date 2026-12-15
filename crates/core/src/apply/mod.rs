@@ -1456,6 +1456,10 @@ fn not_followed(followed: &mut Vec<FollowUp>, follow_ups: Vec<FollowUp>) -> Vec<
 ///
 /// A participant may read the user's directories to see what is there (a method call the
 /// architecture test can't follow), so [`Applier::persist`] runs this on the blocking pool.
+///
+/// # Blocking
+///
+/// Writes the files of other programs, each synced to the disk.
 fn keep_other_files(
     state: &State,
     dirs: Option<&crate::paths::Dirs>,

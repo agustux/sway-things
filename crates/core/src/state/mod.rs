@@ -748,6 +748,11 @@ impl State {
     /// [`StateError::Io`] if the snapshot or a file can't be written. Without the snapshot
     /// nothing is replaced; files written before a failing one stay written. The state stays
     /// dirty.
+    ///
+    /// # Blocking
+    ///
+    /// Writes the snapshot and the files, each synced to the disk (`fsync`), which waits as
+    /// long as the disk is busy. [`State::save_unblocked`] does it on the blocking pool.
     pub fn save(&mut self, _access: &WriteAccess) -> Result<(), StateError> {
         self.write_changed()
     }
@@ -774,6 +779,10 @@ impl State {
     }
 
     /// Writes the changed files after a snapshot, as [`State::save`] says.
+    ///
+    /// # Blocking
+    ///
+    /// Writes and syncs the files.
     fn write_changed(&mut self) -> Result<(), StateError> {
         if !self.is_dirty() {
             return Ok(());

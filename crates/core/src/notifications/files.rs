@@ -228,6 +228,10 @@ impl Files {
     /// # Errors
     ///
     /// [`FileError::Foreign`] if ours is someone else's, else the error of writing.
+    ///
+    /// # Blocking
+    ///
+    /// Writes mako's files, each synced to the disk.
     pub fn write_mako(&self, text: &str, create: bool) -> Result<bool, FileError> {
         let mut written = write_ours(&self.mako_ours, text, |old| {
             old.starts_with(&format!("# {HEADER}"))
@@ -249,6 +253,10 @@ impl Files {
     /// # Errors
     ///
     /// [`FileError::Foreign`] if one is someone else's, else the error of writing.
+    ///
+    /// # Blocking
+    ///
+    /// Writes the files of `swaync`, each synced to the disk.
     pub fn write_swaync(&self, config: &str, style: &str) -> Result<bool, FileError> {
         let config_written = write_ours(&self.swaync_config, config, |old| {
             old.contains(&format!("\"$comment\": \"{HEADER}\""))
@@ -274,6 +282,10 @@ fn is_foreign(path: &Path, is_ours: impl Fn(&str) -> bool) -> bool {
 
 /// Writes `text` to `path` unless it holds it already; an empty file is ours to fill, one with
 /// something in it only if `is_ours` says so.
+///
+/// # Blocking
+///
+/// Writes the file, synced to the disk.
 fn write_ours(path: &Path, text: &str, is_ours: impl Fn(&str) -> bool) -> Result<bool, FileError> {
     match std::fs::read_to_string(path) {
         Ok(old) if old == text => return Ok(false),

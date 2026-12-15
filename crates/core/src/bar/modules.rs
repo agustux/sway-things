@@ -199,6 +199,11 @@ impl Modules {
     ///
     /// [`ModulesError::Foreign`] if the file there doesn't start with our header,
     /// [`ModulesError::Io`] if it can't be written.
+    ///
+    /// # Blocking
+    ///
+    /// Writes the file, synced to the disk. [`Modules::save_unblocked`] does it on the blocking
+    /// pool.
     pub fn save(&self, path: &Path, _access: &WriteAccess) -> Result<(), ModulesError> {
         self.write_to(path)
     }
@@ -219,6 +224,10 @@ impl Modules {
     }
 
     /// Writes the definitions as [`Modules::save`] says.
+    ///
+    /// # Blocking
+    ///
+    /// Writes the file.
     fn write_to(&self, path: &Path) -> Result<(), ModulesError> {
         match std::fs::read_to_string(path) {
             Ok(old) => {

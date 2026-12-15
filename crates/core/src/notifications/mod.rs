@@ -227,6 +227,10 @@ pub(crate) fn start_now() -> SwayCmd {
 ///
 /// If it can't be started, e.g. isn't installed; [`std::io::ErrorKind::Unsupported`] for
 /// [`Daemon::Other`].
+///
+/// # Blocking
+///
+/// Writes the daemon's config, synced to the disk.
 #[allow(
     clippy::zombie_processes,
     reason = "the daemon outlives the hook, which ends right after starting it"

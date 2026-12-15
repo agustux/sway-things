@@ -14,11 +14,19 @@ use std::path::{Path, PathBuf};
 ///
 /// If `path` is a symbolic link, the file it points to is replaced and the link stays, so a
 /// file that lives in a dotfiles repository keeps living there.
+///
+/// # Blocking
+///
+/// Writes the file and syncs it and its directory to the disk (`fsync`).
 pub(crate) fn write(path: &Path, text: &str) -> io::Result<()> {
     stage(path, text, "tmp")?.commit()
 }
 
 /// Replaces the contents of `path` with `bytes`, as [`write`] does with text.
+///
+/// # Blocking
+///
+/// Writes the file and syncs it and its directory to the disk (`fsync`).
 pub(crate) fn write_bytes(path: &Path, bytes: &[u8]) -> io::Result<()> {
     stage_bytes(path, bytes, "tmp")?.commit()
 }
@@ -31,6 +39,10 @@ pub(crate) fn write_bytes(path: &Path, bytes: &[u8]) -> io::Result<()> {
 /// # Errors
 ///
 /// `AlreadyExists` if something is at `path`, and any I/O error.
+///
+/// # Blocking
+///
+/// Writes the file and syncs it and its directory to the disk (`fsync`).
 pub(crate) fn create_new(path: &Path, text: &str) -> io::Result<()> {
     if fs::symlink_metadata(path).is_ok() {
         return Err(io::Error::new(
@@ -54,11 +66,19 @@ pub(crate) struct Staged {
 /// Stages `text` for `path` ([`Staged`]), as `.<name>.<pid>.<suffix>` in the directory of the
 /// file `path` is or points to; missing directories are created. A file of that name that a
 /// crashed process with the same id left behind is removed first, so it never blocks a write.
+///
+/// # Blocking
+///
+/// Writes the temporary file and syncs it to the disk (`fsync`).
 pub(crate) fn stage(path: &Path, text: &str, suffix: &str) -> io::Result<Staged> {
     stage_bytes(path, text.as_bytes(), suffix)
 }
 
 /// Stages `bytes` for `path`, as [`stage`] does with text.
+///
+/// # Blocking
+///
+/// Writes the temporary file and syncs it to the disk (`fsync`).
 fn stage_bytes(path: &Path, bytes: &[u8], suffix: &str) -> io::Result<Staged> {
     // Only an existing path can be a link; `canonicalize` follows it to the real file.
     let target = match fs::canonicalize(path) {
@@ -105,6 +125,10 @@ impl Staged {
 
     /// Renames the temporary file over the file it replaces, so exactly the bytes that were
     /// checked are in place.
+    ///
+    /// # Blocking
+    ///
+    /// Syncs the directory to the disk (`fsync`).
     pub(crate) fn commit(mut self) -> io::Result<()> {
         fs::rename(&self.temporary, &self.target)?;
         self.committed = true;
@@ -115,6 +139,10 @@ impl Staged {
     /// Links the temporary file into place only if nothing is at the file it is for: `link`
     /// fails with `AlreadyExists` where `rename` would replace. The temporary name goes either
     /// way.
+    ///
+    /// # Blocking
+    ///
+    /// Syncs the directory to the disk (`fsync`).
     pub(crate) fn commit_new(self) -> io::Result<()> {
         fs::hard_link(&self.temporary, &self.target)?;
         sync_directory(&self.target);
@@ -132,6 +160,10 @@ impl Drop for Staged {
 
 /// Makes the new name of `target` durable by syncing its directory. Not every file system can
 /// sync a directory, and the data is in place already, so a failure is none of the write's.
+///
+/// # Blocking
+///
+/// Syncs the directory to the disk (`fsync`).
 fn sync_directory(target: &Path) {
     if let Some(directory) = target.parent() {
         if let Ok(directory) = File::open(directory) {

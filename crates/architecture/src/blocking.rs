@@ -14,6 +14,8 @@
 //! **Primitives** ([`Primitive`]):
 //! - `std::thread::sleep`;
 //! - `std::fs::read_dir`, and every method call `.read_dir()` (`Path::read_dir`);
+//! - every method call `.sync_all()` or `.sync_data()` (`File::sync_all`): `fsync`, which waits
+//!   for the disk and has no upper bound while it is busy;
 //! - `block_on` of an executor (`async_io::block_on`, `futures_lite::future::block_on`, …);
 //! - synchronous `std::process`: a method call `.status()`, `.output()`, `.wait()` or
 //!   `.wait_with_output()` in a function that names `std::process::Command` or
@@ -32,11 +34,14 @@
 //! ([`Primitive::Read`]). The functions given as exempt (fast, bounded scans) never block.
 //!
 //! **Calls** are paths that name a function node: `a::b::f(..)`, `Type::f(..)`, `Self::f(..)`,
-//! `f(..)` after `use a::b::f`, and such a path passed as a value (`.map(Self::read)`), and a method
-//! called on `self` (`self.f()`, as `Self::f`). A use of a static calls its initializer: its path,
-//! or its name alone when written in upper case (`APPS.with(..)`), which a local never is. Other
-//! method calls (`x.f()`, `self.field.f()`) are not followed: without types their receiver is
-//! unknown. Calls inside macro bodies that parse as expressions (`format!`, `glib::clone!`) count.
+//! `f(..)` after `use a::b::f`, and such a path passed as a value (`.map(Self::read)`), a method
+//! called on `self` (`self.f()`, as `Self::f`), and one called on a field of `self` whose type the
+//! struct names as a type of the workspace (`self.state.save()`, as `State::save`). A use of a
+//! static calls its initializer: its path, or its name alone when written in upper case
+//! (`APPS.with(..)`), which a local never is. Other method calls (`x.f()`, `self.field.f()` of a
+//! field of another type, such as `Option<State>`) are not followed: without types their receiver
+//! is unknown. Calls inside macro bodies that parse as expressions (`format!`, `glib::clone!`)
+//! count.
 //!
 //! A function **blocks** when its body uses a primitive or calls a function that blocks. What runs
 //! in the closure (or the function) given to `gio::spawn_blocking`, `blocking::unblock` or
@@ -59,6 +64,8 @@ pub enum Primitive {
     Sleep,
     /// `std::fs::read_dir` or `Path::read_dir`.
     ReadDir,
+    /// `File::sync_all` or `File::sync_data`.
+    Sync,
     /// `block_on` of an executor.
     BlockOn,
     /// `status`, `output`, `wait` or `wait_with_output` of `std::process`.
@@ -78,6 +85,7 @@ impl Primitive {
         match self {
             Self::Sleep => "std::thread::sleep",
             Self::ReadDir => "read_dir",
+            Self::Sync => "fsync",
             Self::BlockOn => "block_on",
             Self::Process => "std::process (synchronous)",
             Self::LockWait => "core::session::lock::Lock::wait",
@@ -188,9 +196,10 @@ impl Analysis {
     /// [`Analysis::build`], with the functions named in `reads` (full names) blocking like a
     /// primitive: they read a file of the user's ([`Primitive::Read`]).
     pub fn build_with(graph: &Graph, exempt: &[&str], reads: &[&str]) -> Self {
+        let fields = fields(graph);
         let mut functions = Vec::new();
         for (index, module) in graph.modules().iter().enumerate() {
-            collect(graph, index, module.items(), &mut functions);
+            collect(graph, &fields, index, module.items(), &mut functions);
         }
         let mut by_key: BTreeMap<(usize, Vec<String>), Vec<usize>> = BTreeMap::new();
         for (index, function) in functions.iter().enumerate() {
@@ -352,14 +361,14 @@ fn path_segments(path: &syn::Path) -> Vec<String> {
 }
 
 /// The functions of one module's items.
-fn collect(graph: &Graph, module: usize, items: &[Item], out: &mut Vec<Function>) {
+fn collect(graph: &Graph, fields: &Fields, module: usize, items: &[Item], out: &mut Vec<Function>) {
     for item in items {
         if graph::test_only(graph::item_attrs(item)) {
             continue;
         }
         match item {
             Item::Fn(function) => out.push(node(
-                graph,
+                (graph, fields),
                 module,
                 None,
                 &function.sig,
@@ -370,6 +379,7 @@ fn collect(graph: &Graph, module: usize, items: &[Item], out: &mut Vec<Function>
             Item::Static(item) => {
                 out.extend(initializer(
                     graph,
+                    fields,
                     module,
                     &item.ident,
                     &item.attrs,
@@ -381,6 +391,7 @@ fn collect(graph: &Graph, module: usize, items: &[Item], out: &mut Vec<Function>
                     if !graph::test_only(&local.attrs) {
                         out.extend(initializer(
                             graph,
+                            fields,
                             module,
                             &local.ident,
                             &local.attrs,
@@ -402,7 +413,7 @@ fn collect(graph: &Graph, module: usize, items: &[Item], out: &mut Vec<Function>
                     if let ImplItem::Fn(function) = item {
                         if !graph::test_only(&function.attrs) {
                             out.push(node(
-                                graph,
+                                (graph, fields),
                                 module,
                                 Some(&owner),
                                 &function.sig,
@@ -422,7 +433,7 @@ fn collect(graph: &Graph, module: usize, items: &[Item], out: &mut Vec<Function>
                             (&function.default, graph::test_only(&function.attrs))
                         {
                             out.push(node(
-                                graph,
+                                (graph, fields),
                                 module,
                                 Some(&owner),
                                 &function.sig,
@@ -442,7 +453,7 @@ fn collect(graph: &Graph, module: usize, items: &[Item], out: &mut Vec<Function>
 /// The node of a function of `module` with a body: a free one, or one of the type or trait
 /// `owner` (its module and path).
 fn node(
-    graph: &Graph,
+    (graph, fields): (&Graph, &Fields),
     module: usize,
     owner: Option<&(usize, Vec<String>)>,
     signature: &syn::Signature,
@@ -465,7 +476,7 @@ fn node(
         is_async: signature.asyncness.is_some(),
         origin,
         documented: documented(attrs),
-        uses: body_uses(graph, module, owner, |body| {
+        uses: body_uses(graph, fields, module, owner, |body| {
             body.visit_signature(signature);
             body.visit_block(block);
         }),
@@ -521,6 +532,7 @@ impl<'ast> Visit<'ast> for SignatureTypes<'_> {
 /// use. `None` for a `const { … }` initializer, which runs at compile time.
 fn initializer(
     graph: &Graph,
+    fields: &Fields,
     module: usize,
     ident: &syn::Ident,
     attrs: &[Attribute],
@@ -542,9 +554,50 @@ fn initializer(
         is_async: false,
         origin: Origin::Static,
         documented: documented(attrs),
-        uses: body_uses(graph, module, None, |body| body.visit_expr(init)),
+        uses: body_uses(graph, fields, module, None, |body| body.visit_expr(init)),
         signature: Vec::new(),
     })
+}
+
+/// Per struct of the workspace (its module and path), the type of each named field that is a
+/// type of the workspace too, as its module and path: `Applier`'s `state` is `core::state`'s
+/// `State`. A field of another type (`Option<State>`, `V`, `RefCell<…>`) is left out.
+type Fields = BTreeMap<(usize, Vec<String>), BTreeMap<String, (usize, Vec<String>)>>;
+
+fn fields(graph: &Graph) -> Fields {
+    let mut out = Fields::new();
+    for (module, data) in graph.modules().iter().enumerate() {
+        for item in data.items() {
+            let Item::Struct(definition) = item else {
+                continue;
+            };
+            let syn::Fields::Named(named) = &definition.fields else {
+                continue;
+            };
+            let types: BTreeMap<String, (usize, Vec<String>)> = named
+                .named
+                .iter()
+                .filter_map(|field| {
+                    let syn::Type::Path(ty) = &field.ty else {
+                        return None;
+                    };
+                    if ty.qself.is_some() {
+                        return None;
+                    }
+                    let Some(Named::Item(found, path)) =
+                        graph.resolve_named(module, &path_segments(&ty.path))
+                    else {
+                        return None;
+                    };
+                    Some((field.ident.as_ref()?.to_string(), (found, path)))
+                })
+                .collect();
+            if !types.is_empty() {
+                out.insert((module, vec![definition.ident.to_string()]), types);
+            }
+        }
+    }
+    out
 }
 
 /// The module and path that define the type of an `impl`.
@@ -565,12 +618,14 @@ fn self_type(graph: &Graph, module: usize, ty: &syn::Type) -> Option<(usize, Vec
 /// The uses of a body, which `fill` visits.
 fn body_uses<'g>(
     graph: &'g Graph,
+    fields: &'g Fields,
     module: usize,
     owner: Option<&'g (usize, Vec<String>)>,
     fill: impl FnOnce(&mut Body<'g>),
 ) -> Vec<Use> {
     let mut body = Body {
         graph,
+        fields,
         module,
         owner,
         off_thread: false,
@@ -598,6 +653,7 @@ fn body_uses<'g>(
 /// Collects the uses of one body.
 struct Body<'g> {
     graph: &'g Graph,
+    fields: &'g Fields,
     module: usize,
     owner: Option<&'g (usize, Vec<String>)>,
     off_thread: bool,
@@ -743,18 +799,35 @@ impl<'ast> Visit<'ast> for Body<'_> {
         let line = graph::line(call.method.span());
         match method.as_str() {
             "read_dir" => self.push(Target::Primitive(Primitive::ReadDir), call.method.span()),
+            "sync_all" | "sync_data" => {
+                self.push(Target::Primitive(Primitive::Sync), call.method.span());
+            }
             "status" | "output" | "wait" | "wait_with_output" => {
                 self.process_calls.push((line, self.off_thread));
             }
             _ => {}
         }
-        // `self.f()` calls `Self::f`; on any other receiver the type is unknown.
-        if let (Expr::Path(receiver), Some((owner, path))) = (&*call.receiver, self.owner) {
-            if receiver.qself.is_none() && receiver.path.is_ident("self") {
-                let mut path = path.clone();
-                path.push(method);
-                self.push(Target::Function(*owner, path), call.method.span());
+        // `self.f()` calls `Self::f`, `self.field.f()` the `f` of the field's type when the
+        // struct names a type of the workspace; on any other receiver the type is unknown.
+        let receiver = match &*call.receiver {
+            Expr::Path(receiver) if receiver.qself.is_none() && receiver.path.is_ident("self") => {
+                self.owner.cloned()
             }
+            Expr::Field(syn::ExprField {
+                base,
+                member: syn::Member::Named(field),
+                ..
+            }) if matches!(&**base, Expr::Path(base) if base.qself.is_none() && base.path.is_ident("self")) => {
+                self.owner
+                    .and_then(|owner| self.fields.get(owner))
+                    .and_then(|fields| fields.get(&field.to_string()))
+                    .cloned()
+            }
+            _ => None,
+        };
+        if let Some((owner, mut path)) = receiver {
+            path.push(method);
+            self.push(Target::Function(owner, path), call.method.span());
         }
         visit::visit_expr_method_call(self, call);
     }

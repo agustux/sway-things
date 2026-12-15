@@ -155,6 +155,10 @@ impl WaybarFiles {
     ///
     /// [`BarError::Foreign`] for a file that isn't ours, [`BarError::Io`] if it can't be read or
     /// written.
+    ///
+    /// # Blocking
+    ///
+    /// Writes the file, synced to the disk.
     pub fn write(path: &Path, comment: &str, text: &str) -> Result<bool, BarError> {
         match std::fs::read_to_string(path) {
             Ok(old) if old == text => return Ok(false),

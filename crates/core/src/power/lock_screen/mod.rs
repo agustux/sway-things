@@ -707,6 +707,10 @@ impl WriteError {
 ///
 /// [`WriteError::Foreign`] for a file of someone else's, [`WriteError::Write`] if it can't be
 /// written.
+///
+/// # Blocking
+///
+/// Writes the config, synced to the disk.
 pub fn write_config(path: &Path, text: &str) -> Result<(), WriteError> {
     match std::fs::read_to_string(path) {
         Ok(old) if old == text => return Ok(()),
@@ -724,6 +728,10 @@ pub fn write_config(path: &Path, text: &str) -> Result<(), WriteError> {
 /// # Errors
 ///
 /// Those of [`write_config`], and [`WriteError::NoHome`].
+///
+/// # Blocking
+///
+/// Writes the config of the lock screen, synced to the disk.
 pub fn prepare(look: &Look) -> Result<PathBuf, WriteError> {
     let path = config_path().ok_or(WriteError::NoHome)?;
     write_config(&path, &look.config())?;
