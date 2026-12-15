@@ -3,7 +3,7 @@
 > Part of the [architecture](Architecture.md). The release tarball, the RPM and Debian packages, the openSUSE Build
 > Service, the install script and the AUR. The release steps are in [Releasing](Releasing.md).
 
-- **openSUSE Build Service** (OBS) builds the openSUSE Tumbleweed, Fedora, Debian 13, Ubuntu 26.04 and Arch Linux
+- **openSUSE Build Service** (OBS) builds the openSUSE Tumbleweed and Slowroll, Fedora, Debian 13, Ubuntu and Arch Linux
   packages (and, best effort, Fedora Rawhide and Debian unstable) from one project, from the release tarball with the
   crates vendored, offline (see [Release tarball](#release-tarball), [RPM packages](#rpm-packages),
   [Debian packages](#debian-packages) and [AUR](#aur)). **Arch Linux** also builds the release package with `makepkg`
@@ -137,11 +137,28 @@ Two specs, each following its distribution's guidelines, from the same tarball:
 
 ## openSUSE Build Service
 
-Project `home:mowi12:sway-things`, package `sway-things`, repositories `openSUSE_Tumbleweed`, the supported Fedora
-releases (`Fedora_<N>`), `Debian_13` and `xUbuntu_26.04`, for x86_64 and aarch64, and `Arch_Extra`; Tumbleweed and Arch
-only for x86_64 (Arch Linux builds for no other); Tumbleweed since openSUSE builds aarch64 in another project
-(`openSUSE:Factory:ARM`), which as a second path breaks the x86_64 build and as a repository of its own would need
-another copy of the openSUSE spec. OBS signs the published repositories with the project's key.
+Project `home:mowi12:sway-things`, package `sway-things`, repositories `openSUSE_Tumbleweed` and `openSUSE_Slowroll`
+(x86_64), `openSUSE_Factory_ARM` (Tumbleweed for aarch64, which openSUSE builds in another project), the supported
+Fedora releases (`Fedora_<N>`), `Debian_13` and the supported Ubuntu releases (`xUbuntu_<version>`), for x86_64 and
+aarch64, and `Arch_Extra` (x86_64; Arch Linux builds for no other). OBS signs the published repositories with the
+project's key.
+
+### Which releases get packages
+
+- **The rule:** the project builds every release of a distribution that the distribution still supports, that meets the
+  requirements (GTK 4.18, gtk4-layer-shell, Rust 1.85, sway 1.10) and that OBS offers. Older supported releases that
+  miss the requirements (Debian 12, Ubuntu 24.04) are left out. openSUSE Leap 16 and Mageia 10 have no gtk4-layer-shell.
+- **The check:** `scripts/check-obs-targets.sh` compares the project's repositories with OBS's distributions and the
+  end-of-life dates of endoflife.date, for Fedora, Ubuntu and Debian. It fails for a release past its end of life and
+  for a supported release newer than the newest one built that OBS offers. `.github/workflows/distributions.yml` runs it
+  weekly and opens a maintenance issue with the findings, or comments on the open one (`scripts/report-obs-targets.sh`).
+- **Adding a release:** add its repository in the project's meta with OBS's default name (`osc meta prj -e`, path as
+  OBS's distribution list gives it, x86_64 and aarch64). A new Fedora release needs nothing else: the Fedora spec builds
+  in every RPM repository but the openSUSE ones, and the install script takes Fedora's `VERSION_ID` as it is. A new
+  Ubuntu or Debian release also needs its case in `scripts/install-from-obs.sh` (Ubuntu's codename too, for its
+  derivatives), a fixture in `scripts/check-install-from-obs.sh` and the README.
+- **Dropping a release:** remove its repository from the meta once the distribution ends its support. Installed packages
+  keep working without updates.
 
 - **Development branches, best effort:** `Fedora_Rawhide` and `Debian_Unstable` build from the same files (the Fedora
   spec; the `.dsc` and `debian.tar.gz`). They have no container in the package CI, and a failure there, often a library
@@ -153,8 +170,9 @@ another copy of the openSUSE spec. OBS signs the published repositories with the
   So `sway-things-openSUSE_Tumbleweed.spec` builds in `openSUSE_Tumbleweed` and `sway-things.spec` in every other RPM
   repository, so a new Fedora release needs no new file. The match is on the repository's name in the project, so the
   Tumbleweed repository must keep its default name `openSUSE_Tumbleweed`. Files fetched by a source service count under
-  their plain names. Another openSUSE repository (Slowroll, Leap) would need its own copy,
-  `sway-things-<repository>.spec`.
+  their plain names. Another openSUSE repository needs its own copy, `sway-things-<repository>.spec`: the `_service`
+  fetches the openSUSE spec of the release once more under each name (`download_url` with `filename`), for
+  `openSUSE_Slowroll` and `openSUSE_Factory_ARM`.
 - **Debian and Ubuntu:** the Debian repositories build from `sway-things.dsc` with `debian.tar.gz`, through
   debtransform.
 - **Arch Linux:** `Arch_Extra` (path `Arch:Extra/standard`) builds the release `PKGBUILD`, which finds the tarball
@@ -197,8 +215,13 @@ website serves it as `/install` and `/install.sh`, see [Website](Website.md)).
   line, so a download cut off halfway runs nothing. Downloads go over HTTPS only, with `curl` or `wget`.
 - **What it finds:** the distribution from `/etc/os-release` (`ID`, `VERSION_ID`; Fedora Rawhide by
   `REDHAT_SUPPORT_PRODUCT_VERSION`, Debian unstable by its missing `VERSION_ID`) and the architecture, mapped to the OBS
-  repository. Derivatives aren't mapped to their base (nobody tested them), and Fedora releases count only once OBS has
-  their repository. Arch Linux counts only on x86_64. Anything else changes nothing and points to building from source.
+  repository; Tumbleweed on aarch64 gets `openSUSE_Factory_ARM`. Fedora releases count only once OBS has their
+  repository. Arch Linux and Slowroll count only on x86_64. Anything else changes nothing and points to building from
+  source.
+- **Derivatives** get the packages of their base, by what their family puts in os-release: Ubuntu's by `UBUNTU_CODENAME`
+  (Linux Mint, Pop!_OS), Debian 13's by `ID_LIKE=debian` and `DEBIAN_CODENAME` or `VERSION_CODENAME` `trixie` (LMDE),
+  Arch's by `ID_LIKE=arch` (EndeavourOS, CachyOS, Manjaro), Fedora's by `ID_LIKE=fedora` and their `VERSION_ID` from 40
+  up (Nobara, Ultramarine), which leaves out RHEL and its rebuilds. The script says which base it took.
 - **The key:** OBS signs every repository of the project with one key, whose fingerprint is pinned in the script. The
   script computes the fingerprint of the downloaded key itself (the SHA-1 of the version 4 public-key packet, with
   `base64`, `od` and `sha1sum`), since minimal Debian and Ubuntu systems have no `gpg`, and stops if it differs. It

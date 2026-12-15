@@ -217,10 +217,12 @@ Everything else depends on the page. A page whose tools are missing tells you ho
 
 Packages come from the [openSUSE Build Service](https://build.opensuse.org) project `home:mowi12:sway-things`:
 
-- openSUSE Tumbleweed (x86_64)
-- Fedora, Debian 13 and Ubuntu 26.04 (x86_64 and aarch64)
+- openSUSE Tumbleweed (x86_64 and aarch64) and Slowroll (x86_64)
+- Fedora, Debian 13, Ubuntu 26.04 and 26.10 (x86_64 and aarch64)
 - Arch Linux (x86_64)
 - Fedora Rawhide and Debian unstable, on a best-effort basis. Their packages may lag behind.
+- Distributions built on these, such as Linux Mint, Pop!_OS, EndeavourOS, Manjaro or Nobara, get the packages of their
+  base.
 
 ### One command
 
@@ -246,13 +248,15 @@ sh install.sh
 
 To set it up by hand instead, follow your distribution below.
 
-### openSUSE Tumbleweed
+### openSUSE
 
 ```sh
 repo=https://download.opensuse.org/repositories/home:/mowi12:/sway-things
 sudo zypper addrepo "$repo/openSUSE_Tumbleweed/home:mowi12:sway-things.repo"
 sudo zypper install sway-things
 ```
+
+On aarch64, use `openSUSE_Factory_ARM` instead of `openSUSE_Tumbleweed`. On Slowroll, use `openSUSE_Slowroll`.
 
 ### Fedora
 
@@ -269,7 +273,7 @@ Both ask you to trust the repository's signing key on first use.
 ### Debian and Ubuntu
 
 ```sh
-distribution=Debian_13 # or Debian_Unstable, xUbuntu_26.04
+distribution=Debian_13 # or Debian_Unstable, xUbuntu_26.04, xUbuntu_26.10
 repo=https://download.opensuse.org/repositories/home:/mowi12:/sway-things/$distribution
 sudo mkdir -p /etc/apt/keyrings
 curl -fsSL "$repo/Release.key" | sudo tee /etc/apt/keyrings/sway-things.asc >/dev/null
