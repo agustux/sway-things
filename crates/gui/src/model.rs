@@ -256,6 +256,10 @@ mod imp {
         /// depend on the machine they run on.
         pub(super) looks_for_kanshi: Cell<bool>,
         pub(super) save_planned: Cell<bool>,
+        /// Whether the collapsed sections are being written now, off the main context.
+        pub(super) ui_saving: Cell<bool>,
+        /// Whether they changed again while being written, so they are written once more.
+        pub(super) ui_again: Cell<bool>,
         /// Counts the changes of the outputs, so only the last one has the pictures looked at.
         pub(super) outputs_seen: Cell<u64>,
         /// The GSettings schemas Apps Look & Feel and Accessibility show, watched for changes
@@ -707,21 +711,59 @@ impl Model {
     /// `app.remember_collapsed_sections` is on. A failure to save is shown in the banner above
     /// the page.
     pub fn set_collapsed(&self, page: Page, section: &str, collapsed: bool) {
-        let saved = {
+        {
             let mut core = self.imp().core.borrow_mut();
             let Some(core) = core.as_mut() else { return };
             if !core.ui.set_collapsed(page, section, collapsed) || !remembers_sections(&core.state)
             {
                 return;
             }
-            core.ui.save()
-        };
-        if let Err(error) = saved {
-            self.emit_problem(&trf(
-                msg!("Collapsed sections can’t be remembered: {error}"),
-                &[("error", &error)],
-            ));
         }
+        self.save_ui();
+    }
+
+    /// Says that the collapsed sections couldn't be written.
+    fn emit_ui_unsaved(&self, error: &std::io::Error) {
+        self.emit_problem(&trf(
+            msg!("Collapsed sections can’t be remembered: {error}"),
+            &[("error", &error)],
+        ));
+    }
+
+    /// Writes the collapsed sections off the main context, one write at a time: a change while
+    /// one is written is written after it, with what is collapsed then.
+    fn save_ui(&self) {
+        let imp = self.imp();
+        if imp.ui_saving.replace(true) {
+            imp.ui_again.set(true);
+            return;
+        }
+        glib::spawn_future_local(glib::clone!(
+            #[strong(rename_to = model)]
+            self,
+            async move {
+                loop {
+                    model.imp().ui_again.set(false);
+                    let ui = model
+                        .imp()
+                        .core
+                        .borrow()
+                        .as_ref()
+                        .map(|core| core.ui.clone());
+                    let Some(ui) = ui else { break };
+                    let saved = gtk::gio::spawn_blocking(move || ui.save())
+                        .await
+                        .unwrap_or_else(|_| Err(std::io::Error::other("the write stopped")));
+                    if let Err(error) = saved {
+                        model.emit_ui_unsaved(&error);
+                    }
+                    if !model.imp().ui_again.get() {
+                        break;
+                    }
+                }
+                model.imp().ui_saving.set(false);
+            }
+        ));
     }
 
     /// The file the value of `setting` for `device` (`None`: the whole session or input type) is

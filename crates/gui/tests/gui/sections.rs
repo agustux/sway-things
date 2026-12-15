@@ -39,6 +39,14 @@ pub(crate) fn ui_file(fixture: &Fixture) -> Option<String> {
     std::fs::read_to_string(&fixture.ui).ok()
 }
 
+/// Whether `ui.toml` of `fixture` comes to hold what `holds` wants within 2 s: it is written off
+/// the main context.
+fn ui_file_comes_to(fixture: &Fixture, holds: impl Fn(&str) -> bool) -> bool {
+    run_until(Duration::from_secs(2), || {
+        ui_file(fixture).is_some_and(|text| holds(&text))
+    })
+}
+
 /// Every section starts expanded; a header collapses its section and is saved, and expands it
 /// again.
 pub(crate) fn check_section_collapse() -> Outcome {
@@ -69,7 +77,9 @@ pub(crate) fn check_section_collapse() -> Outcome {
         "the rows stay shown",
     )?;
     ensure(
-        ui_file(&fixture).is_some_and(|text| text.contains("mouse-touchpad = [\"mouse\"]")),
+        ui_file_comes_to(&fixture, |text| {
+            text.contains("mouse-touchpad = [\"mouse\"]")
+        }),
         &format!("  ui.toml holds {:?}", ui_file(&fixture)),
     )?;
     header.emit_clicked();
@@ -78,7 +88,7 @@ pub(crate) fn check_section_collapse() -> Outcome {
         "a click didn't expand the section",
     )?;
     ensure(
-        ui_file(&fixture).is_some_and(|text| !text.contains("mouse-touchpad")),
+        ui_file_comes_to(&fixture, |text| !text.contains("mouse-touchpad")),
         &format!("  after expanding, ui.toml holds {:?}", ui_file(&fixture)),
     )?;
     window.destroy();
@@ -114,6 +124,8 @@ pub(crate) fn check_sections_restored() -> Outcome {
         !section(&window, "borders")?.1,
         "the header didn't collapse the section",
     )?;
+    // A write would come off the main context: given the time it would take.
+    run_until(Duration::from_millis(500), || false);
     ensure(
         ui_file(&fixture).as_deref() == Some(ui),
         &format!(
@@ -138,6 +150,7 @@ pub(crate) fn check_section_link() -> Outcome {
         section(&window, "gaps")?.1,
         "the link didn't expand the section",
     )?;
+    run_until(Duration::from_millis(500), || false);
     ensure(
         ui_file(&fixture).as_deref() == Some(ui),
         &format!("  the link changed ui.toml to {:?}", ui_file(&fixture)),

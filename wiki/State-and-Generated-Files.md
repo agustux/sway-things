@@ -127,9 +127,9 @@ position = "1920,0"
 - **Window state:** `ui.toml` lists the collapsed sections by page id and section id (the English section title in
   lowercase words joined by dashes, `focused-tab-title`), version 1. It is UI state, not a setting, so it lives per
   machine next to the history and never in `settings.toml` or the host overlay, and dotfiles diffs stay clean. The app
-  writes it atomically on each collapse or expand while `app.remember_collapsed_sections` is on, also while read-only; a
-  missing or broken file means every section is expanded, and unknown page or section ids are ignored
-  (`ui_state::UiState`).
+  writes it atomically on each collapse or expand while `app.remember_collapsed_sections` is on, also while read-only,
+  off the main context and one write at a time (a change during a write is written after it, the newest wins); a missing
+  or broken file means every section is expanded, and unknown page or section ids are ignored (`ui_state::UiState`).
 
 ### File watcher
 
