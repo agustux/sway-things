@@ -37,7 +37,7 @@ use sway_things_core::registry::{Setting, Value};
 use sway_things_core::sway_outputs::{Output, Outputs, Rect};
 
 pub use canvas::Canvas;
-pub(crate) use canvas::{View, measure, short_label};
+pub(crate) use canvas::{View, extent, measure, short_label};
 pub use mirroring::Mirroring;
 
 use super::SettingRow;
