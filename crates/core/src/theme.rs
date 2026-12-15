@@ -24,6 +24,8 @@ use std::fmt;
 
 use crate::command::Color;
 
+pub mod palette;
+
 /// The contrast WCAG AA asks of normal text.
 pub const NORMAL_TEXT: f64 = 4.5;
 
