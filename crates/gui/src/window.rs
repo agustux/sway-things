@@ -117,7 +117,7 @@ impl Window {
     /// The main window of `app` for the settings of `model`, showing the first page.
     pub fn new(app: &gtk::Application, model: &Model) -> Self {
         let window: Self = glib::Object::builder().property("application", app).build();
-        window.build(model);
+        crate::stalls::part(|| "building the window".to_owned(), || window.build(model));
         window
     }
 
@@ -463,7 +463,12 @@ impl Window {
                     .position(|(kept, _)| *kept == page)
                     .map(|index| parked.remove(index).1)
             };
-            let widget = parked.unwrap_or_else(|| self.build_page(page).upcast());
+            let widget = parked.unwrap_or_else(|| {
+                crate::stalls::part(
+                    || format!("building the page {}", page.id()),
+                    || self.build_page(page).upcast(),
+                )
+            });
             imp.pages.add_named(&widget, Some(page.id()));
         }
         imp.pages.set_visible_child_name(page.id());

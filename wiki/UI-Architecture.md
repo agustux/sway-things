@@ -118,7 +118,13 @@
   (`sway-things-gui: main context blocked for M ms at T s, while Persist was in progress`; `stalls.rs`). An operation
   that awaits work elsewhere is named too, so the name is a hint, not the cause. Until the main window painted its first
   frame, the line ends in `before the window's first frame` instead: GTK builds, lays out and draws the whole window
-  then. Unset, nothing ticks.
+  then. Each line also counts the major page faults of the main thread meanwhile (`, N pages read from disk`, from
+  `/proc/thread-self/stat`): pages of the program, a library or a font that had to come from disk or swap. What blocked
+  is logged too: building the window or a page that took that long (`sway-things-gui: building the page bar took M ms`,
+  `stalls::part`), each phase of a frame of the main window that did
+  (`sway-things-gui: frame: layout (measuring and allocating) took M ms`; also `updating animations`,
+  `drawing and rendering` and `after painting`, each timed up to a handler connected after all others), and when the
+  first frame was painted. Unset, nothing ticks.
 - **Welcome screen and status banner:** while the include status isn't active, the window shows `Welcome` in the content
   pane instead of the page: the core's explanation of the status (`IncludeStatus::explanation`, without the line), the
   line with a copy button, a button that opens the config in the user's editor (`editor::open`, see
