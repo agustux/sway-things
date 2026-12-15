@@ -23,6 +23,7 @@ mod displays;
 mod environment;
 mod generated;
 mod group_row;
+pub(crate) mod icon_file;
 mod keyboard;
 mod layout_list;
 mod links;

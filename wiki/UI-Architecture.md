@@ -129,7 +129,8 @@
   being written, reads of a few kilobytes took 150–450 ms. The pages read what they show in `gio::spawn_blocking`. The
   window reads the installed apps, the themes, the keyboard layouts and the package manager of the system
   (`packages::Manager::detect`, which reads the os-release file once and keeps the answer) before it is built, so the
-  pages find them without reading. What stays on the main context is
+  pages find them without reading. An icon given as an image file by a desktop entry is read in `gio::spawn_blocking`
+  and kept for the session (`widgets/icon_file.rs`), with a generic icon until then. What stays on the main context is
   GTK's own: it reads icons and fonts as it lays out and draws, the fonts through memory maps, so under such a load the
   window can still wait for the disk when it shows something for the first time. A debug build adds its own code to
   that: it is more than ten times the size of a release build.
