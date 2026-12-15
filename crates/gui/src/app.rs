@@ -8,7 +8,8 @@
 //! is the only argument, a page id or the key of a setting (`sway-things-gui keyboard`,
 //! `sway-things-gui input.keyboard.repeat_rate`). The action `app.open` opens a link too, e.g.
 //! `gapplication action io.github.mowi12.SwayThings open "'keyboard'"`; an empty link only
-//! presents the window.
+//! presents the window. `Ctrl+Q` quits with `app.quit` and `Ctrl+W` closes the window with GTK's
+//! own `window.close`.
 
 use std::cell::{Cell, RefCell};
 use std::ops::ControlFlow;
@@ -96,6 +97,7 @@ pub fn build() -> gtk::Application {
                 ))
                 .build();
             app.add_action_entries([open]);
+            add_shortcuts(app);
         }
     ));
     app.connect_activate(glib::clone!(
@@ -130,6 +132,22 @@ pub fn build() -> gtk::Application {
         }
     });
     app
+}
+
+/// Adds `app.quit` on `Ctrl+Q` and puts GTK's `window.close` on `Ctrl+W`. Both close the windows
+/// of `app` through their close request, so a risky change that waits is reverted before the app
+/// quits. The dialogs belong to no application, so they keep their own keys.
+pub fn add_shortcuts(app: &gtk::Application) {
+    let quit = gio::ActionEntry::builder("quit")
+        .activate(|app: &gtk::Application, _, _| {
+            for window in app.windows() {
+                window.close();
+            }
+        })
+        .build();
+    app.add_action_entries([quit]);
+    app.set_accels_for_action("app.quit", &["<Control>q"]);
+    app.set_accels_for_action("window.close", &["<Control>w"]);
 }
 
 /// What `--version` prints: the version of Sway Things, then the version of GTK it runs with,

@@ -134,7 +134,8 @@ them.
   field. From the page, `Esc` goes back to the result, and once more clears the search.
 - **Keyboard-first:** typing anywhere (or `Ctrl+F`) focuses search; arrow keys move through the sidebar without opening
   pages; `Enter` (or a click) opens one; `Esc` clears the search or goes back from the page to the sidebar. Every
-  control is reachable with `Tab`.
+  control is reachable with `Tab`. `Ctrl+W` closes the window and `Ctrl+Q` quits, as in GTK apps. Both revert a risky
+  change that waits first, as closing the window does. A dialog closes with `Esc`.
 - **Every page is listed** from the start. A page with settings in the registry shows them in rows, by section; a page
   that isn't built yet shows its header and a placeholder saying so.
 - **Narrow mode:** sway often gives the window half a screen or less. Below **960 px** the app shows one pane at a time:
@@ -178,11 +179,11 @@ them.
 
   The banner sits above the page and names the setting by section and title, and the device for a change of one device
   (_Mouse › MX Master 3 › Enabled_). Nothing is saved until _Keep_; _Revert_, the end of the countdown (the safety-net
-  timeout preference) or closing the window puts the old value back, and the row shows it again. While the change waits,
-  its row shows the tried value. When the banner appears, _Revert_ gets the focus, so a stray key press undoes the
-  change instead of keeping it, and screen readers announce the banner. One risky change at a time: another one is
-  refused at its row until this one is kept or reverted. The last output, the last keyboard and the last pointing device
-  can't be disabled; the row says why.
+  timeout preference) or closing the window (`Ctrl+W`, `Ctrl+Q`) puts the old value back, and the row shows it again.
+  While the change waits, its row shows the tried value. When the banner appears, _Revert_ gets the focus, so a stray
+  key press undoes the change instead of keeping it, and screen readers announce the banner. One risky change at a time:
+  another one is refused at its row until this one is kept or reverted. The last output, the last keyboard and the last
+  pointing device can't be disabled; the row says why.
 - **Badges** for settings that can't apply live: "Applies after re-login" (environment variables, Xwayland), "Applies
   after reload".
 - **Reload banner:** once a change that applies after a reload is saved in a running session, a banner above every page
