@@ -52,6 +52,8 @@ macro_rules! live {
     };
 }
 
+#[cfg(test)]
+mod bench;
 mod error;
 mod page;
 mod risky;
@@ -1171,7 +1173,7 @@ impl<V: Validate> Applier<V> {
     ) -> Result<Persisted, ApplyError> {
         self.unsaved_since = None;
         let saved = self.state.is_dirty();
-        self.state.save(access)?;
+        self.state.save_unblocked(access).await?;
         self.prepare_lines().await;
         self.sessions.before_write(&mut live!(self)).await;
         let files = self.generate();
@@ -1454,6 +1456,10 @@ fn not_followed(followed: &mut Vec<FollowUp>, follow_ups: Vec<FollowUp>) -> Vec<
 ///
 /// A participant may read the user's directories to see what is there (a method call the
 /// architecture test can't follow), so [`Applier::persist`] runs this on the blocking pool.
+///
+/// # Blocking
+///
+/// Writes the files of other programs, each synced to the disk.
 fn keep_other_files(
     state: &State,
     dirs: Option<&crate::paths::Dirs>,

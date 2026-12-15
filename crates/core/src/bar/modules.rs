@@ -199,7 +199,36 @@ impl Modules {
     ///
     /// [`ModulesError::Foreign`] if the file there doesn't start with our header,
     /// [`ModulesError::Io`] if it can't be written.
+    ///
+    /// # Blocking
+    ///
+    /// Writes the file, synced to the disk. [`Modules::save_unblocked`] does it on the blocking
+    /// pool.
     pub fn save(&self, path: &Path, _access: &WriteAccess) -> Result<(), ModulesError> {
+        self.write_to(path)
+    }
+
+    /// [`Modules::save`] on the blocking pool, so the executor that polls it isn't blocked
+    /// while the disk is busy.
+    ///
+    /// # Errors
+    ///
+    /// Those of [`Modules::save`].
+    pub async fn save_unblocked(
+        &self,
+        path: &Path,
+        _access: &WriteAccess,
+    ) -> Result<(), ModulesError> {
+        let (modules, path) = (self.clone(), path.to_owned());
+        blocking::unblock(move || modules.write_to(&path)).await
+    }
+
+    /// Writes the definitions as [`Modules::save`] says.
+    ///
+    /// # Blocking
+    ///
+    /// Writes the file.
+    fn write_to(&self, path: &Path) -> Result<(), ModulesError> {
         match std::fs::read_to_string(path) {
             Ok(old) => {
                 if !old.starts_with(&format!("// {HEADER}")) {

@@ -159,6 +159,10 @@ impl Manifest {
     /// # Errors
     ///
     /// The I/O error if it can't be written.
+    ///
+    /// # Blocking
+    ///
+    /// Writes the manifest, synced to the disk.
     pub fn save(&mut self) -> io::Result<()> {
         if !self.dirty {
             return Ok(());

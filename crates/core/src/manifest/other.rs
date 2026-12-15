@@ -66,6 +66,10 @@ impl Problem {
 /// Brings the files on disk to `wanted`, with `manifest` saying which are Sway Things' as it
 /// wrote them, and records what it wrote there (the caller saves it). Returns what couldn't be
 /// done.
+///
+/// # Blocking
+///
+/// Writes the files that are missing, each synced to the disk.
 pub fn keep(wanted: &[Wanted], manifest: &mut Manifest) -> Vec<Problem> {
     let mut problems = Vec::new();
     for file in wanted {

@@ -317,6 +317,10 @@ pub enum SaveAs {
 /// # Errors
 ///
 /// [`Error::Io`] if a page can't be read or isn't fit for a PDF, or the file can't be written.
+///
+/// # Blocking
+///
+/// Writes the scan, synced to the disk.
 pub fn save(pages: &[(PathBuf, u32)], save_as: SaveAs, destination: &Path) -> Result<(), Error> {
     let io_error = |error: &dyn std::fmt::Display| Error::Io(error.to_string());
     let bytes = match save_as {

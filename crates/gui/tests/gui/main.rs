@@ -20,6 +20,8 @@
 //! - `common`: the fixtures and helpers they share.
 //! - `measured`: GTK's warnings that a layout gave a widget less than its minimum size; each group
 //!   of checks fails on the ones it caused.
+//! - `performance`: how long what a user does blocks the window, each step timed inside a
+//!   dispatch, with a table of the steps.
 //!
 //! The window works on settings files in a temporary directory and a sway config in memory,
 //! without a session or in the session of the stand-in for sway. It never saves by itself, and
@@ -55,6 +57,7 @@ mod look;
 mod measured;
 mod network;
 mod notifications;
+mod performance;
 mod place;
 mod power;
 mod printers;
@@ -134,6 +137,7 @@ use self::keyboard::*;
 use self::look::*;
 use self::network::*;
 use self::notifications::*;
+use self::performance::*;
 use self::place::*;
 use self::power::*;
 use self::printers::*;
@@ -450,6 +454,7 @@ fn groups_without_settings() -> Vec<Group<'static>> {
         group("windows", check_windows),
         group("indicators", check_indicators),
         group("look", check_look),
+        group("performance", check_performance),
         group("shortcuts", check_shortcuts),
         group("gestures", check_gestures),
         group("places", check_places),

@@ -332,7 +332,8 @@ impl KanshiFiles {
         places: Option<Placing>,
         lid: bool,
     ) -> Result<bool, KanshiError> {
-        let wrote = self.write(&self.config_for(profiles, places, lid))?;
+        let (files, text) = (self.clone(), self.config_for(profiles, places, lid));
+        let wrote = blocking::unblock(move || files.write(&text)).await?;
         if wrote {
             reload().await;
         }
@@ -347,6 +348,10 @@ impl KanshiFiles {
     /// # Errors
     ///
     /// [`KanshiError::Foreign`] if ours is someone else's, else the error of writing.
+    ///
+    /// # Blocking
+    ///
+    /// Writes the files, each synced to the disk.
     pub fn write(&self, text: &str) -> Result<bool, KanshiError> {
         let mut written = false;
         match std::fs::read_to_string(&self.ours) {

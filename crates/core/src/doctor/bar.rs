@@ -326,13 +326,14 @@ impl<V: Validate> Checkup<'_, V> {
         let Ok(modules) = blocking::unblock(move || Modules::load(&path)).await else {
             return Ok(());
         };
-        waybar::write(
+        waybar::write_unblocked(
             &files,
             self.state,
             &modules,
             Some(self.status.config()),
             access,
         )
+        .await
         .map(|_| ())
     }
 }

@@ -180,6 +180,10 @@ pub fn texts(
 ///
 /// The first [`super::BarError`]: a file that isn't ours or can't be written; the others are
 /// still written.
+///
+/// # Blocking
+///
+/// Writes the files, each synced to the disk. [`write_unblocked`] does it on the blocking pool.
 pub fn write(
     files: &WaybarFiles,
     state: &State,
@@ -187,9 +191,37 @@ pub fn write(
     sway: Option<&SwayConfig>,
     _access: &crate::include::WriteAccess,
 ) -> Result<bool, super::BarError> {
+    write_texts(texts(files, state, modules, sway))
+}
+
+/// [`write`] with the files written on the blocking pool, so the executor that polls it isn't
+/// blocked while the disk is busy.
+///
+/// # Errors
+///
+/// Those of [`write`].
+pub async fn write_unblocked(
+    files: &WaybarFiles,
+    state: &State,
+    modules: &Modules,
+    sway: Option<&SwayConfig>,
+    _access: &crate::include::WriteAccess,
+) -> Result<bool, super::BarError> {
+    let texts = texts(files, state, modules, sway);
+    blocking::unblock(move || write_texts(texts)).await
+}
+
+/// Writes each of `texts` (from [`texts`]) where it changed. Says whether any was written.
+///
+/// # Blocking
+///
+/// Writes the files.
+fn write_texts(
+    texts: Vec<(std::path::PathBuf, &'static str, String)>,
+) -> Result<bool, super::BarError> {
     let mut written = false;
     let mut first_error = None;
-    for (path, comment, text) in texts(files, state, modules, sway) {
+    for (path, comment, text) in texts {
         match WaybarFiles::write(&path, comment, &text) {
             Ok(changed) => written |= changed,
             Err(error) => {

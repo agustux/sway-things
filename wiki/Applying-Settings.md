@@ -48,12 +48,13 @@
 - **`persist`** saves the settings files, generates every file and writes those that changed. The result has the outcome
   per file, so the caller can show sway's errors with the settings behind them and ask before it overwrites a file that
   was changed outside. The CLI calls it right after the change. The GUI asks the applier when saving is due, 500 ms
-  after the last change, and waits for that with a timer of its main loop. In order, it saves the settings, prepares
-  what the lines name, has the stateful parts do what comes first (`Sessions::before_write`: the displays are remembered
-  and kanshi's file kept, then the notification daemon's files), then generates and writes, keeps the files of other
-  programs and runs their follow-ups (what each did is in `Persisted::followed`, best effort: a service that isn't there
-  reads its files when it starts), and has the parts follow what was written (`Sessions::after_write`: the bar is set
-  up).
+  after the last change, and waits for that with a timer of its main loop. What it reads and writes on the disk runs on
+  the blocking pool, since `fsync` waits as long as the disk is busy ([State](State-and-Generated-Files.md#state)). In
+  order, it saves the settings, prepares what the lines name, has the stateful parts do what comes first
+  (`Sessions::before_write`: the displays are remembered and kanshi's file kept, then the notification daemon's files),
+  then generates and writes, keeps the files of other programs and runs their follow-ups (what each did is in
+  `Persisted::followed`, best effort: a service that isn't there reads its files when it starts), and has the parts
+  follow what was written (`Sessions::after_write`: the bar is set up).
 - **Follow-ups of a change:** `Applier::after_change(keys)` runs what has to follow a change of `keys` in the running
   session, as the participants say (`Participant::follow_ups`): the clipboard history's watcher, the night light's tool
   and swayidle (each unless the user's config starts one) and the timers of the wallpaper collections follow the

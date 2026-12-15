@@ -440,6 +440,10 @@ pub fn config_path() -> Option<PathBuf> {
 /// # Errors
 ///
 /// [`Problem::Foreign`] for a file of someone else's, [`Problem::Write`] if it can't be written.
+///
+/// # Blocking
+///
+/// Writes the config, synced to the disk.
 pub fn write_config(path: &Path, text: &str) -> Result<(), Problem> {
     match std::fs::read_to_string(path) {
         Ok(old) if old == text => return Ok(()),
@@ -714,6 +718,10 @@ pub fn sync_with(settings: impl FnOnce() -> Settings, external: bool) -> Result<
 }
 
 /// The plan for `settings` with the tools that are installed, and gammastep's config written.
+///
+/// # Blocking
+///
+/// Writes the config of the night light, synced to the disk.
 fn wanted_plan(settings: &Settings) -> Result<Plan, Problem> {
     let tool = settings.tool_of(&installed()).ok_or(Problem::NoTool)?;
     let config = config_path().unwrap_or_else(|| PathBuf::from("config.ini"));

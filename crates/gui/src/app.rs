@@ -73,6 +73,7 @@ pub fn build() -> gtk::Application {
         #[strong]
         loading,
         move |app| {
+            crate::stalls::watch();
             style::load();
             icons::register();
             theme::follow_color_scheme();
@@ -181,6 +182,7 @@ fn present(app: &gtk::Application, loading: &Rc<Loading>, link: Option<Link<'sta
                 window.open_link(&link);
             }
             window.present();
+            crate::stalls::first_frame(&window);
             loading.started.set(false);
             drop(hold);
         }

@@ -112,7 +112,13 @@
   the stages of its refresh and of the line of what the edited output shows, the Bar page for the stylesheets, the
   current look and the small bars of the looks and for the stylesheets and the items of the preview, and `theme.rs` for
   loading the accent stylesheet. Every step whose name ends in `load` loads a stylesheet, so the emissions that restyle
-  the whole window can be told from the rest.
+  the whole window can be told from the rest. In every build, `SWAY_THINGS_LOG_STALLS=<ms>` (50 if the value isn't a
+  number) starts a timer of high priority that ticks every 5 ms; a tick that comes that much later writes to stderr how
+  long the main context was blocked and which operation of the model's queue was in progress
+  (`sway-things-gui: main context blocked for M ms at T s, while Persist was in progress`; `stalls.rs`). An operation
+  that awaits work elsewhere is named too, so the name is a hint, not the cause. Until the main window painted its first
+  frame, the line ends in `before the window's first frame` instead: GTK builds, lays out and draws the whole window
+  then. Unset, nothing ticks.
 - **Welcome screen and status banner:** while the include status isn't active, the window shows `Welcome` in the content
   pane instead of the page: the core's explanation of the status (`IncludeStatus::explanation`, without the line), the
   line with a copy button, a button that opens the config in the user's editor (`editor::open`, see
@@ -127,6 +133,14 @@
   `NARROW_WIDTH` in `window.rs` or the width both need, one at a time; the other pane is unmapped), and per page a
   `PageView` (header, body, scrolled, at most 760 px wide through `Clamp`); a page without settings that isn't built yet
   shows a `Placeholder`.
+- **Pages out of sight cost nothing:** a page is built when it is first opened and kept, but only the page shown is in
+  the window. The others are parked outside it (`window.rs`, `open_page`) and come back as they were left: GTK restyles
+  and measures every widget in a window again when the text size, the theme or a stylesheet for the whole display
+  changes, the hidden children of a stack too, which took most of a second with every page built. A parked page also
+  skips `changed`: what subscribes while the window builds a page (`Model::building`), or inside one of its callbacks,
+  belongs to that page, and its callbacks don't run while another page is shown. The page is noted as stale, and when it
+  is shown again (`Model::showing`), only its callbacks run, once, as for a change of anything. What isn't built for a
+  page (the window, the sidebar, dialogs, a page built outside a window) follows every `changed`.
 - Our own CSS (`crates/gui/src/style.css`) covers structure only. Colors come from the GTK theme. Secondary text uses
   `.st-dim` (opacity 0.75) instead of the theme's `.dim-label` (0.55), which stays below 4.5:1 in GTK's own theme. The
   foundations, the shared components and their helpers, and the construction kits of dialogs, item rows, cards and

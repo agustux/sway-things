@@ -414,6 +414,10 @@ impl Template {
     /// # Errors
     ///
     /// [`BarError::Io`] if it can't be read or written.
+    ///
+    /// # Blocking
+    ///
+    /// Writes the template's files, each synced to the disk.
     pub fn install(
         &self,
         files: &WaybarFiles,
@@ -458,6 +462,10 @@ fn sha256(bytes: &[u8]) -> String {
 
 /// Writes `text` (the script `name`) to `path` with the executable bits, unless a file there
 /// isn't a version Sway Things shipped.
+///
+/// # Blocking
+///
+/// Writes the script, synced to the disk.
 fn install_script(path: &Path, name: &str, text: &str) -> Result<Installed, BarError> {
     use std::os::unix::fs::PermissionsExt as _;
     let io = |error: std::io::Error| BarError::Io(path.to_owned(), error.to_string());

@@ -799,6 +799,8 @@ fn primitives_block() -> Result {
              pub fn spawns_async() { let _ = async_process::Command::new(\"kill\").status(); }\n\
              pub fn blocks_on() { futures_lite::future::block_on(f()); }\n\
              pub fn reads() { let _ = fs::read_to_string(\"/x\"); }\n\
+             pub fn syncs(file: &fs::File) { let _ = file.sync_all(); }\n\
+             pub fn syncs_data(file: &fs::File) { let _ = file.sync_data(); }\n\
              mod session { pub struct Lock; impl Lock {\n\
              pub fn wait(name: &str) -> Self { Lock }\n\
              pub async fn wait_for(name: &str) -> Self { Lock } } }\n\
@@ -814,6 +816,8 @@ fn primitives_block() -> Result {
             "core::lists_a_path",
             "core::runs",
             "core::sleeps",
+            "core::syncs",
+            "core::syncs_data",
             "core::waits"
         ])
     );
@@ -821,18 +825,20 @@ fn primitives_block() -> Result {
 }
 
 #[test]
-fn blocking_follows_path_calls_and_calls_on_self_but_no_other_method_calls() -> Result {
+fn blocking_follows_path_calls_and_calls_on_self_and_its_fields_but_no_other_method_calls() -> Result
+{
     let graph = graph(&[
         ("lib.rs", "mod a; mod b; mod c;"),
         (
             "a.rs",
             "pub fn scan() { let _ = std::fs::read_dir(\"/x\"); }\n\
-             pub struct Folder { inner: Inner }\nimpl Folder {\n\
+             pub struct Folder { inner: Inner, maybe: Option<Inner> }\nimpl Folder {\n\
              pub fn pictures(&self) { scan(); }\n\
              pub fn new() -> Self { Self::open(); Folder }\n\
              fn open() { crate::a::scan(); }\n\
              pub fn shown(&self) { self.pictures(); }\n\
              pub fn label(&self) { self.name(); self.inner.pictures(); }\n\
+             pub fn title(&self) { self.maybe.pictures(); }\n\
              fn name(&self) {} }\n\
              pub struct Inner;\nimpl Inner { pub fn pictures(&self) { scan(); } }",
         ),
@@ -851,6 +857,7 @@ fn blocking_follows_path_calls_and_calls_on_self_but_no_other_method_calls() -> 
     assert_eq!(
         blocking(&graph, &[]),
         names(&[
+            "core::a::Folder::label",
             "core::a::Folder::new",
             "core::a::Folder::open",
             "core::a::Folder::pictures",

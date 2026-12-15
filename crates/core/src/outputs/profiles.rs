@@ -723,6 +723,10 @@ impl Profiles {
     /// # Errors
     ///
     /// The error of writing the file.
+    ///
+    /// # Blocking
+    ///
+    /// Writes the profiles, synced to the disk.
     pub fn save(&self) -> io::Result<()> {
         match std::fs::read_to_string(&self.path) {
             Ok(old) if !old.starts_with(HEADER) => {

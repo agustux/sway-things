@@ -8,8 +8,8 @@ services, the sound server and CUPS. Those run with `scripts/check-integration.s
 `ci/containers/`, never on the host. `just check` and `just check-all` run every check
 ([CONTRIBUTING](../CONTRIBUTING.md#checks)).
 
-This page has the tests that run anywhere: unit, command line, golden files, translations, architecture, fuzzing,
-install, and man pages and completions. The tests that need sway have pages of their own:
+This page has the tests that run anywhere: unit, command line, golden files, translations, architecture, fuzzing, test
+quality, performance, install, and man pages and completions. The tests that need sway have pages of their own:
 [Integration Tests](Integration-Tests.md), against a real sway and the stand-ins, and [GUI Tests](GUI-Tests.md), of the
 window on a display.
 
@@ -218,26 +218,28 @@ The rules, in `crates/architecture/src/rules.rs`:
 - **R5, stand-ins** (`R5-stand-ins`): a module `stand_in` is declared behind
   `#[cfg(any(test, feature = "test-support"))]`, so the normal build never has one and the front ends' tests can use it.
 - **R5, blocking**: a call graph over the functions of the three crates finds which ones block. It starts from the
-  primitives that wait (`std::thread::sleep`, `read_dir`, `block_on`, a synchronous `std::process` call, the session
-  lock's `wait`, and any use of `core::sway_config::files::Disk`, the real file system behind the parser's `Files`,
-  which reads and lists through methods) and follows calls by path (`a::f()`, `Type::f()`, `Self::f()`, an imported
-  `f()`, a function passed as a value) and methods called on `self` (`self.f()`). The initializer of a `static` or a
-  `thread_local!` (but a `const { … }` one) is a function of its own, named after the static, and every use of the
-  static (`APPS.with(…)`, `*NAMES`, also by path) calls it: it runs on the first use, which may be any of them. What
-  runs inside `gio::spawn_blocking`, `blocking::unblock` or `std::thread::spawn` doesn't count. Whole-file reads and
-  writes are no primitives, except the reads of the user's files that may be large or on a slow file system, which block
-  like one (`BLOCKING_READS` in `rules.rs`, each with what it reads: the bar's module definitions and the user's
-  stylesheet, and the reads of the user's sway config for the bar), and a few fast, bounded reads of `/proc`, the state
-  directory and the generated bar file don't block (`NOT_BLOCKING` in `rules.rs`, each with its reason). A core function
-  has a `# Blocking` section in its docs exactly when it blocks (`R5-blocking-docs`; methods of trait impls and the
-  initializers of statics are left out, the functions that use a static say it). Nothing blocks the GUI's main context:
-  a GUI function that may run there (one no other GUI function calls by path, like a signal handler or a page's setup,
-  or one such a function calls outside `gio::spawn_blocking`) may not use a primitive or a blocking core function, and
-  no `async fn` of the core may block the executor that polls it (`R5-blocking-calls`). The command line has no main
-  loop and is left out: it runs one command on an executor of its own, so a blocking call delays only that command,
-  which waits for its result anyway. A core `async fn` that only it runs is still reported, and so is the command line's
-  logic that moved into the core (`system::Details::for_user`). What the analysis can't see is left to the GUI tests'
-  watch of the main context ([GUI](GUI-Tests.md#gui)).
+  primitives that wait (`std::thread::sleep`, `read_dir`, `fsync` as `.sync_all()` or `.sync_data()`, `block_on`, a
+  synchronous `std::process` call, the session lock's `wait`, and any use of `core::sway_config::files::Disk`, the real
+  file system behind the parser's `Files`, which reads and lists through methods) and follows calls by path (`a::f()`,
+  `Type::f()`, `Self::f()`, an imported `f()`, a function passed as a value), methods called on `self` (`self.f()`) and
+  methods called on a field of `self` whose type the struct names as a type of the workspace (`self.state.save()` is
+  `State::save`). The initializer of a `static` or a `thread_local!` (but a `const { … }` one) is a function of its own,
+  named after the static, and every use of the static (`APPS.with(…)`, `*NAMES`, also by path) calls it: it runs on the
+  first use, which may be any of them. What runs inside `gio::spawn_blocking`, `blocking::unblock` or
+  `std::thread::spawn` doesn't count. Whole-file reads and writes without `fsync` are no primitives, except the reads of
+  the user's files that may be large or on a slow file system, which block like one (`BLOCKING_READS` in `rules.rs`,
+  each with what it reads: the bar's module definitions and the user's stylesheet, and the reads of the user's sway
+  config for the bar), and a few fast, bounded reads of `/proc`, the state directory and the generated bar file don't
+  block (`NOT_BLOCKING` in `rules.rs`, each with its reason). A core function has a `# Blocking` section in its docs
+  exactly when it blocks (`R5-blocking-docs`; methods of trait impls and the initializers of statics are left out, the
+  functions that use a static say it). Nothing blocks the GUI's main context: a GUI function that may run there (one no
+  other GUI function calls by path, like a signal handler or a page's setup, or one such a function calls outside
+  `gio::spawn_blocking`) may not use a primitive or a blocking core function, and no `async fn` of the core may block
+  the executor that polls it (`R5-blocking-calls`). The command line has no main loop and is left out: it runs one
+  command on an executor of its own, so a blocking call delays only that command, which waits for its result anyway. A
+  core `async fn` that only it runs is still reported, and so is the command line's logic that moved into the core
+  (`system::Details::for_user`). What the analysis can't see is left to the GUI tests' watch of the main context
+  ([GUI](GUI-Tests.md#gui)).
 - **R8, components** (`R8-components`): the GUI builds its messages and wrapping labels only with their components
   ([UI Components](UI-Components.md)). Outside `widgets::message`, `widgets::text`, `widgets::badge` and
   `widgets::placeholder`, no module makes a label wrap (`set_wrap(true)`, `set_wrap_mode` with a mode that breaks words
@@ -274,9 +276,10 @@ its description.
 sequences that resolve to a module of the workspace, so a path a macro builds itself is missed. Single-segment paths
 (`load()` after `use crate::state::load`) count through their `use`, an item a glob brings in through the glob's module.
 Resolution is by name: it doesn't tell a module from a function of the same name in another namespace. R5 follows a
-method called on `self` (`self.f()` is `Self::f`), but no other method call (`x.f()`, `self.field.f()`): its receiver is
-unknown without types, and going by the method's name alone would tie every `.list()` or `.get()` to whichever types of
-the workspace have one, so blocking reached only through such a method is missed; call it by path
+method called on `self` (`self.f()` is `Self::f`) and on a field of `self` of a type of the workspace, but no other
+method call (`x.f()`, a local's or a field of `Option<T>`, `RefCell<T>` or a generic type): its receiver is unknown
+without types, and going by the method's name alone would tie every `.list()` or `.get()` to whichever types of the
+workspace have one, so blocking reached only through such a method is missed; call it by path
 (`Collection::pictures(&collection, …)`) where it matters. A static counts as used where it is named in upper case
 (`APPS`) or by path, as Rust names statics; a static named otherwise is seen only by path. Its `std::process` check is a
 heuristic: a function counts when it names `std::process::Command` or `Child` and calls `.status()`, `.output()`,
@@ -328,6 +331,21 @@ report as sub-issues, and close the report once they are all done. A part whose 
 still gets its section, saying it has no results. Locally, run a slice or the changed lines with
 `scripts/quality.sh mutants …` (it needs the temporary directory outside `$HOME`, which a doctor test expects, and
 several GB in it) or the coverage with `scripts/quality.sh coverage DIR`.
+
+## Performance
+
+Measured by hand, on the machine the numbers are about, never in CI: a runner's disk says nothing about the users'.
+
+- **Saving:** `scripts/bench-save.sh` times `Applier::persist` (the settings files, the history snapshot, the generated
+  files and the manifest, each written with `fsync`) and the reads of the settings files, and prints the median, the
+  90th and 99th percentile and the maximum of each. It runs the ignored test `apply::bench` of the core in a directory
+  of its own under `~/.cache/sway-things-bench`, on the file system the settings live on (`/tmp` is often a tmpfs, where
+  `fsync` costs nothing), and removes it; it starts no sway and touches none of the user's files. `--load` writes a
+  large file next to it meanwhile, as a copy or a download would, so that `fsync` has to wait; `--runs N` and
+  `--release` set the number of saves and the build.
+- **The main context of the app:** `SWAY_THINGS_LOG_STALLS=<ms> just gui` logs each moment the window was blocked that
+  long, with the operation that ran ([UI Architecture](UI-Architecture.md)); `SWAY_THINGS_MEASURE_CHANGED` in a debug
+  build times the model's `changed` and its callbacks.
 
 ## Install
 

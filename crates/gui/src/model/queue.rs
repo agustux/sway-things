@@ -323,6 +323,14 @@ impl Model {
     }
 
     pub(super) async fn run(&self, op: Op) {
+        // Named in the log of a blocked main context: the kind of operation, no values.
+        let _doing = crate::stalls::doing(|| {
+            let text = format!("{op:?}");
+            text.split(|c: char| !c.is_alphanumeric())
+                .next()
+                .unwrap_or_default()
+                .to_owned()
+        });
         let Some((mut applier, status)) = self.take_applier() else {
             return;
         };

@@ -36,6 +36,14 @@ fails on a dispatch longer than 250 ms (debug builds drawing with the CPU; 100 m
 wherever the GUI tests run: in the two sway containers (SwayFX draws no frames in a container). The static analysis gets
 no new patterns for blind spots this watch covers.
 
+The watch never times what a check does itself, such as setting a value or opening a page. The group `performance` does:
+each step runs inside a dispatch, as an event handler would, and every dispatch until the main loop has been quiet for
+300 ms is timed. Its steps are the start of the window, opening every page twice and again after the text size changed,
+the text size (through GTK's `gtk-xft-dpi`, as a change of the desktop's text scaling does), the gaps, the opacity, the
+focus color, the wallpaper's color and a collection of 30 pictures. It prints a table of the steps, the slowest first,
+with the longest dispatch and the time blocked in all, and fails on a dispatch longer than 500 ms. With
+`SWAY_THINGS_MEASURE_CHANGED` set it marks where each step starts in that measurement's lines.
+
 - Keyboard: arrow keys move through the sidebar without opening pages, Enter opens one, Esc goes back from the content.
 - Narrow mode: each of the pages whose widths decide the threshold (Mouse & Touchpad, Keyboard, Windows, Window
   Behavior), groups expanded, fits next to the sidebar at the threshold with every row's controls beside its text

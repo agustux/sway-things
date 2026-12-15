@@ -123,6 +123,10 @@ pub fn make_folder(folder: &Path) -> io::Result<()> {
 /// # Errors
 ///
 /// The error of making the folder or writing the file.
+///
+/// # Blocking
+///
+/// Writes the file, synced to the disk.
 pub fn write_new(folder: &Path, name: &str, bytes: &[u8]) -> io::Result<PathBuf> {
     make_folder(folder)?;
     for n in 1..=MAX_TRIES {

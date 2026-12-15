@@ -144,6 +144,10 @@ impl UiState {
     /// # Errors
     ///
     /// The I/O error if the file can't be written.
+    ///
+    /// # Blocking
+    ///
+    /// Writes the file, synced to the disk.
     pub fn save(&self) -> io::Result<()> {
         atomic::write(&self.path, &self.text())
     }
