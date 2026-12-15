@@ -52,6 +52,10 @@ mod imp {
         /// The line below the back bar, once the page below it scrolls.
         pub back_line: crate::widgets::ScrollLine,
         pub pages: gtk::Stack,
+        /// The pages built before and not shown now, out of the window: GTK restyles and measures
+        /// every widget in it again when the text size or the theme changes, the hidden pages of
+        /// a stack too, which took most of a second with every page built.
+        pub parked: RefCell<Vec<(Page, gtk::Widget)>>,
         pub model: OnceCell<Model>,
         pub banner: gtk::Revealer,
         pub banner_text: gtk::Label,
@@ -447,13 +451,28 @@ impl Window {
         }
     }
 
-    /// Opens `page` and marks it in the sidebar.
+    /// Opens `page` and marks it in the sidebar. A page built before comes back as it was left;
+    /// the page shown before is parked outside the window ([`imp::Window::parked`]).
     fn open_page(&self, page: Page) {
         let imp = self.imp();
         if imp.pages.child_by_name(page.id()).is_none() {
-            imp.pages.add_named(&self.build_page(page), Some(page.id()));
+            let parked = {
+                let mut parked = imp.parked.borrow_mut();
+                parked
+                    .iter()
+                    .position(|(kept, _)| *kept == page)
+                    .map(|index| parked.remove(index).1)
+            };
+            let widget = parked.unwrap_or_else(|| self.build_page(page).upcast());
+            imp.pages.add_named(&widget, Some(page.id()));
         }
         imp.pages.set_visible_child_name(page.id());
+        for other in Page::ALL.into_iter().filter(|other| *other != page) {
+            if let Some(child) = imp.pages.child_by_name(other.id()) {
+                imp.pages.remove(&child);
+                imp.parked.borrow_mut().push((other, child));
+            }
+        }
         imp.sidebar.select(page);
         imp.last_page.set(Some(page));
     }

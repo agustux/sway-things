@@ -133,6 +133,10 @@
   `NARROW_WIDTH` in `window.rs` or the width both need, one at a time; the other pane is unmapped), and per page a
   `PageView` (header, body, scrolled, at most 760 px wide through `Clamp`); a page without settings that isn't built yet
   shows a `Placeholder`.
+- **Pages out of sight cost nothing:** a page is built when it is first opened and kept, but only the page shown is in
+  the window. The others are parked outside it (`window.rs`, `open_page`) and come back as they were left: GTK restyles
+  and measures every widget in a window again when the text size, the theme or a stylesheet for the whole display
+  changes, the hidden children of a stack too, which took most of a second with every page built.
 - Our own CSS (`crates/gui/src/style.css`) covers structure only. Colors come from the GTK theme. Secondary text uses
   `.st-dim` (opacity 0.75) instead of the theme's `.dim-label` (0.55), which stays below 4.5:1 in GTK's own theme. The
   foundations, the shared components and their helpers, and the construction kits of dialogs, item rows, cards and
