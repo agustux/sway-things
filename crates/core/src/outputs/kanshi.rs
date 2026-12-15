@@ -332,7 +332,8 @@ impl KanshiFiles {
         places: Option<Placing>,
         lid: bool,
     ) -> Result<bool, KanshiError> {
-        let wrote = self.write(&self.config_for(profiles, places, lid))?;
+        let (files, text) = (self.clone(), self.config_for(profiles, places, lid));
+        let wrote = blocking::unblock(move || files.write(&text)).await?;
         if wrote {
             reload().await;
         }

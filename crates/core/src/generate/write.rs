@@ -264,6 +264,9 @@ pub fn on_disk(files: &[GeneratedFile], locations: &Locations) -> Vec<OnDisk> {
 ///
 /// [`WriteError`] if a file or the manifest can't be read or written, or the validator can't
 /// run. Files written before the failing one stay written and recorded.
+///
+/// The files and the manifest are read and written on the blocking pool, so the executor that
+/// polls this, such as the app's main context, isn't blocked while the disk is busy.
 pub async fn write(
     files: &[GeneratedFile],
     locations: &Locations,
@@ -271,7 +274,8 @@ pub async fn write(
     overwrite: &[ConfigFile],
     _access: &WriteAccess,
 ) -> Result<Report, WriteError> {
-    let mut manifest = Manifest::load(locations.manifest());
+    let path = locations.manifest().to_owned();
+    let mut manifest = blocking::unblock(move || Manifest::load(&path)).await;
     let mut report = Vec::with_capacity(files.len());
     let mut failure = None;
     for file in files {
@@ -284,10 +288,12 @@ pub async fn write(
         }
     }
     // Also after a failure: what was written before it is on disk.
-    let saved = manifest.save().map_err(|source| WriteError::Io {
-        path: locations.manifest().to_owned(),
-        source,
-    });
+    let saved = blocking::unblock(move || manifest.save())
+        .await
+        .map_err(|source| WriteError::Io {
+            path: locations.manifest().to_owned(),
+            source,
+        });
     match failure {
         Some(error) => Err(error),
         None => saved.map(|()| report),
@@ -307,7 +313,11 @@ async fn write_file(
         source,
     };
     let text = file.text();
-    match manifest.ownership(&path, &text).map_err(io_error)? {
+    let ownership = {
+        let (manifest, path, text) = (manifest.clone(), path.clone(), text.clone());
+        blocking::unblock(move || manifest.ownership(&path, &text)).await
+    };
+    match ownership.map_err(io_error)? {
         Ownership::Absent if file.is_empty() => {
             manifest.forget(&path);
             return Ok(Outcome::NotCreated);
@@ -324,7 +334,12 @@ async fn write_file(
     }
 
     // Hidden and not `*.conf`: the include in the user's config never matches the staged file.
-    let staged = atomic::stage(&path, &text, "staged").map_err(io_error)?;
+    let staged = {
+        let (path, text) = (path.clone(), text.clone());
+        blocking::unblock(move || atomic::stage(&path, &text, "staged"))
+            .await
+            .map_err(io_error)?
+    };
     let errors = validator
         .validate(staged.path())
         .await
@@ -341,7 +356,9 @@ async fn write_file(
         return Ok(Outcome::Invalid(invalid));
     }
     // Exactly the bytes sway checked replace the old file; only then are they recorded.
-    staged.commit().map_err(io_error)?;
+    blocking::unblock(move || staged.commit())
+        .await
+        .map_err(io_error)?;
     manifest.record(&path, &text).map_err(io_error)?;
     Ok(Outcome::Written)
 }

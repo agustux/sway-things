@@ -98,7 +98,7 @@ impl Session {
         access: &WriteAccess,
     ) -> Result<(), ModulesError> {
         if let Some(path) = Modules::path_of(live.state) {
-            modules.save(&path, access)?;
+            modules.save_unblocked(&path, access).await?;
         }
         self.keep(live, access).await;
         Ok(())
@@ -266,7 +266,8 @@ impl Session {
                 return;
             }
         };
-        match waybar::write(files, live.state, &modules, self.sway.as_ref(), access) {
+        match waybar::write_unblocked(files, live.state, &modules, self.sway.as_ref(), access).await
+        {
             Ok(true) if self.processes => self.reload_waybar(files).await,
             Ok(_) => {}
             Err(error) => self.problem = Some(error.text()),

@@ -95,10 +95,15 @@ position = "1920,0"
   none.
 - **Atomic saves:** a changed file is written to a temporary file next to it and renamed over it (`atomic`). If the file
   is a symbolic link (into a dotfiles repository), the link stays and its target is replaced. The temporary name carries
-  the process id; a file of that name left by a crashed process is removed first, so it never blocks a save. File access
-  is synchronous (`std::fs`): the files are small, and only loading and saving touch the disk. `atomic::create_new`
-  stages the same way but links the file into place, which fails if something appeared there meanwhile, for the files of
-  other programs that may only be created, never replaced
+  the process id; a file of that name left by a crashed process is removed first, so it never blocks a save. Every write
+  is synced to the disk (`fsync`) with its directory, so a power loss leaves the old or the new file. Loading is
+  synchronous (`std::fs`): two small files, well under a millisecond even while the disk is busy. Saving is not: `fsync`
+  waits as long as the disk is busy, about 30 ms per save on an idle encrypted btrfs on NVMe and up to 0.8 s while a
+  large file is written (`scripts/bench-save.sh`, [Testing](Testing.md#performance)). So `Applier::persist` writes the
+  settings files (`State::save_unblocked`), the generated files and the manifest, waybar's files and kanshi's on the
+  blocking pool, and the app's main context stays free; the CLI awaits the same functions. `atomic::create_new` stages
+  the same way but links the file into place, which fails if something appeared there meanwhile, for the files of other
+  programs that may only be created, never replaced
   ([Apps and autostart](Backends-Desktop-Integration.md#apps-and-autostart)).
 - **App preferences** (accent source, safety-net timeout, editor command, …) live under `[app]` and are ordinary
   registry entries.

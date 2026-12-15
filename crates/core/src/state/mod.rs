@@ -749,6 +749,32 @@ impl State {
     /// nothing is replaced; files written before a failing one stay written. The state stays
     /// dirty.
     pub fn save(&mut self, _access: &WriteAccess) -> Result<(), StateError> {
+        self.write_changed()
+    }
+
+    /// [`State::save`] on the blocking pool, so an executor that polls it, such as the app's
+    /// main context, isn't blocked while the disk is busy. The state is the same afterwards as
+    /// after [`State::save`].
+    ///
+    /// # Errors
+    ///
+    /// Those of [`State::save`].
+    pub async fn save_unblocked(&mut self, _access: &WriteAccess) -> Result<(), StateError> {
+        if !self.is_dirty() {
+            return Ok(());
+        }
+        let mut state = self.clone();
+        let (state, result) = blocking::unblock(move || {
+            let result = state.write_changed();
+            (state, result)
+        })
+        .await;
+        *self = state;
+        result
+    }
+
+    /// Writes the changed files after a snapshot, as [`State::save`] says.
+    fn write_changed(&mut self) -> Result<(), StateError> {
         if !self.is_dirty() {
             return Ok(());
         }

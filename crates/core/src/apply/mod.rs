@@ -1173,7 +1173,7 @@ impl<V: Validate> Applier<V> {
     ) -> Result<Persisted, ApplyError> {
         self.unsaved_since = None;
         let saved = self.state.is_dirty();
-        self.state.save(access)?;
+        self.state.save_unblocked(access).await?;
         self.prepare_lines().await;
         self.sessions.before_write(&mut live!(self)).await;
         let files = self.generate();
