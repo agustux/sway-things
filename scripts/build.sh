@@ -14,7 +14,8 @@
 #   PROFILE           the cargo profile (default release)
 #   CARGO_TARGET_DIR  cargo's target directory (default target)
 #
-# Needs cargo (unless --data-only) and msgfmt (GNU gettext).
+# Needs cargo, pkg-config and the development files of GTK 4.18, gtk4-layer-shell and libpulse (unless --data-only),
+# checked before the build, and msgfmt (GNU gettext). README.md#from-source names the packages.
 
 set -euo pipefail
 
@@ -55,6 +56,7 @@ case $profile in
 esac
 out=${CARGO_TARGET_DIR:-target}/$profile_dir
 localedir=$prefix/share/locale
+require_hint msgfmt "GNU gettext; README.md#from-source names the packages"
 
 if $data_only; then
   # The binaries were built without this script: they look for the translations where SWAY_THINGS_LOCALEDIR said at
@@ -65,7 +67,17 @@ if $data_only; then
     exit 1
   fi
 else
-  require cargo
+  require_hint cargo "Rust 1.85 or newer; README.md#from-source names the packages"
+  require_hint pkg-config "pkg-config or pkgconf; README.md#from-source names the packages"
+  # The libraries the -sys crates link, checked first: a missing one would fail halfway through the build, in the
+  # build script of a crate.
+  for library in 'gtk4 >= 4.18' gtk4-layer-shell-0 libpulse; do
+    if ! pkg-config --exists "$library"; then
+      echo "error: needs the development files of $library (pkg-config doesn't find them); README.md#from-source" \
+        "names the packages of each distribution" >&2
+      exit 1
+    fi
+  done
   SWAY_THINGS_LOCALEDIR=$localedir cargo build --locked --profile "$profile" "$@"
 fi
 
@@ -75,8 +87,6 @@ for binary in sway-things sway-things-gui; do
     exit 1
   fi
 done
-
-require_hint msgfmt "GNU gettext"
 
 rm -rf "$out/data"
 scripts/merge-metadata.sh "$out/data"
