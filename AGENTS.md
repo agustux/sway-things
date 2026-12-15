@@ -52,7 +52,7 @@ restating them. Keep it that way: a fact belongs in one place.
 ├── website/         # sway-things.org: Astro site reading README.md and the app icon at build time; own package.json
 ├── fuzz/            # cargo-fuzz target for the sway config parser; own workspace and Cargo.lock
 ├── po/              # gettext template sway-things.pot, made by scripts/update-pot.sh; LINGUAS lists the languages
-├── packaging/       # rpm/ (openSUSE, Fedora), debian/ (Debian 13, Ubuntu 26.04), aur/ (copied to the AUR by hand)
+├── packaging/       # rpm/ (openSUSE, Fedora), debian/ (Debian 13, Ubuntu), aur/ (copied to the AUR by hand)
 ├── ci/
 │   ├── containers/  # sway 1.10, sway latest, SwayFX: run scripts/check-integration.sh inside
 │   ├── integration/ # sample configs, golden settings/ → generated/, the fixtures the *_fixtures.rs tests write

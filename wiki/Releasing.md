@@ -22,7 +22,8 @@ tag pushed again.
 
 1. **Ready?** Every issue of the milestone is closed, CI is green on `main` (including the integration matrix and the
    MSRV job), and the Packages workflow is green on `main`, which builds every distribution's package from the tarball
-   and tests the install script.
+   and tests the install script. No issue of the Distributions workflow is open: OBS builds for the releases its
+   [rule](Packaging.md#which-releases-get-packages) names.
 2. **Release pull request** from a branch named after the release issue (e.g. `build/89-release-v0-1`):
    - `scripts/bump-version.sh X.Y.Z` sets the version in `Cargo.toml`, both lock files, both specs and the release
      `PKGBUILD` (with its `.SRCINFO`), adds the `<release>` to the AppStream metainfo (dated today, or pass the date as

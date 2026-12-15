@@ -6,15 +6,16 @@
 #
 # Without options, offline: in a clean Debian container (so nothing of this machine leaks in), the script runs with
 # --dry-run under dash, bash and busybox sh against an os-release of every supported system and must print the right
-# repository and commands; unsupported systems (another distribution, a derivative, another architecture, an old
-# release) must fail without changing anything; and the fingerprint it computes from the project's public key must be
-# the pinned one.
+# repository and commands, for a derivative those of its base; unsupported systems (another distribution, another
+# architecture, an old release) must fail without changing anything; and the fingerprint it computes from the
+# project's public key must be the pinned one.
 #
-# With --container NAME (opensuse-tumbleweed, fedora, debian-13, ubuntu-26.04, archlinux or all), online: in a clean container of
-# that distribution, the script installs the package from the published OBS repository, piped into sh on a terminal
-# (script(1)) and answering its questions and the package manager's there, `sway-things
-# --version` must run, a second run must keep the repository, and --uninstall must remove the package, the repository
-# and the key. Run by .github/workflows/packages.yml, since it needs the network and the published packages.
+# With --container NAME (opensuse-tumbleweed, fedora, debian-13, ubuntu-26.04, ubuntu-26.10, archlinux or all),
+# online: in a clean container of that distribution, the script installs the package from the published OBS
+# repository, piped into sh on a terminal (script(1)) and answering its questions and the package manager's there,
+# `sway-things --version` must run, a second run must keep the repository, and --uninstall must remove the package,
+# the repository and the key. Run by .github/workflows/packages.yml, since it needs the network and the published
+# packages.
 #
 # Check level: container (see scripts/run-checks.sh)
 #
@@ -37,7 +38,7 @@ engine=$(container_engine)
 
 # Clean images of the distributions, pinned to a digest in ci/images/Dockerfile, where Dependabot updates them.
 declare -A images=()
-for name in opensuse-tumbleweed fedora debian-13 ubuntu-26.04 archlinux; do
+for name in opensuse-tumbleweed fedora debian-13 ubuntu-26.04 ubuntu-26.10 archlinux; do
   images[$name]=$(sed -n "s/^FROM \([^ ]*\) AS $name\$/\1/p" ci/images/Dockerfile)
   if [[ -z ${images[$name]} ]]; then
     echo "error: ci/images/Dockerfile has no image $name" >&2
@@ -76,26 +77,49 @@ offline() {
     done
   }
   printf 'ID="opensuse-tumbleweed"\nVERSION_ID="20261118"\nPRETTY_NAME="openSUSE Tumbleweed"\n' >"$dir/tumbleweed"
-  printf 'ID=fedora\nVERSION_ID=44\nPRETTY_NAME="Fedora Linux 44"\n' >"$dir/fedora"
-  printf 'ID=fedora\nVERSION_ID=45\nREDHAT_SUPPORT_PRODUCT_VERSION=rawhide\nPRETTY_NAME="Fedora Linux 45 (Rawhide)"\n' \
+  printf 'ID="opensuse-slowroll"\nVERSION_ID="20261201"\nPRETTY_NAME="openSUSE Slowroll"\n' >"$dir/slowroll"
+  printf 'ID=fedora\nVERSION_ID=45\nPRETTY_NAME="Fedora Linux 45"\n' >"$dir/fedora"
+  printf 'ID=fedora\nVERSION_ID=46\nREDHAT_SUPPORT_PRODUCT_VERSION=rawhide\nPRETTY_NAME="Fedora Linux 46 (Rawhide)"\n' \
     >"$dir/rawhide"
   printf 'ID=debian\nVERSION_ID="13"\nPRETTY_NAME="Debian GNU/Linux 13 (trixie)"\n' >"$dir/debian"
   printf 'ID=debian\nPRETTY_NAME="Debian GNU/Linux forky/sid"\n' >"$dir/sid"
   printf 'ID=debian\nVERSION_ID="12"\nPRETTY_NAME="Debian GNU/Linux 12 (bookworm)"\n' >"$dir/bookworm"
   printf 'ID=ubuntu\nID_LIKE=debian\nVERSION_ID="26.04"\nPRETTY_NAME="Ubuntu 26.04 LTS"\n' >"$dir/ubuntu"
-  printf 'ID=linuxmint\nID_LIKE="ubuntu debian"\nVERSION_ID="22"\nPRETTY_NAME="Linux Mint 22"\n' >"$dir/mint"
+  printf 'ID=ubuntu\nID_LIKE=debian\nVERSION_ID="26.10"\nPRETTY_NAME="Ubuntu 26.10"\n' >"$dir/ubuntu-26.10"
+  printf 'ID=ubuntu\nID_LIKE=debian\nVERSION_ID="24.04"\nPRETTY_NAME="Ubuntu 24.04 LTS"\n' >"$dir/noble"
   printf 'ID=arch\nPRETTY_NAME="Arch Linux"\n' >"$dir/arch"
+  # Derivatives, mapped to their base by what their family puts in os-release, and some that must not be.
+  printf 'ID=linuxmint\nID_LIKE="ubuntu debian"\nVERSION_ID="22"\nUBUNTU_CODENAME=noble\nPRETTY_NAME="Linux Mint 22"\n' \
+    >"$dir/mint-22"
+  printf 'ID=linuxmint\nID_LIKE="ubuntu debian"\nVERSION_ID="23"\nUBUNTU_CODENAME=resolute\nPRETTY_NAME="Linux Mint 23"\n' \
+    >"$dir/mint"
+  printf 'ID=pop\nID_LIKE="ubuntu debian"\nVERSION_ID="26.10"\nUBUNTU_CODENAME=stonking\nPRETTY_NAME="Pop!_OS 26.10"\n' \
+    >"$dir/pop"
+  printf 'ID=linuxmint\nID_LIKE=debian\nVERSION_ID="7"\nVERSION_CODENAME=gigi\nDEBIAN_CODENAME=trixie\n%s\n' \
+    'PRETTY_NAME="LMDE 7 (gigi)"' >"$dir/lmde"
+  # MX writes Debian's own os-release.
+  printf 'ID=debian\nVERSION_ID="13"\nVERSION_CODENAME=trixie\nPRETTY_NAME="Debian GNU/Linux 13 (trixie)"\n' >"$dir/mx"
+  printf 'ID=kali\nID_LIKE=debian\nVERSION_ID="2026.4"\nVERSION_CODENAME=kali-rolling\nPRETTY_NAME="Kali GNU/Linux"\n' \
+    >"$dir/kali"
+  printf 'ID=endeavouros\nID_LIKE=arch\nPRETTY_NAME="EndeavourOS"\n' >"$dir/endeavouros"
+  printf 'ID=manjaro-arm\nID_LIKE="manjaro arch"\nPRETTY_NAME="Manjaro ARM"\n' >"$dir/manjaro-arm"
+  printf 'ID=nobara\nID_LIKE="rhel centos fedora"\nVERSION_ID=44\nPRETTY_NAME="Nobara Linux 44"\n' >"$dir/nobara"
+  printf 'ID=centos\nID_LIKE="rhel fedora"\nVERSION_ID="10"\nPRETTY_NAME="CentOS Stream 10"\n' >"$dir/centos"
+  printf 'ID=almalinux\nID_LIKE="rhel centos fedora"\nVERSION_ID="10.1"\nPRETTY_NAME="AlmaLinux 10.1"\n' >"$dir/alma"
 
   local obs='https://download\.opensuse\.org/repositories/home:/mowi12:/sway-things'
   check tumbleweed x86_64 0 "from $obs/openSUSE_Tumbleweed" "openSUSE_Tumbleweed/repodata/repomd\.xml\.key" \
     '^\+ (sudo )?rpm --import ' "^\\+ (sudo )?zypper --non-interactive addrepo --refresh $obs/openSUSE_Tumbleweed/" \
     '^\+ (sudo )?zypper --non-interactive install sway-things$' 'Dry run: nothing was changed'
-  check tumbleweed aarch64 1 'only on x86_64' 'Nothing was changed'
-  check fedora x86_64 0 "from $obs/Fedora_44" \
+  check tumbleweed aarch64 0 "from $obs/openSUSE_Factory_ARM" "openSUSE_Factory_ARM/repodata/repomd\.xml\.key"
+  check slowroll x86_64 0 "from $obs/openSUSE_Slowroll" \
+    "^\\+ (sudo )?zypper --non-interactive addrepo --refresh $obs/openSUSE_Slowroll/"
+  check slowroll aarch64 1 'Slowroll only on x86_64' 'Nothing was changed'
+  check fedora x86_64 0 "from $obs/Fedora_45" \
     '^\+ write /etc/yum\.repos\.d/home:mowi12:sway-things\.repo:' '^    \[home_mowi12_sway-things\]$' \
-    "^    baseurl=$obs/Fedora_44/$" "^    gpgkey=$obs/Fedora_44/repodata/repomd\\.xml\\.key$" '^    gpgcheck=1$' \
+    "^    baseurl=$obs/Fedora_45/$" "^    gpgkey=$obs/Fedora_45/repodata/repomd\\.xml\\.key$" '^    gpgcheck=1$' \
     '^\+ (sudo )?dnf -y install sway-things$'
-  check fedora aarch64 0 "Fedora Linux 44 \\(aarch64\\)"
+  check fedora aarch64 0 "Fedora Linux 45 \\(aarch64\\)"
   check rawhide x86_64 0 "from $obs/Fedora_Rawhide"
   check debian x86_64 0 "from $obs/Debian_13" "$obs/Debian_13/Release\\.key" \
     '^\+ write /etc/apt/sources\.list\.d/sway-things\.sources:' "^    URIs: $obs/Debian_13/$" '^    Suites: /$' \
@@ -103,7 +127,19 @@ offline() {
   check sid aarch64 0 "from $obs/Debian_Unstable"
   check bookworm x86_64 1 'Debian 12 has no packages'
   check ubuntu x86_64 0 "from $obs/xUbuntu_26\\.04" "^    URIs: $obs/xUbuntu_26\\.04/$"
-  check mint x86_64 1 "Linux Mint 22 isn't one of the distributions" 'Nothing was changed'
+  check ubuntu-26.10 aarch64 0 "from $obs/xUbuntu_26\\.10"
+  check noble x86_64 1 'Ubuntu 24\.04 has no packages'
+  check mint-22 x86_64 1 "Linux Mint 22 isn't one of the distributions" 'Nothing was changed'
+  check mint x86_64 0 'Linux Mint 23 is built on Ubuntu 26\.04 and gets its packages' "from $obs/xUbuntu_26\\.04"
+  check pop x86_64 0 'built on Ubuntu 26\.10' "from $obs/xUbuntu_26\\.10"
+  check lmde x86_64 0 'LMDE 7 \(gigi\) is built on Debian 13' "from $obs/Debian_13"
+  check mx x86_64 0 "from $obs/Debian_13"
+  check kali x86_64 1 "Kali GNU/Linux isn't one of the distributions"
+  check endeavouros x86_64 0 'EndeavourOS is built on Arch Linux' "from $obs/Arch_Extra"
+  check manjaro-arm aarch64 1 'for Arch Linux only on x86_64'
+  check nobara x86_64 0 'Nobara Linux 44 is built on Fedora 44' "from $obs/Fedora_44"
+  check centos x86_64 1 "CentOS Stream 10 isn't one of the distributions"
+  check alma x86_64 1 "AlmaLinux 10\.1 isn't one of the distributions"
   check arch x86_64 0 "from $obs/Arch_Extra" "$obs/Arch_Extra/x86_64/home_mowi12_sway-things_Arch_Extra\\.key" \
     '^\+ (sudo )?pacman-key --add ' "^\\+ (sudo )?pacman-key --lsign-key $EXPECTED$" \
     '^\+ write /etc/pacman\.d/sway-things\.conf:' '^    \[home_mowi12_sway-things_Arch_Extra\]$' \
@@ -210,7 +246,7 @@ run_offline() {
     declare -f offline
     echo offline
   } >"$work/offline.sh"
-  "$engine" run --rm -e EXPECTED="$fingerprint" -e DEBIAN_FRONTEND=noninteractive -v "$work:/work:ro" \
+  "$engine" run --rm -e EXPECTED="$fingerprint" -e DEBIAN_FRONTEND=noninteractive -v "$work:/work:ro,z" \
     "${images[debian-13]}" bash /work/offline.sh
 }
 
@@ -326,7 +362,7 @@ run_online() {
     declare -f online
     echo online
   } >"$work/online.sh"
-  "$engine" run --rm -e DISTRO="$name" -e EXPECTED="$fingerprint" -v "$work:/work:ro" "${images[$name]}" \
+  "$engine" run --rm -e DISTRO="$name" -e EXPECTED="$fingerprint" -v "$work:/work:ro,z" "${images[$name]}" \
     bash /work/online.sh
 }
 
@@ -338,7 +374,7 @@ case ${1:-} in
       exit 2
     }
     if [[ $2 == all ]]; then
-      for name in opensuse-tumbleweed fedora debian-13 ubuntu-26.04 archlinux; do
+      for name in opensuse-tumbleweed fedora debian-13 ubuntu-26.04 ubuntu-26.10 archlinux; do
         run_online "$name"
       done
     else

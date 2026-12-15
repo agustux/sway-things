@@ -1,0 +1,33 @@
+name: Distributions
+
+# Checks weekly that the OBS project builds for the releases its rule names (wiki/Packaging.md), and opens an issue, or
+# comments on the open one, when a release is to be added or removed.
+on:
+  schedule:
+    - cron: "37 5 * * 1"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  releases:
+    name: Check Releases on OBS
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Check Out Repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check Releases
+        id: check
+        shell: bash
+        run: scripts/check-obs-targets.sh | tee "$RUNNER_TEMP/releases.md"
+      - name: Report Releases
+        if: failure() && steps.check.outcome == 'failure'
+        run: scripts/report-obs-targets.sh "$RUNNER_TEMP/releases.md"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
