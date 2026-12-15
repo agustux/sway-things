@@ -195,7 +195,15 @@ impl AppPicker {
 fn app_row(app: &OpenApp) -> gtk::ListBoxRow {
     let (name, icon) = label(&app.id);
     let image = match icon {
-        Some(icon) if icon.starts_with('/') => gtk::Image::from_file(icon),
+        Some(icon) if icon.starts_with('/') => {
+            let image = gtk::Image::new();
+            crate::widgets::icon_file::show(
+                &image,
+                std::path::Path::new(&icon),
+                "application-x-executable-symbolic",
+            );
+            image
+        }
         Some(icon) => gtk::Image::from_icon_name(icon),
         None => gtk::Image::from_icon_name("application-x-executable-symbolic"),
     };

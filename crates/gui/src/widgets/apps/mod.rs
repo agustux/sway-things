@@ -373,24 +373,18 @@ pub fn follow(row: &SettingRow) {
 }
 
 /// Shows the icon of a desktop entry in `image`: a name of the icon theme, or an image file
-/// given by its absolute path (small enough to be an icon); a generic icon otherwise.
+/// given by its absolute path (small enough to be an icon, read off the main context); a generic
+/// icon otherwise.
 pub(crate) fn show_icon(image: &gtk::Image, icon: Option<&str>) {
+    if let Some(path) = icon.filter(|icon| icon.starts_with('/')) {
+        crate::widgets::icon_file::show(image, Path::new(path), FALLBACK_ICON);
+        return;
+    }
+    crate::widgets::icon_file::forget(image);
     let Some(icon) = icon else {
         image.set_icon_name(Some(FALLBACK_ICON));
         return;
     };
-    if icon.starts_with('/') {
-        let path = Path::new(icon);
-        let small = path
-            .metadata()
-            .is_ok_and(|meta| meta.is_file() && meta.len() <= 1024 * 1024);
-        if small {
-            image.set_from_file(Some(path));
-        } else {
-            image.set_icon_name(Some(FALLBACK_ICON));
-        }
-        return;
-    }
     let theme = gtk::IconTheme::for_display(&image.display());
     image.set_icon_name(Some(if theme.has_icon(icon) {
         icon

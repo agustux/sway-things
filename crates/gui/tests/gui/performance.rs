@@ -30,6 +30,8 @@ struct Step {
     longest: Duration,
     blocked: Duration,
     dispatches: usize,
+    /// The major page faults of the step: pages of mapped files read from disk.
+    faults: u64,
 }
 
 /// Runs `step` inside a dispatch, then the main loop until it is quiet, and times each dispatch.
@@ -40,6 +42,7 @@ fn measure(name: &str, step: impl FnOnce() + 'static) -> Step {
         eprintln!("performance: step {name}");
     }
     glib::idle_add_local_once(step);
+    let faults = sway_things_gui::stalls::major_faults().unwrap_or(0);
     let started = Instant::now();
     let mut quiet_since = Instant::now();
     let mut longest = Duration::ZERO;
@@ -67,6 +70,9 @@ fn measure(name: &str, step: impl FnOnce() + 'static) -> Step {
         longest,
         blocked,
         dispatches,
+        faults: sway_things_gui::stalls::major_faults()
+            .unwrap_or(0)
+            .saturating_sub(faults),
     }
 }
 
@@ -215,14 +221,17 @@ fn performance() -> Outcome {
 
     let mut steps = steps.take();
     steps.sort_by_key(|step| std::cmp::Reverse(step.longest));
-    eprintln!("  step                                              longest  blocked  dispatches");
+    eprintln!(
+        "  step                                              longest  blocked  dispatches  faults"
+    );
     for step in &steps {
         eprintln!(
-            "  {:<48} {:>5} ms {:>5} ms {:>6}",
+            "  {:<48} {:>5} ms {:>5} ms {:>6} {:>7}",
             step.name,
             step.longest.as_millis(),
             step.blocked.as_millis(),
-            step.dispatches
+            step.dispatches,
+            step.faults
         );
     }
     let over: Vec<String> = steps
