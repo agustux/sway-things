@@ -191,10 +191,15 @@ fn present(app: &gtk::Application, loading: &Rc<Loading>, link: Option<Link<'sta
             let rules = crate::xkb::preload();
             let themes = crate::themes::preload();
             let apps = crate::apps::preload();
+            // The pages ask for it as they are built; read once, it is kept.
+            let manager = gio::spawn_blocking(sway_things_core::packages::Manager::detect);
             let model = Model::load().await;
             rules.await;
             themes.await;
             apps.await;
+            if manager.await.is_err() {
+                glib::g_debug!("sway-things", "Package manager: looking it up stopped");
+            }
             let window = Window::new(&app, &model);
             if let Some(link) = loading.link.take() {
                 window.open_link(&link);

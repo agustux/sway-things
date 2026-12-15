@@ -125,6 +125,14 @@
   (`sway-things-gui: frame: layout (measuring and allocating) took M ms`; also `updating animations`,
   `drawing and rendering` and `after painting`, each timed up to a handler connected after all others), and when the
   first frame was painted. Unset, nothing ticks.
+- **Disk access off the main context:** a read can wait as long as the disk is busy; in a measurement with large files
+  being written, reads of a few kilobytes took 150–450 ms. The pages read what they show in `gio::spawn_blocking`. The
+  window reads the installed apps, the themes, the keyboard layouts and the package manager of the system
+  (`packages::Manager::detect`, which reads the os-release file once and keeps the answer) before it is built, so the
+  pages find them without reading. What stays on the main context is
+  GTK's own: it reads icons and fonts as it lays out and draws, the fonts through memory maps, so under such a load the
+  window can still wait for the disk when it shows something for the first time. A debug build adds its own code to
+  that: it is more than ten times the size of a release build.
 - **Welcome screen and status banner:** while the include status isn't active, the window shows `Welcome` in the content
   pane instead of the page: the core's explanation of the status (`IncludeStatus::explanation`, without the line), the
   line with a copy button, a button that opens the config in the user's editor (`editor::open`, see
