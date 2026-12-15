@@ -260,6 +260,43 @@ fn pixels(picture: &Path) -> Option<Pixels> {
     })
 }
 
+/// At most `most` colors of `picture` (`theme::palette::extract`), read and scaled down off the
+/// main loop; none if it can't be read.
+pub(super) async fn palette_of(picture: PathBuf, most: usize) -> Vec<Color> {
+    gio::spawn_blocking(move || {
+        let Ok(pixbuf) = gtk::gdk_pixbuf::Pixbuf::from_file_at_scale(
+            &picture,
+            PALETTE_SIZE.0,
+            PALETTE_SIZE.1,
+            true,
+        ) else {
+            return Vec::new();
+        };
+        let channels = usize::try_from(pixbuf.n_channels()).unwrap_or(0);
+        let stride = usize::try_from(pixbuf.rowstride()).unwrap_or(0);
+        let width = usize::try_from(pixbuf.width()).unwrap_or(0);
+        if channels < 3 || stride == 0 {
+            return Vec::new();
+        }
+        let bytes = pixbuf.read_pixel_bytes();
+        let pixels = bytes.chunks(stride).flat_map(|row| {
+            row.chunks_exact(channels)
+                .take(width)
+                .filter_map(|pixel| match pixel {
+                    [r, g, b, ..] => Some([*r, *g, *b]),
+                    _ => None,
+                })
+        });
+        sway_things_core::theme::palette::extract(pixels, most)
+    })
+    .await
+    .unwrap_or_default()
+}
+
+/// The size a picture is scaled down to before its colors are taken: enough for its colors,
+/// little to count.
+const PALETTE_SIZE: (i32, i32) = (160, 100);
+
 /// The texture of `pixels`, on the main loop.
 fn texture(pixels: &Pixels) -> gdk::Texture {
     let format = if pixels.alpha {

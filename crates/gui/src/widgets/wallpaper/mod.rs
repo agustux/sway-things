@@ -37,7 +37,7 @@ use sway_things_core::command::Color;
 use sway_things_core::registry::wallpaper::{COLOR, FILL, IMAGE};
 use sway_things_core::registry::{Registry, Value};
 use sway_things_core::sway_outputs::Output;
-use sway_things_core::wallpaper::{self, CHANGE, COLLECTION, INTERVAL, ORDER, PICTURES};
+use sway_things_core::wallpaper::{CHANGE, COLLECTION, INTERVAL, ORDER, PICTURES};
 
 use crate::i18n::{Msg, msg, tr, trf};
 use crate::model::Model;
@@ -52,6 +52,7 @@ mod images;
 mod notices;
 mod pictures;
 mod preview;
+mod shown;
 mod stage;
 
 use self::preview::own_outputs;
@@ -127,6 +128,23 @@ pub fn page(model: &Model) -> gtk::Box {
     // The widgets live as long as the page; the shared parts as long as the widgets.
     body.connect_destroy(move |_| drop(Rc::clone(&ui)));
     body
+}
+
+/// Each display that shows a picture as its wallpaper, by its short name, with the picture: for
+/// the colors from the wallpaper on the Windows page.
+pub(crate) fn pictures_shown(model: &Model) -> Vec<(String, PathBuf)> {
+    shown::outputs(model)
+        .iter()
+        .filter_map(|output| {
+            let picture = shown::picture_of(model, Some(output.identifier()))?;
+            Some((crate::widgets::displays::short_label(output), picture))
+        })
+        .collect()
+}
+
+/// At most `most` colors of `picture`, read off the main loop.
+pub(crate) async fn palette_of(picture: PathBuf, most: usize) -> Vec<Color> {
+    images::palette_of(picture, most).await
 }
 
 /// What an output shows.
@@ -417,71 +435,17 @@ impl Ui {
 
     /// The wallpaper settings Sway Things stores for exactly `output` (`None`: every output).
     fn own_keys(&self, output: Option<&str>) -> Vec<&'static str> {
-        self.model
-            .state()
-            .map(|state| {
-                state
-                    .entries()
-                    .into_iter()
-                    .filter(|entry| {
-                        entry.setting.key().starts_with("wallpaper.") && entry.device == output
-                    })
-                    .map(|entry| entry.setting.key())
-                    .collect()
-            })
-            .unwrap_or_default()
+        shown::own_keys(&self.model, output)
     }
 
     /// What `output` (`None`: every output) shows once Sway Things stores no wallpaper for it.
     fn fallback(&self, output: Option<&str>) -> Fallback {
-        if output.is_some() && !self.own_keys(None).is_empty() {
-            return Fallback::AllDisplays;
-        }
-        let registry = Registry::builtin();
-        let line = registry
-            .get(IMAGE)
-            .and_then(|image| self.model.report(image, output))
-            .and_then(|report| report.user_value().cloned());
-        let Some(line) = line else {
-            return Fallback::Sway;
-        };
-        let image = match &line.value {
-            Ok(Value::Text(image)) if !image.is_empty() => Some(image.clone()),
-            _ => None,
-        };
-        let fill = match registry
-            .get(FILL)
-            .and_then(|fill| fill.read(&line.directive))
-        {
-            Some(Ok(Value::Choice(fill))) => Some(fill),
-            _ => None,
-        };
-        let color = match registry
-            .get(COLOR)
-            .and_then(|color| color.read(&line.directive))
-        {
-            Some(Ok(Value::Color(color))) => color,
-            _ => Color::rgb(0, 0, 0),
-        };
-        Fallback::Config {
-            image,
-            fill,
-            color,
-            file: line.file().to_path_buf(),
-            line: line.line(),
-        }
+        shown::fallback(&self.model, output)
     }
 
     /// The picture and color `output` shows once Sway Things stores no wallpaper for it.
     fn fallback_look(&self, output: Option<&str>) -> (Option<PathBuf>, Color) {
-        match self.fallback(output) {
-            Fallback::AllDisplays => (self.picture_of(None), self.color_value(None)),
-            Fallback::Config { image, color, .. } => (
-                image.map(|image| wallpaper::expand(&image, Some(&gtk::glib::home_dir()))),
-                color,
-            ),
-            Fallback::Sway => (None, Color::rgb(0, 0, 0)),
-        }
+        shown::fallback_look(&self.model, output)
     }
 
     /// Where the default of `output` comes from, for a line below its name.
@@ -560,52 +524,22 @@ impl Ui {
 
     /// The picture `output` shows now, if any: its own, or the current one of its collection.
     fn picture_of(&self, output: Option<&str>) -> Option<PathBuf> {
-        match self.look(output) {
-            Look::Picture(image) => Some(wallpaper::expand(&image, Some(&gtk::glib::home_dir()))),
-            Look::Collection(_, current) => current,
-            Look::Color => None,
-        }
+        shown::picture_of(&self.model, output)
     }
 
     /// What `output` shows (`None`: every output).
     fn look(&self, output: Option<&str>) -> Look {
-        let text = |key| match self.value(key, output) {
-            Some(Value::Text(text)) => text,
-            _ => String::new(),
-        };
-        let collection = text(COLLECTION);
-        if !collection.is_empty() {
-            // The link of the output's own collection, else of every output's.
-            let current = self.model.state().and_then(|state| {
-                let own = wallpaper::shown_on(&state, output).is_some();
-                wallpaper::current(
-                    &state
-                        .paths()
-                        .wallpaper_link(if own { output } else { None }),
-                )
-            });
-            return Look::Collection(collection, current);
-        }
-        let image = text(IMAGE);
-        if image.is_empty() {
-            Look::Color
-        } else {
-            Look::Picture(image)
-        }
+        shown::look(&self.model, output)
     }
 
     /// The value of `key` in effect for `output`.
     fn value(&self, key: &str, output: Option<&str>) -> Option<Value> {
-        let setting = Registry::builtin().get(key)?;
-        Some(self.model.view(setting, output)?.value)
+        shown::value(&self.model, key, output)
     }
 
     /// The color in effect for `output`.
     fn color_value(&self, output: Option<&str>) -> Color {
-        match self.value(COLOR, output) {
-            Some(Value::Color(color)) => color,
-            _ => Color::rgb(0, 0, 0),
-        }
+        shown::color_value(&self.model, output)
     }
 
     /// Brings every part to the model.
@@ -640,33 +574,7 @@ impl Ui {
     /// The outputs to show: the connected ones that show a wallpaper (on, and not showing another
     /// display's picture), else the connected ones, else those with stored values.
     fn outputs(&self) -> Vec<Output> {
-        let all: Vec<Output> = self
-            .model
-            .outputs()
-            .map(|outputs| outputs.iter().cloned().collect())
-            .unwrap_or_default();
-        let connected: Vec<Output> = all
-            .iter()
-            .filter(|output| output.is_connected())
-            .cloned()
-            .collect();
-        let mirrors = self.model.displays().mirrors().unwrap_or_default();
-        let showing: Vec<Output> = connected
-            .iter()
-            .filter(|output| {
-                output.is_enabled()
-                    && output.rect().is_some()
-                    && !mirrors.contains_key(output.identifier())
-            })
-            .cloned()
-            .collect();
-        if !showing.is_empty() {
-            showing
-        } else if connected.is_empty() {
-            all
-        } else {
-            connected
-        }
+        shown::outputs(&self.model)
     }
 }
 

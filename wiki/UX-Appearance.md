@@ -14,6 +14,13 @@ The Windows page sets the borders, colors, gaps and title bars of tiled windows,
   _Undo_, which puts the colors from before it back. The button of the palette whose colors are in effect is checked;
   once a single color changes, none is, and the colors are the user's own. A reset of a row or of the page works as for
   any color.
+- **From the wallpaper:** below the palettes, up to five colors taken from the picture a display shows as its wallpaper,
+  each as a small focused window in that color. A click sets the focused window's border, title bar, split indicator and
+  child border to it (so the app's accent follows), with black or white title text, whichever reads better, and offers
+  the same _Undo_; the other window states keep their colors. The button of the color in effect is checked. Where the
+  displays show different pictures, a drop-down picks the display. Without a picture, a line says to set one. The colors
+  are taken again each time the page shows, so a collection's new picture brings its colors; the window colors
+  themselves change only on a click.
 - **Gaps per workspace:** below _Outer gaps_, _Gaps per workspace_ lists the workspaces with gaps of their own: per
   workspace a heading (_Workspace 3_) with ✕, then its _Inner gaps_ and _Outer gaps_ rows, with the indicators of any
   row. A field takes the name of a workspace to add (_3_, _3: mail_); _Add Workspace_ gives it the gaps in effect for

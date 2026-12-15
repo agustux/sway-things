@@ -20,10 +20,14 @@ use crate::msg;
 
 pub mod presets;
 
+/// The border of the focused window's title bar.
+pub const FOCUSED_BORDER: &str = "windows.focused.border";
 /// The background of the focused window's title bar.
 pub const FOCUSED_BACKGROUND: &str = "windows.focused.background";
 /// The text of the focused window's title bar.
 pub const FOCUSED_TEXT: &str = "windows.focused.text";
+/// The split indicator of the focused window.
+pub const FOCUSED_INDICATOR: &str = "windows.focused.indicator";
 /// The border of the focused window's content; the app's accent color follows it.
 pub const FOCUSED_CHILD_BORDER: &str = "windows.focused.child_border";
 /// The background of the title bar of a focused window that isn't the one with the focus.
@@ -90,10 +94,10 @@ const STATES: [State; 4] = [
         group: "windows.focused",
         keywords: &[msg!("color"), msg!("focus"), msg!("active"), msg!("theme")],
         keys: [
-            "windows.focused.border",
+            FOCUSED_BORDER,
             FOCUSED_BACKGROUND,
             FOCUSED_TEXT,
-            "windows.focused.indicator",
+            FOCUSED_INDICATOR,
             FOCUSED_CHILD_BORDER,
         ],
         defaults: [
