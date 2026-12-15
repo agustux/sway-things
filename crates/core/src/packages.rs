@@ -6,6 +6,7 @@
 //! (Arch), told by `ID` and `ID_LIKE` of os-release(5). Only shown, never run.
 
 use std::path::Path;
+use std::sync::OnceLock;
 
 use crate::os_release::{OS_RELEASE, field as os_release_field};
 
@@ -27,11 +28,16 @@ impl Manager {
     pub const ALL: [Self; 4] = [Self::Zypper, Self::Dnf, Self::Apt, Self::Pacman];
 
     /// The manager of this system, from its os-release file; `None` for another distribution.
+    /// The file is read once, by the first call; the later ones get the same answer without
+    /// reading, so a caller that must not wait for the disk makes the first call elsewhere.
     pub fn detect() -> Option<Self> {
-        let text = OS_RELEASE
-            .iter()
-            .find_map(|file| std::fs::read_to_string(Path::new(file)).ok())?;
-        Self::of(&text)
+        static DETECTED: OnceLock<Option<Manager>> = OnceLock::new();
+        *DETECTED.get_or_init(|| {
+            let text = OS_RELEASE
+                .iter()
+                .find_map(|file| std::fs::read_to_string(Path::new(file)).ok())?;
+            Self::of(&text)
+        })
     }
 
     /// The manager of the distribution the os-release text `text` describes: by its `ID`, else
