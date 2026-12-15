@@ -4735,32 +4735,6 @@ msgstr ""
 msgid "wireless"
 msgstr ""
 
-#: crates/core/src/registry/app.rs
-msgid "Wallpaper folder"
-msgstr ""
-
-#: crates/core/src/registry/app.rs
-msgid "The pictures the Wallpaper page offers"
-msgstr ""
-
-#: crates/core/src/registry/app.rs
-msgid "~/Pictures"
-msgstr ""
-
-#: crates/core/src/registry/app.rs crates/core/src/registry/apps.rs
-#: crates/core/src/registry/wallpaper.rs
-msgid "pictures"
-msgstr ""
-
-#: crates/core/src/registry/app.rs crates/core/src/registry/lock_screen.rs
-#: crates/core/src/registry/wallpaper.rs
-msgid "background"
-msgstr ""
-
-#: crates/core/src/registry/app.rs crates/core/src/registry/wallpaper.rs
-msgid "folder"
-msgstr ""
-
 #: crates/core/src/registry/apps.rs
 msgid "Your session or config"
 msgstr ""
@@ -4847,6 +4821,10 @@ msgstr ""
 
 #: crates/core/src/registry/apps.rs
 msgid "mailto"
+msgstr ""
+
+#: crates/core/src/registry/apps.rs crates/core/src/registry/wallpaper.rs
+msgid "pictures"
 msgstr ""
 
 #: crates/core/src/registry/apps.rs
@@ -8180,6 +8158,11 @@ msgid "What shows behind the ring while the screen is locked"
 msgstr ""
 
 #: crates/core/src/registry/lock_screen.rs
+#: crates/core/src/registry/wallpaper.rs
+msgid "background"
+msgstr ""
+
+#: crates/core/src/registry/lock_screen.rs
 msgid "Blur strength"
 msgstr ""
 
@@ -10195,12 +10178,28 @@ msgstr ""
 
 #: crates/core/src/registry/wallpaper.rs
 #: crates/gui/src/widgets/wallpaper/mod.rs
-msgid "Collections"
+msgid "Pictures"
+msgstr ""
+
+#: crates/core/src/registry/wallpaper.rs
+msgid "Wallpaper folder"
+msgstr ""
+
+#: crates/core/src/registry/wallpaper.rs
+msgid "The pictures the Wallpaper page offers"
+msgstr ""
+
+#: crates/core/src/registry/wallpaper.rs
+msgid "~/Pictures"
+msgstr ""
+
+#: crates/core/src/registry/wallpaper.rs
+msgid "folder"
 msgstr ""
 
 #: crates/core/src/registry/wallpaper.rs
 #: crates/gui/src/widgets/wallpaper/mod.rs
-msgid "Pictures"
+msgid "Collections"
 msgstr ""
 
 #: crates/core/src/registry/wallpaper.rs

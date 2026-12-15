@@ -181,7 +181,19 @@ pub(super) fn settings() -> Vec<Setting> {
     ]
     .into_iter()
     .chain(collection_settings())
+    .chain([folder_setting()])
     .collect()
+}
+
+/// The preference of the folder whose pictures the page offers, picked with its button there.
+fn folder_setting() -> Setting {
+    Setting::text(super::app::WALLPAPER_FOLDER, Page::Wallpaper, "")
+        .section(msg!("Pictures"))
+        .title(msg!("Wallpaper folder"))
+        .subtitle(msg!("The pictures the Wallpaper page offers"))
+        .placeholder(msg!("~/Pictures"))
+        .keywords(&[msg!("pictures"), msg!("background"), msg!("folder")])
+        .build()
 }
 
 /// The settings of a collection.

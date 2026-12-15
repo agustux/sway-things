@@ -567,7 +567,13 @@ fn app_preferences_and_collections_have_no_sway_mapping() {
             assert_eq!(registry().group(setting).count(), 1);
         }
         if is_app {
-            assert_eq!(setting.page(), Page::About);
+            // The wallpaper folder is picked with the pictures it offers.
+            let page = if setting.key() == "app.wallpaper_folder" {
+                Page::Wallpaper
+            } else {
+                Page::About
+            };
+            assert_eq!(setting.page(), page);
             assert_eq!(setting.scope(), Scope::Global);
             assert_eq!(
                 registry().render(setting, &Defaults, None, Target::Config),
