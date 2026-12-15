@@ -182,6 +182,7 @@ fn present(app: &gtk::Application, loading: &Rc<Loading>, link: Option<Link<'sta
                 window.open_link(&link);
             }
             window.present();
+            crate::stalls::first_frame(&window);
             loading.started.set(false);
             drop(hold);
         }
