@@ -112,7 +112,10 @@
   the stages of its refresh and of the line of what the edited output shows, the Bar page for the stylesheets, the
   current look and the small bars of the looks and for the stylesheets and the items of the preview, and `theme.rs` for
   loading the accent stylesheet. Every step whose name ends in `load` loads a stylesheet, so the emissions that restyle
-  the whole window can be told from the rest.
+  the whole window can be told from the rest. In every build, `SWAY_THINGS_LOG_STALLS=<ms>` (50 if the value isn't a
+  number) starts a timer of high priority that ticks every 5 ms; a tick that comes that much later writes to stderr how
+  long the main context was blocked and which operation of the model's queue was running
+  (`sway-things-gui: main context blocked for M ms at T s, during Persist`; `stalls.rs`). Unset, nothing ticks.
 - **Welcome screen and status banner:** while the include status isn't active, the window shows `Welcome` in the content
   pane instead of the page: the core's explanation of the status (`IncludeStatus::explanation`, without the line), the
   line with a copy button, a button that opens the config in the user's editor (`editor::open`, see

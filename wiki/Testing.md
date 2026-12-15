@@ -340,6 +340,9 @@ Measured by hand, on the machine the numbers are about, never in CI: a runner's 
   `fsync` costs nothing), and removes it; it starts no sway and touches none of the user's files. `--load` writes a
   large file next to it meanwhile, as a copy or a download would, so that `fsync` has to wait; `--runs N` and
   `--release` set the number of saves and the build.
+- **The main context of the app:** `SWAY_THINGS_LOG_STALLS=<ms> just gui` logs each moment the window was blocked that
+  long, with the operation that ran ([UI Architecture](UI-Architecture.md)); `SWAY_THINGS_MEASURE_CHANGED` in a debug
+  build times the model's `changed` and its callbacks.
 
 ## Install
 

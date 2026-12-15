@@ -73,6 +73,7 @@ pub fn build() -> gtk::Application {
         #[strong]
         loading,
         move |app| {
+            crate::stalls::watch();
             style::load();
             icons::register();
             theme::follow_color_scheme();
