@@ -256,6 +256,15 @@ mod imp {
         /// depend on the machine they run on.
         pub(super) looks_for_kanshi: Cell<bool>,
         pub(super) save_planned: Cell<bool>,
+        /// The page being built, or whose callback runs: what subscribes to `changed` now
+        /// belongs to it.
+        pub(super) building: Cell<Option<super::Page>>,
+        /// The page the window shows.
+        pub(super) showing: Cell<Option<super::Page>>,
+        /// The pages that skipped a `changed` while out of sight.
+        pub(super) stale: RefCell<Vec<super::Page>>,
+        /// The page whose callbacks alone run in the `changed` said now, to bring it up to date.
+        pub(super) replaying: Cell<Option<super::Page>>,
         /// Whether the collapsed sections are being written now, off the main context.
         pub(super) ui_saving: Cell<bool>,
         /// Whether they changed again while being written, so they are written once more.

@@ -467,6 +467,9 @@ impl Window {
             imp.pages.add_named(&widget, Some(page.id()));
         }
         imp.pages.set_visible_child_name(page.id());
+        if let Some(model) = imp.model.get() {
+            model.showing(page);
+        }
         for other in Page::ALL.into_iter().filter(|other| *other != page) {
             if let Some(child) = imp.pages.child_by_name(other.id()) {
                 imp.pages.remove(&child);
@@ -959,7 +962,12 @@ impl Window {
     }
 
     fn build_page(&self, page: Page) -> PageView {
-        crate::widgets::build_page(page, self.imp().model.get(), &self.imp().services)
+        let model = self.imp().model.get();
+        let build = || crate::widgets::build_page(page, model, &self.imp().services);
+        match model {
+            Some(model) => model.building(page, build),
+            None => build(),
+        }
     }
 
     /// Shows `message` in the banner above the page.
