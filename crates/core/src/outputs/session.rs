@@ -269,7 +269,8 @@ impl Session {
         }
         if let Some(profile) = Profile::stored(&outputs, live.state) {
             if profiles.remember(profile) {
-                if let Err(error) = profiles.save() {
+                let saving = profiles.clone();
+                if let Err(error) = blocking::unblock(move || saving.save()).await {
                     self.problem = Some(
                         Text::new(msg!("the displays can't be remembered in {file}: {error}"))
                             .arg("file", profiles.path().display())

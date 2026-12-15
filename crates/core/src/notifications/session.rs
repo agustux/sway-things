@@ -138,7 +138,8 @@ impl Session {
             Daemon::Mako.installed() || files.mako_config.exists() || chosen == Some(Daemon::Mako);
         if mako_wanted && makes_mako {
             let create = chosen == Some(Daemon::Mako);
-            match files.write_mako(&mako::generate(&stored), create) {
+            let (writer, text) = (files.clone(), mako::generate(&stored));
+            match blocking::unblock(move || writer.write_mako(&text, create)).await {
                 Ok(changed) => written |= changed,
                 Err(error) => problem = Some(error.text()),
             }
@@ -152,7 +153,8 @@ impl Session {
                 // Asks `swaync --version` the first time: off the executor.
                 _ => blocking::unblock(swaync::Gtk::installed).await,
             };
-            match files.write_swaync(&config, &swaync::style(&stored, gtk)) {
+            let (writer, style) = (files.clone(), swaync::style(&stored, gtk));
+            match blocking::unblock(move || writer.write_swaync(&config, &style)).await {
                 Ok(changed) => written |= changed,
                 Err(error) => problem = Some(error.text()),
             }
