@@ -21,10 +21,10 @@
     <img src="https://img.shields.io/github/v/release/mowi12/sway-things?include_prereleases" alt="Latest release">
   </a>
   <a href="#requirements">
-    <img
-      src="https://img.shields.io/badge/sway-1.10%2B%20%7C%20SwayFX%200.5%2B-2fb5a8"
-      alt="Needs sway 1.10 or newer, or SwayFX 0.5 or newer"
-    >
+    <img src="https://img.shields.io/badge/sway-1.10%2B-2fb5a8" alt="Needs sway 1.10 or newer">
+  </a>
+  <a href="#requirements">
+    <img src="https://img.shields.io/badge/SwayFX-0.5%2B-2fb5a8" alt="Also runs on SwayFX 0.5 or newer">
   </a>
   <a href="LICENSES/GPL-3.0-or-later.txt">
     <img src="https://img.shields.io/badge/license-GPL--3.0--or--later-blue" alt="License: GPL-3.0-or-later">
