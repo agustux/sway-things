@@ -130,6 +130,23 @@ pub fn page(model: &Model) -> gtk::Box {
     body
 }
 
+/// Each display that shows a picture as its wallpaper, by its short name, with the picture: for
+/// the colors from the wallpaper on the Windows page.
+pub(crate) fn pictures_shown(model: &Model) -> Vec<(String, PathBuf)> {
+    shown::outputs(model)
+        .iter()
+        .filter_map(|output| {
+            let picture = shown::picture_of(model, Some(output.identifier()))?;
+            Some((crate::widgets::displays::short_label(output), picture))
+        })
+        .collect()
+}
+
+/// At most `most` colors of `picture`, read off the main loop.
+pub(crate) async fn palette_of(picture: PathBuf, most: usize) -> Vec<Color> {
+    images::palette_of(picture, most).await
+}
+
 /// What an output shows.
 #[derive(Debug, Clone, PartialEq)]
 enum Look {

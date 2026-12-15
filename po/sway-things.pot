@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-14 12:23+0100\n"
+"POT-Creation-Date: 2026-12-15 20:19+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -6333,6 +6333,7 @@ msgstr ""
 
 #: crates/core/src/registry/capture.rs crates/core/src/registry/cursor.rs
 #: crates/core/src/registry/notifications.rs crates/core/src/registry/output.rs
+#: crates/gui/src/widgets/window_presets/matched.rs
 msgid "Display"
 msgstr ""
 
@@ -18912,6 +18913,26 @@ msgstr ""
 
 #: crates/gui/src/widgets/window_presets.rs
 msgid "Sets every window color to this palette"
+msgstr ""
+
+#: crates/gui/src/widgets/window_presets/matched.rs
+msgid "From the wallpaper"
+msgstr ""
+
+#: crates/gui/src/widgets/window_presets/matched.rs
+msgid "Colors of the wallpaper"
+msgstr ""
+
+#: crates/gui/src/widgets/window_presets/matched.rs
+msgid "Set a picture as the wallpaper to take its colors"
+msgstr ""
+
+#: crates/gui/src/widgets/window_presets/matched.rs
+msgid "Sets the focused window's colors to this color of the wallpaper"
+msgstr ""
+
+#: crates/gui/src/widgets/window_presets/matched.rs
+msgid "Applied a color of the wallpaper to the focused window"
 msgstr ""
 
 #: crates/gui/src/widgets/workspace_gaps.rs

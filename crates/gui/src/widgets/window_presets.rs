@@ -6,6 +6,8 @@
 //! the window states and of the focused tab title at once; a note offers _Undo_, which puts the
 //! colors from before it back. The button of the preset whose colors are in effect is checked;
 //! once a single color changes, none is. The app's accent follows the focused border as always.
+//! Below, _From the wallpaper_ offers colors of the wallpaper for the focused window
+//! ([`matched`]).
 
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -19,6 +21,8 @@ use sway_things_core::registry::{Registry, Value};
 use sway_things_core::view::Source;
 
 use super::toast::Toast;
+
+mod matched;
 use crate::i18n::{Msg, msg, tr, trf};
 use crate::model::Model;
 
@@ -71,6 +75,8 @@ impl WindowPresets {
                 }
             }
         ));
+        let matched = matched::Matched::new(model, Rc::clone(&before), toast.clone());
+        root.append(&matched.root);
         root.append(toast.widget());
         let buttons: Vec<(&'static Preset, gtk::Button)> = PRESETS
             .iter()
@@ -110,6 +116,9 @@ impl WindowPresets {
                 .map(|locked| locked.text().translated());
             flow.set_sensitive(locked.is_none());
             flow.set_tooltip_text(locked.as_deref());
+            matched.root.set_sensitive(locked.is_none());
+            matched.root.set_tooltip_text(locked.as_deref());
+            matched.mark();
         };
         update(model);
         let weak = root.downgrade();
