@@ -9,8 +9,7 @@ use std::rc::Rc;
 
 use gtk::prelude::*;
 use gtk::{gio, glib};
-use sway_things_core::registry::app::WALLPAPER_FOLDER;
-use sway_things_core::registry::wallpaper::IMAGE;
+use sway_things_core::registry::wallpaper::{FOLDER, IMAGE};
 use sway_things_core::registry::{Registry, Value};
 use sway_things_core::wallpaper::{self, EXTENSIONS};
 
@@ -59,7 +58,7 @@ impl Ui {
         reset.connect_clicked(move |_| {
             if let Some(ui) = weak.upgrade() {
                 ui.folder_button.popdown();
-                ui.model.reset(WALLPAPER_FOLDER, None);
+                ui.model.reset(FOLDER, None);
             }
         });
         self.folder_button.clone()
@@ -92,7 +91,7 @@ impl Ui {
     /// The folder whose pictures are offered: the preference, else `~/Pictures`.
     pub(super) fn folder(&self) -> PathBuf {
         let preference = Registry::builtin()
-            .get(WALLPAPER_FOLDER)
+            .get(FOLDER)
             .and_then(|setting| self.model.view(setting, None))
             .and_then(|view| match view.value {
                 Value::Text(folder) if !folder.trim().is_empty() => {
@@ -107,7 +106,7 @@ impl Ui {
     fn has_own_folder(&self) -> bool {
         self.model
             .state()
-            .is_some_and(|state| state.get(WALLPAPER_FOLDER, None).is_some())
+            .is_some_and(|state| state.get(FOLDER, None).is_some())
     }
 
     /// Lists the folder's pictures again if the folder changed.
@@ -313,8 +312,7 @@ impl Ui {
             if let (Some(ui), Some(path)) =
                 (weak.upgrade(), result.ok().and_then(|folder| folder.path()))
             {
-                ui.model
-                    .set(WALLPAPER_FOLDER, None, Value::Text(tilde(&path)));
+                ui.model.set(FOLDER, None, Value::Text(tilde(&path)));
             }
         });
     }

@@ -131,9 +131,10 @@ Setting::toggle("input.touchpad.tap", Page::MouseTouchpad, false)
   turns repeating off at 0) and the repeat delay at least 100 ms (below that every key repeats almost at once).
 - **Preferences of Sway Things itself** (`app.safety_net_timeout`, `app.accent_source`, `app.editor_command`,
   `app.show_directives`, `app.remember_collapsed_sections`, `app.sound_above_100`, `app.bluetooth_search`,
-  `app.wifi_search`, `app.wallpaper_folder`) are settings without a sway mapping, like the settings of a wallpaper
-  collection. A text setting can have its own check beyond the type (`SettingBuilder::check_text`; the editor command
-  must split into words) and a hint for its empty field (`SettingBuilder::placeholder`).
+  `app.wifi_search`) are settings without a sway mapping, like the settings of a wallpaper collection and the wallpaper
+  folder (`wallpaper::FOLDER`, which keeps its key `app.wallpaper_folder` from when it was one of them). A text setting
+  can have its own check beyond the type (`SettingBuilder::check_text`; the editor command must split into words) and a
+  hint for its empty field (`SettingBuilder::placeholder`).
 - **Search:** `SearchIndex::new(registry, translate)` collects the texts of every page and setting once, in English and
   translated, in lowercase. Synonyms are keywords like any other (`dpi`, `sensitivity` → _Pointer speed_), and so is the
   title of a setting's group (_Focused window_ for its _Title bar border_). `search` needs every word of the query in

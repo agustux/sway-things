@@ -31,9 +31,6 @@ const SEARCH_MODES: &[Choice] = &[
     Choice::new("manual", msg!("Manual")),
 ];
 
-/// The folder whose pictures the Wallpaper page shows; empty for the pictures folder
-/// (`~/Pictures`). It is picked on that page, so it is defined with its settings.
-pub const WALLPAPER_FOLDER: &str = "app.wallpaper_folder";
 /// The seconds the safety net waits for a risky change to be kept.
 pub const SAFETY_NET_TIMEOUT: &str = "app.safety_net_timeout";
 /// Where the app's accent color comes from.

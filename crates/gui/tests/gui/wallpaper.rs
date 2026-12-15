@@ -5,6 +5,7 @@
 //! way back to the default, and the notice about wallpaper tools that the user's config starts.
 
 use super::*;
+use sway_things_core::registry::wallpaper::FOLDER;
 
 pub(crate) fn check_wallpaper() -> Vec<(String, Outcome)> {
     vec![
@@ -394,6 +395,10 @@ fn check_wallpaper_default(extension: &str) -> Outcome {
     page.pick_another("page")?;
     fixture.model.reset_page(Page::Wallpaper);
     page.back("Reset page")?;
+    ensure(
+        !page.reset_page.is_sensitive(),
+        "  after Reset page: the wallpaper folder is still stored",
+    )?;
     window.destroy();
     Ok(())
 }
@@ -514,9 +519,18 @@ impl DefaultPage<'_> {
                 && !self.use_default.is_drawable(),
             &format!("  {step}: the Default tile isn't selected, or Use Default shows"),
         )?;
+        // The folder of the pictures is stored on this page until _Reset Page_ resets it too.
+        let folder_stored = self
+            .fixture
+            .model
+            .state()
+            .is_some_and(|state| state.get(FOLDER, None).is_some());
         ensure(
-            !self.reset_page.is_sensitive(),
-            &format!("  {step}: Reset page can be pressed with nothing stored"),
+            self.reset_page.is_sensitive() == folder_stored,
+            &format!(
+                "  {step}: Reset page can be pressed: {}, the folder is stored: {folder_stored}",
+                self.reset_page.is_sensitive()
+            ),
         )
     }
 

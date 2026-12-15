@@ -3,7 +3,7 @@
 
 //! Resetting a page: every stored value of the page goes, except those that can lock the user
 //! out, which are only ever changed through the safety net, and the wallpaper collections, which
-//! the user made rather than set. The policy is here, so the app's _Reset Page_ and its
+//! the user made rather than set. The wallpaper folder, picked on its page, goes too. The policy is here, so the app's _Reset Page_ and its
 //! confirmation say and do the same.
 //!
 //! What comes back is what the rows then show: the value of the user's own config, sent to the
@@ -222,11 +222,12 @@ mod tests {
     }
 
     #[test]
-    fn a_page_reset_keeps_the_wallpaper_collections() {
+    fn a_page_reset_keeps_the_wallpaper_collections_but_not_the_folder() {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(
             dir.path().join("settings.toml"),
-            "[wallpaper]\ncollection = \"Holidays\"\n\n\
+            "[app]\nwallpaper_folder = \"~/Wallpapers\"\n\n\
+             [wallpaper]\ncollection = \"Holidays\"\n\n\
              [collection.\"Holidays\"]\npictures = [\"~/Pictures/Holidays\"]\n",
         )
         .unwrap();
@@ -235,8 +236,9 @@ mod tests {
             Paths::new(dir.path(), dir.path(), "host").unwrap(),
         );
         let plan = PageReset::plan(&state, Page::Wallpaper);
-        let removed: Vec<&str> = plan.removed.iter().map(|(key, _)| *key).collect();
-        assert_eq!(removed, ["wallpaper.collection"]);
+        let mut removed: Vec<&str> = plan.removed.iter().map(|(key, _)| *key).collect();
+        removed.sort_unstable();
+        assert_eq!(removed, ["app.wallpaper_folder", "wallpaper.collection"]);
         assert!(plan.kept.is_empty());
     }
 }
