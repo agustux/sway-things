@@ -11,9 +11,10 @@
 //!   a tile picks the display whose values are edited.
 //! - What the edited display shows (a picture, a collection or a color) and where it comes from,
 //!   _Next Picture_ for a collection, _Use Default_, the fit and the background color.
-//! - Three tabs to pick from: the pictures of the wallpaper folder (`app.wallpaper_folder`, else
-//!   `~/Pictures`) with its subfolders as chips, after the _Default_ tile; the collections, with
-//!   the settings and pictures of the open one; and colors.
+//! - Three tabs to pick from, each with its button beside the tabs: the pictures of the wallpaper
+//!   folder (`app.wallpaper_folder`, else `~/Pictures`) with its subfolders as chips, after the
+//!   _Default_ tile, and the folder's menu; the settings and pictures of the open collection above
+//!   the collections; and colors.
 //!
 //! The default of a display is what it shows once Sway Things stores no wallpaper for it
 //! ([`Fallback`]): for one display, what all of them show if Sway Things stores that; else the
@@ -90,7 +91,10 @@ const MAX_PICTURES: usize = 240;
 const THUMBNAIL: (i32, i32) = (320, 200);
 
 /// The size of a picture in the grid, in pixels.
-const TILE: (i32, i32) = (128, 80);
+const TILE: (i32, i32) = (180, 112);
+
+/// At most this many tiles stand in a row of a grid; as many as fit, up to it.
+const PER_ROW: u32 = 12;
 
 /// The pictures of a folder, each with the name of its subfolder.
 type Listing = Vec<(Option<String>, PathBuf)>;
@@ -218,7 +222,7 @@ struct Ui {
     use_default: gtk::Button,
     fits: Vec<gtk::ToggleButton>,
     color: gtk::ColorDialogButton,
-    folder_button: gtk::Button,
+    folder_button: gtk::MenuButton,
     chips: gtk::FlowBox,
     pictures: gtk::FlowBox,
     pictures_empty: gtk::Label,
@@ -303,16 +307,16 @@ impl Ui {
             "Background color"
         )))]);
 
-        let folder_button = gtk::Button::new();
+        let folder_button = gtk::MenuButton::new();
         let chips = gtk::FlowBox::new();
         chips.set_selection_mode(gtk::SelectionMode::None);
         chips.set_column_spacing(6);
         chips.set_row_spacing(6);
         chips.set_max_children_per_line(12);
         chips.add_css_class("st-wallpaper-chips");
-        let pictures = grid(tr(msg!("Pictures")), 6);
+        let pictures = grid(tr(msg!("Pictures")), PER_ROW);
         let pictures_empty = label(style::DIM);
-        let collections = grid(tr(msg!("Collections")), 4);
+        let collections = grid(tr(msg!("Collections")), PER_ROW);
         let collections_empty = label(style::DIM);
         collections_empty.set_text(tr(msg!(
             "No collections yet. A collection is a set of pictures and folders whose pictures \
@@ -369,28 +373,30 @@ impl Ui {
         self.body.append(&self.tabs());
     }
 
-    /// The tabs: pictures, collections and colors, with the buttons of the tab shown.
+    /// The tabs: pictures, collections and colors, each with its button beside the tabs.
     fn tabs(self: &Rc<Self>) -> gtk::Box {
         let tabs = crate::widgets::tabs::WithActions::new();
         let pages = [
             (
                 self.pictures_tab().upcast::<gtk::Widget>(),
                 tr(msg!("Pictures")),
-                Some(self.picture_actions().upcast::<gtk::Widget>()),
+                self.picture_actions().upcast::<gtk::Widget>(),
             ),
             (
                 self.collections_tab().upcast(),
                 tr(msg!("Collections")),
-                Some(self.collection_actions().upcast()),
+                self.collection_actions().upcast(),
             ),
-            (self.colors_tab().upcast(), tr(msg!("Colors")), None),
+            (
+                self.colors_tab().upcast(),
+                tr(msg!("Colors")),
+                self.color_actions().upcast(),
+            ),
         ];
         for (page, title, actions) in &pages {
             page.add_css_class("st-wallpaper-tab");
-            if let Some(actions) = actions {
-                actions.add_css_class("st-wallpaper-actions");
-            }
-            tabs.append(page, title, actions.as_ref());
+            actions.add_css_class("st-wallpaper-actions");
+            tabs.append(page, title, Some(actions));
         }
         tabs.widget().clone()
     }

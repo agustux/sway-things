@@ -15,7 +15,7 @@ use super::{COLORS, Ui, index};
 use crate::i18n::{msg, tr};
 
 impl Ui {
-    /// The colors to pick, and _Other…_.
+    /// The colors to pick.
     pub(super) fn colors_tab(self: &Rc<Self>) -> gtk::Box {
         let tab = gtk::Box::new(gtk::Orientation::Vertical, 10);
         for color in COLORS {
@@ -27,10 +27,7 @@ impl Ui {
             swatch.set_alternative_text(Some(&color.to_string()));
             self.colors.append(&swatch);
         }
-        let other = gtk::Button::with_label(tr(msg!("Other Color…")));
-        other.set_halign(gtk::Align::Start);
         tab.append(&self.colors);
-        tab.append(&other);
         let weak = Rc::downgrade(self);
         self.colors.connect_child_activated(move |_, child| {
             let color = index(child).and_then(|index| COLORS.get(index).copied());
@@ -38,6 +35,12 @@ impl Ui {
                 ui.pick_color(color);
             }
         });
+        tab
+    }
+
+    /// _Other Color…_, beside the tabs.
+    pub(super) fn color_actions(self: &Rc<Self>) -> gtk::Button {
+        let other = gtk::Button::with_label(tr(msg!("Other Color…")));
         let weak = Rc::downgrade(self);
         other.connect_clicked(move |button| {
             let Some(ui) = weak.upgrade() else { return };
@@ -57,7 +60,7 @@ impl Ui {
                 },
             );
         });
-        tab
+        other
     }
 
     /// Fills the edited output with `color` alone.

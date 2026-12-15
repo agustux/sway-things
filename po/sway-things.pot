@@ -18725,10 +18725,6 @@ msgid "Add Folder…"
 msgstr ""
 
 #: crates/gui/src/widgets/wallpaper/collections.rs
-msgid "Click a picture or folder to remove it from the collection"
-msgstr ""
-
-#: crates/gui/src/widgets/wallpaper/collections.rs
 msgid "Every…"
 msgstr ""
 
@@ -18857,11 +18853,12 @@ msgid ""
 msgstr ""
 
 #: crates/gui/src/widgets/wallpaper/pictures.rs
-msgid "Change the folder whose pictures are shown"
+msgid "Choose Folder…"
 msgstr ""
 
 #: crates/gui/src/widgets/wallpaper/pictures.rs
-msgid "Choose Image…"
+#, rust-format
+msgid "Use {folder}"
 msgstr ""
 
 #: crates/gui/src/widgets/wallpaper/pictures.rs
@@ -18876,10 +18873,6 @@ msgstr ""
 #: crates/gui/src/widgets/wallpaper/pictures.rs
 #, rust-format
 msgid "No pictures in {folder}"
-msgstr ""
-
-#: crates/gui/src/widgets/wallpaper/pictures.rs
-msgid "Choose an Image"
 msgstr ""
 
 #: crates/gui/src/widgets/wallpaper/pictures.rs

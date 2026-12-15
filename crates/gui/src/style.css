@@ -253,13 +253,14 @@ st-display-canvas .st-display-number {
   color: @theme_fg_color;
 }
 
-/* The name of the collection on a display tile */
+/* The name on a picture: of the collection on a display tile, or Default; opaque, so the
+   text keeps its contrast on any picture */
 st-page .st-wallpaper-badge {
   margin: 6px;
   padding: 2px 8px;
   border-radius: 999px;
   font-size: 0.8em;
-  background-color: alpha(@theme_bg_color, 0.9);
+  background-color: @theme_bg_color;
   color: @theme_fg_color;
 }
 
@@ -321,9 +322,13 @@ st-page .st-wallpaper-stack {
   opacity: 0.6;
 }
 
+/* The mark of a folder on its first picture, a pill like a badge */
 st-page .st-wallpaper-folder {
-  border-radius: 8px;
-  background-color: alpha(currentColor, 0.06);
+  margin: 6px;
+  padding: 4px;
+  border-radius: 999px;
+  background-color: alpha(@theme_bg_color, 0.9);
+  color: @theme_fg_color;
 }
 
 /* A picture that can't be read: its icon, dimmed, on the background color */

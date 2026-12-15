@@ -67,18 +67,16 @@ impl Ui {
             &self.warning,
         ));
 
-        let controls = gtk::Box::new(gtk::Orientation::Horizontal, 12);
+        // The fits in the middle below the preview, the color at the end.
+        let controls = gtk::CenterBox::new();
         let fits = gtk::Box::new(gtk::Orientation::Horizontal, 0);
         fits.add_css_class("linked");
         fits.update_property(&[gtk::accessible::Property::Label(tr(msg!("Fit")))]);
         for fit in &self.fits {
             fits.append(fit);
         }
-        let spacer = gtk::Box::new(gtk::Orientation::Horizontal, 0);
-        spacer.set_hexpand(true);
-        controls.append(&fits);
-        controls.append(&spacer);
-        controls.append(&self.color);
+        controls.set_center_widget(Some(&fits));
+        controls.set_end_widget(Some(&self.color));
         card.append(&controls);
 
         let weak = Rc::downgrade(self);

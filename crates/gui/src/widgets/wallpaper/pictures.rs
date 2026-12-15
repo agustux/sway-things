@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 //! The Pictures tab: the _Default_ tile, then the pictures of the wallpaper folder, with its
-//! subfolders as chips, and _Choose Image…_.
+//! subfolders as chips, and the folder's button to choose another.
 
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
@@ -18,31 +18,51 @@ use super::colors::solid;
 use super::images::frame;
 use super::{Listing, Look, MAX_PICTURES, Ui, index};
 use crate::i18n::{msg, tr, trf};
-use crate::style;
 use crate::widgets::setting_row::tilde;
 
 impl Ui {
-    /// _Change Folder…_ with the folder's name, and _Choose Image…_.
-    pub(super) fn picture_actions(self: &Rc<Self>) -> gtk::Box {
-        let actions = gtk::Box::new(gtk::Orientation::Horizontal, 8);
-        self.folder_button
-            .set_tooltip_text(Some(tr(msg!("Change the folder whose pictures are shown"))));
-        let choose = gtk::Button::with_label(tr(msg!("Choose Image…")));
-        actions.append(&self.folder_button);
-        actions.append(&choose);
+    /// The folder's name, with a menu to choose another folder or go back to the pictures
+    /// folder.
+    pub(super) fn picture_actions(self: &Rc<Self>) -> gtk::MenuButton {
+        let content = gtk::Box::new(gtk::Orientation::Vertical, 0);
+        let choose = gtk::Button::with_label(tr(msg!("Choose Folder…")));
+        let reset = gtk::Button::new();
+        for button in [&choose, &reset] {
+            button.add_css_class("flat");
+            if let Some(label) = button.child().and_downcast::<gtk::Label>() {
+                label.set_xalign(0.0);
+            }
+            content.append(button);
+        }
+        let popover = gtk::Popover::new();
+        popover.set_child(Some(&content));
+        self.folder_button.set_popover(Some(&popover));
         let weak = Rc::downgrade(self);
-        self.folder_button.connect_clicked(move |button| {
+        let reset_label = reset.clone();
+        popover.connect_show(move |_| {
             if let Some(ui) = weak.upgrade() {
-                ui.choose_folder(button);
+                reset_label.set_label(&trf(
+                    msg!("Use {folder}"),
+                    &[("folder", &tilde(&pictures_folder()))],
+                ));
+                reset_label.set_sensitive(ui.has_own_folder());
             }
         });
         let weak = Rc::downgrade(self);
         choose.connect_clicked(move |button| {
             if let Some(ui) = weak.upgrade() {
-                ui.choose_image(button);
+                ui.folder_button.popdown();
+                ui.choose_folder(button);
             }
         });
-        actions
+        let weak = Rc::downgrade(self);
+        reset.connect_clicked(move |_| {
+            if let Some(ui) = weak.upgrade() {
+                ui.folder_button.popdown();
+                ui.model.reset(WALLPAPER_FOLDER, None);
+            }
+        });
+        self.folder_button.clone()
     }
 
     /// The subfolder chips and the pictures of the folder.
@@ -80,10 +100,14 @@ impl Ui {
                 }
                 _ => None,
             });
-        preference.unwrap_or_else(|| {
-            glib::user_special_dir(glib::UserDirectory::Pictures)
-                .unwrap_or_else(|| glib::home_dir().join("Pictures"))
-        })
+        preference.unwrap_or_else(pictures_folder)
+    }
+
+    /// Whether a wallpaper folder of its own is stored, in place of the pictures folder.
+    fn has_own_folder(&self) -> bool {
+        self.model
+            .state()
+            .is_some_and(|state| state.get(WALLPAPER_FOLDER, None).is_some())
     }
 
     /// Lists the folder's pictures again if the folder changed.
@@ -93,7 +117,8 @@ impl Ui {
             || folder.display().to_string(),
             |name| name.to_string_lossy().into_owned(),
         );
-        self.folder_button.set_label(&format!("{name} ▾"));
+        self.folder_button.set_label(&name);
+        self.folder_button.set_tooltip_text(Some(&tilde(&folder)));
         let same = self
             .listed
             .borrow()
@@ -214,7 +239,7 @@ impl Ui {
     /// The tile of what `target` shows once Sway Things stores no wallpaper for it.
     fn default_tile(&self, target: Option<&str>) -> gtk::Box {
         let (picture, color) = self.fallback_look(target);
-        let tile = gtk::Box::new(gtk::Orientation::Vertical, 4);
+        let tile = gtk::Box::new(gtk::Orientation::Vertical, 0);
         tile.set_widget_name(DEFAULT);
         let (frame, inside) = frame(picture.as_deref());
         if picture.is_none() {
@@ -224,11 +249,13 @@ impl Ui {
         }
         let origin = self.fallback_origin(target);
         frame.update_property(&[gtk::accessible::Property::Label(&origin)]);
-        let caption = gtk::Label::new(Some(tr(msg!("Default"))));
-        caption.add_css_class(style::DIM);
-        caption.set_xalign(0.0);
+        // The name on the picture, as a collection's on a display tile.
+        let badge = gtk::Label::new(Some(tr(msg!("Default"))));
+        badge.add_css_class("st-wallpaper-badge");
+        badge.set_halign(gtk::Align::Start);
+        badge.set_valign(gtk::Align::End);
+        inside.add_overlay(&badge);
         tile.append(&frame);
-        tile.append(&caption);
         tile.set_tooltip_text(Some(&origin));
         tile
     }
@@ -268,31 +295,8 @@ impl Ui {
         self.leave_collection();
     }
 
-    /// Asks for an image and shows it on the edited output.
-    pub(super) fn choose_image(self: &Rc<Self>, button: &gtk::Button) {
-        let filter = picture_filter();
-        let filters = gio::ListStore::new::<gtk::FileFilter>();
-        filters.append(&filter);
-        let dialog = gtk::FileDialog::builder()
-            .title(tr(msg!("Choose an Image")))
-            .modal(true)
-            .filters(&filters)
-            .default_filter(&filter)
-            .initial_folder(&gio::File::for_path(self.folder()))
-            .build();
-        let window = button.root().and_downcast::<gtk::Window>();
-        let weak = Rc::downgrade(self);
-        dialog.open(window.as_ref(), gio::Cancellable::NONE, move |result| {
-            let (Some(ui), Some(path)) = (weak.upgrade(), result.ok().and_then(|file| file.path()))
-            else {
-                return;
-            };
-            ui.pick_picture(&path);
-        });
-    }
-
     /// Asks for the folder whose pictures are offered and stores it.
-    pub(super) fn choose_folder(self: &Rc<Self>, button: &gtk::Button) {
+    pub(super) fn choose_folder(self: &Rc<Self>, button: &impl IsA<gtk::Widget>) {
         let dialog = gtk::FileDialog::builder()
             .title(tr(msg!("Choose the Wallpaper Folder")))
             .modal(true)
@@ -321,24 +325,24 @@ fn is_default(child: &gtk::FlowBoxChild) -> bool {
         .is_some_and(|tile| tile.widget_name() == DEFAULT)
 }
 
-/// A picture of the folder in the grid, with its name below.
+/// A picture of the folder in the grid; its path shows on hover.
 pub(super) fn picture_tile(picture: &Path) -> gtk::Box {
-    let tile = gtk::Box::new(gtk::Orientation::Vertical, 4);
+    let tile = gtk::Box::new(gtk::Orientation::Vertical, 0);
     let name = picture
         .file_name()
         .map(|name| name.to_string_lossy().into_owned())
         .unwrap_or_default();
     let (frame, _) = frame(Some(picture));
     frame.update_property(&[gtk::accessible::Property::Label(&name)]);
-    let caption = gtk::Label::new(Some(&name));
-    caption.add_css_class(style::DIM);
-    caption.set_ellipsize(gtk::pango::EllipsizeMode::Middle);
-    caption.set_max_width_chars(1);
-    caption.set_xalign(0.0);
     tile.append(&frame);
-    tile.append(&caption);
-    tile.set_tooltip_text(Some(&name));
+    tile.set_tooltip_text(Some(&tilde(picture)));
     tile
+}
+
+/// The pictures folder of the user (XDG), else `~/Pictures`.
+fn pictures_folder() -> PathBuf {
+    glib::user_special_dir(glib::UserDirectory::Pictures)
+        .unwrap_or_else(|| glib::home_dir().join("Pictures"))
 }
 
 /// The filter of the picture dialogs.
