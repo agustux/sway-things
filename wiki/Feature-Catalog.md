@@ -530,4 +530,5 @@ One switch starts swayidle for every step, so suspending after a while is here t
 - [x] 🟢 Export / import settings (`settings.toml` + host overlays)
 - [x] 🟡 Dependency check: missing optional tools, with install commands for zypper / dnf / apt / pacman
 - [x] 🟢 "Show generated config": every file Sway Things writes, with its content
+- [x] 🟢 `Ctrl+Q` quits Sway Things and `Ctrl+W` closes its window, reverting a risky change that waits
 - [x] 🟢 "Sway Things" preferences section: accent source, safety-net timeout, editor command, show sway directives

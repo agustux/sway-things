@@ -77,8 +77,9 @@ with the longest dispatch and the time blocked in all, and fails on a dispatch l
 - Groups: the colors of `client.focused` are the members of one collapsed group row, which shows a swatch per color and
   the line once (not in the members), follows a change, and expands and collapses with `Enter` and `Space`.
 - Safety net: switching pointers off shows the banner with _Revert_ focused and the tried value in the row, _Keep_
-  stores it, _Revert_, the countdown and closing the window put the old value back, the only pointer can't be switched
-  off, and the page with the banner is checked for contrast in light and dark.
+  stores it, _Revert_, the countdown, closing the window and quitting (`app.quit`, the action of `Ctrl+Q`) put the old
+  value back, the only pointer can't be switched off, and the page with the banner is checked for contrast in light and
+  dark.
 - Indicators: a stored value has a reset button and a machine toggle (which moves it to the host overlay; the reset
   removes it), a line before the include shows _Overridden_ and one after it _Your config wins_, both with the ⋮ menu
   showing file:line and the line, _Let my config win_ hands the setting back to the config, a risky reset shows the

@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Sway Things contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! The safety net: keep, revert, the countdown, the lockout and closing the window.
+//! The safety net: keep, revert, the countdown, the lockout, and closing the window or quitting.
 
 use super::*;
 /// The checks of the safety net for risky changes.
@@ -17,6 +17,10 @@ pub(crate) fn check_safety_net() -> Vec<(String, Outcome)> {
         (
             "safety net: closing the window reverts".to_owned(),
             check_close_reverts(),
+        ),
+        (
+            "safety net: Ctrl+Q reverts, then quits".to_owned(),
+            check_quit_reverts(),
         ),
     ]
 }
@@ -186,6 +190,42 @@ pub(crate) fn check_close_reverts() -> Outcome {
             .is_some_and(|command| command.ends_with("events enabled")),
         "the old value wasn't sent before closing",
     )?;
+    Ok(())
+}
+
+/// `Ctrl+Q` is `app.quit` and `Ctrl+W` is `window.close`; quitting while a risky change waits
+/// reverts it, then closes the window.
+pub(crate) fn check_quit_reverts() -> Outcome {
+    let app = gtk::Application::builder()
+        .flags(gtk::gio::ApplicationFlags::NON_UNIQUE)
+        .build();
+    app.register(None::<&gtk::gio::Cancellable>)
+        .map_err(|error| format!("  the application didn't register: {error}"))?;
+    sway_things_gui::app::add_shortcuts(&app);
+    for (keys, action) in [("<Control>q", "app.quit"), ("<Control>w", "window.close")] {
+        let actions = app.actions_for_accel(keys);
+        ensure(
+            actions.iter().any(|name| name == action),
+            &format!("{keys} runs {actions:?}, not {action}"),
+        )?;
+    }
+    let sway = laptop();
+    let (fixture, window, _) = tried(&sway, STORED)?;
+    window.set_application(Some(&app));
+    app.activate_action("quit", None);
+    let closed = run_until(Duration::from_secs(5), || !window.is_visible());
+    ensure(closed, "the window didn't close within 5 s")?;
+    ensure(
+        fixture.model.pending_change().is_none(),
+        "the change still waits",
+    )?;
+    ensure(
+        sway.commands()
+            .last()
+            .is_some_and(|command| command.ends_with("events enabled")),
+        "the old value wasn't sent before quitting",
+    )?;
+    ensure(app.windows().is_empty(), "a window of the app stays open")?;
     Ok(())
 }
 
