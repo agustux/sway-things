@@ -11,6 +11,7 @@ use std::rc::Rc;
 use gtk::prelude::*;
 use gtk::{gio, glib};
 use sway_things_core::registry::Value;
+use sway_things_core::wallpaper::photos::COLLECTION_NAME;
 use sway_things_core::wallpaper::{
     self, CHANGE, COLLECTION, Change, Collection, INTERVAL, ORDER, Order, PICTURES,
 };
@@ -105,15 +106,21 @@ impl Ui {
     pub(super) fn collections_tab(self: &Rc<Self>) -> gtk::Box {
         let tab = gtk::Box::new(gtk::Orientation::Vertical, 14);
         tab.append(&self.editor.card);
+        tab.append(&self.photos.panel);
         tab.append(&self.collections);
         tab.append(&self.collections_empty);
         let weak = Rc::downgrade(self);
         self.collections.connect_child_activated(move |_, child| {
             let Some(ui) = weak.upgrade() else { return };
-            let name =
-                index(child).and_then(|index| ui.shown_collections.borrow().get(index).cloned());
+            ui.photos.clear_failures();
+            let Some(index) = index(child) else { return };
+            let name = ui.shown_collections.borrow().get(index).cloned();
             if let Some(name) = name {
                 ui.pick_collection(&name);
+            } else {
+                // The tile after the collections: the photos to download.
+                ui.open.replace(Some(COLLECTION_NAME.to_owned()));
+                ui.refresh();
             }
         });
         self.connect_editor();
@@ -173,9 +180,14 @@ impl Ui {
             Look::Collection(name, _) => Some(name),
             Look::Picture(_) | Look::Color => None,
         };
+        let has_photos = names.iter().any(|name| name == COLLECTION_NAME);
         {
+            // The photos stay open while their tile is there.
             let mut open = self.open.borrow_mut();
-            if !open.as_ref().is_some_and(|open| names.contains(open)) {
+            let stays = open.as_ref().is_some_and(|open| {
+                names.contains(open) || (open == COLLECTION_NAME && !has_photos)
+            });
+            if !stays {
                 *open = in_use.clone().filter(|name| names.contains(name));
             }
         }
@@ -184,6 +196,11 @@ impl Ui {
             for name in &names {
                 let collection = Collection::load(&state, name);
                 self.collections.append(&collection_card(&collection));
+            }
+            if !has_photos {
+                if let Some(tile) = self.photos_tile() {
+                    self.collections.append(&tile);
+                }
             }
             self.shown_collections.replace(names.clone());
         } else {
@@ -197,7 +214,8 @@ impl Ui {
                 }
             }
         }
-        self.collections_empty.set_visible(names.is_empty());
+        self.collections_empty
+            .set_visible(names.is_empty() && self.collections.first_child().is_none());
         let index = in_use
             .and_then(|name| names.iter().position(|other| *other == name))
             .and_then(|index| i32::try_from(index).ok())
@@ -206,13 +224,16 @@ impl Ui {
             Some(child) => self.collections.select_child(&child),
             None => self.collections.unselect_all(),
         }
+        let panel = self.shows_photos_panel(has_photos);
+        self.photos.panel.set_visible(panel);
+        self.show_photos(has_photos);
         let open = self.open.borrow().clone();
         match open {
-            Some(name) => {
+            Some(name) if !panel => {
                 self.editor.show(&Collection::load(&state, &name));
                 self.editor.card.set_visible(true);
             }
-            None => self.editor.card.set_visible(false),
+            _ => self.editor.card.set_visible(false),
         }
     }
 
@@ -356,6 +377,7 @@ impl Ui {
         let delete = gtk::Button::with_label(tr(msg!("Delete Collection…")));
         delete.add_css_class("destructive-action");
         head.append(&editor.name);
+        head.append(&self.photos.update);
         head.append(&delete);
         card.append(&row(&head));
 

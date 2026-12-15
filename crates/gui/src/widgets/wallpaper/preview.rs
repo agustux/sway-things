@@ -278,13 +278,22 @@ impl Ui {
                     // TRANSLATORS: What a display shows: one picture, from {folder}.
                     trf(msg!("Picture · {folder}"), &[("folder", &folder)])
                 };
-                (Kind::Picture, name, detail, String::new())
+                // A downloaded photo names its photographer.
+                let credit = self
+                    .photos
+                    .credit(&wallpaper::expand(image, Some(&gtk::glib::home_dir())))
+                    .unwrap_or_default();
+                (Kind::Picture, name, detail, credit)
             }
             Look::Collection(name, current) => {
-                let picture = current
-                    .as_ref()
-                    .and_then(|current| current.file_name())
-                    .map(|name| name.to_string_lossy().into_owned());
+                // A downloaded photo by its title and photographer, else the file's name.
+                let picture = current.as_ref().and_then(|current| {
+                    self.photos.credit(current).or_else(|| {
+                        current
+                            .file_name()
+                            .map(|name| name.to_string_lossy().into_owned())
+                    })
+                });
                 let detail = match picture {
                     // TRANSLATORS: What a display shows: a collection of pictures, showing
                     // {picture} now.

@@ -331,6 +331,11 @@ st-page .st-wallpaper-folder {
   color: @theme_fg_color;
 }
 
+/* The download mark on the tile of the Sway Things photos */
+st-page .st-wallpaper-download {
+  opacity: 0.7;
+}
+
 /* A picture that can't be read: its icon, dimmed, on the background color */
 st-page .st-wallpaper-unreadable {
   opacity: 0.55;

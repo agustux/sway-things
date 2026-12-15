@@ -51,6 +51,7 @@ mod collections;
 mod colors;
 mod images;
 mod notices;
+mod photos;
 mod pictures;
 mod preview;
 mod shown;
@@ -229,6 +230,8 @@ struct Ui {
     collections: gtk::FlowBox,
     collections_empty: gtk::Label,
     editor: Editor,
+    /// The Sway Things wallpaper photos.
+    photos: photos::Photos,
     colors: gtk::FlowBox,
     /// Whether the outputs are edited one by one; `None` until the user switches.
     separate: Cell<Option<bool>>,
@@ -348,6 +351,7 @@ impl Ui {
             collections,
             collections_empty,
             editor: Editor::new(),
+            photos: photos::Photos::new(),
             colors,
             separate: Cell::new(None),
             selected: RefCell::new(None),
@@ -370,6 +374,7 @@ impl Ui {
         self.body.append(&self.notices);
         self.body.append(&self.current_card());
         self.editor_card();
+        self.photos_panel();
         self.body.append(&self.tabs());
     }
 

@@ -287,17 +287,25 @@ fn check_wallpaper_picker() -> Outcome {
     Ok(())
 }
 
-/// The pictures of the grid, after the _Default_ tile: their tiles hold a box with the picture
-/// and its name.
+/// The pictures of the grid of the _Default_ tile, after it. The other grids, such as the
+/// collections with the tile of the Sway Things photos, don't count.
 fn pictures_of(content: &gtk::Widget) -> Vec<gtk::FlowBoxChild> {
-    all::<gtk::FlowBoxChild>(content)
+    let children = all::<gtk::FlowBoxChild>(content);
+    let is_default = |child: &gtk::FlowBoxChild| {
+        child
+            .child()
+            .is_some_and(|tile| tile.widget_name() == DEFAULT_TILE)
+    };
+    let Some(grid) = children
+        .iter()
+        .find(|child| is_default(child))
+        .and_then(WidgetExt::parent)
+    else {
+        return Vec::new();
+    };
+    children
         .into_iter()
-        .filter(|child| {
-            child
-                .child()
-                .and_downcast::<gtk::Box>()
-                .is_some_and(|tile| tile.widget_name() != DEFAULT_TILE)
-        })
+        .filter(|child| child.parent().as_ref() == Some(&grid) && !is_default(child))
         .collect()
 }
 

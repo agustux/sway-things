@@ -214,7 +214,12 @@ impl Ui {
             .map(|(_, picture)| picture.clone())
             .collect();
         for picture in &pictures {
-            self.pictures.append(&picture_tile(picture));
+            let tile = picture_tile(picture);
+            // A downloaded photo names its title and photographer below the path.
+            if let Some(credit) = self.photos.credit(picture) {
+                tile.set_tooltip_text(Some(&format!("{}\n{credit}", tilde(picture))));
+            }
+            self.pictures.append(&tile);
         }
         if pictures.is_empty() {
             let folder = self.folder();
