@@ -2,10 +2,11 @@
 # SPDX-FileCopyrightText: 2026 Sway Things contributors
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
-# Installs Sway Things from the openSUSE Build Service on openSUSE Tumbleweed, Fedora, Debian, Ubuntu and Arch Linux:
-# finds the system, adds the repository of the OBS project home:mowi12:sway-things with its signing key (whose fingerprint is
-# pinned below and checked before the key is trusted) and installs the package. Served at https://sway-things.org/install
-# (and /install.sh), so that one command installs the app:
+# Installs Sway Things from the openSUSE Build Service on openSUSE Tumbleweed and Slowroll, Fedora, Debian, Ubuntu,
+# Arch Linux and the distributions built on them: finds the system, adds the repository of the OBS project
+# home:mowi12:sway-things with its signing key (whose fingerprint is pinned below and checked before the key is
+# trusted) and installs the package. Served at https://sway-things.org/install (and /install.sh), so that one command
+# installs the app:
 #
 #   curl -fsSL https://sway-things.org/install | sh
 #
@@ -251,9 +252,20 @@ detect() {
   arch=${SWAY_THINGS_ARCH:-$(uname -m)}
   directory=
   case $id in
+    opensuse-tumbleweed | opensuse-slowroll | fedora | debian | ubuntu | arch) ;;
+    *) map_derivative ;;
+  esac
+  case $id in
     opensuse-tumbleweed)
-      directory=openSUSE_Tumbleweed manager=zypper
-      [ "$arch" = x86_64 ] || unsupported "OBS builds Sway Things for openSUSE Tumbleweed only on x86_64, not $arch."
+      manager=zypper
+      case $arch in
+        aarch64) directory=openSUSE_Factory_ARM ;;
+        *) directory=openSUSE_Tumbleweed ;;
+      esac
+      ;;
+    opensuse-slowroll)
+      directory=openSUSE_Slowroll manager=zypper
+      [ "$arch" = x86_64 ] || unsupported "OBS builds Sway Things for openSUSE Slowroll only on x86_64, not $arch."
       ;;
     fedora)
       manager=dnf
@@ -278,18 +290,15 @@ detect() {
     ubuntu)
       manager=apt
       case $version in
-        26.04) directory=xUbuntu_26.04 ;;
-        *) unsupported "Ubuntu $version has no packages; Ubuntu 26.04 has." ;;
+        26.04 | 26.10) directory=xUbuntu_$version ;;
+        *) unsupported "Ubuntu $version has no packages; Ubuntu 26.04 and 26.10 have." ;;
       esac
       ;;
     arch)
       directory=Arch_Extra manager=pacman
       [ "$arch" = x86_64 ] || unsupported "OBS builds Sway Things for Arch Linux only on x86_64, not $arch."
       ;;
-    *)
-      # Derivatives (ID_LIKE) aren't mapped to their base: nobody has tested them.
-      unsupported "$name isn't one of the distributions with packages."
-      ;;
+    *) unsupported "$name isn't one of the distributions with packages." ;;
   esac
   case $arch in
     x86_64 | aarch64) ;;
@@ -302,11 +311,44 @@ detect() {
   fi
 }
 
+# Takes a derivative for the distribution it is built on, by what its family puts in os-release(5): Ubuntu's
+# derivatives name its release in UBUNTU_CODENAME, Debian's in DEBIAN_CODENAME (LMDE) or VERSION_CODENAME, Fedora's
+# keep its VERSION_ID. The
+# Fedora bound leaves out RHEL and its rebuilds, whose ID_LIKE names fedora too. Anything else stays unsupported.
+map_derivative() {
+  like=" $(os_value ID_LIKE) "
+  case $like in
+    *' ubuntu '*)
+      case $(os_value UBUNTU_CODENAME) in
+        resolute) based_on ubuntu 26.04 "Ubuntu 26.04" ;;
+        stonking) based_on ubuntu 26.10 "Ubuntu 26.10" ;;
+      esac
+      ;;
+    *' arch '*) based_on arch "" "Arch Linux" ;;
+    *' debian '*)
+      codename=$(os_value DEBIAN_CODENAME)
+      [ -n "$codename" ] || codename=$(os_value VERSION_CODENAME)
+      [ "$codename" != trixie ] || based_on debian 13 "Debian 13"
+      ;;
+    *' fedora '*)
+      case $version in
+        '' | *[!0-9]*) ;;
+        *) [ "$version" -lt 40 ] || based_on fedora "$version" "Fedora $version" ;;
+      esac
+      ;;
+  esac
+}
+
+based_on() {
+  say "$name is built on $3 and gets its packages."
+  id=$1 version=$2
+}
+
 unsupported() {
   printf 'error: %s\n' "$1" >&2
   cat >&2 <<'EOF'
-Nothing was changed. Packages exist for openSUSE Tumbleweed, Fedora, Debian 13 and unstable, Ubuntu 26.04 and Arch
-Linux.
+Nothing was changed. Packages exist for openSUSE Tumbleweed and Slowroll, Fedora, Debian 13 and unstable, Ubuntu 26.04
+and 26.10, Arch Linux, and the distributions built on them.
 Everywhere else, build Sway Things from source: https://github.com/mowi12/sway-things#from-source
 EOF
   exit 1

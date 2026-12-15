@@ -11,6 +11,8 @@ locale = "en-us"
 Relm4 = "Relm4"
 # gtk::accessible::Relation::LabelledBy, the ARIA relation aria-labelledby
 LabelledBy = "LabelledBy"
+# EndeavourOS, an Arch Linux derivative the install script maps to Arch Linux
+EndeavourOS = "EndeavourOS"
 
 [default.extend-words]
 # systemd-localed, the D-Bus service for locale and keyboard layout
