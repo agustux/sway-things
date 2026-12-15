@@ -41,8 +41,9 @@ each step runs inside a dispatch, as an event handler would, and every dispatch 
 300 ms is timed. Its steps are the start of the window, opening every page twice and again after the text size changed,
 the text size (through GTK's `gtk-xft-dpi`, as a change of the desktop's text scaling does), the gaps, the opacity, the
 focus color, the wallpaper's color and a collection of 30 pictures. It prints a table of the steps, the slowest first,
-with the longest dispatch and the time blocked in all, and fails on a dispatch longer than 500 ms. With
-`SWAY_THINGS_MEASURE_CHANGED` set it marks where each step starts in that measurement's lines.
+with the longest dispatch, the time blocked in all and the major page faults (pages of mapped files read from disk), and
+fails on a dispatch longer than 500 ms. With `SWAY_THINGS_MEASURE_CHANGED` set it marks where each step starts in that
+measurement's lines.
 
 - Keyboard: arrow keys move through the sidebar without opening pages, Enter opens one, Esc goes back from the content.
 - Narrow mode: each of the pages whose widths decide the threshold (Mouse & Touchpad, Keyboard, Windows, Window
