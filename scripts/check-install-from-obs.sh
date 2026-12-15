@@ -10,11 +10,12 @@
 # architecture, an old release) must fail without changing anything; and the fingerprint it computes from the
 # project's public key must be the pinned one.
 #
-# With --container NAME (opensuse-tumbleweed, fedora, debian-13, ubuntu-26.04, archlinux or all), online: in a clean container of
-# that distribution, the script installs the package from the published OBS repository, piped into sh on a terminal
-# (script(1)) and answering its questions and the package manager's there, `sway-things
-# --version` must run, a second run must keep the repository, and --uninstall must remove the package, the repository
-# and the key. Run by .github/workflows/packages.yml, since it needs the network and the published packages.
+# With --container NAME (opensuse-tumbleweed, fedora, debian-13, ubuntu-26.04, ubuntu-26.10, archlinux or all),
+# online: in a clean container of that distribution, the script installs the package from the published OBS
+# repository, piped into sh on a terminal (script(1)) and answering its questions and the package manager's there,
+# `sway-things --version` must run, a second run must keep the repository, and --uninstall must remove the package,
+# the repository and the key. Run by .github/workflows/packages.yml, since it needs the network and the published
+# packages.
 #
 # Check level: container (see scripts/run-checks.sh)
 #
@@ -37,7 +38,7 @@ engine=$(container_engine)
 
 # Clean images of the distributions, pinned to a digest in ci/images/Dockerfile, where Dependabot updates them.
 declare -A images=()
-for name in opensuse-tumbleweed fedora debian-13 ubuntu-26.04 archlinux; do
+for name in opensuse-tumbleweed fedora debian-13 ubuntu-26.04 ubuntu-26.10 archlinux; do
   images[$name]=$(sed -n "s/^FROM \([^ ]*\) AS $name\$/\1/p" ci/images/Dockerfile)
   if [[ -z ${images[$name]} ]]; then
     echo "error: ci/images/Dockerfile has no image $name" >&2
@@ -373,7 +374,7 @@ case ${1:-} in
       exit 2
     }
     if [[ $2 == all ]]; then
-      for name in opensuse-tumbleweed fedora debian-13 ubuntu-26.04 archlinux; do
+      for name in opensuse-tumbleweed fedora debian-13 ubuntu-26.04 ubuntu-26.10 archlinux; do
         run_online "$name"
       done
     else

@@ -246,13 +246,14 @@ website serves it as `/install` and `/install.sh`, see [Website](Website.md)).
   busybox `sh` in a clean Debian container, for each supported system and for unsupported ones, and checks the
   fingerprint it computes from `ci/install/home_mowi12_sway-things.asc` (and that a file with two keys is refused), and
   that without a terminal and `--yes` it stops and says why. With `--container NAME|all`, it installs from the published
-  repository in clean containers of every distribution, piped into `sh` on a terminal (`script`) and answering there as
-  a user would, runs `sway-things --version`, installs again with `--yes` (which must keep the repository: zypper and
-  dnf say it is there already, apt's files stay the same, `pacman.conf` stays the same with one `Include`) and
-  uninstalls (after which the package, the repository and the key, by either name, must be gone, and `pacman.conf` must
-  differ from before only by the two lines); `.github/workflows/packages.yml` does that on every push to `main` and
-  weekly. The Arch container installs sway first, as a system that runs it has: on a bare system pacman asks for a font
-  package by number, which the test's answers can't give.
+  repository in clean x86_64 containers of every distribution with an official image (all but Slowroll), piped into `sh`
+  on a terminal (`script`) and answering there as a user would, runs `sway-things --version`, installs again with
+  `--yes` (which must keep the repository: zypper and dnf say it is there already, apt's files stay the same,
+  `pacman.conf` stays the same with one `Include`) and uninstalls (after which the package, the repository and the key,
+  by either name, must be gone, and `pacman.conf` must differ from before only by the two lines);
+  `.github/workflows/packages.yml` does that on every push to `main` and weekly. The Arch container installs sway first,
+  as a system that runs it has: on a bare system pacman asks for a font package by number, which the test's answers
+  can't give.
 
 ## AUR
 
