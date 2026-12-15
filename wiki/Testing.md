@@ -8,8 +8,8 @@ services, the sound server and CUPS. Those run with `scripts/check-integration.s
 `ci/containers/`, never on the host. `just check` and `just check-all` run every check
 ([CONTRIBUTING](../CONTRIBUTING.md#checks)).
 
-This page has the tests that run anywhere: unit, command line, golden files, translations, architecture, fuzzing,
-install, and man pages and completions. The tests that need sway have pages of their own:
+This page has the tests that run anywhere: unit, command line, golden files, translations, architecture, fuzzing, test
+quality, performance, install, and man pages and completions. The tests that need sway have pages of their own:
 [Integration Tests](Integration-Tests.md), against a real sway and the stand-ins, and [GUI Tests](GUI-Tests.md), of the
 window on a display.
 
@@ -328,6 +328,18 @@ report as sub-issues, and close the report once they are all done. A part whose 
 still gets its section, saying it has no results. Locally, run a slice or the changed lines with
 `scripts/quality.sh mutants …` (it needs the temporary directory outside `$HOME`, which a doctor test expects, and
 several GB in it) or the coverage with `scripts/quality.sh coverage DIR`.
+
+## Performance
+
+Measured by hand, on the machine the numbers are about, never in CI: a runner's disk says nothing about the users'.
+
+- **Saving:** `scripts/bench-save.sh` times `Applier::persist` (the settings files, the history snapshot, the generated
+  files and the manifest, each written with `fsync`) and the reads of the settings files, and prints the median, the
+  90th and 99th percentile and the maximum of each. It runs the ignored test `apply::bench` of the core in a directory
+  of its own under `~/.cache/sway-things-bench`, on the file system the settings live on (`/tmp` is often a tmpfs, where
+  `fsync` costs nothing), and removes it; it starts no sway and touches none of the user's files. `--load` writes a
+  large file next to it meanwhile, as a copy or a download would, so that `fsync` has to wait; `--runs N` and
+  `--release` set the number of saves and the build.
 
 ## Install
 

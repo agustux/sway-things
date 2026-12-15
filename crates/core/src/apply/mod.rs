@@ -52,6 +52,8 @@ macro_rules! live {
     };
 }
 
+#[cfg(test)]
+mod bench;
 mod error;
 mod page;
 mod risky;
