@@ -210,7 +210,7 @@ run_offline() {
     declare -f offline
     echo offline
   } >"$work/offline.sh"
-  "$engine" run --rm -e EXPECTED="$fingerprint" -e DEBIAN_FRONTEND=noninteractive -v "$work:/work:ro" \
+  "$engine" run --rm -e EXPECTED="$fingerprint" -e DEBIAN_FRONTEND=noninteractive -v "$work:/work:ro,z" \
     "${images[debian-13]}" bash /work/offline.sh
 }
 
@@ -326,7 +326,7 @@ run_online() {
     declare -f online
     echo online
   } >"$work/online.sh"
-  "$engine" run --rm -e DISTRO="$name" -e EXPECTED="$fingerprint" -v "$work:/work:ro" "${images[$name]}" \
+  "$engine" run --rm -e DISTRO="$name" -e EXPECTED="$fingerprint" -v "$work:/work:ro,z" "${images[$name]}" \
     bash /work/online.sh
 }
 
