@@ -757,3 +757,36 @@ fn the_mirror_hook_reports_workspaces_it_moved_but_cant_note() {
     // The file was left as it was.
     assert_eq!(fs::read_to_string(&displays).unwrap(), profiles);
 }
+
+#[test]
+fn the_wallpaper_photos_are_downloaded_only_when_agreed_and_failures_are_named() {
+    let home = Home::new("version = 1\n", INCLUDE);
+    let output = home.run(&["wallpaper", "download", "--yes"]);
+    assert_eq!(output.status.code(), Some(1), "{output:?}");
+    assert!(text(&output.stderr).contains("curl isn't installed"));
+
+    let bin = home.dir.path().join("bin");
+    fs::create_dir_all(&bin).unwrap();
+    fs::write(
+        bin.join("curl"),
+        "#!/bin/sh\necho 'curl: (6) Could not resolve host: raw.githubusercontent.com' >&2\nexit 6\n",
+    )
+    .unwrap();
+    fs::set_permissions(bin.join("curl"), fs::Permissions::from_mode(0o755)).unwrap();
+    let output = home.run(&["wallpaper", "download"]);
+    assert_eq!(output.status.code(), Some(4), "{output:?}");
+    assert!(text(&output.stderr).contains("--yes"));
+
+    let output = home.run(&["wallpaper", "download", "--yes"]);
+    assert_eq!(output.status.code(), Some(1), "{output:?}");
+    let index = sway_things_core::wallpaper::photos::Index::builtin().unwrap();
+    let errors = text(&output.stderr);
+    assert_eq!(
+        errors.matches("Could not resolve host").count(),
+        index.photos.len(),
+        "{errors}"
+    );
+    assert!(errors.contains(&index.photos[0].title));
+    let folder = home.dir.path().join("data/sway-things/wallpapers");
+    assert_eq!(fs::read_dir(folder).unwrap().count(), 0);
+}

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-15 20:19+0100\n"
+"POT-Creation-Date: 2026-12-15 20:31+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -625,6 +625,54 @@ msgstr ""
 #: crates/cli/src/stream.rs
 #, rust-format
 msgid "can't write the output: {error}"
+msgstr ""
+
+#: crates/cli/src/wallpaper.rs
+msgid "neither XDG_DATA_HOME nor HOME is set"
+msgstr ""
+
+#: crates/cli/src/wallpaper.rs
+#, rust-format
+msgid "The {count} photo is in {folder} already."
+msgid_plural "All {count} photos are in {folder} already."
+msgstr[0] ""
+msgstr[1] ""
+
+#: crates/cli/src/wallpaper.rs
+msgid ""
+"the photos are only downloaded after you agree in a terminal. Pass --yes to "
+"download them without asking."
+msgstr ""
+
+#: crates/cli/src/wallpaper.rs
+#, rust-format
+msgid ""
+"Download {count} photo, {megabytes} MB, from github.com to {folder}? [y/N] "
+msgid_plural ""
+"Download {count} photos, {megabytes} MB, from github.com to {folder}? [y/N] "
+msgstr[0] ""
+msgstr[1] ""
+
+#. TRANSLATORS: Shown while a wallpaper photo is downloaded, e.g. "3/11 Lake".
+#: crates/cli/src/wallpaper.rs crates/gui/src/widgets/wallpaper/photos.rs
+#, rust-format
+msgid "{number}/{count} {title}"
+msgstr ""
+
+#: crates/cli/src/wallpaper.rs crates/gui/src/widgets/wallpaper/photos.rs
+#, rust-format
+msgid "{title}: {reason}"
+msgstr ""
+
+#: crates/cli/src/wallpaper.rs
+#, rust-format
+msgid "Downloaded {count} photo to {folder}."
+msgid_plural "Downloaded {count} photos to {folder}."
+msgstr[0] ""
+msgstr[1] ""
+
+#: crates/cli/src/wallpaper.rs
+msgid "Run the command again to download the photos that are missing."
 msgstr ""
 
 #: crates/core/src/apply/error.rs
@@ -4687,32 +4735,6 @@ msgstr ""
 msgid "wireless"
 msgstr ""
 
-#: crates/core/src/registry/app.rs
-msgid "Wallpaper folder"
-msgstr ""
-
-#: crates/core/src/registry/app.rs
-msgid "The pictures the Wallpaper page offers"
-msgstr ""
-
-#: crates/core/src/registry/app.rs
-msgid "~/Pictures"
-msgstr ""
-
-#: crates/core/src/registry/app.rs crates/core/src/registry/apps.rs
-#: crates/core/src/registry/wallpaper.rs
-msgid "pictures"
-msgstr ""
-
-#: crates/core/src/registry/app.rs crates/core/src/registry/lock_screen.rs
-#: crates/core/src/registry/wallpaper.rs
-msgid "background"
-msgstr ""
-
-#: crates/core/src/registry/app.rs crates/core/src/registry/wallpaper.rs
-msgid "folder"
-msgstr ""
-
 #: crates/core/src/registry/apps.rs
 msgid "Your session or config"
 msgstr ""
@@ -4799,6 +4821,10 @@ msgstr ""
 
 #: crates/core/src/registry/apps.rs
 msgid "mailto"
+msgstr ""
+
+#: crates/core/src/registry/apps.rs crates/core/src/registry/wallpaper.rs
+msgid "pictures"
 msgstr ""
 
 #: crates/core/src/registry/apps.rs
@@ -8132,6 +8158,11 @@ msgid "What shows behind the ring while the screen is locked"
 msgstr ""
 
 #: crates/core/src/registry/lock_screen.rs
+#: crates/core/src/registry/wallpaper.rs
+msgid "background"
+msgstr ""
+
+#: crates/core/src/registry/lock_screen.rs
 msgid "Blur strength"
 msgstr ""
 
@@ -10147,12 +10178,28 @@ msgstr ""
 
 #: crates/core/src/registry/wallpaper.rs
 #: crates/gui/src/widgets/wallpaper/mod.rs
-msgid "Collections"
+msgid "Pictures"
+msgstr ""
+
+#: crates/core/src/registry/wallpaper.rs
+msgid "Wallpaper folder"
+msgstr ""
+
+#: crates/core/src/registry/wallpaper.rs
+msgid "The pictures the Wallpaper page offers"
+msgstr ""
+
+#: crates/core/src/registry/wallpaper.rs
+msgid "~/Pictures"
+msgstr ""
+
+#: crates/core/src/registry/wallpaper.rs
+msgid "folder"
 msgstr ""
 
 #: crates/core/src/registry/wallpaper.rs
 #: crates/gui/src/widgets/wallpaper/mod.rs
-msgid "Pictures"
+msgid "Collections"
 msgstr ""
 
 #: crates/core/src/registry/wallpaper.rs
@@ -11965,6 +12012,34 @@ msgstr ""
 msgid "the timer can't be started: {error}"
 msgstr ""
 
+#: crates/core/src/wallpaper/photos/download.rs
+msgid "curl isn't installed"
+msgstr ""
+
+#: crates/core/src/wallpaper/photos/download.rs
+msgid "the download failed"
+msgstr ""
+
+#. TRANSLATORS: {message} is curl's message, in English.
+#: crates/core/src/wallpaper/photos/download.rs
+#, rust-format
+msgid "the download failed: {message}"
+msgstr ""
+
+#: crates/core/src/wallpaper/photos/download.rs
+msgid "the server refuses more downloads for now"
+msgstr ""
+
+#: crates/core/src/wallpaper/photos/download.rs
+msgid "the downloaded file isn't the photo"
+msgstr ""
+
+#. TRANSLATORS: {message} is the operating system's message.
+#: crates/core/src/wallpaper/photos/download.rs
+#, rust-format
+msgid "the photo can't be saved: {message}"
+msgstr ""
+
 #: crates/core/src/watch.rs
 #, rust-format
 msgid "can't watch files: {error}"
@@ -12358,6 +12433,7 @@ msgstr ""
 #: crates/gui/src/widgets/shortcuts/editor.rs
 #: crates/gui/src/widgets/shortcuts/gesture_dialog.rs
 #: crates/gui/src/widgets/shortcuts/mod.rs
+#: crates/gui/src/widgets/wallpaper/photos.rs
 msgid "Remove"
 msgstr ""
 
@@ -12605,6 +12681,7 @@ msgstr ""
 #: crates/gui/src/widgets/shortcuts/mod.rs
 #: crates/gui/src/widgets/shortcuts/mode_dialog.rs
 #: crates/gui/src/widgets/wallpaper/collections.rs
+#: crates/gui/src/widgets/wallpaper/photos.rs
 #: crates/gui/src/widgets/wallpaper/preview.rs crates/gui/src/window.rs
 msgid "Cancel"
 msgstr ""
@@ -18650,10 +18727,6 @@ msgid "Add Folder…"
 msgstr ""
 
 #: crates/gui/src/widgets/wallpaper/collections.rs
-msgid "Click a picture or folder to remove it from the collection"
-msgstr ""
-
-#: crates/gui/src/widgets/wallpaper/collections.rs
 msgid "Every…"
 msgstr ""
 
@@ -18781,12 +18854,96 @@ msgid ""
 "which may cover the one set here. To use this page, remove that line."
 msgstr ""
 
-#: crates/gui/src/widgets/wallpaper/pictures.rs
-msgid "Change the folder whose pictures are shown"
+#: crates/gui/src/widgets/wallpaper/photos.rs
+msgid "Download"
+msgstr ""
+
+#: crates/gui/src/widgets/wallpaper/photos.rs
+msgid "Remove Downloaded Photos…"
+msgstr ""
+
+#. TRANSLATORS: The credit of a wallpaper photo: its title and who took it.
+#: crates/gui/src/widgets/wallpaper/photos.rs
+#, rust-format
+msgid "{title} · photo by {photographer}"
+msgstr ""
+
+#: crates/gui/src/widgets/wallpaper/photos.rs
+msgid "Saved in"
+msgstr ""
+
+#: crates/gui/src/widgets/wallpaper/photos.rs
+#, rust-format
+msgid "{count} photo · {megabytes} MB"
+msgid_plural "{count} photos · {megabytes} MB"
+msgstr[0] ""
+msgstr[1] ""
+
+#: crates/gui/src/widgets/wallpaper/photos.rs
+#, rust-format
+msgid "Download {name}"
+msgstr ""
+
+#: crates/gui/src/widgets/wallpaper/photos.rs
+#, rust-format
+msgid "{count} photo, downloaded"
+msgid_plural "All {count} photos are downloaded"
+msgstr[0] ""
+msgstr[1] ""
+
+#: crates/gui/src/widgets/wallpaper/photos.rs
+#, rust-format
+msgid ""
+"{count} photo · {megabytes} MB from github.com · by the people behind Sway "
+"Things and friends"
+msgid_plural ""
+"{count} photos · {megabytes} MB from github.com · by the people behind Sway "
+"Things and friends"
+msgstr[0] ""
+msgstr[1] ""
+
+#: crates/gui/src/widgets/wallpaper/photos.rs
+#, rust-format
+msgid "{count} new photo · {megabytes} MB from github.com"
+msgid_plural "{count} new photos · {megabytes} MB from github.com"
+msgstr[0] ""
+msgstr[1] ""
+
+#: crates/gui/src/widgets/wallpaper/photos.rs
+msgid "Add Collection"
+msgstr ""
+
+#: crates/gui/src/widgets/wallpaper/photos.rs
+msgid "Requires curl"
+msgstr ""
+
+#: crates/gui/src/widgets/wallpaper/photos.rs
+#, rust-format
+msgid "Download {count} New Photo"
+msgid_plural "Download {count} New Photos"
+msgstr[0] ""
+msgstr[1] ""
+
+#: crates/gui/src/widgets/wallpaper/photos.rs
+msgid "The other photos are kept. “Download” tries the missing ones again."
+msgstr ""
+
+#: crates/gui/src/widgets/wallpaper/photos.rs
+msgid "Remove the downloaded photos?"
+msgstr ""
+
+#: crates/gui/src/widgets/wallpaper/photos.rs
+#, rust-format
+msgid "“Download” brings them back to {folder}."
 msgstr ""
 
 #: crates/gui/src/widgets/wallpaper/pictures.rs
-msgid "Choose Image…"
+msgid "Choose Folder…"
+msgstr ""
+
+#: crates/gui/src/widgets/wallpaper/pictures.rs
+#, rust-format
+msgid "Use {folder}"
 msgstr ""
 
 #: crates/gui/src/widgets/wallpaper/pictures.rs
@@ -18801,10 +18958,6 @@ msgstr ""
 #: crates/gui/src/widgets/wallpaper/pictures.rs
 #, rust-format
 msgid "No pictures in {folder}"
-msgstr ""
-
-#: crates/gui/src/widgets/wallpaper/pictures.rs
-msgid "Choose an Image"
 msgstr ""
 
 #: crates/gui/src/widgets/wallpaper/pictures.rs

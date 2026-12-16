@@ -1,0 +1,130 @@
+# SPDX-FileCopyrightText: 2026 Sway Things contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# Written by scripts/update-wallpapers.sh from the index of mowi12/sway-things-wallpapers at the tag 2026.1. Don't
+# edit it by hand: run the script with a newer tag.
+#
+# tag: the photos are downloaded from https://raw.githubusercontent.com/mowi12/sway-things-wallpapers/<tag>/<path>.
+tag = "2026.1"
+version = 1
+
+[[wallpaper]]
+path = "photos/niko-burkert/fallow-deer-in-the-snow.jpg"
+title = "Fallow deer in the snow"
+photographer = "Niko Burkert"
+copyright = "© 2026 Niko Burkert"
+license = "LicenseRef-Sway-Things-Wallpapers"
+width = 3072
+height = 2048
+bytes = 352499
+sha256 = "04517492908b384b59b68d9f652bd71a7d8ce9832c07164816e42b8a83a5b1ff"
+
+[[wallpaper]]
+path = "photos/niko-burkert/grain-field-at-dusk.jpg"
+title = "Grain field at dusk"
+photographer = "Niko Burkert"
+copyright = "© 2023 Niko Burkert"
+license = "LicenseRef-Sway-Things-Wallpapers"
+width = 3840
+height = 2560
+bytes = 1114017
+sha256 = "67131dbad3a03049a73cacd2d4752699cc251bd0d6cc96f01dc93098ceda90de"
+
+[[wallpaper]]
+path = "photos/niko-burkert/spruce-cone-in-the-evening-light.jpg"
+title = "Spruce cone in the evening light"
+photographer = "Niko Burkert"
+copyright = "© 2023 Niko Burkert"
+license = "LicenseRef-Sway-Things-Wallpapers"
+width = 3840
+height = 2560
+bytes = 1172675
+sha256 = "70dcb838dbe1f749d51320fe2eba3c4bf58acd741ffe88bf61b21895822ac5e1"
+
+[[wallpaper]]
+path = "photos/christoph-schmid/chapel-above-a-grain-field.jpg"
+title = "Chapel above a grain field"
+photographer = "Christoph Schmid"
+copyright = "© 2024 Christoph Schmid"
+license = "LicenseRef-Sway-Things-Wallpapers"
+width = 3840
+height = 2560
+bytes = 1949375
+sha256 = "19a61f15226943e9a353894438965e6b4f1a0207d3924ffc909ae6320723e35b"
+
+[[wallpaper]]
+path = "photos/christoph-schmid/sunset-over-a-hillside-village.jpg"
+title = "Sunset over a hillside village"
+photographer = "Christoph Schmid"
+copyright = "© 2024 Christoph Schmid"
+license = "LicenseRef-Sway-Things-Wallpapers"
+width = 3840
+height = 2160
+bytes = 1177199
+sha256 = "923e0819f03a801e84787a87e10fd5773ee636fbd03bb9475a3943eae75680dd"
+
+[[wallpaper]]
+path = "photos/christoph-schmid/skyline-by-the-river.jpg"
+title = "Skyline by the river"
+photographer = "Christoph Schmid"
+copyright = "© 2025 Christoph Schmid"
+license = "LicenseRef-Sway-Things-Wallpapers"
+width = 3840
+height = 2560
+bytes = 1563618
+sha256 = "bcf37e0f5135d156d6e15ea24f880ca59c4e880991019d0c9b24682971a9432b"
+
+[[wallpaper]]
+path = "photos/christoph-schmid/rocky-coast.jpg"
+title = "Rocky coast"
+photographer = "Christoph Schmid"
+copyright = "© 2026 Christoph Schmid"
+license = "LicenseRef-Sway-Things-Wallpapers"
+width = 3840
+height = 2560
+bytes = 2619150
+sha256 = "aa9aa8af7dd0851f026c85745b00749b8d61aafee39f19a487807779662dd7ca"
+
+[[wallpaper]]
+path = "photos/christoph-schmid/snowflake.jpg"
+title = "Snowflake"
+photographer = "Christoph Schmid"
+copyright = "© 2024 Christoph Schmid"
+license = "LicenseRef-Sway-Things-Wallpapers"
+width = 3519
+height = 2346
+bytes = 1934237
+sha256 = "5f21bba43300402dbcdbc53c94d89adf51d511569e5c0b3ed439eedb1971b576"
+
+[[wallpaper]]
+path = "photos/christoph-schmid/mountain-lake-mirror.jpg"
+title = "Mountain lake mirror"
+photographer = "Christoph Schmid"
+copyright = "© 2024 Christoph Schmid"
+license = "LicenseRef-Sway-Things-Wallpapers"
+width = 3840
+height = 2560
+bytes = 2962029
+sha256 = "41ce8551fc701e7ea38b9c41b63a7aaa61880ae86dd1313b578bf2368d2e9c77"
+
+[[wallpaper]]
+path = "photos/christoph-schmid/mountain-lake-in-the-morning.jpg"
+title = "Mountain lake in the morning"
+photographer = "Christoph Schmid"
+copyright = "© 2024 Christoph Schmid"
+license = "LicenseRef-Sway-Things-Wallpapers"
+width = 3840
+height = 2560
+bytes = 2091605
+sha256 = "a5bdb3e2b6fc806f2dfff4dee04ed50c79fb809c5d7f58cb24bd47014f1ca1a4"
+
+[[wallpaper]]
+path = "photos/christoph-schmid/slipway-and-pier-on-a-calm-lake.jpg"
+title = "Slipway and pier on a calm lake"
+photographer = "Christoph Schmid"
+copyright = "© 2022 Christoph Schmid"
+license = "LicenseRef-Sway-Things-Wallpapers"
+width = 3840
+height = 2560
+bytes = 1209938
+sha256 = "6ecba438b848269d8b3a3d63d697679698d770d67ff4af8e5578d0c88dc03ee5"

@@ -82,7 +82,7 @@ All of these are safe on the host: none starts sway.
 | List every check and where it may run | `just checks` |
 | Format everything | `just fmt` |
 | Refresh the golden fixtures | `SWAY_THINGS_UPDATE_FIXTURES=1 cargo test -p sway-things-core` |
-| Regenerate the committed files | `scripts/update-pot.sh` (translation template), `scripts/update-cli-docs.sh` (man pages, completions) |
+| Regenerate the committed files | `scripts/update-pot.sh` (translation template), `scripts/update-cli-docs.sh` (man pages, completions), `scripts/update-wallpapers.sh TAG` (the photo index, needs the network) |
 
 ## Hard rules
 
@@ -101,7 +101,9 @@ Never break these, even if a task seems to ask for it. Ask instead. They are the
    `#[allow]` states its `reason`.
 6. **No privileged code, no daemon.**
 7. **Generated sway config passes `sway --validate`** before it atomically replaces the old file. No network access, no
-   telemetry. Nothing is exposed by default: what opens a port, shares or makes something visible to others starts off.
+   telemetry, except the wallpaper photos: fetched with curl only on a click or by `sway-things wallpaper download`,
+   only from the photo repository, kept only if their SHA-256 matches. Nothing is exposed by default: what opens a port,
+   shares or makes something visible to others starts off.
 8. **No tokio;** `crates/core` stays executor-agnostic.
 9. **REUSE header** on every source file.
 10. **Workflows:** actions pinned to a full SHA, downloaded tools and images pinned, least-privilege permissions.

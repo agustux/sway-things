@@ -11,13 +11,14 @@ use std::rc::Rc;
 use gtk::prelude::*;
 use gtk::{gio, glib};
 use sway_things_core::registry::Value;
+use sway_things_core::wallpaper::photos::COLLECTION_NAME;
 use sway_things_core::wallpaper::{
     self, CHANGE, COLLECTION, Change, Collection, INTERVAL, ORDER, Order, PICTURES,
 };
 
 use super::images::frame;
 use super::pictures::picture_filter;
-use super::{Editor, Look, TILE, Ui, grid, index, label, linked, row, text_block};
+use super::{Editor, Look, PER_ROW, TILE, Ui, grid, index, label, linked, row, text_block};
 use crate::i18n::{msg, msg_plural, ntrf, tr, trf};
 use crate::style;
 use crate::widgets::setting_row::tilde;
@@ -101,19 +102,25 @@ impl Ui {
         button
     }
 
-    /// The collections, and the settings and pictures of the open one.
+    /// The settings and pictures of the open collection, then the collections.
     pub(super) fn collections_tab(self: &Rc<Self>) -> gtk::Box {
         let tab = gtk::Box::new(gtk::Orientation::Vertical, 14);
+        tab.append(&self.editor.card);
+        tab.append(&self.photos.panel);
         tab.append(&self.collections);
         tab.append(&self.collections_empty);
-        tab.append(&self.editor.card);
         let weak = Rc::downgrade(self);
         self.collections.connect_child_activated(move |_, child| {
             let Some(ui) = weak.upgrade() else { return };
-            let name =
-                index(child).and_then(|index| ui.shown_collections.borrow().get(index).cloned());
+            ui.photos.clear_failures();
+            let Some(index) = index(child) else { return };
+            let name = ui.shown_collections.borrow().get(index).cloned();
             if let Some(name) = name {
                 ui.pick_collection(&name);
+            } else {
+                // The tile after the collections: the photos to download.
+                ui.open.replace(Some(COLLECTION_NAME.to_owned()));
+                ui.refresh();
             }
         });
         self.connect_editor();
@@ -173,9 +180,14 @@ impl Ui {
             Look::Collection(name, _) => Some(name),
             Look::Picture(_) | Look::Color => None,
         };
+        let has_photos = names.iter().any(|name| name == COLLECTION_NAME);
         {
+            // The photos stay open while their tile is there.
             let mut open = self.open.borrow_mut();
-            if !open.as_ref().is_some_and(|open| names.contains(open)) {
+            let stays = open.as_ref().is_some_and(|open| {
+                names.contains(open) || (open == COLLECTION_NAME && !has_photos)
+            });
+            if !stays {
                 *open = in_use.clone().filter(|name| names.contains(name));
             }
         }
@@ -184,6 +196,11 @@ impl Ui {
             for name in &names {
                 let collection = Collection::load(&state, name);
                 self.collections.append(&collection_card(&collection));
+            }
+            if !has_photos {
+                if let Some(tile) = self.photos_tile() {
+                    self.collections.append(&tile);
+                }
             }
             self.shown_collections.replace(names.clone());
         } else {
@@ -197,7 +214,8 @@ impl Ui {
                 }
             }
         }
-        self.collections_empty.set_visible(names.is_empty());
+        self.collections_empty
+            .set_visible(names.is_empty() && self.collections.first_child().is_none());
         let index = in_use
             .and_then(|name| names.iter().position(|other| *other == name))
             .and_then(|index| i32::try_from(index).ok())
@@ -206,13 +224,16 @@ impl Ui {
             Some(child) => self.collections.select_child(&child),
             None => self.collections.unselect_all(),
         }
+        let panel = self.shows_photos_panel(has_photos);
+        self.photos.panel.set_visible(panel);
+        self.show_photos(has_photos);
         let open = self.open.borrow().clone();
         match open {
-            Some(name) => {
+            Some(name) if !panel => {
                 self.editor.show(&Collection::load(&state, &name));
                 self.editor.card.set_visible(true);
             }
-            None => self.editor.card.set_visible(false),
+            _ => self.editor.card.set_visible(false),
         }
     }
 
@@ -356,6 +377,7 @@ impl Ui {
         let delete = gtk::Button::with_label(tr(msg!("Delete Collection…")));
         delete.add_css_class("destructive-action");
         head.append(&editor.name);
+        head.append(&self.photos.update);
         head.append(&delete);
         card.append(&row(&head));
 
@@ -392,13 +414,8 @@ impl Ui {
         head.append(&editor.count);
         head.append(&add_pictures);
         head.append(&add_folder);
-        let hint = label(style::DIM);
-        hint.set_text(tr(msg!(
-            "Click a picture or folder to remove it from the collection"
-        )));
         members.append(&head);
         members.append(&editor.members);
-        members.append(&hint);
         card.append(&row(&members));
 
         let weak = Rc::downgrade(self);
@@ -451,7 +468,7 @@ impl Editor {
             order.set_group(orders.first());
         }
         let count = label("heading");
-        let members = grid(tr(msg!("Pictures of the collection")), 5);
+        let members = grid(tr(msg!("Pictures of the collection")), PER_ROW);
         members.set_selection_mode(gtk::SelectionMode::None);
         Self {
             card,
@@ -630,14 +647,15 @@ pub(super) fn collection_card(collection: &Collection) -> gtk::Box {
     card
 }
 
-/// A picture or folder of a collection in the editor, with a remove mark.
+/// A picture or folder of a collection in the editor, as a picture of the Pictures tab with a
+/// remove mark; its path shows on hover.
 pub(super) fn member_tile(entry: &str) -> gtk::Box {
     let path = wallpaper::expand(entry, Some(&glib::home_dir()));
     let name = path.file_name().map_or_else(
         || entry.to_owned(),
         |name| name.to_string_lossy().into_owned(),
     );
-    let tile = gtk::Box::new(gtk::Orientation::Vertical, 4);
+    let tile = gtk::Box::new(gtk::Orientation::Vertical, 0);
     let (frame, inside) = frame(Some(&path));
     // The mark on the corner of the picture.
     let remove = gtk::Image::from_icon_name("window-close-symbolic");
@@ -646,16 +664,10 @@ pub(super) fn member_tile(entry: &str) -> gtk::Box {
     remove.set_valign(gtk::Align::Start);
     inside.add_overlay(&remove);
     tile.append(&frame);
-    let caption = gtk::Label::new(Some(&name));
-    caption.add_css_class(style::DIM);
-    caption.set_ellipsize(gtk::pango::EllipsizeMode::Middle);
-    caption.set_max_width_chars(1);
-    tile.append(&caption);
-    let label = trf(
+    tile.set_tooltip_text(Some(entry));
+    tile.update_property(&[gtk::accessible::Property::Label(&trf(
         msg!("Remove {name} from the collection"),
         &[("name", &name)],
-    );
-    tile.set_tooltip_text(Some(&label));
-    tile.update_property(&[gtk::accessible::Property::Label(&label)]);
+    ))]);
     tile
 }

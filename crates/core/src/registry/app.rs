@@ -31,9 +31,6 @@ const SEARCH_MODES: &[Choice] = &[
     Choice::new("manual", msg!("Manual")),
 ];
 
-/// The folder whose pictures the Wallpaper page shows; empty for the pictures folder
-/// (`~/Pictures`).
-pub const WALLPAPER_FOLDER: &str = "app.wallpaper_folder";
 /// The seconds the safety net waits for a risky change to be kept.
 pub const SAFETY_NET_TIMEOUT: &str = "app.safety_net_timeout";
 /// Where the app's accent color comes from.
@@ -152,13 +149,6 @@ fn page_preferences() -> Vec<Setting> {
                  press “Search”"
             ))
             .keywords(&[msg!("scan"), msg!("wifi"), msg!("wireless")])
-            .build(),
-        Setting::text(WALLPAPER_FOLDER, Page::About, "")
-            .section(msg!("Sway Things"))
-            .title(msg!("Wallpaper folder"))
-            .subtitle(msg!("The pictures the Wallpaper page offers"))
-            .placeholder(msg!("~/Pictures"))
-            .keywords(&[msg!("pictures"), msg!("background"), msg!("folder")])
             .build(),
     ]
 }

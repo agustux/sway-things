@@ -85,7 +85,7 @@ impl Prompt for Terminal {
 }
 
 /// Whether `line` answers yes: in English, or in the user's language.
-fn is_yes(line: &str) -> bool {
+pub(crate) fn is_yes(line: &str) -> bool {
     // TRANSLATORS: The answers that mean yes to "Keep? [y/N]", separated by "|", in lowercase.
     let answers = tr(msg!("y|yes"));
     let answer = line.trim().to_lowercase();

@@ -28,6 +28,7 @@
 
 mod collection;
 mod cycle;
+pub mod photos;
 
 pub use collection::{
     CHANGE, COLLECTION, Change, Collection, EXTENSIONS, INTERVAL, ORDER, Order, PICTURES, expand,

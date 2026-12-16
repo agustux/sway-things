@@ -1,7 +1,7 @@
 # Backends: Desktop integration
 
-> Part of the [backends](Backends.md). What makes the apps fit the session: GSettings, the wallpaper collections,
-> desktop entries, default apps and autostart, the environment and the XDG desktop portals.
+> Part of the [backends](Backends.md). What makes the apps fit the session: GSettings, the wallpaper collections and
+> photos, desktop entries, default apps and autostart, the environment and the XDG desktop portals.
 
 ## GSettings
 
@@ -84,6 +84,41 @@ names it.
   the timers again (`FollowUp::RescheduleWallpaper`, [Applying Settings](Applying-Settings.md)) unless they are those it
   last started. A timer whose session ended stops itself. Without a systemd user manager, pictures change at login only,
   and the app offers only that.
+
+## Wallpaper photos
+
+The Sway Things wallpaper photos are by the people behind Sway Things and photographer friends, kept in their own
+repository, [mowi12/sway-things-wallpapers](https://github.com/mowi12/sway-things-wallpapers). Their license allows only
+their use as a wallpaper with Sway Things, so no package carries them, and the app downloads them when the user asks.
+This is the one network access of Sway Things ([rule 7](../CONTRIBUTING.md#engineering-rules-non-negotiable)).
+
+- **The index:** `crates/core/src/wallpaper/photos/wallpapers.toml` (in the crate, so it builds on its own) is a copy of
+  the photo repository's index at one tag, with the tag added: per photo its path, title, photographer, copyright,
+  license, width, height, bytes and SHA-256. `scripts/update-wallpapers.sh TAG` writes it; the core embeds it
+  (`wallpaper::photos::Index::builtin`) and checks every entry, and a unit test makes sure the built-in one passes. A
+  path is a relative path of lowercase letters, digits, dashes and dots ending in a picture, and no two photos share a
+  file name.
+- **The download** (`wallpaper::photos::download`, blocking): curl as an argument array
+  (`--fail --proto =https --tlsv1.2 --max-filesize <bytes>`, no `--location`) fetches
+  `https://raw.githubusercontent.com/mowi12/sway-things-wallpapers/<tag>/<path>` into a hidden `.part` file in
+  `$XDG_DATA_HOME/sway-things/wallpapers/`. The file is renamed into place only if its SHA-256 matches; otherwise it is
+  removed. A failure says what it was: curl missing, the network (curl's message), the server's limit (HTTP 429 or 403),
+  a wrong file, or the disk. A photo counts as downloaded when its size and SHA-256 match, so the photos of a new tag
+  are found as missing. `remove` takes away only the index's files, and the folder once it is empty.
+- **The CLI:** `sway-things wallpaper download` needs neither the settings nor sway. It says how many photos and
+  megabytes it fetches to which folder and asks on the terminal, unless `--yes`; without a terminal it refuses. It names
+  each photo that failed and keeps the others.
+- **The page:** until the collection _Sway Things_ exists, the Collections tab ends with its tile, marked for download,
+  with the number and size of the photos. Opened, a download panel takes the place of the collection editor: how many
+  photos there are and their size from github.com, or how many are on disk, the folder they are saved in, _Download_ and
+  _Remove Downloaded Photos…_ (asks first). Which are on disk is checked off the main context. _Download_ shows the
+  progress per photo in the panel, then adds the collection _Sway Things_ with the download folder as its member and
+  opens it in the editor, unless a collection by that name exists; the folder is read each time, so photos of a later
+  tag join it. Nothing is shown as a wallpaper until the user picks the collection. Photos that failed are named in the
+  panel, and _Download_ tries them again. When a later release brings photos that aren't on disk, the editor of the
+  collection offers _Download N New Photos_ beside _Delete Collection…_. A downloaded photo shown on a display names its
+  title and photographer in the line below, and so does its tooltip in the grid. Without curl, _Download_ is off and its
+  tooltip says it needs curl.
 
 ## Apps and autostart
 

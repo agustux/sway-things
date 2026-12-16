@@ -489,7 +489,10 @@ fn every_stored_value_changes_the_commands() {
 #[test]
 fn app_preferences_and_collections_have_no_sway_mapping() {
     for setting in registry().iter() {
-        let is_app = setting.key().starts_with("app.");
+        // The wallpaper folder only says which pictures the Wallpaper page offers; it keeps its
+        // key from when it was a preference of the app.
+        let is_folder = setting.key() == super::wallpaper::FOLDER;
+        let is_app = setting.key().starts_with("app.") && !is_folder;
         // The placement of the workspaces depends on the displays connected: a hook sends it.
         let is_placement = setting.key().starts_with("workspaces.");
         // A workspace's name: its keys, the placement, the gaps and the bars use it, and a hook
@@ -535,6 +538,7 @@ fn app_preferences_and_collections_have_no_sway_mapping() {
         assert_eq!(
             setting.sway().is_none(),
             is_app
+                || is_folder
                 || is_placement
                 || is_name
                 || is_gsettings_only

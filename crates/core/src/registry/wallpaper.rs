@@ -40,6 +40,9 @@ pub const FILL: &str = "wallpaper.fill";
 pub const COLOR: &str = "wallpaper.color";
 /// The collection an output shows, by name; empty for none (per output).
 pub const COLLECTION: &str = "wallpaper.collection";
+/// The folder whose pictures the page offers; empty for the pictures folder (`~/Pictures`).
+/// The key keeps the name it had as a preference of the app, so stored folders still count.
+pub const FOLDER: &str = "app.wallpaper_folder";
 /// The pictures and folders of a collection, with `~/` for the home folder.
 pub const PICTURES: &str = "collection.pictures";
 /// When the next picture is shown: `login`, `daily` or `interval`.
@@ -181,7 +184,20 @@ pub(super) fn settings() -> Vec<Setting> {
     ]
     .into_iter()
     .chain(collection_settings())
+    .chain([folder_setting()])
     .collect()
+}
+
+/// The folder whose pictures the page offers, picked with its button there; _Reset Page_ goes
+/// back to the pictures folder.
+fn folder_setting() -> Setting {
+    Setting::text(FOLDER, Page::Wallpaper, "")
+        .section(msg!("Pictures"))
+        .title(msg!("Wallpaper folder"))
+        .subtitle(msg!("The pictures the Wallpaper page offers"))
+        .placeholder(msg!("~/Pictures"))
+        .keywords(&[msg!("pictures"), msg!("background"), msg!("folder")])
+        .build()
 }
 
 /// The settings of a collection.

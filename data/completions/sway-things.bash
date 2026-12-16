@@ -280,6 +280,9 @@ _sway__things() {
             sway__things__subcmd__help__subcmd__power__subcmd__profile,set)
                 cmd="sway__things__subcmd__help__subcmd__power__subcmd__profile__subcmd__set"
                 ;;
+            sway__things__subcmd__help__subcmd__wallpaper,download)
+                cmd="sway__things__subcmd__help__subcmd__wallpaper__subcmd__download"
+                ;;
             sway__things__subcmd__help__subcmd__wallpaper,next)
                 cmd="sway__things__subcmd__help__subcmd__wallpaper__subcmd__next"
                 ;;
@@ -493,11 +496,17 @@ _sway__things() {
             sway__things__subcmd__power__subcmd__profile__subcmd__help,set)
                 cmd="sway__things__subcmd__power__subcmd__profile__subcmd__help__subcmd__set"
                 ;;
+            sway__things__subcmd__wallpaper,download)
+                cmd="sway__things__subcmd__wallpaper__subcmd__download"
+                ;;
             sway__things__subcmd__wallpaper,help)
                 cmd="sway__things__subcmd__wallpaper__subcmd__help"
                 ;;
             sway__things__subcmd__wallpaper,next)
                 cmd="sway__things__subcmd__wallpaper__subcmd__next"
+                ;;
+            sway__things__subcmd__wallpaper__subcmd__help,download)
+                cmd="sway__things__subcmd__wallpaper__subcmd__help__subcmd__download"
                 ;;
             sway__things__subcmd__wallpaper__subcmd__help,help)
                 cmd="sway__things__subcmd__wallpaper__subcmd__help__subcmd__help"
@@ -1650,8 +1659,22 @@ _sway__things() {
             return 0
             ;;
         sway__subcmd__things__subcmd__help__subcmd__wallpaper)
-            opts="next"
+            opts="next download"
             if [[ ${cur} == -* || ${COMP_CWORD} -eq 3 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        sway__subcmd__things__subcmd__help__subcmd__wallpaper__subcmd__download)
+            opts=""
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 4 ]] ; then
                 COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
                 return 0
             fi
@@ -3026,7 +3049,7 @@ _sway__things() {
             return 0
             ;;
         sway__subcmd__things__subcmd__wallpaper)
-            opts="-h --color --help next help"
+            opts="-h --color --help next download help"
             if [[ ${cur} == -* || ${COMP_CWORD} -eq 2 ]] ; then
                 COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
                 return 0
@@ -3043,9 +3066,41 @@ _sway__things() {
             COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
             return 0
             ;;
-        sway__subcmd__things__subcmd__wallpaper__subcmd__help)
-            opts="next help"
+        sway__subcmd__things__subcmd__wallpaper__subcmd__download)
+            opts="-h --yes --color --help"
             if [[ ${cur} == -* || ${COMP_CWORD} -eq 3 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                --color)
+                    COMPREPLY=($(compgen -W "auto always never" -- "${cur}"))
+                    return 0
+                    ;;
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        sway__subcmd__things__subcmd__wallpaper__subcmd__help)
+            opts="next download help"
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 3 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        sway__subcmd__things__subcmd__wallpaper__subcmd__help__subcmd__download)
+            opts=""
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 4 ]] ; then
                 COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
                 return 0
             fi

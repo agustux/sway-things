@@ -62,7 +62,7 @@ looks like the user's other GTK4 apps and takes its accent color from sway. How 
   System Details_ in its header bar copies them as a plain-text block by group, the one `sway-things doctor` starts
   with, and then says _Copied_ for two seconds. Below the button, a centered line of links with a symbolic icon each:
   _Website_ (a globe), _Source Code (GitHub)_ (code brackets) and _Report a Bug_ (a bug). They open in the default
-  browser; the app itself makes no network request.
+  browser; the section itself makes no network request.
 - **Checkup** follows "About" on About & Maintenance: the checkup of `sway-things doctor`, run each time the section
   shows and again with _Check Again_ beside the summary, with a spinner that says the step (_Validating 10-input.conf
   with sway…_). Nothing runs in the background and nothing outside the page shows its result. The summary says

@@ -1,0 +1,33 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH sway-things-wallpaper-download 1 "" "Sway Things 0.12.0" "Sway Things Manual"
+.SH NAME
+sway\-things\-wallpaper\-download \- Download the Sway Things wallpaper photos to ~/.local/share/sway\-things/wallpapers
+.SH SYNOPSIS
+\fBsway\-things wallpaper download\fR [\fB\-\-yes\fR] [\fB\-\-color\fR] [\fB\-h\fR|\fB\-\-help\fR] 
+.SH DESCRIPTION
+Download the Sway Things wallpaper photos to ~/.local/share/sway\-things/wallpapers
+.PP
+The photos come from the repository mowi12/sway\-things\-wallpapers on github.com. Each one is kept only if it matches the list built into Sway Things. Photos that are there already are skipped. Asks first, with the number and size of the photos.
+.SH OPTIONS
+.TP
+\fB\-\-yes\fR
+Download without asking
+.TP
+\fB\-\-color\fR \fI<WHEN>\fR [default: auto]
+Controls when to use color
+.br
+
+.br
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+auto
+.IP \(bu 2
+always
+.IP \(bu 2
+never
+.RE
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help (see a summary with \*(Aq\-h\*(Aq)

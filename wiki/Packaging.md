@@ -23,6 +23,10 @@
     that in their triggers.
   - Environment: `PREFIX` (default `/usr/local`), `DESTDIR` (install only), `PROFILE` (cargo profile, default `release`;
     `dev` is `target/debug`), `CARGO_TARGET_DIR`. `just build`, `just install` and `just uninstall` wrap them.
+- Not shipped: the Sway Things wallpaper photos. Their license allows only their use as a wallpaper with Sway Things, so
+  they stay in their own repository and the app downloads them on request
+  ([Wallpaper photos](Backends-Desktop-Integration.md#wallpaper-photos)). Packages carry only their index,
+  `crates/core/src/wallpaper/photos/wallpapers.toml`, inside the binaries.
 - Install layout, below `$DESTDIR$PREFIX`:
 
   | Path | From |

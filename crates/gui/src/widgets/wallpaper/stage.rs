@@ -2,14 +2,21 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 //! The area the display tiles of the preview stand in: each tile at its output's place, fitted
-//! into the area as the Displays canvas fits the arrangement ([`View`]).
+//! into the area as the Displays canvas fits the arrangement ([`View`]), but with little room
+//! around the displays, and as tall as they need at the area's width.
 
 use gtk::glib;
 use gtk::prelude::*;
 use gtk::subclass::prelude::*;
 use sway_things_core::sway_outputs::Rect;
 
-use crate::widgets::displays::View;
+use crate::widgets::displays::{View, extent};
+
+/// The room around the displays, in pixels: little, so the displays are as big as they can be.
+const PADDING: f64 = 12.0;
+
+/// The least and the most height of the preview, in pixels.
+const HEIGHTS: (i32, i32) = (120, 280);
 
 mod imp {
     use std::cell::RefCell;
@@ -45,8 +52,19 @@ mod imp {
     }
 
     impl WidgetImpl for Stage {
-        fn measure(&self, orientation: gtk::Orientation, _for_size: i32) -> (i32, i32, i32, i32) {
-            crate::widgets::displays::measure(orientation)
+        fn request_mode(&self) -> gtk::SizeRequestMode {
+            gtk::SizeRequestMode::HeightForWidth
+        }
+
+        fn measure(&self, orientation: gtk::Orientation, for_size: i32) -> (i32, i32, i32, i32) {
+            if orientation == gtk::Orientation::Horizontal {
+                return crate::widgets::displays::measure(orientation);
+            }
+            // As tall as the displays need at this width, the same as minimum and natural: a
+            // scrolled page gives its content the minimum height, so a natural height above it
+            // would make the preview shrink once the page scrolls.
+            let height = self.obj().height_for(for_size);
+            (height, height, -1, -1)
         }
 
         fn size_allocate(&self, width: i32, height: i32, _baseline: i32) {
@@ -81,7 +99,39 @@ impl Stage {
             tile.set_parent(self);
         }
         self.imp().tiles.replace(tiles);
-        self.queue_allocate();
+        // The height follows the shape of the arrangement.
+        self.queue_resize();
+    }
+
+    /// The places of the outputs of the tiles.
+    fn rects(&self) -> Vec<Rect> {
+        self.imp()
+            .tiles
+            .borrow()
+            .iter()
+            .map(|(_, rect)| *rect)
+            .collect()
+    }
+
+    /// The height at `width` (`-1`: the natural width) that fits the displays side to side with
+    /// [`PADDING`] around them, between [`HEIGHTS`].
+    #[expect(
+        clippy::cast_possible_truncation,
+        reason = "the height is clamped to a few hundred pixels"
+    )]
+    fn height_for(&self, width: i32) -> i32 {
+        let width = if width < 0 {
+            crate::widgets::displays::measure(gtk::Orientation::Horizontal).1
+        } else {
+            width
+        };
+        let Some(extent) = extent(&self.rects()) else {
+            return HEIGHTS.0;
+        };
+        let usable = (f64::from(width) - 2.0 * PADDING).max(1.0);
+        let height = usable * f64::from(extent.height.max(1)) / f64::from(extent.width.max(1))
+            + 2.0 * PADDING;
+        (height.round() as i32).clamp(HEIGHTS.0, HEIGHTS.1)
     }
 
     #[expect(
@@ -89,11 +139,12 @@ impl Stage {
         reason = "positions in the preview are within its few hundred pixels"
     )]
     fn place_tiles(&self, width: i32, height: i32) {
-        let tiles = self.imp().tiles.borrow();
-        let rects: Vec<Rect> = tiles.iter().map(|(_, rect)| *rect).collect();
-        let Some(view) = View::of(&rects, width, height) else {
+        let rects = self.rects();
+        let Some(extent) = extent(&rects) else {
             return;
         };
+        let view = View::fit_within(extent, f64::from(width), f64::from(height), PADDING);
+        let tiles = self.imp().tiles.borrow();
         for (tile, rect) in tiles.iter() {
             let (x, y, w, h) = view.tile(*rect);
             tile.size_allocate(

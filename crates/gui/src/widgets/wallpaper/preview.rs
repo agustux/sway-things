@@ -67,18 +67,16 @@ impl Ui {
             &self.warning,
         ));
 
-        let controls = gtk::Box::new(gtk::Orientation::Horizontal, 12);
+        // The fits in the middle below the preview, the color at the end.
+        let controls = gtk::CenterBox::new();
         let fits = gtk::Box::new(gtk::Orientation::Horizontal, 0);
         fits.add_css_class("linked");
         fits.update_property(&[gtk::accessible::Property::Label(tr(msg!("Fit")))]);
         for fit in &self.fits {
             fits.append(fit);
         }
-        let spacer = gtk::Box::new(gtk::Orientation::Horizontal, 0);
-        spacer.set_hexpand(true);
-        controls.append(&fits);
-        controls.append(&spacer);
-        controls.append(&self.color);
+        controls.set_center_widget(Some(&fits));
+        controls.set_end_widget(Some(&self.color));
         card.append(&controls);
 
         let weak = Rc::downgrade(self);
@@ -280,13 +278,22 @@ impl Ui {
                     // TRANSLATORS: What a display shows: one picture, from {folder}.
                     trf(msg!("Picture · {folder}"), &[("folder", &folder)])
                 };
-                (Kind::Picture, name, detail, String::new())
+                // A downloaded photo names its photographer.
+                let credit = self
+                    .photos
+                    .credit(&wallpaper::expand(image, Some(&gtk::glib::home_dir())))
+                    .unwrap_or_default();
+                (Kind::Picture, name, detail, credit)
             }
             Look::Collection(name, current) => {
-                let picture = current
-                    .as_ref()
-                    .and_then(|current| current.file_name())
-                    .map(|name| name.to_string_lossy().into_owned());
+                // A downloaded photo by its title and photographer, else the file's name.
+                let picture = current.as_ref().and_then(|current| {
+                    self.photos.credit(current).or_else(|| {
+                        current
+                            .file_name()
+                            .map(|name| name.to_string_lossy().into_owned())
+                    })
+                });
                 let detail = match picture {
                     // TRANSLATORS: What a display shows: a collection of pictures, showing
                     // {picture} now.

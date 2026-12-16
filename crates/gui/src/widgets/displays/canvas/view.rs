@@ -30,8 +30,14 @@ pub(crate) struct View {
 impl View {
     /// The view that fits `bounds` into `width` × `height`, centered.
     pub(crate) fn fit(bounds: Rect, width: f64, height: f64) -> Self {
-        let usable_width = (width - 2.0 * PADDING).max(1.0);
-        let usable_height = (height - 2.0 * PADDING).max(1.0);
+        Self::fit_within(bounds, width, height, PADDING)
+    }
+
+    /// The view that fits `bounds` into `width` × `height` with `padding` on every side,
+    /// centered.
+    pub(crate) fn fit_within(bounds: Rect, width: f64, height: f64, padding: f64) -> Self {
+        let usable_width = (width - 2.0 * padding).max(1.0);
+        let usable_height = (height - 2.0 * padding).max(1.0);
         let scale = (usable_width / f64::from(bounds.width.max(1)))
             .min(usable_height / f64::from(bounds.height.max(1)));
         Self {
@@ -77,6 +83,20 @@ impl View {
             (f64::from(rect.height) * self.scale - 2.0).max(1.0),
         )
     }
+}
+
+/// The outputs at `rects` together, with no room around them; `None` without any.
+pub(crate) fn extent(rects: &[Rect]) -> Option<Rect> {
+    let left = rects.iter().map(|rect| rect.x).min()?;
+    let top = rects.iter().map(|rect| rect.y).min()?;
+    let right = rects.iter().map(|rect| rect.right()).max()?;
+    let bottom = rects.iter().map(|rect| rect.bottom()).max()?;
+    Some(Rect {
+        x: left,
+        y: top,
+        width: right.saturating_sub(left),
+        height: bottom.saturating_sub(top),
+    })
 }
 
 /// What the area shows of the outputs at `rects`: all of them, with room for half of the smallest
