@@ -77,7 +77,8 @@ package builds from:
 - Next to the tarball (default `target/dist/`): its `.sha256`, and the OBS inputs under names that don't change with the
   version: `sway-things-openSUSE_Tumbleweed.spec` (the openSUSE spec), `sway-things.spec` (the Fedora spec),
   `sway-things.dsc` and `debian.tar.gz` (see [Debian packages](#debian-packages)), and `PKGBUILD`, the release package
-  for Arch Linux with this version and the tarball's checksum (see [AUR](#aur)).
+  for Arch Linux with this version, the tarball's checksum and, on OBS, its build counter as `pkgrel` (see [AUR](#aur)
+  and [openSUSE Build Service](#opensuse-build-service)).
 
 ## RPM packages
 
@@ -122,7 +123,9 @@ Two specs, each following its distribution's guidelines, from the same tarball:
 - **`sway-things.dsc`:** the input of OBS's debtransform, with `Format: 3.0 (quilt)`, the version, the maintainer, the
   `Build-Depends` taken from `control`, and `DEBTRANSFORM-TAR` naming the tarball. debtransform makes the source package
   from the tarball and `debian.tar.gz` (whose entries it adds as they are, so they start with `debian/`) and writes
-  `debian/source/format` itself.
+  `debian/source/format` itself. `DEBTRANSFORM-RELEASE: 1` makes it append OBS's build counter to the version
+  (`0.12.0-1+17.1`), as OBS does for the RPMs, so each rebuild of a version gets a file name of its own (see
+  [openSUSE Build Service](#opensuse-build-service)).
 - **`copyright`** (machine-readable format 1.0), from `scripts/debian-copyright.sh`: our files as `GPL-3.0-or-later`,
   except those whose REUSE information says otherwise; a paragraph per crate in `vendor/` with its license expression
   and authors from `cargo metadata` (else "The `<crate>` developers", so the copyright lines of crates are approximate).
@@ -183,6 +186,13 @@ project's key.
   `download_files` fetched for the specs. The project config sets `Prefer: rust` for it: `cargo` in `makedepends` is
   provided by both `rust` and `rustup`, and OBS doesn't choose between them. OBS publishes a pacman repository named
   `home_mowi12_sway-things_Arch_Extra`, its database and packages signed with the project's key.
+- **Rebuilds of a version:** OBS rebuilds every repository on each source change, also on a `_service` edit between
+  releases. The RPMs carry its build counter in their release (`0.12.0-17.1`), the Debian packages through
+  `DEBTRANSFORM-RELEASE`. OBS doesn't fill in a `PKGBUILD`'s `pkgrel`, so the release `PKGBUILD` sets it from the
+  `BUILD_RELEASE` that the build writes into `/.buildenv` in the build root, and keeps `pkgrel=1` without it. Under one
+  name for every build, the CDN behind `download.opensuse.org` can serve the old package while the repository database
+  describes the new one, and pacman refuses it for its size. OBS reads a `PKGBUILD`'s variables only up to the first
+  line that isn't an assignment, so `make-tarball.sh` adds that block after `sha256sums`.
 - **Sources before v0.1:** the maintainer uploads a snapshot (`make-tarball.sh`, then `osc`).
 - **Sources after v0.1:** the package's `_service` fetches the specs, `sway-things.dsc`, `debian.tar.gz` and (since
   0.12) the `PKGBUILD` from the latest GitHub release (`download_url`), then the tarball the specs name
