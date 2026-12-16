@@ -1,0 +1,58 @@
+name: Build From Source
+
+# Builds from source in clean containers of each distribution with exactly the packages README.md#from-source names,
+# so a missing build dependency shows up here and not with a user. On changes that can add or rename one (the README,
+# the build scripts, the crates and their lock file, the images) and weekly, for packages a distribution renames.
+on:
+  pull_request:
+    paths:
+      - README.md
+      - Cargo.toml
+      - Cargo.lock
+      - crates/*/Cargo.toml
+      - scripts/build.sh
+      - scripts/merge-metadata.sh
+      - scripts/check-build-from-source.sh
+      - ci/images/Dockerfile
+      - .github/workflows/source.yml
+  push:
+    branches: [main]
+    paths:
+      - README.md
+      - Cargo.toml
+      - Cargo.lock
+      - crates/*/Cargo.toml
+      - scripts/build.sh
+      - scripts/merge-metadata.sh
+      - scripts/check-build-from-source.sh
+      - ci/images/Dockerfile
+      - .github/workflows/source.yml
+  schedule:
+    - cron: "47 4 * * 1"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: source-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build From Source (${{ matrix.name }})
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        name: [opensuse-tumbleweed, fedora, debian-13, ubuntu-26.04, ubuntu-26.10, archlinux]
+    steps:
+      - name: Check Out Repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build From Source
+        env:
+          NAME: ${{ matrix.name }}
+        run: scripts/check-build-from-source.sh --container "$NAME"

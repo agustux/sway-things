@@ -85,7 +85,7 @@ check_msrv() {
 check_msrv .github/workflows/ci.yml "$(sed -n 's/^ *toolchain: \["\([^"]*\)", stable\]$/\1/p' .github/workflows/ci.yml)"
 check_msrv packaging/debian/control "$(sed -n 's/^ *rustc (>= \([^)]*\)),$/\1/p' packaging/debian/control)"
 check_msrv "$opensuse" "$(sed -n 's/^BuildRequires: *cargo >= //p' "$opensuse")"
-check_msrv README.md "$(sed -n 's/^You need Rust \([0-9.]*\) or newer.*/\1/p' README.md)"
+check_msrv README.md "$(sed -n 's/^The build needs Rust \([0-9.]*\) or newer.*/\1/p' README.md)"
 
 # The AUR packages' .SRCINFO, and the version of the release package.
 release_pkgbuild=packaging/aur/sway-things/PKGBUILD

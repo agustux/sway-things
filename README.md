@@ -308,8 +308,21 @@ sudo pacman -Syu sway-things
 
 ### From source
 
-You need Rust 1.85 or newer, the development files of GTK 4.18, gtk4-layer-shell and libpulse, gettext and
-[just](https://just.systems/):
+The build needs Rust 1.85 or newer, a C compiler, pkg-config, the development files of GTK 4.18, gtk4-layer-shell and
+libpulse, gettext, [just](https://just.systems/) and git. Install them with the line of your distribution:
+
+```sh
+# openSUSE Tumbleweed and Slowroll
+sudo zypper install cargo gcc pkgconf gtk4-devel gtk4-layer-shell-devel libpulse-devel gettext-tools just git
+# Fedora
+sudo dnf install cargo gcc pkgconf-pkg-config gtk4-devel gtk4-layer-shell-devel pulseaudio-libs-devel gettext just git
+# Debian 13 and Ubuntu 26.04, 26.10
+sudo apt install cargo gcc pkgconf libgtk-4-dev libgtk4-layer-shell-dev libpulse-dev gettext just git
+# Arch Linux
+sudo pacman -S --needed rust gcc pkgconf gtk4 gtk4-layer-shell libpulse gettext just git
+```
+
+Then build and install it:
 
 ```sh
 git clone https://github.com/mowi12/sway-things.git

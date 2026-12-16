@@ -191,6 +191,13 @@ project's key.
 
 ## Package CI
 
+- `scripts/check-build-from-source.sh [--container NAME|all]` builds from a checkout as a user would: in a clean
+  container of each distribution (the images of `ci/images/Dockerfile`), it installs exactly the packages of that
+  distribution's line in the README's _From source_ (found by the comment above it) and runs `just build`, then
+  `sway-things --version`. `.github/workflows/source.yml` runs it on changes to the README, the build scripts, the
+  crates' manifests and the images, and weekly, for a package a distribution renames. `scripts/build.sh` checks cargo,
+  pkg-config, msgfmt and the libraries the `-sys` crates link before it starts, and names the README section when one is
+  missing.
 - `scripts/build-packages.sh --container NAME|all [--tarball FILE]` builds the packages in containers from
   `ci/packages/<name>/Dockerfile` (digest-pinned images): `opensuse-tumbleweed`, `fedora` (the newest release),
   `debian-13` and `ubuntu-26.04`. Without `--tarball`, it makes one from `HEAD`.
