@@ -12,12 +12,13 @@
 #   sway-things-openSUSE_Tumbleweed.spec   the openSUSE spec (packaging/rpm/opensuse/), which OBS picks for the
 #                                          repository openSUSE_Tumbleweed because of its name
 #   sway-things.dsc                        the Debian source control file for OBS's debtransform, made from
-#                                          packaging/debian/control: it names the tarball and the build dependencies
+#                                          packaging/debian/control: it names the tarball and the build dependencies,
+#                                          and has OBS append its build counter to the version
 #   debian.tar.gz                          packaging/debian/ as debian/, plus a changelog with this version and a
 #                                          copyright file made by scripts/debian-copyright.sh
 #   PKGBUILD                               the release package for Arch Linux (packaging/aur/sway-things/) with the
 #                                          checksum of this tarball, which the committed one can't hold, since the
-#                                          tarball contains it
+#                                          tarball contains it, and on OBS its build counter as pkgrel
 #
 # The version is X.Y.Z for a tag vX.Y.Z, which must match [workspace.package] version and the specs. For any other REF
 # it is a snapshot version, <version>+git<commit count>.g<short hash>, which sorts after <version> and before the next
@@ -186,6 +187,7 @@ Standards-Version: $(control_field Standards-Version)
 Build-Depends: $(control_field Build-Depends)
 DEBTRANSFORM-TAR: $name.tar.xz
 DEBTRANSFORM-FILES-TAR: debian.tar.gz
+DEBTRANSFORM-RELEASE: 1
 DSC
 
 # Reproducible: sorted names, the commit time, no owner, no access or change times, modes independent of the umask, and
@@ -204,6 +206,27 @@ if $release && [[ $pkgver != "$version" ]]; then
 fi
 checksum=$(sha256sum "$out/$name.tar.xz")
 checksum=${checksum%% *}
-sed "s/^pkgver=.*/pkgver=$version/; s/^sha256sums=.*/sha256sums=('$checksum')/" "$tree/$pkgbuild" >"$out/PKGBUILD"
+# On OBS, the package release becomes OBS's build counter, which the build writes into /.buildenv, as the RPMs and the
+# Debian packages get it: a rebuild of the same version then has a file name of its own, so a mirror can't serve an
+# older build under the new one's name, which pacman refuses for its size. OBS reads a PKGBUILD's variables only up to
+# the first line that isn't an assignment, so the block goes after the last one; outside OBS it leaves pkgrel alone.
+cat >"$work/obs-pkgrel" <<'OBS'
+
+# On the openSUSE Build Service, the build counter is the package release, so each rebuild has a file name of its own.
+if [[ -r /.buildenv ]]; then
+  while IFS= read -r _obs_line; do
+    if [[ $_obs_line =~ ^BUILD_RELEASE=\'([0-9]+(\.[0-9]+)?)\'$ ]]; then
+      pkgrel=${BASH_REMATCH[1]}
+    fi
+  done </.buildenv
+  unset _obs_line
+fi
+OBS
+sed "s/^pkgver=.*/pkgver=$version/; s/^sha256sums=.*/sha256sums=('$checksum')/; /^sha256sums=/r $work/obs-pkgrel" \
+  "$tree/$pkgbuild" >"$out/PKGBUILD"
+if ! grep -q '^  done </.buildenv$' "$out/PKGBUILD"; then
+  echo "error: couldn't add OBS's build counter to the PKGBUILD after its sha256sums" >&2
+  exit 1
+fi
 
 echo "Wrote $out/$name.tar.xz, its .sha256, the specs, the Debian inputs and the PKGBUILD"
