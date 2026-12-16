@@ -35,6 +35,7 @@
     <color type="primary" scheme_preference="dark">#7a8188</color>
   </branding>
   <releases>
+    <release version="0.13.0" date="2026-12-17"/>
     <release version="0.12.0" date="2026-12-14"/>
     <release version="0.11.0" date="2026-12-13"/>
     <release version="0.10.0" date="2026-12-06"/>
