@@ -1906,3 +1906,32 @@ fn a_key_of_another_page_is_changed_and_emptied_on_the_page() {
         "$mod+Shift+x"
     );
 }
+
+#[test]
+fn the_keys_of_a_named_workspace_are_changed_on_its_page_only() {
+    use crate::registry::workspaces::NAME;
+    let dir = tempfile::tempdir().unwrap();
+    let mut state = state(&dir);
+    state
+        .set(NAME, Some("1"), Value::Text("web".to_owned()), None)
+        .unwrap();
+    let locations = locations();
+    let path = locations.path(crate::registry::ConfigFile::Bindings);
+    let status = status(USER, &locations);
+    let now = Listing::new(&status, &state, &path, None);
+    let rows: Vec<usize> = now
+        .rows()
+        .iter()
+        .enumerate()
+        .filter(|(_, row)| row.kind == (RowKind::Fixed { key: NAME }))
+        .map(|(index, _)| index)
+        .collect();
+    assert_eq!(rows.len(), 2);
+    for row in rows {
+        assert!(!now.rows()[row].editable());
+        assert_eq!(owned::keys_setting(&now.rows()[row].kind), None);
+        assert_eq!(owned::rekey(&now, &[], row, "$mod+F1", None), []);
+        assert_eq!(owned::remove(&now, &[], row), []);
+        assert_eq!(edit::remove(&now, &[], row), Vec::<String>::new());
+    }
+}

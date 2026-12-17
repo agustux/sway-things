@@ -58,6 +58,12 @@ pub enum RowKind {
         /// The key of the setting with the keys.
         key: &'static str,
     },
+    /// A binding with fixed keys that a setting of another page makes, by the key of that
+    /// setting: changed on that page only.
+    Fixed {
+        /// The key of the setting.
+        key: &'static str,
+    },
     /// The binding of the terminal or the launcher of the Apps & Autostart page, by the key of
     /// its command's setting.
     App {
@@ -149,7 +155,7 @@ impl Row {
             | RowKind::Changed { .. }
             | RowKind::Feature { .. }
             | RowKind::App { .. } => true,
-            RowKind::Removed { .. } | RowKind::Group { .. } => false,
+            RowKind::Removed { .. } | RowKind::Group { .. } | RowKind::Fixed { .. } => false,
         }
     }
 
@@ -336,6 +342,7 @@ impl Listing {
                 Origin::Item(item) => self.row(index, RowKind::Added { item }),
                 Origin::Group(key) => self.row(index, RowKind::Group { key }),
                 Origin::Feature(key) => self.row(index, RowKind::Feature { key }),
+                Origin::Fixed(key) => self.row(index, RowKind::Fixed { key }),
                 Origin::App(key) => self.row(index, RowKind::App { key }),
                 Origin::User => {
                     let unbind = removed

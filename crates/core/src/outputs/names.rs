@@ -125,7 +125,7 @@ pub fn file_lines(state: &State) -> Vec<FileLine> {
             let command = command.ok()?;
             let line = line(&keys_text, &command, modifier)?;
             Some(FileLine {
-                origin: Origin::Feature(NAME),
+                origin: Origin::Fixed(NAME),
                 line: Ok(line),
                 no_warn: true,
             })

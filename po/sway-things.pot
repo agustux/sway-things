@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-17 15:18+0100\n"
+"POT-Creation-Date: 2026-12-18 18:15+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -18164,6 +18164,11 @@ msgstr ""
 
 #: crates/gui/src/widgets/shortcuts/mod.rs
 #, rust-format
+msgid "the setting “{title}” of the {page} page"
+msgstr ""
+
+#: crates/gui/src/widgets/shortcuts/mod.rs
+#, rust-format
 msgid "the {app} binding of Sway Things"
 msgstr ""
 
@@ -18237,6 +18242,11 @@ msgstr ""
 
 #: crates/gui/src/widgets/shortcuts/mod.rs
 msgid "Its keys need quotes, so it can only be changed in your config"
+msgstr ""
+
+#: crates/gui/src/widgets/shortcuts/mod.rs
+#, rust-format
+msgid "Bound by “{title}” on the {page} page, so it can only be changed there"
 msgstr ""
 
 #: crates/gui/src/widgets/shortcuts/mod.rs

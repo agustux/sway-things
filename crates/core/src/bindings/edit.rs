@@ -152,6 +152,7 @@ pub fn change(
         RowKind::Removed { .. }
         | RowKind::Group { .. }
         | RowKind::Feature { .. }
+        | RowKind::Fixed { .. }
         | RowKind::App { .. } => {
             return items.to_vec();
         }
@@ -186,6 +187,7 @@ pub fn remove(listing: &Listing, items: &[String], index: usize) -> Vec<String> 
         RowKind::Removed { .. }
         | RowKind::Group { .. }
         | RowKind::Feature { .. }
+        | RowKind::Fixed { .. }
         | RowKind::App { .. } => {}
     }
     items

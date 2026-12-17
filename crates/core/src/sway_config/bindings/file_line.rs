@@ -33,7 +33,9 @@ impl FileLine {
     /// an item of `shortcuts.bindings`.
     pub fn setting(&self) -> Option<&'static str> {
         match self.origin {
-            Origin::Group(key) | Origin::Feature(key) | Origin::App(key) => Some(key),
+            Origin::Group(key) | Origin::Feature(key) | Origin::Fixed(key) | Origin::App(key) => {
+                Some(key)
+            }
             Origin::User | Origin::Item(_) | Origin::Placeholder(_) => None,
         }
     }

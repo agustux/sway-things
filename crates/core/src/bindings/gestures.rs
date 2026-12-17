@@ -485,7 +485,11 @@ fn rows(entries: &[Entry], items: &[Option<GestureItem>]) -> Vec<GestureRow> {
     for (index, entry) in entries.iter().enumerate() {
         let source = &entry.bound.source;
         let made = match source.origin {
-            Origin::Placeholder(_) | Origin::Group(_) | Origin::Feature(_) | Origin::App(_) => {
+            Origin::Placeholder(_)
+            | Origin::Group(_)
+            | Origin::Feature(_)
+            | Origin::Fixed(_)
+            | Origin::App(_) => {
                 continue;
             }
             Origin::Item(item) if is_change(item) && removed.contains_key(&item) => continue,
