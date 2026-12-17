@@ -19209,6 +19209,20 @@ msgstr ""
 msgid "Gaps of workspace {workspace}"
 msgstr ""
 
+#: crates/gui/src/widgets/workspace_keys.rs
+#, rust-format
+msgid ""
+"{option} on the Keyboard page switches the layout with Ctrl+Shift. These "
+"keys may switch it too."
+msgstr ""
+
+#: crates/gui/src/widgets/workspace_keys.rs
+#, rust-format
+msgid ""
+"{option} on the Keyboard page switches the layout with Ctrl+Shift. The keys "
+"with Shift may switch it too."
+msgstr ""
+
 #: crates/gui/src/widgets/workspace_names.rs
 msgid ""
 "The bar shows the name in place of the number. With a name, $mod+number and "

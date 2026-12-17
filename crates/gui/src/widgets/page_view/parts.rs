@@ -22,6 +22,7 @@ use crate::widgets::displays::{self, Arrangement};
 use crate::widgets::{
     AppOpacity, SettingRow, WorkspaceGaps, accessibility, app_opacity, apps, bar, capture, cursor,
     environment, keyboard, look, night_light, notifications, shortcuts, workspace_gaps,
+    workspace_keys,
 };
 
 /// What the parts above the rows hand to the rest of the page.
@@ -264,6 +265,7 @@ pub(super) fn below(model: &Model, page: Page, row: &SettingRow) -> Vec<gtk::Wid
     widgets.extend(night_light::below(model, row));
     widgets.extend(notifications::below(model, row));
     widgets.extend(displays::lid::below(model, row));
+    widgets.extend(workspace_keys::below(model, row));
     widgets.extend(app_opacity::blur_note(model, row));
     if row.setting().map(Setting::key) == Some(workspace_gaps::BELOW) {
         widgets.push(WorkspaceGaps::new(model).widget().clone().upcast());
@@ -273,10 +275,11 @@ pub(super) fn below(model: &Model, page: Page, row: &SettingRow) -> Vec<gtk::Wid
 
 /// The generated files `page` writes to besides those of its sway directives, for its footer:
 /// the bindings and hooks of Screenshots & Clipboard, the hook of the night light, the lid's
-/// bindings of Displays.
+/// bindings of Displays, the bindings of Workspaces.
 pub(super) fn files(page: Page) -> Vec<ConfigFile> {
     let mut files = capture::files(page);
     files.extend(night_light::files(page));
     files.extend(displays::lid::files(page));
+    files.extend(workspace_keys::files(page));
     files
 }

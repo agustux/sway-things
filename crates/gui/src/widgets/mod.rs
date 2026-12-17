@@ -63,6 +63,7 @@ mod wallpaper;
 mod welcome;
 mod window_presets;
 pub(crate) mod workspace_gaps;
+mod workspace_keys;
 mod workspace_names;
 mod workspaces;
 mod xkb_options;

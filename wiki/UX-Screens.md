@@ -161,8 +161,8 @@ The numbered workspaces you reach with `$mod+1` … `$mod+0`, and where they are
   displays it was told for each workspace until it reloads, and a number that still led onto the picture would hide it),
   so no number leads onto the picture and every number is back on its display when the picture ends. After placing,
   every display shows one of its own workspaces, so the number of another display's workspace never leads there.
-- **Workspaces placed:** how many, from 1 (default 10, up to 20). sway's own keys reach 1 to 10; keys for more can be
-  added on Keyboard Shortcuts.
+- **Workspaces placed:** how many, from 1 (default 10, up to 20). sway's own keys reach 1 to 10; the Keys section below
+  reaches 11 to 20.
 - **The map:** below the rows, a card per display from left to right (two displays of one brand with their connector)
   with the numbers it holds. A click on a number sends it to the next display, dragging puts it on another card; either
   makes the placement _Fixed_, starting from what the rule gave. With one display there is nothing to arrange, and the
@@ -173,17 +173,29 @@ The numbered workspaces you reach with `$mod+1` … `$mod+0`, and where they are
   (`workspace 3 output DP-1 eDP-1`). Unplugging a display moves its workspaces to the next one; plugging it back in
   moves them back. With kanshi, each combination places the workspaces again as the rule says; every start and reload of
   sway does too. Without kanshi, a combination seen for the first time is placed at the next start or reload.
+- **Keys:** two switches, both off by default, since their keys take the place of the user's own on the same keys.
+  - _Keys for workspaces 11 to 20_: `$mod+Ctrl+1` … `$mod+Ctrl+0` go there, with Shift they move the window there. All
+    ten are bound, whatever the number placed. A named workspace keeps its name through them, as through `$mod+1` …
+    `$mod+0`.
+  - _Keys to move a workspace to another display_: `$mod+Ctrl+Shift` with an arrow key or `h`, `j`, `k`, `l` moves the
+    focused workspace to the display in that direction. While a rule places the workspaces, the next placement (a
+    reload, displays coming and going) or reopening the workspace puts it back on its display.
+
+  The keys are fixed. Below each switch, while it is on, the bindings of the user's they take the place of and those
+  read after Sway Things' file that win over them, as on Screenshots & Clipboard. Keyboard Shortcuts lists them read
+  only, with _Open Workspaces_. While an XKB option on the Keyboard page switches the layout with Ctrl+Shift
+  (`grp:ctrl_shift_toggle` and its kin), a note below the switch names it.
 - **New workspaces:** _Layout of new workspaces_, _Split of new workspaces_ and _Back and forth_, which were on Window
   Behavior.
-- **Names:** a row per number, 1 to 10 or as many as are placed, with a name field and an emoji button (GTK's emoji
-  chooser) that puts the emoji in front of the name or in place of the one there; any text works, a Nerd Font glyph too.
-  The bar then shows _🌐 web_ in place of _1_, still in the order of the numbers, and the map shows the name under the
-  number. A named workspace keeps its name through `$mod+N` and `$mod+Shift+N`, which Sway Things then binds itself; a
-  key of the user's own that reaches it by number only (`$mod+F1` to `workspace 1`) is named in a warning above the
-  rows, since it would open the workspace without its name. A name the user's config gives through its keys shows as
-  _Named “web” in your config_ until it is changed here. Applied at once: open workspaces are renamed. With the user's
-  own waybar, whose files Sway Things never changes, a format that shows the numbers only (`{index}`) gets a note with
-  its file and line and what to put there (`{name}`, or `{index} {name}`).
+- **Names:** a row per number, 1 to 10 or as many as are placed (up to 20 while the keys for 11 to 20 are on), with a
+  name field and an emoji button (GTK's emoji chooser) that puts the emoji in front of the name or in place of the one
+  there; any text works, a Nerd Font glyph too. The bar then shows _🌐 web_ in place of _1_, still in the order of the
+  numbers, and the map shows the name under the number. A named workspace keeps its name through `$mod+N` and
+  `$mod+Shift+N`, which Sway Things then binds itself; a key of the user's own that reaches it by number only (`$mod+F1`
+  to `workspace 1`) is named in a warning above the rows, since it would open the workspace without its name. A name the
+  user's config gives through its keys shows as _Named “web” in your config_ until it is changed here. Applied at once:
+  open workspaces are renamed. With the user's own waybar, whose files Sway Things never changes, a format that shows
+  the numbers only (`{index}`) gets a note with its file and line and what to put there (`{name}`, or `{index} {name}`).
 
 ## Brightness & Night Light
 

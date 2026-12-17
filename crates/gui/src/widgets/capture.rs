@@ -101,7 +101,7 @@ pub fn below(model: &Model, row: &SettingRow) -> Vec<gtk::Widget> {
     };
     let key = setting.key();
     if Shortcut::of(key).is_some() {
-        return vec![clashes(model, key)];
+        return vec![clashes(model, RowKind::Feature { key })];
     }
     match key {
         SCREENSHOTS => vec![programs_note(&tools::SCREENSHOTS, None)],
@@ -126,8 +126,8 @@ fn note(text: impl Into<Rich>) -> gtk::Widget {
     note.upcast()
 }
 
-/// What takes the place of what for the keys of `key`, following the model.
-fn clashes(model: &Model, key: &'static str) -> gtk::Widget {
+/// What takes the place of what for the bindings of the rows of `kind`, following the model.
+pub(crate) fn clashes(model: &Model, kind: RowKind) -> gtk::Widget {
     let note = crate::widgets::message::notes();
     let follow = glib::clone!(
         #[weak]
@@ -140,7 +140,7 @@ fn clashes(model: &Model, key: &'static str) -> gtk::Widget {
             let keymap = keymap.as_ref().map(|keymap| keymap as &dyn Keymap);
             if let Some(listing) = model.bindings(keymap) {
                 for row in listing.rows() {
-                    if row.kind == (RowKind::Feature { key }) {
+                    if row.kind == kind {
                         for clash in &row.clashes {
                             note.append(&shortcuts::clash_line(clash));
                         }
