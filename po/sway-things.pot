@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-18 19:54+0100\n"
+"POT-Creation-Date: 2026-12-18 19:55+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -15142,6 +15142,12 @@ msgid "No variables of your own yet"
 msgstr ""
 
 #: crates/gui/src/widgets/environment/variables.rs
+#, rust-format
+msgid ""
+"“{setting}” on {page} sets this variable instead, so this line isn’t written"
+msgstr ""
+
+#: crates/gui/src/widgets/environment/variables.rs
 #: crates/gui/src/widgets/network/rows.rs
 msgid "Edit…"
 msgstr ""
@@ -15301,6 +15307,39 @@ msgstr ""
 
 #: crates/gui/src/widgets/live.rs
 msgid "Forget"
+msgstr ""
+
+#: crates/gui/src/widgets/look.rs
+#, rust-format
+msgid "Needs {packages}"
+msgstr ""
+
+#. TRANSLATORS: A value in the About section: a tool that isn't installed.
+#: crates/gui/src/widgets/look.rs crates/gui/src/widgets/page_view/about.rs
+msgid "Not installed"
+msgstr ""
+
+#: crates/gui/src/widgets/look.rs crates/gui/src/widgets/printers/scanners.rs
+#, rust-format
+msgid "Open {app}"
+msgstr ""
+
+#: crates/gui/src/widgets/look.rs crates/gui/src/widgets/sound/mod.rs
+#, rust-format
+msgid "{tool} can’t be started: {error}"
+msgstr ""
+
+#: crates/gui/src/widgets/look.rs
+#, rust-format
+msgid "“{look}” isn’t installed, so Qt apps keep their own look. Install it:"
+msgstr ""
+
+#: crates/gui/src/widgets/look.rs
+msgid "Qt 6 apps only"
+msgstr ""
+
+#: crates/gui/src/widgets/look.rs
+msgid "Qt 5 apps only"
 msgstr ""
 
 #: crates/gui/src/widgets/look.rs
@@ -16468,11 +16507,6 @@ msgstr ""
 msgid "Not running"
 msgstr ""
 
-#. TRANSLATORS: A value in the About section: a tool that isn't installed.
-#: crates/gui/src/widgets/page_view/about.rs
-msgid "Not installed"
-msgstr ""
-
 #. TRANSLATORS: A value in the system details: the displays or the input devices, which
 #. only a running sway reports.
 #: crates/gui/src/widgets/page_view/about.rs
@@ -17536,11 +17570,6 @@ msgstr ""
 
 #: crates/gui/src/widgets/printers/scanners.rs
 msgid "Search Again"
-msgstr ""
-
-#: crates/gui/src/widgets/printers/scanners.rs
-#, rust-format
-msgid "Open {app}"
 msgstr ""
 
 #: crates/gui/src/widgets/printers/scanners.rs
@@ -18633,11 +18662,6 @@ msgstr ""
 #: crates/gui/src/widgets/sound/mod.rs
 #, rust-format
 msgid "The profile wasn’t switched: {error}"
-msgstr ""
-
-#: crates/gui/src/widgets/sound/mod.rs
-#, rust-format
-msgid "{tool} can’t be started: {error}"
 msgstr ""
 
 #: crates/gui/src/widgets/sound/rows.rs

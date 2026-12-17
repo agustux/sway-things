@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 //! The installed themes, for the Cursor & Tablet and Apps Look & Feel pages and the rows and
-//! indicators that name a theme: the cursor themes with the arrow of each, the GTK themes and the
-//! icon themes. They are read once at startup, off the main context ([`preload`]).
+//! indicators that name a theme: the cursor themes with the arrow of each, the GTK themes, the
+//! icon themes and the looks of Qt apps. They are read once at startup, off the main context
+//! ([`preload`]).
 
 use std::collections::BTreeMap;
 use std::future::Future;
@@ -11,6 +12,7 @@ use std::sync::OnceLock;
 
 use gtk::{gio, glib};
 use sway_things_core::cursor::{self, CursorTheme, xcursor};
+use sway_things_core::look::qt::{self, Installed};
 use sway_things_core::look::{self, Theme};
 
 /// The size the cursor theme list draws the arrows at.
@@ -31,6 +33,8 @@ struct Themes {
     gtk: Vec<Theme>,
     /// The icon themes.
     icon: Vec<Theme>,
+    /// The looks of Qt apps as installed.
+    qt: Vec<Installed>,
 }
 
 /// Starts reading the installed themes and the arrow of each cursor theme in
@@ -52,6 +56,7 @@ pub fn preload() -> impl Future<Output = ()> {
             previews,
             gtk: look::gtk_themes_on_disk(),
             icon: look::icon_themes_on_disk(),
+            qt: qt::installed_on_disk(),
         }
     });
     async move {
@@ -93,4 +98,9 @@ pub fn gtk() -> &'static [Theme] {
 /// The installed icon themes, sorted by title.
 pub fn icon() -> &'static [Theme] {
     &themes().icon
+}
+
+/// The looks of Qt apps as installed; none before [`preload`] read them.
+pub fn qt() -> &'static [Installed] {
+    &themes().qt
 }

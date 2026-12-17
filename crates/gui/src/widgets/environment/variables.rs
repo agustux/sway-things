@@ -17,12 +17,12 @@ use std::rc::Rc;
 
 use gtk::glib;
 use gtk::prelude::*;
-use sway_things_core::environment::files::Origin;
 use sway_things_core::environment::syntax;
-use sway_things_core::registry::Value;
+use sway_things_core::environment::{self, files::Origin};
 use sway_things_core::registry::environment::{
     VARIABLES, VariableError, check_name, check_variable, split, warning,
 };
+use sway_things_core::registry::{Registry, Value};
 
 use super::{BASE, Listing, dialog_window, load_base};
 use crate::i18n::{Msg, msg, tr, trf};
@@ -267,13 +267,27 @@ fn our_line(
     writable: bool,
 ) -> gtk::ListBoxRow {
     let mut below = vec![value.to_owned()];
-    let at = listing.ours(name);
+    let instead = model.state().and_then(|state| {
+        environment::written_instead(Registry::builtin(), &state, name)
+            .map(|setting| (setting.title(), setting.page().title()))
+    });
+    // The line of Sway Things' file with the name is the setting's then, not this one.
+    let at = listing.ours(name).filter(|_| instead.is_none());
     if let Some(expanded) = at.and_then(|at| listing.expanded.get(at)) {
         if *expanded != syntax::unquote(value) || value.contains('$') {
             below.push(trf(EXPANDS_TO, &[("value", expanded)]));
         }
     }
     let mut problems = Vec::new();
+    if let Some((setting, page)) = instead {
+        problems.push(trf(
+            msg!(
+                "\u{201c}{setting}\u{201d} on {page} sets this variable instead, so this line \
+                 isn\u{2019}t written"
+            ),
+            &[("setting", &tr(setting)), ("page", &tr(page))],
+        ));
+    }
     if let Some(replaced) = at.and_then(|at| listing.replaced(at)) {
         problems.push(replaced);
     }
