@@ -13,13 +13,12 @@ use gtk::prelude::*;
 use sway_things_core::environment::screencast::{self, Chooser};
 use sway_things_core::packages::Manager;
 use sway_things_core::paths::Dirs;
+use sway_things_core::registry::Setting;
 use sway_things_core::registry::environment::{SCREENCAST_CHOOSER, SCREENCAST_OUTPUT};
-use sway_things_core::registry::{Kind, Setting};
 
 use super::{DIRS, tilde};
 use crate::i18n::{Msg, msg, tr, trf_rich};
 use crate::model::Model;
-use crate::style;
 use crate::widgets::{CopyBlock, SettingRow};
 
 // Messages used inside `glib::clone!` blocks, which xgettext can't look into: they are marked
@@ -63,7 +62,7 @@ pub fn follow(model: &Model, row: &SettingRow) {
     };
     match setting.key() {
         SCREENCAST_CHOOSER => {
-            mark_unavailable(setting, row);
+            mark_unavailable(row);
             let lock = |row: &SettingRow| {
                 let users = DIRS.with(|dirs| dirs.as_ref().and_then(screencast::users_config));
                 row.set_sensitive(users.is_none());
@@ -90,56 +89,14 @@ pub fn follow(model: &Model, row: &SettingRow) {
 
 /// Draws the options of the chooser's drop-down, those whose tool is missing insensitive with
 /// the reason below their label.
-fn mark_unavailable(setting: &Setting, row: &SettingRow) {
-    let (Some(dropdown), Kind::Choice { choices, .. }) = (row.choice_dropdown(), setting.kind())
-    else {
-        return;
-    };
-    let ids: Vec<&'static str> = choices.iter().map(|choice| choice.id).collect();
-    let factory = gtk::SignalListItemFactory::new();
-    factory.connect_setup(|_, item| {
-        let Some(item) = item.downcast_ref::<gtk::ListItem>() else {
-            return;
-        };
-        let label = gtk::Label::new(None);
-        label.set_xalign(0.0);
-        let reason = gtk::Label::new(None);
-        reason.set_xalign(0.0);
-        reason.add_css_class(style::DIM);
-        let content = gtk::Box::new(gtk::Orientation::Vertical, 2);
-        content.append(&label);
-        content.append(&reason);
-        item.set_child(Some(&content));
+fn mark_unavailable(row: &SettingRow) {
+    row.mark_unavailable(|id| {
+        DIRS.with(|dirs| {
+            dirs.as_ref()
+                .and_then(|dirs| unavailable(Chooser::from_id(id), dirs))
+                .map(ToOwned::to_owned)
+        })
     });
-    factory.connect_bind(move |_, item| {
-        let Some(item) = item.downcast_ref::<gtk::ListItem>() else {
-            return;
-        };
-        let title = item
-            .item()
-            .and_downcast::<gtk::StringObject>()
-            .map(|object| object.string().to_string())
-            .unwrap_or_default();
-        let chooser = usize::try_from(item.position())
-            .ok()
-            .and_then(|index| ids.get(index))
-            .map_or(Chooser::Default, |id| Chooser::from_id(id));
-        let why = DIRS.with(|dirs| dirs.as_ref().and_then(|dirs| unavailable(chooser, dirs)));
-        let Some(content) = item.child() else {
-            return;
-        };
-        if let Some(label) = content.first_child().and_downcast::<gtk::Label>() {
-            label.set_text(&title);
-        }
-        if let Some(reason) = content.last_child().and_downcast::<gtk::Label>() {
-            reason.set_text(why.unwrap_or_default());
-            reason.set_visible(why.is_some());
-        }
-        content.set_sensitive(why.is_none());
-        item.set_activatable(why.is_none());
-        item.set_selectable(why.is_none());
-    });
-    dropdown.set_list_factory(Some(&factory));
 }
 
 /// Below the chooser: what keeps it from taking effect, followed as the settings change.
