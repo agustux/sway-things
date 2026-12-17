@@ -649,3 +649,28 @@ fn a_users_variable_counts_until_a_setting_writes_its_name() {
         format!("{HEADER}QT_QPA_PLATFORM=\"wayland;xcb\"\nEDITOR=vi\n")
     );
 }
+
+#[test]
+fn the_look_of_qt_apps_takes_the_place_of_your_own_variable() {
+    use crate::registry::environment::{VariableError, check_variable};
+
+    assert_eq!(
+        check_variable("QT_STYLE_OVERRIDE=kvantum"),
+        Err(VariableError::OtherPage(
+            crate::registry::Page::AppsLookFeel
+        ))
+    );
+    let variables = "[environment]\nvariables = [\"QT_QPA_PLATFORMTHEME=qt5ct\", \"EDITOR=vi\"]\n";
+    let (_dir, state) = load(variables);
+    assert_eq!(
+        text_of(&state).unwrap(),
+        format!("{HEADER}QT_QPA_PLATFORMTHEME=qt5ct\nEDITOR=vi\n")
+    );
+    let (_dir, state) = load(&format!("{variables}\n[look]\nqt_theme = \"kvantum\"\n"));
+    assert_eq!(
+        text_of(&state).unwrap(),
+        format!(
+            "{HEADER}QT_QPA_PLATFORMTHEME=xdgdesktopportal\nQT_STYLE_OVERRIDE=kvantum\nEDITOR=vi\n"
+        )
+    );
+}

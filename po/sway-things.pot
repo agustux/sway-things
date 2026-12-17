@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-18 18:15+0100\n"
+"POT-Creation-Date: 2026-12-18 19:54+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -7091,11 +7091,11 @@ msgstr ""
 msgid "QT_QPA_PLATFORM"
 msgstr ""
 
-#: crates/core/src/registry/environment/mod.rs
+#: crates/core/src/registry/environment/mod.rs crates/core/src/registry/look.rs
 msgid "Qt"
 msgstr ""
 
-#: crates/core/src/registry/environment/mod.rs
+#: crates/core/src/registry/environment/mod.rs crates/core/src/registry/look.rs
 msgid "KDE apps"
 msgstr ""
 
@@ -8350,6 +8350,27 @@ msgstr ""
 msgid "verifying"
 msgstr ""
 
+#. TRANSLATORS: Qt apps look as Qt makes them without a theme set.
+#: crates/core/src/registry/look.rs
+msgid "Qt's own"
+msgstr ""
+
+#: crates/core/src/registry/look.rs
+msgid "Follow the style"
+msgstr ""
+
+#: crates/core/src/registry/look.rs
+msgid "Like GTK apps"
+msgstr ""
+
+#: crates/core/src/registry/look.rs
+msgid "qt5ct and qt6ct"
+msgstr ""
+
+#: crates/core/src/registry/look.rs
+msgid "Kvantum"
+msgstr ""
+
 #. TRANSLATORS: No light or dark style asked for: apps choose, most of them light.
 #: crates/core/src/registry/look.rs
 msgid "No preference"
@@ -8447,6 +8468,32 @@ msgstr ""
 
 #: crates/core/src/registry/look.rs
 msgid "widgets"
+msgstr ""
+
+#: crates/core/src/registry/look.rs
+msgid "Qt apps"
+msgstr ""
+
+#: crates/core/src/registry/look.rs
+msgid ""
+"Sets QT_QPA_PLATFORMTHEME. “Follow the style” turns Qt 6 apps dark with the "
+"style."
+msgstr ""
+
+#: crates/core/src/registry/look.rs
+msgid "QT_QPA_PLATFORMTHEME"
+msgstr ""
+
+#: crates/core/src/registry/look.rs
+msgid "QT_STYLE_OVERRIDE"
+msgstr ""
+
+#: crates/core/src/registry/look.rs
+msgid "qt5ct"
+msgstr ""
+
+#: crates/core/src/registry/look.rs
+msgid "qt6ct"
 msgstr ""
 
 #: crates/core/src/registry/look.rs crates/core/src/registry/notifications.rs

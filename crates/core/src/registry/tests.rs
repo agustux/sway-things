@@ -499,8 +499,10 @@ fn app_preferences_and_collections_have_no_sway_mapping() {
         // A workspace's name: its keys, the placement, the gaps and the bars use it, and a hook
         // renames the open workspaces.
         let is_name = setting.key() == super::workspaces::NAME;
-        // The settings of Apps Look & Feel and Accessibility live in GSettings only.
-        let is_gsettings_only = matches!(setting.page(), Page::AppsLookFeel | Page::Accessibility);
+        // The settings of Apps Look & Feel and Accessibility live in GSettings only, except the
+        // look of Qt apps, which is environment variables.
+        let is_gsettings_only = matches!(setting.page(), Page::AppsLookFeel | Page::Accessibility)
+            && setting.environment().is_none();
         // The settings of a wallpaper collection reach sway through the output that shows it.
         let is_collection = setting.scope() == Scope::PerCollection;
         assert_eq!(is_collection, setting.key().starts_with("collection."));
