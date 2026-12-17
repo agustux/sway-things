@@ -202,17 +202,17 @@ impl SettingsFile {
                 }
             }
             let value = from_toml(setting.kind(), item).and_then(|value| {
-                setting.check(&value)?;
+                setting.check(&value).inspect_err(|_| {
+                    // A list keeps the items that fit: one refused item doesn't take the
+                    // others with it.
+                    if let Some(kept) = setting.fitting_items(&value) {
+                        self.store(key, device, kept);
+                    }
+                })?;
                 Ok(value)
             });
             match value {
-                Ok(value) => {
-                    let values = match device {
-                        Some(device) => self.devices.entry(device.to_owned()).or_default(),
-                        None => &mut self.values,
-                    };
-                    values.insert(key, value);
-                }
+                Ok(value) => self.store(key, device, value),
                 Err(error) => self.problems.push(ProblemKind::InvalidValue {
                     key,
                     device: device_name(),
@@ -229,6 +229,15 @@ impl SettingsFile {
                 device: device_name(),
             });
         }
+    }
+
+    /// Keeps `value` read from the file for `key`, of `device` if any.
+    fn store(&mut self, key: &'static str, device: Option<&str>, value: Value) {
+        let values = match device {
+            Some(device) => self.devices.entry(device.to_owned()).or_default(),
+            None => &mut self.values,
+        };
+        values.insert(key, value);
     }
 
     pub(super) fn get(&self, key: &str, device: Option<&str>) -> Option<&Value> {

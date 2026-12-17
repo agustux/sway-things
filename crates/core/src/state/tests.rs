@@ -288,6 +288,42 @@ corner_radius = 100
 }
 
 #[test]
+fn a_list_keeps_the_items_that_fit_when_one_is_refused() {
+    use crate::registry::environment::{VARIABLES, VariableError};
+
+    let fixture = Fixture::new(
+        Some(
+            r#"
+version = 1
+
+[environment]
+variables = ["EDITOR=vi", "HOME=/tmp", "PAGER=less"]
+"#,
+        ),
+        None,
+    );
+    let state = fixture.load();
+    assert_eq!(
+        problems(&state),
+        [(
+            Layer::Shared,
+            ProblemKind::InvalidValue {
+                key: VARIABLES,
+                device: None,
+                error: ValueError::NotAVariable(VariableError::Session),
+            }
+        )]
+    );
+    assert_eq!(
+        state.get(VARIABLES, None).cloned(),
+        Some(Value::List(vec![
+            "EDITOR=vi".to_owned(),
+            "PAGER=less".to_owned()
+        ]))
+    );
+}
+
+#[test]
 fn device_tables_hold_per_device_values() {
     let fixture = Fixture::new(
         Some("[input.touchpad]\ntap = true\npointer_accel = 0.2\n"),
