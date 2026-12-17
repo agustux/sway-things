@@ -251,11 +251,13 @@ whose settings are environment variables. The facts behind it are in the
   `${NAME:+alternate}` and `$$`. A typed value is held to more: one line, quotes closed, no `\` at its end, not empty,
   and every `${…}` closed and of those forms (`syntax::check_value`). The name is refused where the session sets it
   itself (`HOME`, `USER`, `LOGNAME`, `SHELL`, `XDG_RUNTIME_DIR`, `XDG_SESSION_*`, `XDG_CURRENT_DESKTOP`,
-  `WAYLAND_DISPLAY`, `DISPLAY`, `SWAYSOCK`, `I3SOCK`, `DBUS_SESSION_BUS_ADDRESS`) and where a setting owns it (a switch
-  of the page, `LANG` and `LC_*` of Region & Time); `PATH` must keep `$PATH` or `/usr/bin`. `PATH`, `LD_PRELOAD`,
-  `LD_LIBRARY_PATH`, `XDG_CONFIG_HOME`, `XDG_DATA_DIRS` and `XDG_CONFIG_DIRS` are taken with a warning. The check is the
-  setting's `check_text`, so the CLI and a hand-edited `settings.toml` are held to it too; the CLI splits a list at
-  commas, so a value with a comma is set in the app.
+  `WAYLAND_DISPLAY`, `DISPLAY`, `SWAYSOCK`, `I3SOCK`, `DBUS_SESSION_BUS_ADDRESS`) and, in the editor, where a setting
+  owns it (a switch of the page, `LANG` and `LC_*` of Region & Time); `PATH` must keep `$PATH` or `/usr/bin`. A stored
+  item with an owned name stays valid (`check_stored`, set before the setting took the name, or through the CLI): it is
+  written while the setting writes no variable of that name, and left out once it does. `PATH`, `LD_PRELOAD`,
+  `LD_LIBRARY_PATH`, `XDG_CONFIG_HOME`, `XDG_DATA_DIRS` and `XDG_CONFIG_DIRS` are taken with a warning. The stored check
+  is the setting's `check_text`, so the CLI and a hand-edited `settings.toml` are held to it too; the CLI splits a list
+  at commas, so a value with a comma is set in the app.
 - **Variables set elsewhere** (`environment::files`): every `.conf` file of `~/.config/environment.d`, `/etc`, `/run`,
   `/usr/local/lib` and `/usr/lib/environment.d` in systemd's order, with what Sway Things will write in place of its own
   file. For each line, the later line that replaces it (one that sets the name again without referring to it; one that
