@@ -683,6 +683,8 @@ pub fn describe(command: &str) -> Option<Text> {
             Text::new(msg!("Move the window to workspace {name}"))
                 .arg("name", parts.first()?.last()?)
         }
+        ["move", "workspace", "to", "output", direction]
+        | ["move", "workspace", "output", direction] => output_text(direction)?,
         ["scratchpad", "show"] => msg!("Show the scratchpad").into(),
         ["layout", "stacking"] => msg!("Stacked layout").into(),
         ["layout", "tabbed"] => msg!("Tabbed layout").into(),
@@ -833,6 +835,19 @@ fn describe_osd(args: &[&str]) -> Option<Msg> {
 }
 
 /// "Focus the window to the left" (`focus` true) or "Move the window left".
+/// What `move workspace to output <word>` does, for a direction.
+fn output_text(word: &str) -> Option<Text> {
+    Some(
+        match Direction::from_keyword(word)? {
+            Direction::Left => msg!("Move the workspace to the display on the left"),
+            Direction::Right => msg!("Move the workspace to the display on the right"),
+            Direction::Up => msg!("Move the workspace to the display above"),
+            Direction::Down => msg!("Move the workspace to the display below"),
+        }
+        .into(),
+    )
+}
+
 fn direction_text(word: &str, focus: bool) -> Option<Text> {
     let direction = Direction::from_keyword(word)?;
     Some(

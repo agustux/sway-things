@@ -414,6 +414,15 @@ fn commands_are_described_and_grouped() {
         Some("Move the window to workspace 4")
     );
     assert_eq!(described("exec \"foot\"").as_deref(), Some("Run foot"));
+    assert_eq!(
+        described("move workspace to output left").as_deref(),
+        Some("Move the workspace to the display on the left")
+    );
+    assert_eq!(
+        described("move workspace output up").as_deref(),
+        Some("Move the workspace to the display above")
+    );
+    assert_eq!(described("move workspace to output DP-1"), None);
     // The words sway gives a meaning are not names of workspaces.
     for (command, text) in [
         ("workspace next", "Go to the next workspace"),
@@ -1934,4 +1943,44 @@ fn the_keys_of_a_named_workspace_are_changed_on_its_page_only() {
         assert_eq!(owned::remove(&now, &[], row), []);
         assert_eq!(edit::remove(&now, &[], row), Vec::<String>::new());
     }
+}
+
+#[test]
+fn the_workspace_keys_replace_the_users_and_give_way_to_those_after_ours() {
+    use crate::outputs::keys::{DISPLAY_KEYS, MORE_KEYS};
+    let dir = tempfile::tempdir().unwrap();
+    let mut state = state(&dir);
+    for key in [MORE_KEYS, DISPLAY_KEYS] {
+        state.set(key, None, Value::Bool(true), None).unwrap();
+    }
+    let locations = locations();
+    let path = locations.path(crate::registry::ConfigFile::Bindings);
+    let user = "set $mod Mod4\n\
+        bindsym $mod+Ctrl+1 exec foot\n\
+        include ~/.config/sway/sway-things/*.conf\n\
+        bindsym $mod+Ctrl+Shift+Left exec menu\n";
+    let now = Listing::new(&status(user, &locations), &state, &path, None);
+    let fixed = |key: &'static str| {
+        now.rows()
+            .iter()
+            .filter(move |row| row.kind == (RowKind::Fixed { key }))
+    };
+    assert_eq!(fixed(MORE_KEYS).count(), 20);
+    assert_eq!(fixed(DISPLAY_KEYS).count(), 8);
+    assert!(
+        fixed(MORE_KEYS)
+            .chain(fixed(DISPLAY_KEYS))
+            .all(|row| !row.editable())
+    );
+    let first = fixed(MORE_KEYS).next().unwrap();
+    assert!(first.in_effect);
+    assert_eq!(first.clashes[0].kind, ClashKind::Replaces);
+    assert_eq!(first.clashes[0].source.line, 2);
+    let left = fixed(DISPLAY_KEYS).next().unwrap();
+    assert!(!left.in_effect);
+    assert_eq!(left.clashes[0].kind, ClashKind::ReplacedBy);
+    assert_eq!(
+        left.description().map(|text| text.english()).as_deref(),
+        Some("Move the workspace to the display on the left")
+    );
 }

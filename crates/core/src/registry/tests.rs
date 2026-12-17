@@ -494,6 +494,7 @@ fn app_preferences_and_collections_have_no_sway_mapping() {
         let is_folder = setting.key() == super::wallpaper::FOLDER;
         let is_app = setting.key().starts_with("app.") && !is_folder;
         // The placement of the workspaces depends on the displays connected: a hook sends it.
+        // Their keys are lines of their own in 50-bindings.conf.
         let is_placement = setting.key().starts_with("workspaces.");
         // A workspace's name: its keys, the placement, the gaps and the bars use it, and a hook
         // renames the open workspaces.

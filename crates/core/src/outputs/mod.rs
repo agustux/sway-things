@@ -3,7 +3,7 @@
 
 //! The displays feature: what Sway Things sets up for the outputs beyond sway's lines. kanshi's
 //! profiles per combination of displays ([`profiles`], [`kanshi`]), mirroring ([`mirror`]), the
-//! placement of the workspaces ([`workspaces`]), the hooks kanshi and sway run ([`hooks`]), and
+//! placement of the workspaces ([`workspaces`]) and their keys ([`keys`]), the hooks kanshi and sway run ([`hooks`]), and
 //! the guard that switches a display on when none is.
 //!
 //! The outputs as sway reports them are in [`crate::sway_outputs`].
@@ -12,6 +12,7 @@ mod declared;
 pub mod hooks;
 pub mod kanshi;
 pub mod kanshi_config;
+pub mod keys;
 pub mod layout;
 pub mod lid;
 pub mod mirror;

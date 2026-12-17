@@ -4917,11 +4917,12 @@ msgstr ""
 msgid "Terminal keys"
 msgstr ""
 
-#: crates/core/src/registry/apps.rs
+#: crates/core/src/registry/apps.rs crates/core/src/registry/workspaces.rs
 msgid "shortcut"
 msgstr ""
 
 #: crates/core/src/registry/apps.rs crates/core/src/registry/shortcuts.rs
+#: crates/core/src/registry/workspaces.rs
 msgid "bindsym"
 msgstr ""
 
@@ -7928,7 +7929,7 @@ msgstr ""
 msgid "caps lock"
 msgstr ""
 
-#: crates/core/src/registry/input.rs
+#: crates/core/src/registry/input.rs crates/core/src/registry/workspaces.rs
 msgid "ctrl"
 msgstr ""
 
@@ -10765,9 +10766,7 @@ msgid "Workspaces placed"
 msgstr ""
 
 #: crates/core/src/registry/workspaces.rs
-msgid ""
-"Workspaces 1 to this number. The default keys, $mod+1 to $mod+0, reach 1 to "
-"10."
+msgid "Workspaces 1 to this number. $mod+1 to $mod+0 reach 1 to 10."
 msgstr ""
 
 #: crates/core/src/registry/workspaces.rs
@@ -10776,6 +10775,37 @@ msgstr ""
 
 #: crates/core/src/registry/workspaces.rs
 msgid "how many"
+msgstr ""
+
+#: crates/core/src/registry/workspaces.rs
+msgid "Keys"
+msgstr ""
+
+#: crates/core/src/registry/workspaces.rs
+msgid "Keys for workspaces 11 to 20"
+msgstr ""
+
+#: crates/core/src/registry/workspaces.rs
+msgid ""
+"$mod+Ctrl+1 to $mod+Ctrl+0 go there. With Shift they move the window there."
+msgstr ""
+
+#: crates/core/src/registry/workspaces.rs
+msgid "more workspaces"
+msgstr ""
+
+#: crates/core/src/registry/workspaces.rs
+msgid "Keys to move a workspace to another display"
+msgstr ""
+
+#: crates/core/src/registry/workspaces.rs
+msgid ""
+"$mod+Ctrl+Shift with an arrow key or h, j, k, l moves the focused workspace "
+"to the display in that direction"
+msgstr ""
+
+#: crates/core/src/registry/workspaces.rs
+msgid "move workspace to output"
 msgstr ""
 
 #: crates/core/src/registry/workspaces.rs
@@ -11421,6 +11451,22 @@ msgstr ""
 
 #: crates/core/src/sway_config/bindings/command.rs
 msgid "Stop playing, with an on-screen display"
+msgstr ""
+
+#: crates/core/src/sway_config/bindings/command.rs
+msgid "Move the workspace to the display on the left"
+msgstr ""
+
+#: crates/core/src/sway_config/bindings/command.rs
+msgid "Move the workspace to the display on the right"
+msgstr ""
+
+#: crates/core/src/sway_config/bindings/command.rs
+msgid "Move the workspace to the display above"
+msgstr ""
+
+#: crates/core/src/sway_config/bindings/command.rs
+msgid "Move the workspace to the display below"
 msgstr ""
 
 #: crates/core/src/sway_config/bindings/command.rs

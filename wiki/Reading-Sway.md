@@ -370,8 +370,8 @@ single line, its keys and its command are read in `crates/core/src/sway_config/b
   media keys): `bindsym --no-warn <keys> exec <command>`, since choosing one means taking its keys. The editor refuses
   their keys to other bindings like a media key group's.
 - **Fixed keys of another page** (`Origin::Fixed(<key>)`, `RowKind::Fixed`): the keys of the named workspaces
-  (`outputs::names`) are no setting, so their rows aren't `Row::editable`. Keyboard Shortcuts shows them read only, with
-  a button to the page whose setting binds them.
+  (`outputs::names`) and of the Workspaces page's switches (`outputs::keys`) are no setting, so their rows aren't
+  `Row::editable`. Keyboard Shortcuts shows them read only, with a button to the page whose setting binds them.
 - **Keys owned by a setting** (`bindings::owned`): the rows of the terminal, the launcher and the keys of Screenshots &
   Clipboard are `Row::editable`, and their keys are changed on Keyboard Shortcuts only, through their setting, which
   stays where they are stored: `rekey` stores the new keys there (Sway Things' bindings on them go, a change there keeps

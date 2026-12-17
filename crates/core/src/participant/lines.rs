@@ -21,6 +21,7 @@ impl Participant for Bindings {
             || crate::capture::shortcuts::KEYS.contains(&key)
             || crate::apps::launchers::KEYS.contains(&key)
             || key == crate::registry::workspaces::NAME
+            || crate::outputs::keys::KEYS.contains(&key)
     }
 
     fn lines(&self, ctx: &Context<'_>) -> Vec<(ConfigFile, Line)> {
