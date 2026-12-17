@@ -114,11 +114,13 @@ This is the one network access of Sway Things ([rule 7](../CONTRIBUTING.md#engin
   _Remove Downloaded Photos…_ (asks first). Which are on disk is checked off the main context. _Download_ shows the
   progress per photo in the panel, then adds the collection _Sway Things_ with the download folder as its member and
   opens it in the editor, unless a collection by that name exists; the folder is read each time, so photos of a later
-  tag join it. Nothing is shown as a wallpaper until the user picks the collection. Photos that failed are named in the
-  panel, and _Download_ tries them again. When a later release brings photos that aren't on disk, the editor of the
-  collection offers _Download N New Photos_ beside _Delete Collection…_. A downloaded photo shown on a display names its
-  title and photographer in the line below, and so does its tooltip in the grid. Without curl, _Download_ is off and its
-  tooltip says it needs curl.
+  tag join it. The folder stays in the collection _Sway Things_ (`photos::is_fixed`, by its path, with `~/` or without):
+  its tile there has no remove mark, while the user's own pictures and folders in it can be removed as in any other.
+  _Remove Downloaded Photos…_ is the way to take the photos away. Nothing is shown as a wallpaper until the user picks
+  the collection. Photos that failed are named in the panel, and _Download_ tries them again. When a later release
+  brings photos that aren't on disk, the editor of the collection offers _Download N New Photos_ beside _Delete
+  Collection…_. A downloaded photo shown on a display names its title and photographer in the line below, and so does
+  its tooltip in the grid. Without curl, _Download_ is off and its tooltip says it needs curl.
 
 ## Apps and autostart
 

@@ -263,8 +263,8 @@ struct Editor {
     orders: Vec<gtk::ToggleButton>,
     count: gtk::Label,
     members: gtk::FlowBox,
-    /// The entries of `members`, in order.
-    entries: RefCell<Vec<String>>,
+    /// The collection `members` show, and its entries in order.
+    shown: RefCell<(String, Vec<String>)>,
 }
 
 impl Ui {

@@ -114,6 +114,18 @@ impl Photos {
         ))
     }
 
+    /// The folder the photos are downloaded to.
+    pub(super) fn folder(&self) -> Option<&Path> {
+        self.source.as_ref().map(|(_, folder)| folder.as_path())
+    }
+
+    /// Whether `entry` of the collection `name` is the folder of the photos in their
+    /// collection, which stays there.
+    pub(super) fn is_fixed(&self, name: &str, entry: &str) -> bool {
+        self.folder()
+            .is_some_and(|folder| photos::is_fixed(name, entry, folder, Some(&glib::home_dir())))
+    }
+
     /// Forgets the failures of the last download.
     pub(super) fn clear_failures(&self) {
         self.failures.borrow_mut().clear();

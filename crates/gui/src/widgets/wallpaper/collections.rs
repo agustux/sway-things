@@ -17,6 +17,7 @@ use sway_things_core::wallpaper::{
 };
 
 use super::images::frame;
+use super::photos::Photos;
 use super::pictures::picture_filter;
 use super::{Editor, Look, PER_ROW, TILE, Ui, grid, index, label, linked, row, text_block};
 use crate::i18n::{msg, msg_plural, ntrf, tr, trf};
@@ -162,8 +163,13 @@ impl Ui {
         let weak = Rc::downgrade(self);
         editor.members.connect_child_activated(move |_, child| {
             let Some(ui) = weak.upgrade() else { return };
-            let entry =
-                index(child).and_then(|index| ui.editor.entries.borrow().get(index).cloned());
+            let entry = {
+                let shown = ui.editor.shown.borrow();
+                index(child)
+                    .and_then(|index| shown.1.get(index))
+                    .filter(|entry| !ui.photos.is_fixed(&shown.0, entry))
+                    .cloned()
+            };
             if let Some(entry) = entry {
                 ui.remove_entry(&entry);
             }
@@ -230,7 +236,8 @@ impl Ui {
         let open = self.open.borrow().clone();
         match open {
             Some(name) if !panel => {
-                self.editor.show(&Collection::load(&state, &name));
+                self.editor
+                    .show(&Collection::load(&state, &name), &self.photos);
                 self.editor.card.set_visible(true);
             }
             _ => self.editor.card.set_visible(false),
@@ -479,7 +486,7 @@ impl Editor {
             orders,
             count,
             members,
-            entries: RefCell::new(Vec::new()),
+            shown: RefCell::new((String::new(), Vec::new())),
         }
     }
 
@@ -493,8 +500,8 @@ impl Editor {
         i64::from(self.interval.value_as_int()) * factor
     }
 
-    /// Shows `collection`.
-    pub(super) fn show(&self, collection: &Collection) {
+    /// Shows `collection`; the folder of the `photos` stays in theirs.
+    pub(super) fn show(&self, collection: &Collection, photos: &Photos) {
         self.name.set_text(&collection.name);
         let timers = wallpaper::has_timers();
         let active = match collection.change {
@@ -545,12 +552,14 @@ impl Editor {
             pictures,
             &[("count", &pictures), ("name", &collection.name)],
         ));
-        if *self.entries.borrow() != collection.entries {
+        let shown = (collection.name.clone(), collection.entries.clone());
+        if *self.shown.borrow() != shown {
             self.members.remove_all();
             for entry in &collection.entries {
-                self.members.append(&member_tile(entry));
+                let fixed = photos.is_fixed(&collection.name, entry);
+                self.members.append(&member_tile(entry, fixed));
             }
-            self.entries.replace(collection.entries.clone());
+            self.shown.replace(shown);
         }
     }
 }
@@ -648,8 +657,8 @@ pub(super) fn collection_card(collection: &Collection) -> gtk::Box {
 }
 
 /// A picture or folder of a collection in the editor, as a picture of the Pictures tab with a
-/// remove mark; its path shows on hover.
-pub(super) fn member_tile(entry: &str) -> gtk::Box {
+/// remove mark, unless it is `fixed` in the collection; its path shows on hover.
+pub(super) fn member_tile(entry: &str, fixed: bool) -> gtk::Box {
     let path = wallpaper::expand(entry, Some(&glib::home_dir()));
     let name = path.file_name().map_or_else(
         || entry.to_owned(),
@@ -657,14 +666,18 @@ pub(super) fn member_tile(entry: &str) -> gtk::Box {
     );
     let tile = gtk::Box::new(gtk::Orientation::Vertical, 0);
     let (frame, inside) = frame(Some(&path));
+    tile.append(&frame);
+    tile.set_tooltip_text(Some(entry));
+    if fixed {
+        tile.update_property(&[gtk::accessible::Property::Label(&name)]);
+        return tile;
+    }
     // The mark on the corner of the picture.
     let remove = gtk::Image::from_icon_name("window-close-symbolic");
     remove.add_css_class("st-wallpaper-remove");
     remove.set_halign(gtk::Align::End);
     remove.set_valign(gtk::Align::Start);
     inside.add_overlay(&remove);
-    tile.append(&frame);
-    tile.set_tooltip_text(Some(entry));
     tile.update_property(&[gtk::accessible::Property::Label(&trf(
         msg!("Remove {name} from the collection"),
         &[("name", &name)],
