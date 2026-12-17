@@ -116,7 +116,7 @@ This is the one network access of Sway Things ([rule 7](../CONTRIBUTING.md#engin
   progress per photo in the panel, then adds the collection _Sway Things_ with the download folder as its member and
   opens it in the editor, unless a collection by that name exists; the folder is read each time, so photos of a later
   tag join it. The folder stays in the collection _Sway Things_ (`photos::is_fixed`, by its path, with `~/` or without):
-  its tile there has no remove mark, while the user's own pictures and folders in it can be removed as in any other.
+  its tile there has no remove button, while the user's own pictures and folders in it can be removed as in any other.
   _Remove Downloaded Photos…_ is the way to take the photos away. Nothing is shown as a wallpaper until the user picks
   the collection. Photos that failed are named in the panel, and _Download_ tries them again. When a later release
   brings photos that aren't on disk, the editor of the collection offers _Download N New Photos_ beside _Delete
