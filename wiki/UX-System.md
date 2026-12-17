@@ -253,11 +253,13 @@ The Environment page sets environment variables for the whole session. They go i
   default. Each subtitle names the variable, its value (which falls back to X11 where an app has no Wayland support) and
   which programs still need it. A note below a switch says when a later environment.d file sets its variable again.
 - **Environment variables:** _Add Variable…_ and a list of the user's own variables, a line each with the name, the
-  value as written and what it expands to, a warning sign where another file overrides it or where every program depends
-  on the variable (`PATH`, `LD_PRELOAD`), and a ⋮ menu with _Edit…_ and _Remove_. The dialog of _Add_ and _Edit_ checks
-  the name and the value as they are typed: _Save_ stays insensitive with the reason (the session's own variable, the
-  switch or page that owns it, a quote left open, a `PATH` that loses the system's programs), and shows the expanded
-  value. Below, under "Set elsewhere", the variables of the other environment.d files, read only: the value, file:line,
+  value as written and what it expands to, a warning sign where another file overrides it, where a setting writes the
+  variable in its place (_“Qt apps” on Apps Look & Feel sets this variable instead, so this line isn't written_: a
+  variable set before a setting took its name stays until that setting is used) or where every program depends on the
+  variable (`PATH`, `LD_PRELOAD`), and a ⋮ menu with _Edit…_ and _Remove_. The dialog of _Add_ and _Edit_ checks the
+  name and the value as they are typed: _Save_ stays insensitive with the reason (the session's own variable, the switch
+  or page that owns it, a quote left open, a `PATH` that loses the system's programs), and shows the expanded value.
+  Below, under "Set elsewhere", the variables of the other environment.d files, read only: the value, file:line,
   "Overrides yours" or "Overridden by …", and _Open in Editor_ for the user's own files, a lock for the system's.
 - **Screen sharing & portals:** a _Portals_ row whose line says what the check of the XDG desktop portals found ("Ready
   for screen sharing, screenshots and file pickers", or what is wrong), checked again after each change, and _Details_.
