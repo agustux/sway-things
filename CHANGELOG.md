@@ -2,6 +2,57 @@
 
 All notable changes to Sway Things, written for users. git-cliff drafts each section from the Conventional Commits.
 
+## 0.13.0 (2026-12-17)
+
+Wallpaper offers the Sway Things photos to download, on a calmer page; the focused window takes its color from the
+wallpaper; saving no longer freezes the window; Ctrl+Q quits; and Arch Linux installs from a pacman repository, with
+packages for more distributions besides.
+
+### Pages
+
+- **Wallpaper:**
+  - The Sway Things photos are a collection to download. Its tile in _Collections_ says how many photos and megabytes
+    come from github.com, and to which folder. After the download, the collection takes turns like any other, and a
+    later release offers its new photos there. A photo names its title and photographer. Each photo is kept only if its
+    checksum matches.
+  - The page is calmer: the fits sit below the preview, each tab has one button beside the tabs, and pictures show as
+    tiles without captions, more of them in a row.
+  - The wallpaper folder is picked on the Pictures tab, no longer in About, and _Reset Page_ resets it too.
+- **Windows:** _From the wallpaper_ offers up to five colors of the picture a display shows. A click gives the focused
+  window that color, and the app's accent follows. With different pictures on the displays, a drop-down picks the
+  display.
+
+### Command line
+
+- `sway-things wallpaper download` downloads the Sway Things photos. It asks first unless `--yes`, skips the photos that
+  are there already and names each one that failed, with the reason.
+
+### App
+
+- Ctrl+Q quits and Ctrl+W closes the window. A risky change that waits to be kept is undone first.
+- Saving a setting no longer freezes the window while the disk is busy. The files are written in the background, still
+  synced to disk.
+- Changing the text size or the theme is quick also after many pages were opened: only the page shown is restyled.
+- Apps & Autostart and the app picker read the icon files of apps in the background.
+
+### Bug reports
+
+- The wallpaper preview keeps its height when you switch tabs.
+
+### Packages
+
+- **Arch Linux:** the openSUSE Build Service builds a pacman repository, and the install script adds it, after checking
+  the key's fingerprint, then installs with `pacman -Syu`. The README shows the manual steps. `makepkg` with the release
+  `PKGBUILD` stays the alternative.
+- **New:** Fedora 45, Ubuntu 26.10, openSUSE Slowroll and Tumbleweed on aarch64. Fedora 43 has reached its end of life
+  and gets no more packages. The install script also takes derivatives, such as Linux Mint, Pop!_OS, EndeavourOS,
+  CachyOS and Manjaro, to the packages of their base.
+- A rebuild on the openSUSE Build Service now gets a file name of its own on Arch Linux, Debian and Ubuntu. Before, a
+  mirror could keep serving the old package under the same name, which pacman refused.
+- **From source:** the README names the packages to install on each distribution, and `just build` says which
+  development files are missing before it starts.
+- No new requirements. Downloading the photos needs curl.
+
 ## 0.12.0 (2026-12-14)
 
 The lock screen shows the screen blurred, or pictures of a folder, with plain swaylock; one slider makes all windows
