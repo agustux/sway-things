@@ -31,7 +31,7 @@ use crate::manifest::HEADER;
 use crate::manifest::Wanted;
 use crate::paths::Dirs;
 use crate::registry::environment::{VARIABLES, is_variable_name};
-use crate::registry::{Registry, Variable};
+use crate::registry::{Registry, Setting, Variable};
 use crate::state::State;
 
 /// The name of the file, sorted among the files of environment.d: the systemd documentation
@@ -96,6 +96,26 @@ pub fn variables(registry: &Registry, state: &State) -> Vec<Variable> {
         }
     }
     variables
+}
+
+/// The setting that writes the variable `name` in place of the user's own of that name in
+/// `state` ([`variables`]): the one that owns the name, while it writes it.
+pub fn written_instead<'a>(
+    registry: &'a Registry,
+    state: &State,
+    name: &str,
+) -> Option<&'a Setting> {
+    let owner = registry.environment_owner(name)?;
+    let mapping = owner.environment()?;
+    let value = state
+        .get(owner.key(), None)
+        .cloned()
+        .unwrap_or_else(|| owner.default_value());
+    mapping
+        .variables(&value)
+        .iter()
+        .any(|variable| variable.name == name)
+        .then_some(owner)
 }
 
 /// The value as environment.d writes it: as it is where that is unambiguous, else in double

@@ -666,6 +666,8 @@ fn the_look_of_qt_apps_takes_the_place_of_your_own_variable() {
         text_of(&state).unwrap(),
         format!("{HEADER}QT_QPA_PLATFORMTHEME=qt5ct\nEDITOR=vi\n")
     );
+    let registry = Registry::builtin();
+    assert!(super::written_instead(registry, &state, "QT_QPA_PLATFORMTHEME").is_none());
     let (_dir, state) = load(&format!("{variables}\n[look]\nqt_theme = \"kvantum\"\n"));
     assert_eq!(
         text_of(&state).unwrap(),
@@ -673,4 +675,10 @@ fn the_look_of_qt_apps_takes_the_place_of_your_own_variable() {
             "{HEADER}QT_QPA_PLATFORMTHEME=xdgdesktopportal\nQT_STYLE_OVERRIDE=kvantum\nEDITOR=vi\n"
         )
     );
+    assert_eq!(
+        super::written_instead(registry, &state, "QT_STYLE_OVERRIDE")
+            .map(crate::registry::Setting::key),
+        Some(crate::registry::look::QT_THEME)
+    );
+    assert!(super::written_instead(registry, &state, "EDITOR").is_none());
 }
