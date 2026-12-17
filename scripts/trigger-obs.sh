@@ -26,6 +26,6 @@ require curl
 
 printf 'Authorization: Token %s\n' "$OBS_TOKEN" |
   curl --silent --show-error --fail-with-body --retry 3 --header @- --request POST \
-    https://build.opensuse.org/trigger/runservice
+    https://api.opensuse.org/trigger/runservice
 echo
 echo "OBS runs the source services of home:mowi12:sway-things/sway-things"
