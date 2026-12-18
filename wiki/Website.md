@@ -58,11 +58,11 @@ and a 404 page, in English (the imprint in German), and it serves the install sc
   that pull it in still exclude it: css-what 8.1.0, which svgo 4.1.0 doesn't allow yet. It goes once they allow the fix.
   `scripts/check-npm-licenses.sh` checks the licenses of the website's and the check tools' packages against the allow
   list of `deny.toml`.
-- **Checks** (CI job _Check Website_): `scripts/check-website.sh` runs the unit tests of `src/lib/` (`node --test`),
-  builds the site and fails on invalid HTML (html-validate), a broken relative link or anchor (lychee), or a served
-  install script that isn't `scripts/install-from-obs.sh`; `scripts/check-website-performance.sh` runs Lighthouse on
-  every page, as a phone and as a desktop, served locally, and requires 95 for performance (best of three runs) and 100
-  for accessibility, best practices and SEO.
+- **Checks** (CI job _Check Website_): `scripts/check-website.sh` runs the tests of `src/` (`node --test`) with floors
+  for their coverage, builds the site and fails on invalid HTML (html-validate), a broken relative link or anchor
+  (lychee), or a served install script that isn't `scripts/install-from-obs.sh`; `scripts/check-website-performance.sh`
+  runs Lighthouse on every page, as a phone and as a desktop, served locally, and requires 95 for performance (best of
+  three runs) and 100 for accessibility, best practices and SEO.
 - **Deploy.** `.github/workflows/website.yml` collects the statistics (`scripts/collect-stats.sh`), builds
   (`scripts/build-website.sh`) and deploys to GitHub Pages on every push to `main` that changes `website/`, `README.md`,
   the icons, the install script or the build and stats scripts, daily (for a changed imprint and current statistics) and
@@ -81,14 +81,14 @@ and CI. No page links to it and it asks search engines to skip it (`noindex`), b
 public already.
 
 - **Collecting.** `scripts/collect-stats.sh` runs the collectors in `website/src/stats/collect/` (Node.js, one module
-  per data file, tested with `node --test`) and writes JSON files to `website/public/stats/data/`, which git ignores and
-  the build copies to `/stats/data/`. They read git: the log with its line counts, one snapshot per day of the
-  first-parent history (lines by kind, tests, settings, strings, crates, the Feature Catalog), the tags, and the
-  manifests and `Cargo.lock` at HEAD. Lines of code are counted by the comment markers of each language. The strata
-  chart, after [strata](https://github.com/czechbol/strata), blames every file at every commit on main's first-parent
-  line; a blame is kept per path and blob, so a commit blames only the files it changed, and cached on disk for the next
-  run. Pull requests, issues and the last 1500 workflow runs come from `gh`. A collector that fails leaves its charts
-  with a note, and with `STATS_REQUIRED`, as in the deploy, it fails the build. A build without collecting, like the one
+  per data file) and writes JSON files to `website/public/stats/data/`, which git ignores and the build copies to
+  `/stats/data/`. They read git: the log with its line counts, one snapshot per day of the first-parent history (lines
+  by kind, tests, settings, strings, crates, the Feature Catalog), the tags, and the manifests and `Cargo.lock` at HEAD.
+  Lines of code are counted by the comment markers of each language. The strata chart, after
+  [strata](https://github.com/czechbol/strata), blames every file at every commit on main's first-parent line; a blame
+  is kept per path and blob, so a commit blames only the files it changed, and cached on disk for the next run. Pull
+  requests, issues and the last 1500 workflow runs come from `gh`. A collector that fails leaves its charts with a note,
+  and with `STATS_REQUIRED`, as in the deploy, it fails the build. A build without collecting, like the one
   `check-website.sh` checks, shows that note on every chart. The page lists the data files it was built with and fetches
   only those, so such a build makes no request that fails.
 - **Charts.** One module per chart in `src/stats/charts/`, listed with the sections in `charts/index.mjs`. A chart
@@ -106,6 +106,12 @@ public already.
 - **Colors.** The site's tokens, light and dark. The chart colors are custom properties in `stats.astro`, read by
   `src/stats/theme.mjs`: eight categorical slots in a fixed order, checked for color vision deficiencies and contrast on
   both card surfaces. When the color scheme changes, every drawn chart is drawn again.
+- **Tests.** The collectors run on a small git repository the tests make (`collect/fixture.mjs`): dated commits by two
+  authors, a merge, tags, a submodule, a manifest and its lock file, the Feature Catalog, a translation template and a
+  binary file, with a stand-in for `gh` on the `PATH`. Every chart is drawn from that data with a stand-in for the
+  page's chart context, in every view it offers, and its tooltips are checked, the escaping included. The kinds are
+  checked against a stand-in for ECharts' coordinates, so the geometry of the bars is exact. The page script (`app.mjs`)
+  needs a browser and has no test.
 - **Checks.** Lighthouse checks `/stats/` with its own budget: 80 for performance and no SEO, because of the charts and
   `noindex`.
 
