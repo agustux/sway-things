@@ -69,9 +69,10 @@ names it.
   the last change. Before a `bg` line naming it is applied or written, `prepare` makes the links that are missing or
   point outside the collection; a collection without pictures gets a color line.
 - **Changing:** `wallpaper::next` moves the link on and sends the output's `bg` command again; for every output it sends
-  the commands of the outputs with a background of their own after it, since `output *` at runtime replaces theirs. The
-  front ends reach it and `wallpaper::login` through the applier's session (`sessions_mut().wallpaper()`, a
-  `wallpaper::Cycle`).
+  the commands of the outputs with a background of their own after it, since `output *` at runtime replaces theirs.
+  `wallpaper::show_picture` does the same for a chosen picture of the collection, or the first picture of one of its
+  folders by name (`first_picture`), read on the blocking pool; the collection goes on from there. The front ends reach
+  them and `wallpaper::login` through the applier's session (`sessions_mut().wallpaper()`, a `wallpaper::Cycle`).
 - **No daemon:** while any output shows a collection, `20-output.conf` ends with one `exec sway-things hook wallpaper`,
   which names no output, so no identifier of a screen reaches the shell that runs the line. For each output with a
   collection, it changes the picture if its time has come (at every login for `login`; for `daily` once the local date,
@@ -114,11 +115,13 @@ This is the one network access of Sway Things ([rule 7](../CONTRIBUTING.md#engin
   _Remove Downloaded Photos…_ (asks first). Which are on disk is checked off the main context. _Download_ shows the
   progress per photo in the panel, then adds the collection _Sway Things_ with the download folder as its member and
   opens it in the editor, unless a collection by that name exists; the folder is read each time, so photos of a later
-  tag join it. Nothing is shown as a wallpaper until the user picks the collection. Photos that failed are named in the
-  panel, and _Download_ tries them again. When a later release brings photos that aren't on disk, the editor of the
-  collection offers _Download N New Photos_ beside _Delete Collection…_. A downloaded photo shown on a display names its
-  title and photographer in the line below, and so does its tooltip in the grid. Without curl, _Download_ is off and its
-  tooltip says it needs curl.
+  tag join it. The folder stays in the collection _Sway Things_ (`photos::is_fixed`, by its path, with `~/` or without):
+  its tile there has no remove button, while the user's own pictures and folders in it can be removed as in any other.
+  _Remove Downloaded Photos…_ is the way to take the photos away. Nothing is shown as a wallpaper until the user picks
+  the collection. Photos that failed are named in the panel, and _Download_ tries them again. When a later release
+  brings photos that aren't on disk, the editor of the collection offers _Download N New Photos_ beside _Delete
+  Collection…_. A downloaded photo shown on a display names its title and photographer in the line below, and so does
+  its tooltip in the grid. Without curl, _Download_ is off and its tooltip says it needs curl.
 
 ## Apps and autostart
 

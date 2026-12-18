@@ -26,7 +26,7 @@ use std::path::Path;
 
 use toml_edit::{DocumentMut, Item, Table};
 
-use super::collection::is_picture;
+use super::collection::{expand, is_picture};
 
 pub use download::{CURL, Failure, download, downloaded, folder, is_downloaded, missing, remove};
 
@@ -152,6 +152,13 @@ impl Index {
         let name = path.file_name()?.to_str()?;
         self.photos.iter().find(|photo| photo.file_name() == name)
     }
+}
+
+/// Whether `entry` of the collection `collection` is the folder of the downloaded photos in
+/// their collection: it stays there for as long as the collection does. `folder` is where the
+/// photos are downloaded to; `entry` is as stored, with `~/` for `home`.
+pub fn is_fixed(collection: &str, entry: &str, folder: &Path, home: Option<&Path>) -> bool {
+    collection == COLLECTION_NAME && expand(entry, home) == folder
 }
 
 /// `bytes` in megabytes, rounded up, as the size of photos is shown.
@@ -387,5 +394,26 @@ sha256 = "04517492908b384b59b68d9f652bd71a7d8ce9832c07164816e42b8a83a5b1ff"
         assert_eq!(found.map(|photo| photo.title.as_str()), Some("Lake"));
         assert!(index.photo_at(folder, &folder.join("other.jpg")).is_none());
         assert!(index.photo_at(folder, Path::new("/tmp/lake.jpg")).is_none());
+    }
+
+    #[test]
+    fn the_photos_folder_is_fixed_only_in_their_collection() {
+        let home = Some(Path::new("/home/jane"));
+        let folder = Path::new("/home/jane/.local/share/sway-things/wallpapers");
+        for entry in [
+            "~/.local/share/sway-things/wallpapers",
+            "~/.local/share/sway-things/wallpapers/",
+            "/home/jane/.local/share/sway-things/wallpapers",
+        ] {
+            assert!(is_fixed(COLLECTION_NAME, entry, folder, home), "{entry}");
+            assert!(!is_fixed("Nature", entry, folder, home), "{entry}");
+        }
+        assert!(!is_fixed(COLLECTION_NAME, "~/Pictures", folder, home));
+        assert!(!is_fixed(
+            COLLECTION_NAME,
+            "~/.local/share/sway-things/wallpapers/lake.jpg",
+            folder,
+            home
+        ));
     }
 }

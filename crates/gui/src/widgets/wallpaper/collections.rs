@@ -5,11 +5,11 @@
 //! pictures and folders, when it changes and in which order.
 
 use std::cell::RefCell;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
 use gtk::prelude::*;
-use gtk::{gio, glib};
+use gtk::{gdk, gio, glib};
 use sway_things_core::registry::Value;
 use sway_things_core::wallpaper::photos::COLLECTION_NAME;
 use sway_things_core::wallpaper::{
@@ -162,12 +162,69 @@ impl Ui {
         let weak = Rc::downgrade(self);
         editor.members.connect_child_activated(move |_, child| {
             let Some(ui) = weak.upgrade() else { return };
-            let entry =
-                index(child).and_then(|index| ui.editor.entries.borrow().get(index).cloned());
-            if let Some(entry) = entry {
-                ui.remove_entry(&entry);
+            if let Some((entry, _)) = ui.member(child) {
+                ui.show_entry(&entry);
             }
         });
+        // Delete removes the focused picture or folder, as its mark does.
+        let keys = gtk::EventControllerKey::new();
+        let weak = Rc::downgrade(self);
+        keys.connect_key_pressed(move |_, key, _, _| {
+            let Some(ui) = weak.upgrade() else {
+                return glib::Propagation::Proceed;
+            };
+            if !matches!(key, gdk::Key::Delete | gdk::Key::KP_Delete) {
+                return glib::Propagation::Proceed;
+            }
+            let member = ui
+                .editor
+                .members
+                .focus_child()
+                .and_downcast::<gtk::FlowBoxChild>()
+                .and_then(|child| ui.member(&child));
+            match member {
+                Some((entry, false)) => {
+                    ui.remove_entry(&entry);
+                    glib::Propagation::Stop
+                }
+                Some((_, true)) | None => glib::Propagation::Proceed,
+            }
+        });
+        editor.members.add_controller(keys);
+    }
+
+    /// The entry of the open collection that `child` of the editor shows, and whether it is
+    /// fixed in it.
+    fn member(&self, child: &gtk::FlowBoxChild) -> Option<(String, bool)> {
+        let shown = self.editor.shown.borrow();
+        let entry = index(child).and_then(|index| shown.1.get(index))?;
+        Some((entry.clone(), self.photos.is_fixed(&shown.0, entry)))
+    }
+
+    /// Shows `entry` of the open collection on the edited output now: a picture, or the first
+    /// picture of a folder. An output that doesn't show the collection gets it first.
+    fn show_entry(&self, entry: &str) {
+        let Some(name) = self.open.borrow().clone() else {
+            return;
+        };
+        let Some(state) = self.model.state() else {
+            return;
+        };
+        let target = self.target();
+        let shows = matches!(
+            self.look(target.as_deref()),
+            Look::Collection(shown, _) if shown == name
+        );
+        // An output without a collection of its own shows the one of every output.
+        let output = if shows {
+            target.filter(|output| wallpaper::shown_on(&state, Some(output)).is_some())
+        } else {
+            self.set(COLLECTION, Value::Text(name));
+            target
+        };
+        self.error.set_visible(false);
+        let path = wallpaper::expand(entry, Some(&glib::home_dir()));
+        self.model.show_picture(output.as_deref(), &path);
     }
 
     /// The collections, selected the one `target` shows, and the editor of the open one.
@@ -230,7 +287,13 @@ impl Ui {
         let open = self.open.borrow().clone();
         match open {
             Some(name) if !panel => {
-                self.editor.show(&Collection::load(&state, &name));
+                self.editor.show(self, &Collection::load(&state, &name));
+                // The tile of the picture the edited output shows, or of its folder.
+                let current = match self.look(target) {
+                    Look::Collection(shown, current) if shown == name => current,
+                    Look::Collection(..) | Look::Picture(_) | Look::Color => None,
+                };
+                self.editor.select(current.as_deref());
                 self.editor.card.set_visible(true);
             }
             _ => self.editor.card.set_visible(false),
@@ -469,7 +532,6 @@ impl Editor {
         }
         let count = label("heading");
         let members = grid(tr(msg!("Pictures of the collection")), PER_ROW);
-        members.set_selection_mode(gtk::SelectionMode::None);
         Self {
             card,
             name,
@@ -479,7 +541,7 @@ impl Editor {
             orders,
             count,
             members,
-            entries: RefCell::new(Vec::new()),
+            shown: RefCell::new((String::new(), Vec::new())),
         }
     }
 
@@ -493,8 +555,8 @@ impl Editor {
         i64::from(self.interval.value_as_int()) * factor
     }
 
-    /// Shows `collection`.
-    pub(super) fn show(&self, collection: &Collection) {
+    /// Shows `collection` of the page `ui`; the folder of the photos stays in theirs.
+    pub(super) fn show(&self, ui: &Rc<Ui>, collection: &Collection) {
         self.name.set_text(&collection.name);
         let timers = wallpaper::has_timers();
         let active = match collection.change {
@@ -545,12 +607,49 @@ impl Editor {
             pictures,
             &[("count", &pictures), ("name", &collection.name)],
         ));
-        if *self.entries.borrow() != collection.entries {
+        let shown = (collection.name.clone(), collection.entries.clone());
+        if *self.shown.borrow() != shown {
             self.members.remove_all();
             for entry in &collection.entries {
-                self.members.append(&member_tile(entry));
+                let fixed = ui.photos.is_fixed(&collection.name, entry);
+                let (tile, remove) = member_tile(entry, fixed);
+                if let Some(remove) = remove {
+                    let weak = Rc::downgrade(ui);
+                    let entry = entry.clone();
+                    remove.connect_clicked(move |_| {
+                        if let Some(ui) = weak.upgrade() {
+                            ui.remove_entry(&entry);
+                        }
+                    });
+                }
+                self.members.append(&tile);
             }
-            self.entries.replace(collection.entries.clone());
+            self.shown.replace(shown);
+        }
+    }
+
+    /// Selects the tile of `current`: the picture, else the folder it is in.
+    fn select(&self, current: Option<&Path>) {
+        let home = glib::home_dir();
+        let position = current.and_then(|current| {
+            let entries = self.shown.borrow();
+            let paths: Vec<PathBuf> = entries
+                .1
+                .iter()
+                .map(|entry| wallpaper::expand(entry, Some(&home)))
+                .collect();
+            paths.iter().position(|path| path == current).or_else(|| {
+                paths
+                    .iter()
+                    .position(|path| current.parent() == Some(path.as_path()))
+            })
+        });
+        let child = position
+            .and_then(|index| i32::try_from(index).ok())
+            .and_then(|index| self.members.child_at_index(index));
+        match child {
+            Some(child) => self.members.select_child(&child),
+            None => self.members.unselect_all(),
         }
     }
 }
@@ -647,9 +746,10 @@ pub(super) fn collection_card(collection: &Collection) -> gtk::Box {
     card
 }
 
-/// A picture or folder of a collection in the editor, as a picture of the Pictures tab with a
-/// remove mark; its path shows on hover.
-pub(super) fn member_tile(entry: &str) -> gtk::Box {
+/// A picture or folder of a collection in the editor, as a picture of the Pictures tab, and the
+/// button on its corner that removes it, unless it is `fixed` in the collection; its path shows
+/// on hover.
+pub(super) fn member_tile(entry: &str, fixed: bool) -> (gtk::Box, Option<gtk::Button>) {
     let path = wallpaper::expand(entry, Some(&glib::home_dir()));
     let name = path.file_name().map_or_else(
         || entry.to_owned(),
@@ -657,17 +757,30 @@ pub(super) fn member_tile(entry: &str) -> gtk::Box {
     );
     let tile = gtk::Box::new(gtk::Orientation::Vertical, 0);
     let (frame, inside) = frame(Some(&path));
-    // The mark on the corner of the picture.
-    let remove = gtk::Image::from_icon_name("window-close-symbolic");
+    tile.append(&frame);
+    tile.set_tooltip_text(Some(entry));
+    if fixed {
+        tile.update_property(&[gtk::accessible::Property::Label(tr(msg!(
+            "Show Sway Things Photos"
+        )))]);
+        return (tile, None);
+    }
+    tile.update_property(&[gtk::accessible::Property::Label(&trf(
+        msg!("Show {name}"),
+        &[("name", &name)],
+    ))]);
+    // The button on the corner of the picture.
+    let remove = gtk::Button::from_icon_name("window-close-symbolic");
+    remove.add_css_class("circular");
+    remove.add_css_class("osd");
     remove.add_css_class("st-wallpaper-remove");
     remove.set_halign(gtk::Align::End);
     remove.set_valign(gtk::Align::Start);
-    inside.add_overlay(&remove);
-    tile.append(&frame);
-    tile.set_tooltip_text(Some(entry));
-    tile.update_property(&[gtk::accessible::Property::Label(&trf(
+    remove.set_tooltip_text(Some(tr(msg!("Remove from Collection"))));
+    remove.update_property(&[gtk::accessible::Property::Label(&trf(
         msg!("Remove {name} from the collection"),
         &[("name", &name)],
     ))]);
-    tile
+    inside.add_overlay(&remove);
+    (tile, Some(remove))
 }

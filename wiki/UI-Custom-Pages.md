@@ -32,16 +32,19 @@
   become filter chips, after the _Default_ tile (the default's picture or color with a _Default_ badge, selected while
   it shows; a click does what _Use Default_ does), and the folder's button, whose menu chooses another folder or goes
   back to the pictures folder (the setting lives on this page, with no row, and _Reset Page_ resets it too); the
-  settings and pictures of the open collection (_Add Pictures…_, _Add Folder…_, a click removes one, _Delete
-  Collection…_) above the collections as cards, and _New Collection…_; and colors, with _Other Color…_. Pictures and the
-  members of a collection are tiles without a caption, their path as tooltip, as many in a row as fit. Every tile of the
-  grids is a 16:10 frame that the picture fills, cut off where it doesn't fit; a folder shows its first picture with a
-  folder badge (read off the main loop), and an empty collection the background color of the edited output
-  (`images::frame`: a picture of the color under the frame's content, all of them given the new color when it changes,
-  since a stylesheet for it would restyle the whole window). Folders are listed and thumbnails decoded and scaled off
-  the main loop (`gio::spawn_blocking`; a pixbuf can't leave its thread, so its pixels become a `gdk::MemoryTexture`),
-  once per picture. A picked picture is stored with `~/` for the home folder; picking one, or a color, stops a
-  collection on that output.
+  settings and pictures of the open collection (_Add Pictures…_, _Add Folder…_, _Delete Collection…_; a click on a
+  picture or folder shows it, or the folder's first picture by name, on the edited output now, which gets the collection
+  first if it shows another, and the collection goes on from there (`Model::show_picture`); the tile of the picture
+  shown, or of its folder, is selected; the × button on a tile's corner, or Delete on the focused tile, removes it, but
+  the folder of the Sway Things photos in their collection has none) above the collections as cards, and _New
+  Collection…_; and colors, with _Other Color…_. Pictures and the members of a collection are tiles without a caption,
+  their path as tooltip, as many in a row as fit. Every tile of the grids is a 16:10 frame that the picture fills, cut
+  off where it doesn't fit; a folder shows its first picture with a folder badge (read off the main loop), and an empty
+  collection the background color of the edited output (`images::frame`: a picture of the color under the frame's
+  content, all of them given the new color when it changes, since a stylesheet for it would restyle the whole window).
+  Folders are listed and thumbnails decoded and scaled off the main loop (`gio::spawn_blocking`; a pixbuf can't leave
+  its thread, so its pixels become a `gdk::MemoryTexture`), once per picture. A picked picture is stored with `~/` for
+  the home folder; picking one, or a color, stops a collection on that output.
 - **Keyboard page** (`crates/gui/src/widgets/keyboard.rs`): `PageView` adds the page's own widgets below some rows. The
   XKB rules come from `crates/gui/src/xkb.rs`, read once at startup in `gio::spawn_blocking` while the model loads
   (`xkb::preload`), before the window is built. Below the layouts, a `LayoutList` (a row per layout with a drag handle,

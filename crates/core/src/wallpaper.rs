@@ -35,8 +35,8 @@ pub use collection::{
     home, is_collection_name, is_picture, pictures_in, tilde,
 };
 pub use cycle::{
-    Cycle, CycleError, Moment, Shown, Timer, choose, current, has_timers, is_due, point, prepare,
-    program, reschedule, schedule, shown, shown_on, timers, unit, unschedule,
+    Cycle, CycleError, Moment, Shown, Timer, choose, current, first_picture, has_timers, is_due,
+    point, prepare, program, reschedule, schedule, shown, shown_on, timers, unit, unschedule,
 };
 pub(crate) use cycle::{random, start_command};
 

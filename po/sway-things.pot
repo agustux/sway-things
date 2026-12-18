@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-15 20:31+0100\n"
+"POT-Creation-Date: 2026-12-17 15:18+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -12003,6 +12003,14 @@ msgid "the collection has no pictures"
 msgstr ""
 
 #: crates/core/src/wallpaper/cycle.rs
+msgid "the picture can't be found"
+msgstr ""
+
+#: crates/core/src/wallpaper/cycle.rs
+msgid "the folder has no pictures"
+msgstr ""
+
+#: crates/core/src/wallpaper/cycle.rs
 #, rust-format
 msgid "the picture can't be changed: {error}"
 msgstr ""
@@ -18796,6 +18804,19 @@ msgid "every {count} minute"
 msgid_plural "every {count} minutes"
 msgstr[0] ""
 msgstr[1] ""
+
+#: crates/gui/src/widgets/wallpaper/collections.rs
+msgid "Show Sway Things Photos"
+msgstr ""
+
+#: crates/gui/src/widgets/wallpaper/collections.rs
+#, rust-format
+msgid "Show {name}"
+msgstr ""
+
+#: crates/gui/src/widgets/wallpaper/collections.rs
+msgid "Remove from Collection"
+msgstr ""
 
 #: crates/gui/src/widgets/wallpaper/collections.rs
 #, rust-format

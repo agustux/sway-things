@@ -166,6 +166,9 @@ enum SessionOp {
     ReloadBar,
     /// Shows the next picture of the collection of an output, or of every output.
     NextPicture(Option<String>),
+    /// Shows a picture of the collection of an output, or of every output, or the first picture
+    /// of a folder of it.
+    ShowPicture(Option<String>, std::path::PathBuf),
     /// Restores the snapshot of the history with this id, behind the safety net.
     TryRestore(String),
     /// Imports the settings of this exported file, behind the safety net.
@@ -1045,6 +1048,16 @@ impl Model {
             .borrow()
             .as_ref()
             .map(|core| core.locations.clone())
+    }
+
+    /// Shows `entry` of the collection of `output` (`None`: every output) now: a picture, or the
+    /// first picture of a folder by name; the collection goes on from there. A failure is
+    /// reported for the collection's setting (`failed`).
+    pub fn show_picture(&self, output: Option<&str>, entry: &std::path::Path) {
+        self.queue(Op::Session(SessionOp::ShowPicture(
+            output.map(str::to_owned),
+            entry.to_path_buf(),
+        )));
     }
 
     /// Shows the next picture of the collection of `output` (`None`: every output) now. A

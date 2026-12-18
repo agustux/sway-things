@@ -29,7 +29,7 @@ use jiff::Timestamp;
 use jiff::civil::Date;
 use jiff::tz::TimeZone;
 
-use super::collection::{COLLECTION, Change, Collection, Order, home};
+use super::collection::{COLLECTION, Change, Collection, Order, home, is_picture, pictures_in};
 use crate::command::{SwayCmd, Target};
 use crate::i18n::Text;
 use crate::ipc::{Client, IpcError};
@@ -283,6 +283,52 @@ pub(crate) async fn next(
     Ok(Some(picture))
 }
 
+/// Shows `entry` of the collection of `output` (`None`: every output) now: a picture, or the
+/// first picture of a folder by name. The link points at it, so the collection goes on from
+/// there, and its time starts again. Returns the picture. The folders are read on the blocking
+/// thread pool.
+///
+/// # Errors
+///
+/// [`CycleError::NoCollection`] if the output shows no collection, [`CycleError::NoPicture`]
+/// if `entry` is no picture of it or a folder without pictures, and those of the link and of
+/// sway as for [`next`].
+pub(crate) async fn show_picture(
+    client: Option<&mut Client>,
+    state: &State,
+    output: Option<&str>,
+    entry: &Path,
+) -> Result<PathBuf, CycleError> {
+    let shown = shown_on(state, output).ok_or(CycleError::NoCollection)?;
+    let entry = entry.to_path_buf();
+    let picture = blocking::unblock(move || {
+        let pictures = shown.collection.pictures(home().as_deref());
+        first_picture(&entry)
+            .filter(|picture| pictures.contains(picture))
+            .ok_or_else(|| entry.is_dir())
+    })
+    .await
+    .map_err(CycleError::NoPicture)?;
+    point(&state.paths().wallpaper_link(output), &picture).map_err(CycleError::Io)?;
+    if let Some(client) = client {
+        show(client, state, output).await?;
+    }
+    Ok(picture)
+}
+
+/// The picture `entry` of a collection shows: itself, or the first picture of a folder by name.
+///
+/// # Blocking
+///
+/// Reads the folder.
+pub fn first_picture(entry: &Path) -> Option<PathBuf> {
+    if entry.is_dir() {
+        pictures_in(entry).ok()?.into_iter().next()
+    } else {
+        (entry.is_file() && is_picture(entry)).then(|| entry.to_path_buf())
+    }
+}
+
 /// The wallpaper's operations in the session an applier changes
 /// (`applier.sessions_mut().wallpaper()`), on what it lends ([`Live`]).
 #[derive(Debug)]
@@ -318,6 +364,27 @@ impl<'a> Cycle<'a> {
             self.live.state,
             output,
             moment,
+        )
+        .await
+    }
+
+    /// Shows `entry` of the collection of `output` (`None`: every output) now
+    /// ([`show_picture`]); without a session the link moves, and sway shows the picture when it
+    /// starts.
+    ///
+    /// # Errors
+    ///
+    /// Those of [`show_picture`].
+    pub async fn show_picture(
+        &mut self,
+        output: Option<&str>,
+        entry: &Path,
+    ) -> Result<PathBuf, CycleError> {
+        show_picture(
+            self.live.client.as_deref_mut(),
+            self.live.state,
+            output,
+            entry,
         )
         .await
     }
@@ -559,6 +626,8 @@ pub enum CycleError {
     NoCollection,
     /// The collection has no pictures.
     NoPictures,
+    /// A picture to show is gone, or a folder to show has no pictures (`true`).
+    NoPicture(bool),
     /// The link can't be made.
     Io(io::Error),
     /// The `bg` command can't be built.
@@ -575,6 +644,8 @@ impl CycleError {
         match self {
             Self::NoCollection => msg!("the display shows no collection").into(),
             Self::NoPictures => msg!("the collection has no pictures").into(),
+            Self::NoPicture(false) => msg!("the picture can't be found").into(),
+            Self::NoPicture(true) => msg!("the folder has no pictures").into(),
             Self::Io(error) => {
                 Text::new(msg!("the picture can't be changed: {error}")).arg("error", error)
             }
@@ -817,5 +888,84 @@ mod tests {
             "sway-things-wallpaper-HDMI\\x2dA\\x2d1"
         );
         assert_eq!(unit(None), "sway-things-wallpaper");
+    }
+
+    #[test]
+    fn a_picture_or_the_first_of_a_folder_is_shown_and_the_collection_goes_on_from_there() {
+        use async_io::block_on;
+
+        use super::{CycleError, next, show_picture};
+        use crate::registry::Registry;
+        use crate::state::State;
+
+        let pictures = tempfile::tempdir().unwrap();
+        let folder = pictures.path().join("Nature");
+        let empty = pictures.path().join("Empty");
+        std::fs::create_dir(&folder).unwrap();
+        std::fs::create_dir(&empty).unwrap();
+        for name in ["b.png", "a.png", "notes.txt"] {
+            std::fs::write(folder.join(name), b"").unwrap();
+        }
+        let lake = pictures.path().join("lake.png");
+        std::fs::write(&lake, b"").unwrap();
+        let other = pictures.path().join("other.png");
+        std::fs::write(&other, b"").unwrap();
+
+        let dir = tempfile::tempdir().unwrap();
+        let config = dir.path().join("config");
+        std::fs::create_dir_all(&config).unwrap();
+        std::fs::write(
+            config.join("settings.toml"),
+            format!(
+                "version = 1\n\n[wallpaper]\ncollection = \"Nature\"\n\n[collection.Nature]\n\
+                 pictures = [\"{}\", \"{}\", \"{}\"]\norder = \"in_order\"\n\
+                 change = \"login\"\n",
+                lake.display(),
+                folder.display(),
+                empty.display()
+            ),
+        )
+        .unwrap();
+        let paths = Paths::new(&config, &dir.path().join("state"), "host").unwrap();
+        let state = State::load(Registry::builtin(), paths);
+        assert_eq!(state.problems(), []);
+        let link = state.paths().wallpaper_link(None);
+
+        // A folder shows its first picture by name.
+        let shown = block_on(show_picture(None, &state, None, &folder)).unwrap();
+        assert_eq!(shown, folder.join("a.png"));
+        assert_eq!(current(&link), Some(folder.join("a.png")));
+        // In order, the collection goes on with the picture after it.
+        let after = block_on(next(None, &state, None, Moment::Now)).unwrap();
+        assert_eq!(after, Some(folder.join("b.png")));
+
+        let shown = block_on(show_picture(None, &state, None, &lake)).unwrap();
+        assert_eq!(shown, lake);
+        assert_eq!(current(&link), Some(lake.clone()));
+
+        // A folder without pictures, a picture that is gone, or one of another collection.
+        assert!(matches!(
+            block_on(show_picture(None, &state, None, &empty)),
+            Err(CycleError::NoPicture(true))
+        ));
+        assert!(matches!(
+            block_on(show_picture(
+                None,
+                &state,
+                None,
+                &pictures.path().join("gone.png")
+            )),
+            Err(CycleError::NoPicture(false))
+        ));
+        assert!(matches!(
+            block_on(show_picture(None, &state, None, &other)),
+            Err(CycleError::NoPicture(false))
+        ));
+        assert_eq!(current(&link), Some(lake));
+        // An output without a collection of its own.
+        assert!(matches!(
+            block_on(show_picture(None, &state, Some("HDMI-A-1"), &other)),
+            Err(CycleError::NoCollection)
+        ));
     }
 }
