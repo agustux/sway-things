@@ -17,6 +17,12 @@ import composition from './11-composition.mjs';
 import hotspots from './12-hotspots.mjs';
 import coupling from './13-coupling.mjs';
 import commitSize from './14-commit-size.mjs';
+import prLeadTime from './15-pr-lead-time.mjs';
+import prsPerWeek from './16-prs-per-week.mjs';
+import openIssues from './17-open-issues.mjs';
+import ciDuration from './18-ci-duration.mjs';
+import ciPassRate from './19-ci-pass-rate.mjs';
+import tests from './20-tests.mjs';
 import deps from './21-deps.mjs';
 import depsGrowth from './22-deps-growth.mjs';
 
@@ -43,6 +49,12 @@ export const charts = [
   hotspots,
   coupling,
   commitSize,
+  prLeadTime,
+  prsPerWeek,
+  openIssues,
+  ciDuration,
+  ciPassRate,
+  tests,
   deps,
   depsGrowth,
 ];
