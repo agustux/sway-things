@@ -2,7 +2,8 @@
 # SPDX-FileCopyrightText: 2026 Sway Things contributors
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
-# Runs the website's unit tests (website/src/lib/*.test.mjs, with node --test), builds the website and checks the
+# Runs the website's unit tests (website/src/lib/*.test.mjs and the stats collectors' in website/src/stats/collect/,
+# with node --test), builds the website and checks the
 # result: valid HTML (html-validate, configured in website/.htmlvalidate.json), working relative links and anchors
 # (lychee, offline), and the install script served next to the pages. The build itself fails when README.md no longer
 # has the sections the site reads.
@@ -26,7 +27,7 @@ PATH="$PWD/tools/node_modules/.bin:$PATH"
 require_hint html-validate "npm ci --prefix tools"
 require lychee
 
-node --test website/src/lib/*.test.mjs
+node --test website/src/lib/*.test.mjs website/src/stats/collect/*.test.mjs
 
 scripts/build-website.sh
 
