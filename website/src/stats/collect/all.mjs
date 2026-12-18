@@ -13,6 +13,7 @@ import { git } from './git.mjs';
 import * as github from './github.mjs';
 import * as history from './history.mjs';
 import * as loc from './loc.mjs';
+import * as quality from './quality.mjs';
 import * as strata from './strata.mjs';
 
 /**
@@ -41,6 +42,7 @@ export async function collectAll({ repo, out, cacheDir, withGitHub = true, log =
   };
   if (withGitHub) {
     collectors.github = async () => write('github', await github.collect(repo));
+    collectors.quality = async () => write('quality', await quality.collect(repo, cacheDir));
   }
 
   const results = await Promise.allSettled(

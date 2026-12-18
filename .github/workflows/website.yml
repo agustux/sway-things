@@ -50,11 +50,25 @@ jobs:
           node-version: 24
       - name: Install Website Packages
         run: npm ci --prefix website --no-audit --no-fund
+      # The blames of the strata and what the weekly test quality runs left, kept across deploys: the runs' artifacts
+      # expire, and downloading them takes a while.
+      - name: Restore Stats Cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: website/node_modules/.cache/sway-things-stats
+          key: stats-${{ github.run_id }}
+          restore-keys: stats-
       - name: Collect Stats
         env:
           GH_TOKEN: ${{ github.token }}
           STATS_REQUIRED: "1"
         run: scripts/collect-stats.sh
+      - name: Save Stats Cache
+        if: ${{ !cancelled() }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: website/node_modules/.cache/sway-things-stats
+          key: stats-${{ github.run_id }}
       - name: Build Website
         env:
           IMPRINT_URL: ${{ vars.IMPRINT_URL }}

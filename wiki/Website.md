@@ -87,10 +87,12 @@ public already.
   Lines of code are counted by the comment markers of each language. The strata chart, after
   [strata](https://github.com/czechbol/strata), blames every file at every commit on main's first-parent line; a blame
   is kept per path and blob, so a commit blames only the files it changed, and cached on disk for the next run. Pull
-  requests, issues and the last 1500 workflow runs come from `gh`. A collector that fails leaves its charts with a note,
-  and with `STATS_REQUIRED`, as in the deploy, it fails the build. A build without collecting, like the one
-  `check-website.sh` checks, shows that note on every chart. The page lists the data files it was built with and fetches
-  only those, so such a build makes no request that fails.
+  requests, issues and the last 1500 workflow runs come from `gh`, and so does the measurement of the tests: the
+  coverage summary and the mutants' outcomes that each weekly Test Quality run leaves as artifacts. Its artifacts expire
+  after 90 days, so what a run left is cached on disk and stays in the trend. The deploy keeps that cache across runs. A
+  collector that fails leaves its charts with a note, and with `STATS_REQUIRED`, as in the deploy, it fails the build. A
+  build without collecting, like the one `check-website.sh` checks, shows that note on every chart. The page lists the
+  data files it was built with and fetches only those, so such a build makes no request that fails.
 - **Charts.** One module per chart in `src/stats/charts/`, listed with the sections in `charts/index.mjs`. A chart
   describes its data to a chart kind in `src/stats/kinds/`: bars (one series, side by side or stacked, upright or
   lying), stacked areas, lines and dots, which share the grid, the axes, the tooltip and the table (`kinds/frame.mjs`).
@@ -108,10 +110,10 @@ public already.
   both card surfaces. When the color scheme changes, every drawn chart is drawn again.
 - **Tests.** The collectors run on a small git repository the tests make (`collect/fixture.mjs`): dated commits by two
   authors, a merge, tags, a submodule, a manifest and its lock file, the Feature Catalog, a translation template and a
-  binary file, with a stand-in for `gh` on the `PATH`. Every chart is drawn from that data with a stand-in for the
-  page's chart context, in every view it offers, and its tooltips are checked, the escaping included. The kinds are
-  checked against a stand-in for ECharts' coordinates, so the geometry of the bars is exact. The page script (`app.mjs`)
-  needs a browser and has no test.
+  binary file, with a stand-in for `gh` on the `PATH` that also serves the artifacts of three weekly runs, one of them
+  expired. Every chart is drawn from that data with a stand-in for the page's chart context, in every view it offers,
+  and its tooltips are checked, the escaping included. The kinds are checked against a stand-in for ECharts'
+  coordinates, so the geometry of the bars is exact. The page script (`app.mjs`) needs a browser and has no test.
 - **Checks.** Lighthouse checks `/stats/` with its own budget: 80 for performance and no SEO, because of the charts and
   `noindex`.
 

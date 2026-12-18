@@ -332,6 +332,10 @@ still gets its section, saying it has no results. Locally, run a slice or the ch
 `scripts/quality.sh mutants …` (it needs the temporary directory outside `$HOME`, which a doctor test expects, and
 several GB in it) or the coverage with `scripts/quality.sh coverage DIR`.
 
+The [stats page](Website.md#repository-stats) charts the coverage and the mutants of every run from these artifacts
+(`website/src/stats/collect/quality.mjs`). It reads the artifacts' names, `summary.txt`, `what` and
+`mutants.out/outcomes.json`: a change to them changes that collector too.
+
 ## Performance
 
 Measured by hand, on the machine the numbers are about, never in CI: a runner's disk says nothing about the users'.

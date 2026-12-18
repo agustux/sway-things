@@ -156,3 +156,21 @@ test('reads incremental blame by commit, with the author and day of each commit'
   assert.deepEqual(commits.get(a), { author: 'Ada', day: '2026-11-09' });
   assert.deepEqual(commits.get(b), { author: 'Bob', day: '2026-11-20' });
 });
+
+test('reads the coverage table of cargo llvm-cov and what a mutants part tested', async () => {
+  const { parseSummary, parseWhat } = await import('./quality.mjs');
+  const { summary } = await import('./fixture.mjs');
+  assert.deepEqual(parseSummary(summary([['core/src/a.rs', 10, 4], ['core/src/empty.rs', 0, 0]])), {
+    total: { regions: [20, 8], functions: [1, 1], lines: [10, 4], branches: [0, 0] },
+    files: [
+      { path: 'core/src/a.rs', lines: [10, 4], functions: [1, 1] },
+      { path: 'core/src/empty.rs', lines: [0, 0], functions: [0, 0] },
+    ],
+  });
+  assert.equal(parseSummary('error: no profile data\n'), null);
+  assert.deepEqual(parseWhat('slice 8 of 12, part 2 of 4\n'), { kind: 'slice', name: 'slice 8 of 12', parts: 4 });
+  assert.deepEqual(parseWhat('the lines of the core changed since 7 days ago (e656e9ec9040)\n'), {
+    kind: 'changed',
+    name: 'the lines of the core changed since 7 days ago (e656e9ec9040)',
+  });
+});

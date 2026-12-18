@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 // For the tests only: a small git repository with known history, and a stand-in for gh that answers with known pull
-// requests, issues and workflow runs. With STATS_FIXTURE_GH_FAILS set, the stand-in fails.
+// requests, issues and workflow runs, and the artifacts of the weekly Test Quality runs.
 //
 // main, first parent (with a submodule at vendor/sub from C1 on):  C1 (Ada, Nov 2) → C2 (Bob, Nov 3, v0.1.0) → M (merge of C3, Nov 11, v0.2.0) → C4 (Bob, Nov 12)
 //                      → C5 (Ada, Nov 12)
@@ -139,6 +139,109 @@ const RUNS = [
 /** What the gh stand-in answers, by its first argument. */
 export const GITHUB = { pr: PRS, issue: ISSUES, run: RUNS };
 
+/** The table of `cargo llvm-cov report --summary-only` for files of [path, lines, missed lines], with a total. */
+export function summary(files) {
+  const row = (name, lines, missed) => {
+    const cover = lines ? `${((100 * (lines - missed)) / lines).toFixed(2)}%` : '-';
+    // Regions and functions follow the lines: twice and a tenth of them.
+    const counts = [2 * lines, 2 * missed, cover, Math.ceil(lines / 10), Math.ceil(missed / 10), cover];
+    return [name, ...counts, lines, missed, cover, 0, 0, '-'].join('  ');
+  };
+  const sum = (i) => files.reduce((n, f) => n + f[i], 0);
+  return [
+    'Filename  Regions  Missed Regions  Cover  Functions  Missed Functions  Executed  Lines  Missed Lines  Cover  Branches  Missed Branches  Cover',
+    '-'.repeat(40),
+    ...files.map((f) => row(...f)),
+    '-'.repeat(40),
+    row('TOTAL', sum(1), sum(2)),
+    '',
+  ].join('\n');
+}
+
+const mutants = (what, caught, missed, timeout, unviable) => ({
+  what: `${what}\n`,
+  'mutants.out/outcomes.json': JSON.stringify({
+    total_mutants: caught + missed + timeout + unviable,
+    caught,
+    missed,
+    timeout,
+    unviable,
+    success: 0,
+  }),
+});
+
+/**
+ * The runs of the weekly Test Quality workflow and their artifacts, as path → content. The first run's artifacts have
+ * expired. The second measured coverage, tested two of the four parts of a slice and the changed lines. The third had
+ * a failing test and tested one part.
+ */
+export const QUALITY = {
+  runs: [
+    { databaseId: 100, createdAt: '2026-11-01T01:41:00Z', headSha: 'a'.repeat(40) },
+    { databaseId: 101, createdAt: '2026-11-08T01:41:00Z', headSha: 'b'.repeat(40) },
+    { databaseId: 102, createdAt: '2026-11-15T01:41:00Z', headSha: 'c'.repeat(40) },
+  ],
+  artifacts: {
+    100: { coverage: null },
+    101: {
+      coverage: {
+        'summary.txt': summary([['core/src/lib.rs', 100, 20], ['gui/src/app.rs', 50, 40], ['cli/src/main.rs', 30, 0]]),
+      },
+      'mutants-slice-0': mutants('slice 1 of 12, part 1 of 4', 10, 2, 0, 1),
+      'mutants-slice-1': mutants('slice 1 of 12, part 2 of 4', 5, 1, 1, 0),
+      'mutants-changed': mutants('the lines of the core changed since 7 days ago (abc)', 3, 1, 0, 2),
+      'website-build': { 'index.html': '' },
+    },
+    102: {
+      coverage: {
+        'summary.txt': summary([
+          ['cli/src/main.rs', 30, 0],
+          ['core/src/lib.rs', 100, 10],
+          ['core/src/registry/mouse.rs', 40, 20],
+          ['gui/src/app.rs', 60, 30],
+        ]),
+        failed: 'a test failed\n',
+      },
+      'mutants-slice-2': mutants('slice 2 of 12, part 3 of 4', 7, 3, 0, 0),
+    },
+  },
+};
+
+/**
+ * The gh stand-in, run as a script of its own: `pr`, `issue` and `run list` print their answers, `run list --workflow`
+ * the weekly runs, `api` the artifacts of a run and `run download` writes one. With STATS_FIXTURE_GH_FAILS set, it
+ * fails; with STATS_FIXTURE_GH_LOG set, it adds a line to that file for every download.
+ */
+function standIn(answers, quality) {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const [command, sub, ...args] = process.argv.slice(2);
+  const option = (name) => args[args.indexOf(name) + 1];
+  if (process.env.STATS_FIXTURE_GH_FAILS) {
+    process.exit(1);
+  }
+  if (command === 'api') {
+    const id = /runs\/(\d+)\/artifacts/.exec(sub)[1];
+    const artifacts = Object.entries(quality.artifacts[id] ?? {}).map(([name, files]) => ({ name, expired: !files }));
+    process.stdout.write(JSON.stringify({ artifacts }));
+  } else if (command === 'run' && sub === 'download') {
+    const files = quality.artifacts[args[0]][option('--name')];
+    for (const [file, content] of Object.entries(files)) {
+      fs.mkdirSync(path.dirname(path.join(option('--dir'), file)), { recursive: true });
+      fs.writeFileSync(path.join(option('--dir'), file), content);
+    }
+    if (process.env.STATS_FIXTURE_GH_LOG) {
+      fs.appendFileSync(process.env.STATS_FIXTURE_GH_LOG, `${args[0]} ${option('--name')}\n`);
+    }
+  } else if (command === 'run' && args.includes('--workflow')) {
+    process.stdout.write(JSON.stringify(quality.runs));
+  } else if (answers[command]) {
+    process.stdout.write(JSON.stringify(answers[command]));
+  } else {
+    process.exit(1);
+  }
+}
+
 /** Makes the repository and a directory with the gh stand-in; returns their paths and a function that removes both. */
 export function makeFixture() {
   const root = mkdtempSync(join(tmpdir(), 'stats-fixture-'));
@@ -218,15 +321,11 @@ export function makeFixture() {
   });
 
   const gh = join(bin, 'gh');
-  writeFileSync(
-    gh,
-    `#!/usr/bin/env node\nconst answers = ${JSON.stringify(GITHUB)};\n`
-      + `if (process.env.STATS_FIXTURE_GH_FAILS || !answers[process.argv[2]]) { process.exit(1); }\n`
-      + `process.stdout.write(JSON.stringify(answers[process.argv[2]]));\n`,
-  );
+  writeFileSync(gh, `#!/usr/bin/env node\n(${standIn})(${JSON.stringify(GITHUB)}, ${JSON.stringify(QUALITY)});\n`);
   chmodSync(gh, 0o755);
 
   return {
+    root,
     repo,
     bin,
     cacheDir: join(root, 'cache'),
