@@ -235,7 +235,7 @@ async function draw(card) {
   const missing = def.data.filter((name) => !data[name]);
   if (missing.length) {
     empty(
-      def.data.includes('github') && missing.includes('github')
+      missing.some((name) => name === 'github' || name === 'quality')
         ? 'No GitHub data was collected for this copy of the site'
         : 'No data was collected for this copy of the site',
     );

@@ -25,7 +25,11 @@ import ciPassRate from './19-ci-pass-rate.mjs';
 import tests from './20-tests.mjs';
 import deps from './21-deps.mjs';
 import depsGrowth from './22-deps-growth.mjs';
+import coverageTrend from './23-coverage-trend.mjs';
+import coverageAreas from './24-coverage-areas.mjs';
+import coverageFiles from './25-coverage-files.mjs';
 import strata from './26-strata.mjs';
+import mutants from './27-mutants.mjs';
 
 export const sections = [
   ['overview', 'Overview'],
@@ -33,6 +37,7 @@ export const sections = [
   ['codebase', 'Codebase'],
   ['project', 'Project'],
   ['quality', 'Pull Requests and CI'],
+  ['test-quality', 'Tests'],
   ['visual', 'Maps'],
 ];
 
@@ -58,5 +63,9 @@ export const charts = [
   tests,
   deps,
   depsGrowth,
+  coverageTrend,
+  coverageAreas,
+  coverageFiles,
   strata,
+  mutants,
 ];

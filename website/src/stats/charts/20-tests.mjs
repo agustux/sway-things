@@ -5,7 +5,7 @@ import { lines } from '../kinds/lines.mjs';
 
 export default {
   id: 'tests',
-  section: 'quality',
+  section: 'test-quality',
   height: 340,
   title: 'Tests over Time',
   description: 'The #[test] attributes in the tracked Rust files per day',

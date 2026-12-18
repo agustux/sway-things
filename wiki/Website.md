@@ -76,9 +76,9 @@ the port, 4321 by default). `npm --prefix website run build`, then `npm --prefix
 
 ## Repository stats
 
-`/stats/` shows charts about the repository and its GitHub project: commits, code, the Feature Catalog, pull requests
-and CI. No page links to it and it asks search engines to skip it (`noindex`), but it isn't secret: all its data is
-public already.
+`/stats/` shows charts about the repository and its GitHub project: commits, code, the Feature Catalog, pull requests,
+CI and how well the tests cover the code. No page links to it and it asks search engines to skip it (`noindex`), but it
+isn't secret: all its data is public already.
 
 - **Collecting.** `scripts/collect-stats.sh` runs the collectors in `website/src/stats/collect/` (Node.js, one module
   per data file) and writes JSON files to `website/public/stats/data/`, which git ignores and the build copies to

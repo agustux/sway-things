@@ -12,6 +12,7 @@ import { after, before, test } from 'node:test';
 import { collectAll } from '../collect/all.mjs';
 import { makeFixture } from '../collect/fixture.mjs';
 import { makeUtil } from '../util.mjs';
+import { areaOf } from './24-coverage-areas.mjs';
 import { charts, sections } from './index.mjs';
 
 const COLORS = {
@@ -263,5 +264,105 @@ test('groups the authors past the seventh as other, and flows a long tooltip int
     assert.equal(byAuthor.spec.layers.at(-1).values.at(-1), 185);
   } finally {
     data.strata = saved;
+  }
+});
+
+test('draws the coverage of each weekly run, a run with a failing test hollow', async () => {
+  const { asked } = await draw(byId('coverage-trend'));
+  const [lines, , share] = asked.plots;
+  assert.deepEqual(lines.spec.layers.map((l) => [l.name, l.values]), [['run', [120, 170]], ['missed', [60, 60]]]);
+  assert.deepEqual([lines.spec.hollow(0), lines.spec.hollow(1)], [false, true]);
+  assert.equal(lines.figure.option.series[0].data[1].itemStyle.color, COLORS.SURFACE);
+  assert.equal(lines.spec.note, '73.9 % of 230 lines in the latest run');
+  // A tick per run.
+  assert.equal(lines.figure.option.xAxis.axisLabel.customValues.length, 2);
+  const tip = lines.figure.option.tooltip.formatter([{ dataIndex: 1 }]);
+  assert.match(tip, /^<div[^>]*><b>2026-11-15<\/b> <span[^>]*>cccccccc<\/span>/);
+  assert.match(tip, /lines<b[^>]*>73\.9 % · 170 of 230<\/b>/);
+  assert.match(tip, /A test failed/);
+
+  assert.deepEqual(share.spec.series.map((s) => s.name), ['lines', 'functions', 'regions']);
+  assert.deepEqual(share.spec.series[0].points.map((p) => p[1].toFixed(1)), ['66.7', '73.9']);
+  // Scaled to the shares, 66.7 to 73.9 % and the like, with room around them.
+  assert.deepEqual([share.figure.option.yAxis.min, share.figure.option.yAxis.max], [50, 90]);
+  assert.equal(share.figure.option.series[0].endLabel.formatter({ value: ['x', 73.91] }), '73.9 %');
+});
+
+test('sums the coverage per crate and per module', async () => {
+  assert.deepEqual(
+    ['core/src/lib.rs', 'core/src/registry/mouse.rs', 'gui/src/app.rs'].map((
+      p,
+    ) => [areaOf(p, 'crates'), areaOf(p, 'core')]),
+    [
+      ['core', 'lib'],
+      ['core', 'registry'],
+      ['gui', null],
+    ],
+  );
+  const { asked } = await draw(byId('coverage-areas'));
+  // The first view, then every view again.
+  const [crates, , core] = asked.plots;
+  // The largest first.
+  assert.deepEqual(crates.spec.categories, ['core', 'gui', 'cli']);
+  assert.deepEqual(crates.spec.series.map((s) => s.values), [
+    [110, 30, 30],
+    [30, 30, 0],
+  ]);
+  assert.match(
+    crates.figure.option.tooltip.formatter([{ dataIndex: 0 }]),
+    /<b>core<\/b>.*78\.6 % of 140 lines run · 2 files/,
+  );
+  assert.deepEqual(core.spec.categories, ['lib', 'registry']);
+});
+
+test('lists the files with the most lines missed, or the lowest share of the large ones', async () => {
+  const { asked } = await draw(byId('coverage-files'));
+  const [missed] = asked.plots;
+  assert.deepEqual(missed.spec.categories, ['gui/src/app.rs', 'core/src/registry/mouse.rs', 'core/src/lib.rs']);
+  assert.match(
+    missed.figure.option.tooltip.formatter([{ dataIndex: 0 }]),
+    /gui\/src\/app\.rs<\/b>.*50\.0 % of 60 lines run<br>3 of 6 functions/,
+  );
+  // No file of the fixture has 100 lines and misses some, but core/src/lib.rs.
+  assert.deepEqual(asked.plots[2].spec.categories, ['core/src/lib.rs']);
+});
+
+test('stacks the mutants of each weekly run and tells the parts that were left out', async () => {
+  const { asked } = await draw(byId('mutants'));
+  const [slice, , changed] = asked.plots;
+  assert.deepEqual(slice.spec.categories, ['2026-11-08', '2026-11-15']);
+  assert.deepEqual(slice.spec.series.map((s) => s.values), [
+    [15, 7],
+    [3, 3],
+    [1, 0],
+    [1, 0],
+  ]);
+  assert.equal(slice.spec.note, '70 % caught in the latest run');
+  assert.match(
+    slice.figure.option.tooltip.formatter([{ dataIndex: 0 }]),
+    /slice 1 of 12<br>2 of 4 parts tested<br><b>79 %<\/b> caught/,
+  );
+  assert.deepEqual(changed.spec.categories, ['2026-11-08']);
+  assert.doesNotMatch(changed.figure.option.tooltip.formatter([{ dataIndex: 0 }]), /parts tested/);
+});
+
+test('sums the smallest modules in one bar past the 24 largest', async () => {
+  const saved = data.quality;
+  data.quality = {
+    runs: saved.runs,
+    files: Array.from({ length: 30 }, (_, i) => ({
+      path: `core/src/m${i}.rs`,
+      lines: [100 + i, i],
+      functions: [1, 0],
+    })),
+  };
+  try {
+    const core = (await draw(byId('coverage-areas'))).asked.plots[2].spec;
+    assert.equal(core.categories.length, 25);
+    assert.deepEqual([core.categories[0], core.categories.at(-1)], ['m29', '6 others']);
+    // m0 to m5: 615 lines, 15 missed.
+    assert.deepEqual([core.series[0].values.at(-1), core.series[1].values.at(-1)], [600, 15]);
+  } finally {
+    data.quality = saved;
   }
 });
