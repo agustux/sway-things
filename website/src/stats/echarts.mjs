@@ -5,7 +5,13 @@
 // when the first chart scrolls into view.
 
 import { CustomChart, GraphChart, LineChart, ScatterChart } from 'echarts/charts';
-import { AriaComponent, GridComponent, MarkLineComponent, TooltipComponent } from 'echarts/components';
+import {
+  AriaComponent,
+  DataZoomComponent,
+  GridComponent,
+  MarkLineComponent,
+  TooltipComponent,
+} from 'echarts/components';
 import { init, registerTheme, use } from 'echarts/core';
 import { CanvasRenderer } from 'echarts/renderers';
 
@@ -15,6 +21,7 @@ use([
   LineChart,
   ScatterChart,
   AriaComponent,
+  DataZoomComponent,
   GridComponent,
   MarkLineComponent,
   TooltipComponent,

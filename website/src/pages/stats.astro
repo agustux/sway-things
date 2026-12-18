@@ -82,7 +82,10 @@ const collected = existsSync(dataDir)
                   )}
                 </div>
               </div>
-              <p class="description">{chart.description}</p>
+              <p class="description">
+                {chart.description}
+                {chart.credit && <>{' '}Based on <a href={chart.credit.href}>{chart.credit.name}</a>.</>}
+              </p>
               <div class="key-row">
                 <div class="legend" role="group" aria-label={`${chart.title}: series`}></div>
                 <p class="note"></p>
@@ -375,6 +378,8 @@ h3 {
   }
 }
 
+.tools :global(select:disabled),
+.tools :global(.segmented:disabled),
 .tools button:disabled {
   opacity: 0.5;
   cursor: default;

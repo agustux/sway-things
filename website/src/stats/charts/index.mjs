@@ -25,6 +25,7 @@ import ciPassRate from './19-ci-pass-rate.mjs';
 import tests from './20-tests.mjs';
 import deps from './21-deps.mjs';
 import depsGrowth from './22-deps-growth.mjs';
+import strata from './26-strata.mjs';
 
 export const sections = [
   ['overview', 'Overview'],
@@ -57,4 +58,5 @@ export const charts = [
   tests,
   deps,
   depsGrowth,
+  strata,
 ];
