@@ -4,7 +4,8 @@
 
 The project site at [sway-things.org](https://sway-things.org) lives in `website/`: a static site built with
 [Astro](https://astro.build/) and served by GitHub Pages. It is one page with anchors, the imprint, the privacy notice
-and a 404 page, in English (the imprint in German), and it serves the install script.
+and a 404 page, in English (the imprint in German), and it serves the install script. An unlisted page,
+[`/stats/`](#repository-stats), shows numbers about the repository.
 
 - **No drift from the repository.** The page reads its content at build time instead of repeating it:
   - from `README.md` (`src/lib/readme.mjs`): the principles (the first sentence of each), the feature groups and their
@@ -47,10 +48,10 @@ and a 404 page, in English (the imprint in German), and it serves the install sc
   screen. With reduced motion, nothing moves.
 - **Performance and privacy.** No cookies, no analytics, no request to another server. The IBM Plex faces come from the
   `@fontsource` packages, Latin only, the heading and body faces preloaded (`src/lib/fonts.mjs`); their SIL Open Font
-  License is served at `/fonts/LICENSE.txt`. The only script is a small inline one: copy buttons for the install
-  commands, tabs for the installation methods, a switch between running the install script directly and reading it
-  first, the scroll motion and the gallery's drift. Without it the commands stay selectable, the methods and both ways
-  to run the script are shown one below the other and the gallery scrolls by hand. Astro's telemetry is off
+  License is served at `/fonts/LICENSE.txt`. The only script of the start page is a small inline one: copy buttons for
+  the install commands, tabs for the installation methods, a switch between running the install script directly and
+  reading it first, the scroll motion and the gallery's drift. Without it the commands stay selectable, the methods and
+  both ways to run the script are shown one below the other and the gallery scrolls by hand. Astro's telemetry is off
   (`ASTRO_TELEMETRY_DISABLED`).
 - **Packages.** `website/package.json` pins exact versions, `package-lock.json` is committed, and Dependabot groups
   their updates. An `overrides` entry lifts a transitive package to its patched version while the ranges of the packages
@@ -62,12 +63,49 @@ and a 404 page, in English (the imprint in German), and it serves the install sc
   install script that isn't `scripts/install-from-obs.sh`; `scripts/check-website-performance.sh` runs Lighthouse on
   every page, as a phone and as a desktop, served locally, and requires 95 for performance (best of three runs) and 100
   for accessibility, best practices and SEO.
-- **Deploy.** `.github/workflows/website.yml` builds (`scripts/build-website.sh`) and deploys to GitHub Pages on every
-  push to `main` that changes `website/`, `README.md`, the icons, the install script or the build script, weekly (for a
-  changed imprint) and by hand. Like the README, the site describes the released state: a release pull request updates
-  the screenshots and the released pages ([Releasing](Releasing.md)).
+- **Deploy.** `.github/workflows/website.yml` collects the statistics (`scripts/collect-stats.sh`), builds
+  (`scripts/build-website.sh`) and deploys to GitHub Pages on every push to `main` that changes `website/`, `README.md`,
+  the icons, the install script or the build and stats scripts, daily (for a changed imprint and current statistics) and
+  by hand. Like the README, the site describes the released state: a release pull request updates the screenshots and
+  the released pages ([Releasing](Releasing.md)).
 
 To work on it: `npm ci --prefix website`, then `npm --prefix website run dev` serves it with live reload.
 `npm --prefix website run dev:host` also serves it on the local network, to try it on a phone (the firewall has to allow
 the port, 4321 by default). `npm --prefix website run build`, then `npm --prefix website run preview:host` (or
 `just website preview`, which does both) serves the built site the same way.
+
+## Repository stats
+
+`/stats/` shows charts about the repository and its GitHub project: commits, code, the Feature Catalog, pull requests
+and CI. No page links to it and it asks search engines to skip it (`noindex`), but it isn't secret: all its data is
+public already.
+
+- **Collecting.** `scripts/collect-stats.sh` runs the collectors in `website/src/stats/collect/` (Node.js, one module
+  per data file, tested with `node --test`) and writes JSON files to `website/public/stats/data/`, which git ignores and
+  the build copies to `/stats/data/`. They read git: the log with its line counts, one snapshot per day of the
+  first-parent history (lines by kind, tests, settings, strings, crates, the Feature Catalog), the tags, and the
+  manifests and `Cargo.lock` at HEAD. Lines of code are counted by the comment markers of each language. Pull requests,
+  issues and the last 1500 workflow runs come from `gh`. A collector that fails leaves its charts with a note, and with
+  `STATS_REQUIRED`, as in the deploy, it fails the build. A build without collecting, like the one `check-website.sh`
+  checks, shows that note on every chart. The page lists the data files it was built with and fetches only those, so
+  such a build makes no request that fails.
+- **Charts.** One module per chart in `src/stats/charts/`, listed with the sections in `charts/index.mjs`. A chart
+  describes its data to a chart kind in `src/stats/kinds/`: bars (one series, side by side or stacked, upright or
+  lying), stacked areas, lines and dots, which share the grid, the axes, the tooltip and the table (`kinds/frame.mjs`).
+  ECharts rounds every segment of a stacked bar or none, so `kinds/bars.mjs` draws the bars itself: a stack is one shape
+  rounded at its outer end, its segments cut from it with a hairline between them. Stacked areas are drawn each from the
+  baseline up to its running total, so no two layers share an edge and no seam shows. The page (`src/pages/stats.astro`)
+  has a static card per chart; `src/stats/app.mjs` loads ECharts (`src/stats/echarts.mjs`, only the parts the charts
+  use) when the first card scrolls into view, then each card's data files, and draws it. The card's head holds its views
+  (a segmented control, or a drop-down when the choices are many or long), the switch to a table of the data and the PNG
+  download; the legend, whose entries switch a series off, and a note about the data sit above the chart. A plot
+  narrower than 480 pixels is drawn compact: shorter names, no names on points. Text from outside (titles, paths, names)
+  is escaped before it goes into a tooltip.
+- **Colors.** The site's tokens, light and dark. The chart colors are custom properties in `stats.astro`, read by
+  `src/stats/theme.mjs`: eight categorical slots in a fixed order, checked for color vision deficiencies and contrast on
+  both card surfaces. When the color scheme changes, every drawn chart is drawn again.
+- **Checks.** Lighthouse checks `/stats/` with its own budget: 80 for performance and no SEO, because of the charts and
+  `noindex`.
+
+To try it: `just website-stats` collects (`--no-github` leaves out GitHub) and serves the site; the page is at
+`/stats/`.
