@@ -223,6 +223,18 @@ notes a `sway/workspaces` format that shows the numbers only (no `{name}`, `{val
 the file and line. A name the user's config gives through its keys (`workspace number 1:web`) shows on the page as
 theirs; nothing is stored until it is changed there.
 
+## Workspace keys
+
+Two switches of the Workspaces page bind fixed keys in `50-bindings.conf` (`outputs::keys`, after the keys of the named
+workspaces, with `--no-warn`): `workspaces.more_keys` binds `$mod+Ctrl+1`…`$mod+Ctrl+0` to `workspace number 11`…`20`
+and `$mod+Ctrl+Shift+…` to `move container to workspace number …`, all ten whatever the number placed, a named one by
+its whole name as the default keys of 1–10; `workspaces.display_keys` binds `$mod+Ctrl+Shift` with the arrow keys and
+`h`, `j`, `k`, `l` to `move workspace to output left|down|up|right`. Their keys are no setting (`Origin::Fixed`), so
+Keyboard Shortcuts shows them read only. A move by key is sway's own: while a rule places the workspaces, the workspace
+stays where it was moved until the next placement (a reload, a change of the displays, a kanshi profile) or until it
+closes and opens again, which puts it back on its display. `outputs::keys::ctrl_shift_switch` finds an XKB option that
+switches the layout with Ctrl and Shift, which takes these keys too.
+
 ## Mirroring
 
 `outputs::mirror` keeps, per display of a combination, which display it shows instead of its own content and how it fits

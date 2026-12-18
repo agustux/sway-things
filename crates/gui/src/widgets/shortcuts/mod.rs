@@ -729,7 +729,8 @@ type GroupRows<'a> = Vec<(usize, &'a Row)>;
 
 /// The groups of the list with the rows of `matching` in them, each with its title and, for a
 /// binding mode, its name: the categories of the default mode (with "other" under "system", so
-/// the list has few groups), then one per mode. Empty groups are left out.
+/// the list has few groups), then one per mode. Empty groups are left out. The rows stand in
+/// the order sway reads them, those of the workspaces by number ([`Row::workspace_order`]).
 fn groups<'a>(
     listing: &Listing,
     matching: &[(usize, &'a Row)],
@@ -739,7 +740,7 @@ fn groups<'a>(
         if category == Category::Other {
             continue;
         }
-        let rows: GroupRows<'a> = matching
+        let mut rows: GroupRows<'a> = matching
             .iter()
             .filter(|(_, row)| {
                 row.mode() == DEFAULT_MODE
@@ -748,6 +749,11 @@ fn groups<'a>(
             })
             .copied()
             .collect();
+        // Going to the workspaces by number, then moving the window there, whatever file binds
+        // them: sway's own keys reach 1 to 10, Sway Things' 11 to 20.
+        if category == Category::Workspaces {
+            rows.sort_by_key(|(_, row)| row.workspace_order());
+        }
         let title = if category == Category::System {
             tr(msg!("System and Other"))
         } else {
@@ -849,6 +855,12 @@ pub(crate) fn place(source: &Source) -> String {
                 &[("title", &title), ("page", &page)],
             )
         }),
+        Origin::Fixed(key) => feature(key).map_or_else(String::new, |(title, page)| {
+            trf(
+                msg!("the setting \u{201c}{title}\u{201d} of the {page} page"),
+                &[("title", &title), ("page", &page)],
+            )
+        }),
         Origin::App(key) => app_title(key).map_or_else(String::new, |title| {
             trf(
                 msg!("the {app} binding of Sway Things"),
@@ -946,12 +958,14 @@ fn status_lines(row: &Row, listing: &Listing, keymap: Option<&dyn Keymap>) -> Ve
                 &[("group", &tr(group.title))],
             )
         }),
-        RowKind::Feature { key } => feature(key).map_or_else(String::new, |(title, page)| {
-            trf(
-                msg!("{title}, set on the {page} page"),
-                &[("title", &title), ("page", &page)],
-            )
-        }),
+        RowKind::Feature { key } | RowKind::Fixed { key } => {
+            feature(key).map_or_else(String::new, |(title, page)| {
+                trf(
+                    msg!("{title}, set on the {page} page"),
+                    &[("title", &title), ("page", &page)],
+                )
+            })
+        }
         RowKind::App { key } => app_title(key).map_or_else(String::new, |title| {
             trf(
                 msg!("{app}, chosen on Apps & Autostart"),
@@ -988,6 +1002,12 @@ fn locked_reason(row: &Row) -> Option<String> {
         | RowKind::Removed { .. }
         | RowKind::Feature { .. }
         | RowKind::App { .. } => return None,
+        RowKind::Fixed { key } => feature(key).map_or_else(String::new, |(title, page)| {
+            trf(
+                msg!("Bound by \u{201c}{title}\u{201d} on the {page} page, so it can only be changed there"),
+                &[("title", &title), ("page", &page)],
+            )
+        }),
         RowKind::Group { key } => Group::of(key).map_or_else(String::new, |group| {
             trf(
                 msg!("Part of the {group}, turned on below"),
@@ -1005,7 +1025,10 @@ fn owner(row: &Row) -> Option<&'static str> {
         | RowKind::Added { .. }
         | RowKind::Changed { .. }
         | RowKind::Removed { .. } => None,
-        RowKind::Group { key } | RowKind::Feature { key } | RowKind::App { key } => Some(key),
+        RowKind::Group { key }
+        | RowKind::Feature { key }
+        | RowKind::Fixed { key }
+        | RowKind::App { key } => Some(key),
     }
 }
 

@@ -160,6 +160,7 @@ fn removable(row: &Row) -> bool {
         RowKind::Removed { .. }
         | RowKind::Group { .. }
         | RowKind::Feature { .. }
+        | RowKind::Fixed { .. }
         | RowKind::App { .. } => false,
     }
 }
@@ -211,6 +212,7 @@ pub fn remove(listing: &Listing, items: &[String], name: &str) -> Vec<String> {
             RowKind::Removed { .. }
             | RowKind::Group { .. }
             | RowKind::Feature { .. }
+            | RowKind::Fixed { .. }
             | RowKind::App { .. } => {}
         }
     }

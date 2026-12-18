@@ -20,7 +20,7 @@ use crate::sway_config::Directive;
 use crate::sway_config::bindings::FileLine;
 use crate::sway_config::bindings::Origin;
 use crate::sway_config::bindings::keys::{Key, Modifiers};
-use crate::sway_config::bindings::{Action, Category, describe};
+use crate::sway_config::bindings::{Action, Category, describe, workspace_order};
 use crate::sway_config::bindings::{Identity, Keymap, Kind, Line};
 
 /// What a row of the list is.
@@ -56,6 +56,12 @@ pub enum RowKind {
     /// A binding of a key of another page, by the key of its setting.
     Feature {
         /// The key of the setting with the keys.
+        key: &'static str,
+    },
+    /// A binding with fixed keys that a setting of another page makes, by the key of that
+    /// setting: changed on that page only.
+    Fixed {
+        /// The key of the setting.
         key: &'static str,
     },
     /// The binding of the terminal or the launcher of the Apps & Autostart page, by the key of
@@ -130,6 +136,11 @@ impl Row {
         self.line.command.as_deref().and_then(describe)
     }
 
+    /// Where it stands among the bindings of the workspaces ([`workspace_order`]).
+    pub fn workspace_order(&self) -> (u8, u32) {
+        self.line.command.as_deref().map_or((2, 0), workspace_order)
+    }
+
     /// Whether Sway Things can change or remove it: a binding of the user's read before the
     /// generated files, whose mode and keys can be written without quotes, one of Sway Things,
     /// or the binding of a setting of another page, whose keys are that setting
@@ -149,7 +160,7 @@ impl Row {
             | RowKind::Changed { .. }
             | RowKind::Feature { .. }
             | RowKind::App { .. } => true,
-            RowKind::Removed { .. } | RowKind::Group { .. } => false,
+            RowKind::Removed { .. } | RowKind::Group { .. } | RowKind::Fixed { .. } => false,
         }
     }
 
@@ -336,6 +347,7 @@ impl Listing {
                 Origin::Item(item) => self.row(index, RowKind::Added { item }),
                 Origin::Group(key) => self.row(index, RowKind::Group { key }),
                 Origin::Feature(key) => self.row(index, RowKind::Feature { key }),
+                Origin::Fixed(key) => self.row(index, RowKind::Fixed { key }),
                 Origin::App(key) => self.row(index, RowKind::App { key }),
                 Origin::User => {
                     let unbind = removed

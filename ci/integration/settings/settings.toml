@@ -57,6 +57,10 @@ smart_gaps = "on"
 inner = 8
 outer = -2
 
+[workspaces]
+more_keys = true
+display_keys = true
+
 [workspace."3: mail".gaps]
 inner = 0
 outer = 24

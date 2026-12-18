@@ -41,8 +41,12 @@ pub fn names(state: &State) -> BTreeMap<u32, String> {
 }
 
 /// How many workspaces the Workspaces page offers names for: 1 to 10, the keys of sway's default
-/// config, or as many as a placement rule places when that is more.
+/// config, or as many as a placement rule places when that is more; 20 while the keys for
+/// workspaces 11 to 20 are on ([`super::keys`]).
 pub fn offered(state: &State) -> u32 {
+    if super::keys::is_on(state, super::keys::MORE_KEYS) {
+        return super::keys::MORE;
+    }
     let placed = if super::workspaces::Rule::of(state).places() {
         u32::try_from(super::workspaces::count(state)).unwrap_or(KEYED)
     } else {
@@ -125,7 +129,7 @@ pub fn file_lines(state: &State) -> Vec<FileLine> {
             let command = command.ok()?;
             let line = line(&keys_text, &command, modifier)?;
             Some(FileLine {
-                origin: Origin::Feature(NAME),
+                origin: Origin::Fixed(NAME),
                 line: Ok(line),
                 no_warn: true,
             })
@@ -134,7 +138,7 @@ pub fn file_lines(state: &State) -> Vec<FileLine> {
 }
 
 /// `workspace number "<full>"`.
-fn go_to(full: &str) -> Result<String, TextError> {
+pub(super) fn go_to(full: &str) -> Result<String, TextError> {
     SwayCmd::new("workspace")
         .keyword("number")
         .text(SwayText::new(full)?)
@@ -143,7 +147,7 @@ fn go_to(full: &str) -> Result<String, TextError> {
 }
 
 /// `move container to workspace number "<full>"`.
-fn move_to(full: &str) -> Result<String, TextError> {
+pub(super) fn move_to(full: &str) -> Result<String, TextError> {
     SwayCmd::new("move")
         .keyword("container")
         .keyword("to")
@@ -155,7 +159,7 @@ fn move_to(full: &str) -> Result<String, TextError> {
 }
 
 /// The binding of `keys_text` (with `$mod`) to `command`.
-fn line(keys_text: &str, command: &str, modifier: Modifiers) -> Option<Line> {
+pub(super) fn line(keys_text: &str, command: &str, modifier: Modifiers) -> Option<Line> {
     let resolved = keys::with_mod(keys_text, modifier);
     let combo = keys::parse(&resolved, false, false).ok()?;
     let command = BindCommand::new(command).ok()?;
@@ -459,6 +463,10 @@ mod tests {
         assert_eq!(
             offered_with("[workspaces]\nplacement = \"blocks\"\ncount = 4\n"),
             KEYED
+        );
+        assert_eq!(
+            offered_with("[workspaces]\nmore_keys = true\ncount = 4\n"),
+            20
         );
     }
 

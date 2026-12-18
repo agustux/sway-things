@@ -827,7 +827,7 @@ fn the_sample_and_generated_configs_parse() {
             .find(|directive| directive.is(block, name))
             .map(|directive| directive.args.join(" "))
     };
-    assert_eq!(generated.len(), 141);
+    assert_eq!(generated.len(), 169);
     let workspace = find(&[], "workspace");
     assert_eq!(workspace.as_deref(), Some("3: mail gaps inner 0"));
     // The quotes for `wordexp` stay; sway removes them when it expands the path.
@@ -1048,6 +1048,11 @@ fn the_generated_bindings_parse_back() {
         })
         .filter(|(keys, _)| !keys.starts_with("XF86"))
         .collect();
+    // The workspace keys of the Workspaces page, 20 for 11 to 20 and 8 for the displays.
+    let (workspace_keys, commands): (Vec<_>, Vec<_>) = commands
+        .into_iter()
+        .partition(|(keys, _)| keys.starts_with("Mod1+Ctrl+"));
+    assert_eq!(workspace_keys.len(), 28);
     assert_eq!(
         commands,
         [

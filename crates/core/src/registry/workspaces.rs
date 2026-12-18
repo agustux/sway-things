@@ -13,6 +13,9 @@
 //! number first, so keys and placement by number keep working ([`crate::outputs::names`]). It
 //! has no sway directive either: the keys of the named workspaces, the placement, the gaps of a
 //! workspace and the bars use it, and the hook renames the open workspaces.
+//!
+//! Two switches bind keys with fixed keys in `50-bindings.conf` ([`crate::outputs::keys`]): for
+//! workspaces 11 to 20, and to move the focused workspace to another display.
 
 use super::{Apply, Choice, Page, Scope, Setting, ValueError, When};
 use crate::msg;
@@ -23,6 +26,10 @@ pub const PLACEMENT: &str = "workspaces.placement";
 pub const COUNT: &str = "workspaces.count";
 /// The key of a workspace's name, per workspace by its number.
 pub const NAME: &str = "workspace.name";
+/// The key of the switch of the keys for workspaces 11 to 20.
+pub const MORE_KEYS: &str = "workspaces.more_keys";
+/// The key of the switch of the keys that move a workspace to another display.
+pub const DISPLAY_KEYS: &str = "workspaces.display_keys";
 
 /// The longest name, in characters.
 pub const MAX_NAME: usize = 40;
@@ -86,12 +93,40 @@ pub(super) fn settings() -> Vec<Setting> {
             .section(msg!("Placement"))
             .title(msg!("Workspaces placed"))
             .subtitle(msg!(
-                "Workspaces 1 to this number. The default keys, $mod+1 to $mod+0, reach 1 to 10."
+                "Workspaces 1 to this number. $mod+1 to $mod+0 reach 1 to 10."
             ))
             .apply(Apply::Reload)
             .slider(1.0, 20.0, 1.0)
             .keywords(&[msg!("number of workspaces"), msg!("how many")])
             .depends_on(PLACEMENT, When::NoneOf(&["sway"]))
+            .build(),
+        Setting::toggle(MORE_KEYS, Page::Workspaces, false)
+            .section(msg!("Keys"))
+            .title(msg!("Keys for workspaces 11 to 20"))
+            .subtitle(msg!(
+                "$mod+Ctrl+1 to $mod+Ctrl+0 go there. With Shift they move the window there."
+            ))
+            .keywords(&[
+                msg!("shortcut"),
+                msg!("more workspaces"),
+                msg!("ctrl"),
+                msg!("bindsym"),
+            ])
+            .build(),
+        Setting::toggle(DISPLAY_KEYS, Page::Workspaces, false)
+            .section(msg!("Keys"))
+            .title(msg!("Keys to move a workspace to another display"))
+            .subtitle(msg!(
+                "$mod+Ctrl+Shift with an arrow key or h, j, k, l moves the focused workspace to the \
+                 display in that direction"
+            ))
+            .keywords(&[
+                msg!("shortcut"),
+                msg!("move workspace to output"),
+                msg!("monitor"),
+                msg!("screen"),
+                msg!("bindsym"),
+            ])
             .build(),
         Setting::text(NAME, Page::Workspaces, "")
             .section(msg!("Names"))

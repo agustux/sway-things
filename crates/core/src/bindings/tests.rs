@@ -398,6 +398,38 @@ fn swayosd_commands_are_described_with_their_display() {
 }
 
 #[test]
+fn the_bindings_of_workspaces_go_by_number() {
+    let mut commands = vec![
+        "workspace back_and_forth",
+        "move container to workspace number 11",
+        "workspace number 11",
+        "move workspace to output left",
+        "workspace mail",
+        "workspace number \"12:web\"",
+        "move container to workspace number 2",
+        "workspace number 10",
+        "workspace number 2",
+        "move to workspace next",
+    ];
+    commands.sort_by_key(|command| workspace_order(command));
+    assert_eq!(
+        commands,
+        [
+            "workspace number 2",
+            "workspace number 10",
+            "workspace number 11",
+            "workspace number \"12:web\"",
+            "workspace mail",
+            "move container to workspace number 2",
+            "move container to workspace number 11",
+            "workspace back_and_forth",
+            "move workspace to output left",
+            "move to workspace next",
+        ]
+    );
+}
+
+#[test]
 fn commands_are_described_and_grouped() {
     let described = |command: &str| describe(command).map(|text| text.english());
     assert_eq!(described("kill").as_deref(), Some("Close the window"));
@@ -414,6 +446,15 @@ fn commands_are_described_and_grouped() {
         Some("Move the window to workspace 4")
     );
     assert_eq!(described("exec \"foot\"").as_deref(), Some("Run foot"));
+    assert_eq!(
+        described("move workspace to output left").as_deref(),
+        Some("Move the workspace to the display on the left")
+    );
+    assert_eq!(
+        described("move workspace output up").as_deref(),
+        Some("Move the workspace to the display above")
+    );
+    assert_eq!(described("move workspace to output DP-1"), None);
     // The words sway gives a meaning are not names of workspaces.
     for (command, text) in [
         ("workspace next", "Go to the next workspace"),
@@ -1904,5 +1945,74 @@ fn a_key_of_another_page_is_changed_and_emptied_on_the_page() {
     assert_eq!(
         owned::stored_keys(&line("bindsym Mod4+Shift+x nop"), Modifiers::SUPER),
         "$mod+Shift+x"
+    );
+}
+
+#[test]
+fn the_keys_of_a_named_workspace_are_changed_on_its_page_only() {
+    use crate::registry::workspaces::NAME;
+    let dir = tempfile::tempdir().unwrap();
+    let mut state = state(&dir);
+    state
+        .set(NAME, Some("1"), Value::Text("web".to_owned()), None)
+        .unwrap();
+    let locations = locations();
+    let path = locations.path(crate::registry::ConfigFile::Bindings);
+    let status = status(USER, &locations);
+    let now = Listing::new(&status, &state, &path, None);
+    let rows: Vec<usize> = now
+        .rows()
+        .iter()
+        .enumerate()
+        .filter(|(_, row)| row.kind == (RowKind::Fixed { key: NAME }))
+        .map(|(index, _)| index)
+        .collect();
+    assert_eq!(rows.len(), 2);
+    for row in rows {
+        assert!(!now.rows()[row].editable());
+        assert_eq!(owned::keys_setting(&now.rows()[row].kind), None);
+        assert_eq!(owned::rekey(&now, &[], row, "$mod+F1", None), []);
+        assert_eq!(owned::remove(&now, &[], row), []);
+        assert_eq!(edit::remove(&now, &[], row), Vec::<String>::new());
+    }
+}
+
+#[test]
+fn the_workspace_keys_replace_the_users_and_give_way_to_those_after_ours() {
+    use crate::outputs::keys::{DISPLAY_KEYS, MORE_KEYS};
+    let dir = tempfile::tempdir().unwrap();
+    let mut state = state(&dir);
+    for key in [MORE_KEYS, DISPLAY_KEYS] {
+        state.set(key, None, Value::Bool(true), None).unwrap();
+    }
+    let locations = locations();
+    let path = locations.path(crate::registry::ConfigFile::Bindings);
+    let user = "set $mod Mod4\n\
+        bindsym $mod+Ctrl+1 exec foot\n\
+        include ~/.config/sway/sway-things/*.conf\n\
+        bindsym $mod+Ctrl+Shift+Left exec menu\n";
+    let now = Listing::new(&status(user, &locations), &state, &path, None);
+    let fixed = |key: &'static str| {
+        now.rows()
+            .iter()
+            .filter(move |row| row.kind == (RowKind::Fixed { key }))
+    };
+    assert_eq!(fixed(MORE_KEYS).count(), 20);
+    assert_eq!(fixed(DISPLAY_KEYS).count(), 8);
+    assert!(
+        fixed(MORE_KEYS)
+            .chain(fixed(DISPLAY_KEYS))
+            .all(|row| !row.editable())
+    );
+    let first = fixed(MORE_KEYS).next().unwrap();
+    assert!(first.in_effect);
+    assert_eq!(first.clashes[0].kind, ClashKind::Replaces);
+    assert_eq!(first.clashes[0].source.line, 2);
+    let left = fixed(DISPLAY_KEYS).next().unwrap();
+    assert!(!left.in_effect);
+    assert_eq!(left.clashes[0].kind, ClashKind::ReplacedBy);
+    assert_eq!(
+        left.description().map(|text| text.english()).as_deref(),
+        Some("Move the workspace to the display on the left")
     );
 }

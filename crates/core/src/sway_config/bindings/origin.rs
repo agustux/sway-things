@@ -18,6 +18,10 @@ pub enum Origin {
     /// Sway Things: a binding of a key of another page, by the key of its setting (the keys of
     /// the Screenshots & Clipboard page, [`crate::capture::shortcuts`]).
     Feature(&'static str),
+    /// Sway Things: a binding with fixed keys that a setting of another page makes, by the key
+    /// of that setting (the keys of the named workspaces, [`crate::outputs::names`], and of the
+    /// Workspaces page's switches). Its keys are no setting, so it is changed on that page only.
+    Fixed(&'static str),
     /// Sway Things: the binding of the terminal or the launcher of the Apps & Autostart page, by
     /// the key of its command's setting.
     App(&'static str),

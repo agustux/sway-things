@@ -41,6 +41,7 @@ mod origin;
 
 pub use command::{
     Action, BindCommand, Category, CommandError, Direction, MAX_WORKSPACE, describe,
+    workspace_order,
 };
 pub use file_line::FileLine;
 pub use gesture::{Gesture, GestureError, GestureErrorKind, GestureIdentity, GestureLine};
