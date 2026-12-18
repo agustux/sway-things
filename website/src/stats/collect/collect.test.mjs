@@ -12,6 +12,7 @@ import { lockGraph, normalDependencies } from './deps.mjs';
 import { blobStats, parseCatalog } from './history.mjs';
 import { countLines, language } from './loc.mjs';
 import { area, category, conventional, lineCount } from './paths.mjs';
+import { parseIncremental } from './strata.mjs';
 
 test('sorts paths by kind and area', () => {
   assert.equal(category('crates/core/src/state.rs'), 'code');
@@ -142,4 +143,16 @@ test('counts code, comment and blank lines', () => {
   assert.deepEqual(countLines(rust, language('a.rs').syntax), { code: 1, comments: 4, blanks: 1 });
   const shell = '#!/usr/bin/env bash\n# comment\necho hi\n';
   assert.deepEqual(countLines(shell, language('a.sh').syntax), { code: 2, comments: 1, blanks: 0 });
+});
+
+test('reads incremental blame by commit, with the author and day of each commit', () => {
+  const a = 'a'.repeat(40);
+  const b = 'b'.repeat(40);
+  const out = `${a} 1 1 2\nauthor Ada\nauthor-time ${Date.UTC(2026, 10, 9, 12) / 1000}\nfilename x\n`
+    + `${b} 3 3 1\nauthor Bob\nauthor-time ${Date.UTC(2026, 10, 20, 12) / 1000}\nfilename x\n`
+    + `${a} 4 4 3\nfilename x\n`;
+  const commits = new Map();
+  assert.deepEqual(parseIncremental(out, commits), { [a]: 5, [b]: 1 });
+  assert.deepEqual(commits.get(a), { author: 'Ada', day: '2026-11-09' });
+  assert.deepEqual(commits.get(b), { author: 'Bob', day: '2026-11-20' });
 });

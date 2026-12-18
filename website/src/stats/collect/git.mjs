@@ -57,3 +57,17 @@ export function readBlobs(repo, shas, onBlob) {
     child.stdin.end(shas.map((sha) => `${sha}\n`).join(''));
   });
 }
+
+/** Runs `task` on every item with at most `limit` at a time, and returns the results in order. */
+export async function pool(items, limit, task) {
+  const results = new Array(items.length);
+  let next = 0;
+  const worker = async () => {
+    while (next < items.length) {
+      const i = next++;
+      results[i] = await task(items[i]);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+  return results;
+}

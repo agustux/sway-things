@@ -8,7 +8,7 @@
 # GH_TOKEN set. Without gh, or with --no-github, those charts say that they have no data.
 #
 # A collector that fails leaves its charts without data; with STATS_REQUIRED set, as the deploy does, it fails the
-# script instead.
+# script instead. The blames of the strata chart are cached in website/node_modules/.cache/sway-things-stats.
 #
 # Usage: scripts/collect-stats.sh [--no-github]
 #
@@ -39,7 +39,7 @@ if [[ ! -d website/node_modules/smol-toml ]]; then
   exit 1
 fi
 
-args=(website/public/stats/data)
+args=(website/public/stats/data website/node_modules/.cache/sway-things-stats)
 if ((github)) && ! command -v gh >/dev/null; then
   if [[ -n "${STATS_REQUIRED:-}" ]]; then
     echo "error: needs gh" >&2

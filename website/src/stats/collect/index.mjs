@@ -4,7 +4,7 @@
 // Collects the repository statistics for the /stats/ page into JSON files, one per collector and a meta.json. Run by
 // scripts/collect-stats.sh, which explains the options.
 //
-// Usage: node website/src/stats/collect/index.mjs OUT_DIR [--no-github]
+// Usage: node website/src/stats/collect/index.mjs OUT_DIR CACHE_DIR [--no-github]
 
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -17,11 +17,12 @@ import { git } from './git.mjs';
 import * as github from './github.mjs';
 import * as history from './history.mjs';
 import * as loc from './loc.mjs';
+import * as strata from './strata.mjs';
 
 const repo = fileURLToPath(new URL('../../../../', import.meta.url));
-const [out] = process.argv.slice(2);
-if (!out || out.startsWith('--')) {
-  console.error('usage: index.mjs OUT_DIR [--no-github]');
+const [out, cacheDir] = process.argv.slice(2);
+if (!out || !cacheDir || cacheDir.startsWith('--')) {
+  console.error('usage: index.mjs OUT_DIR CACHE_DIR [--no-github]');
   process.exit(2);
 }
 const withGitHub = !process.argv.includes('--no-github');
@@ -45,6 +46,7 @@ const collectors = {
   churn: async () => write('churn', await churn.collect(repo)),
   deps: async () => write('deps', await deps.collect(repo)),
   loc: async () => write('loc', await loc.collect(repo)),
+  strata: async () => write('strata', await strata.collect(repo, cacheDir)),
 };
 if (withGitHub) {
   collectors.github = async () => write('github', await github.collect(repo));
