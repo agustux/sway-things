@@ -398,6 +398,38 @@ fn swayosd_commands_are_described_with_their_display() {
 }
 
 #[test]
+fn the_bindings_of_workspaces_go_by_number() {
+    let mut commands = vec![
+        "workspace back_and_forth",
+        "move container to workspace number 11",
+        "workspace number 11",
+        "move workspace to output left",
+        "workspace mail",
+        "workspace number \"12:web\"",
+        "move container to workspace number 2",
+        "workspace number 10",
+        "workspace number 2",
+        "move to workspace next",
+    ];
+    commands.sort_by_key(|command| workspace_order(command));
+    assert_eq!(
+        commands,
+        [
+            "workspace number 2",
+            "workspace number 10",
+            "workspace number 11",
+            "workspace number \"12:web\"",
+            "workspace mail",
+            "move container to workspace number 2",
+            "move container to workspace number 11",
+            "workspace back_and_forth",
+            "move workspace to output left",
+            "move to workspace next",
+        ]
+    );
+}
+
+#[test]
 fn commands_are_described_and_grouped() {
     let described = |command: &str| describe(command).map(|text| text.english());
     assert_eq!(described("kill").as_deref(), Some("Close the window"));

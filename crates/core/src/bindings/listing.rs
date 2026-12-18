@@ -20,7 +20,7 @@ use crate::sway_config::Directive;
 use crate::sway_config::bindings::FileLine;
 use crate::sway_config::bindings::Origin;
 use crate::sway_config::bindings::keys::{Key, Modifiers};
-use crate::sway_config::bindings::{Action, Category, describe};
+use crate::sway_config::bindings::{Action, Category, describe, workspace_order};
 use crate::sway_config::bindings::{Identity, Keymap, Kind, Line};
 
 /// What a row of the list is.
@@ -134,6 +134,11 @@ impl Row {
     /// What it does in words, if it is a common command.
     pub fn description(&self) -> Option<Text> {
         self.line.command.as_deref().and_then(describe)
+    }
+
+    /// Where it stands among the bindings of the workspaces ([`workspace_order`]).
+    pub fn workspace_order(&self) -> (u8, u32) {
+        self.line.command.as_deref().map_or((2, 0), workspace_order)
     }
 
     /// Whether Sway Things can change or remove it: a binding of the user's read before the

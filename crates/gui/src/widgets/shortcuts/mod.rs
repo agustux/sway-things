@@ -729,7 +729,8 @@ type GroupRows<'a> = Vec<(usize, &'a Row)>;
 
 /// The groups of the list with the rows of `matching` in them, each with its title and, for a
 /// binding mode, its name: the categories of the default mode (with "other" under "system", so
-/// the list has few groups), then one per mode. Empty groups are left out.
+/// the list has few groups), then one per mode. Empty groups are left out. The rows stand in
+/// the order sway reads them, those of the workspaces by number ([`Row::workspace_order`]).
 fn groups<'a>(
     listing: &Listing,
     matching: &[(usize, &'a Row)],
@@ -739,7 +740,7 @@ fn groups<'a>(
         if category == Category::Other {
             continue;
         }
-        let rows: GroupRows<'a> = matching
+        let mut rows: GroupRows<'a> = matching
             .iter()
             .filter(|(_, row)| {
                 row.mode() == DEFAULT_MODE
@@ -748,6 +749,11 @@ fn groups<'a>(
             })
             .copied()
             .collect();
+        // Going to the workspaces by number, then moving the window there, whatever file binds
+        // them: sway's own keys reach 1 to 10, Sway Things' 11 to 20.
+        if category == Category::Workspaces {
+            rows.sort_by_key(|(_, row)| row.workspace_order());
+        }
         let title = if category == Category::System {
             tr(msg!("System and Other"))
         } else {

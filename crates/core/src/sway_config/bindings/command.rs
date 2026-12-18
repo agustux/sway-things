@@ -706,6 +706,40 @@ pub fn describe(command: &str) -> Option<Text> {
     Some(text)
 }
 
+/// Where a binding of `command` stands among those of the workspaces in the list: going to a
+/// workspace, then moving the window to one, each by number from 1 up and a name without a
+/// number last, then the others (`0` for going, `1` for moving, `2` for the others).
+pub fn workspace_order(command: &str) -> (u8, u32) {
+    const OTHER: (u8, u32) = (2, 0);
+    let Ok(command) = BindCommand::new(command) else {
+        return OTHER;
+    };
+    let parts = command.parts();
+    let Some(words) = parts.first().filter(|_| parts.len() == 1) else {
+        return OTHER;
+    };
+    let lower: Vec<String> = words.iter().map(|word| word.to_ascii_lowercase()).collect();
+    let lower: Vec<&str> = lower.iter().map(String::as_str).collect();
+    let rank = match lower.as_slice() {
+        ["workspace", "number", _] | ["workspace", _] => 0,
+        ["move", "container" | "window", "to", "workspace", .., _]
+        | ["move", "to", "workspace", .., _] => 1,
+        _ => return OTHER,
+    };
+    let Some(name) = words.last() else {
+        return OTHER;
+    };
+    if matches!(
+        name.to_ascii_lowercase().as_str(),
+        "next" | "prev" | "next_on_output" | "prev_on_output" | "back_and_forth" | "current"
+    ) {
+        return OTHER;
+    }
+    // sway's number of a workspace: the digits it starts with (`12:web` is 12).
+    let digits: String = name.chars().take_while(char::is_ascii_digit).collect();
+    (rank, digits.parse().unwrap_or(u32::MAX))
+}
+
 /// What the command line `line` of `exec` does, in words, for the programs people bind most to
 /// media keys, the lock screen, screenshots and leaving sway; `None` for others.
 fn describe_run(line: &str) -> Option<Msg> {

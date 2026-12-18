@@ -26,12 +26,13 @@ click away in the binding's dialog.
 
 - **One list of every binding, one line each:** the user's and those of Sway Things, in few groups by what they do
   (_Windows_, _Workspaces_, _Apps_, _Media_, _System and Other_) and then one per mode (_Mode “resize”_); empty groups
-  are left out. A row says what the binding does in words on the left (_Close the window_, _Raise the volume_, _Lock the
-  screen_, _Take a screenshot of an area_; a command without words shows as it is, in monospace, cut off with its whole
-  text as the tooltip) and its keys as keycaps on the right, right-aligned so they form a column, the way people read
-  them (`Super` + `Shift` + `E`, `Enter` for `Return`, `Volume Up`, `−` for `minus`, a keycode by the key the keyboard
-  gives it). Nothing else is on the row unless there is something to say, and then only as a small sign before the keys,
-  with the reason as its tooltip (and its accessible description):
+  are left out. _Workspaces_ goes by number, whoever binds the keys: going to 1 to 20, then moving the window to 1 to
+  20, then the rest. A row says what the binding does in words on the left (_Close the window_, _Raise the volume_,
+  _Lock the screen_, _Take a screenshot of an area_; a command without words shows as it is, in monospace, cut off with
+  its whole text as the tooltip) and its keys as keycaps on the right, right-aligned so they form a column, the way
+  people read them (`Super` + `Shift` + `E`, `Enter` for `Return`, `Volume Up`, `−` for `minus`, a keycode by the key
+  the keyboard gives it). Nothing else is on the row unless there is something to say, and then only as a small sign
+  before the keys, with the reason as its tooltip (and its accessible description):
   - a **warning sign** when the binding isn't in effect, or only on the lock screen: a later line on the same keys takes
     its place, an unbind of the user's removes it, a keycode binding of the same key wins (the keyboard's keymap tells),
     or a `--locked` binding runs only on the lock screen next to one without it;
