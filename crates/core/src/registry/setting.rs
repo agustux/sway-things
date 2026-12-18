@@ -405,6 +405,23 @@ impl Setting {
         }
     }
 
+    /// The items of the list `value` that the setting's own check takes, if they fit the setting
+    /// together, so a list read from a file keeps them when one item is refused. `None` for
+    /// other values and settings without a check of their own.
+    pub fn fitting_items(&self, value: &Value) -> Option<Value> {
+        let (Some(check), Value::List(items)) = (self.check_text, value) else {
+            return None;
+        };
+        let kept = Value::List(
+            items
+                .iter()
+                .filter(|item| check(item).is_ok())
+                .cloned()
+                .collect(),
+        );
+        self.check(&kept).is_ok().then_some(kept)
+    }
+
     /// The hint an empty text field shows, e.g. what an empty value stands for.
     pub fn placeholder(&self) -> Option<Msg> {
         self.placeholder

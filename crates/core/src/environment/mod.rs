@@ -31,7 +31,7 @@ use crate::manifest::HEADER;
 use crate::manifest::Wanted;
 use crate::paths::Dirs;
 use crate::registry::environment::{VARIABLES, is_variable_name};
-use crate::registry::{Registry, Variable};
+use crate::registry::{Registry, Setting, Variable};
 use crate::state::State;
 
 /// The name of the file, sorted among the files of environment.d: the systemd documentation
@@ -58,12 +58,15 @@ pub fn path(dirs: &Dirs) -> PathBuf {
 }
 
 /// The variables the settings in `state` write, in the order of the registry, the user's own
-/// ([`VARIABLES`]) last. A name written by two settings keeps the later value. A variable with a name environment.d can't take, or with
-/// a value that holds a line break or another control character, is left out.
+/// ([`VARIABLES`]) last. A name written by two settings keeps the later value. A user's own
+/// variable whose name a setting writes is left out, so the setting's value counts. A variable
+/// with a name environment.d can't take, or with a value that holds a line break or another
+/// control character, is left out.
 pub fn variables(registry: &Registry, state: &State) -> Vec<Variable> {
     let mut variables: Vec<Variable> = Vec::new();
     let editor = registry.iter().filter(|setting| setting.key() == VARIABLES);
     let others = registry.iter().filter(|setting| setting.key() != VARIABLES);
+    let mut by_settings = 0;
     for setting in others.chain(editor) {
         let Some(mapping) = setting.environment() else {
             continue;
@@ -72,8 +75,20 @@ pub fn variables(registry: &Registry, state: &State) -> Vec<Variable> {
             .get(setting.key(), None)
             .cloned()
             .unwrap_or_else(|| setting.default_value());
+        let users = setting.key() == VARIABLES;
+        if users {
+            by_settings = variables.len();
+        }
         for variable in mapping.variables(&value) {
             if !is_variable_name(&variable.name) || variable.value.chars().any(char::is_control) {
+                continue;
+            }
+            if users
+                && variables
+                    .iter()
+                    .take(by_settings)
+                    .any(|other| other.name == variable.name)
+            {
                 continue;
             }
             variables.retain(|other| other.name != variable.name);
@@ -81,6 +96,26 @@ pub fn variables(registry: &Registry, state: &State) -> Vec<Variable> {
         }
     }
     variables
+}
+
+/// The setting that writes the variable `name` in place of the user's own of that name in
+/// `state` ([`variables`]): the one that owns the name, while it writes it.
+pub fn written_instead<'a>(
+    registry: &'a Registry,
+    state: &State,
+    name: &str,
+) -> Option<&'a Setting> {
+    let owner = registry.environment_owner(name)?;
+    let mapping = owner.environment()?;
+    let value = state
+        .get(owner.key(), None)
+        .cloned()
+        .unwrap_or_else(|| owner.default_value());
+    mapping
+        .variables(&value)
+        .iter()
+        .any(|variable| variable.name == name)
+        .then_some(owner)
 }
 
 /// The value as environment.d writes it: as it is where that is unambiguous, else in double

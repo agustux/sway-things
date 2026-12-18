@@ -42,6 +42,34 @@ The Windows page sets the borders, colors, gaps and title bars of tiled windows,
   while they differ. Its open windows follow every change at once; ✕ removes it, and they follow all windows again. The
   picker is reusable for later per-app rules.
 
+## Apps Look & Feel
+
+The page sets how apps draw themselves: the style, the GTK theme, the look of Qt apps, the icons, the fonts and their
+rendering. Every row but the look of Qt apps is a GSettings key, live for the apps that read it; a row without a value
+of Sway Things' own shows what GSettings has now ([GSettings](Backends-Desktop-Integration.md#gsettings)).
+
+```text
+STYLE
+Style                                                   [No preference ▾]
+GTK theme                                                     [Adwaita ▾]
+Qt apps                                                     [Qt's own ▾]
+Sets QT_QPA_PLATFORMTHEME. “Follow the style” turns Qt 6 apps dark with the style.
+Icons                                                         [Adwaita ▾]
+FONTS            Interface · Documents · Monospace · Text size
+FONT RENDERING   Smoothing · Hinting · Subpixel order
+```
+
+- **Notes at the top:** GSettings has no `org.gnome.desktop.interface` or dconf isn't installed (nothing on the page
+  reaches apps then); no Settings portal reports the style (install xdg-desktop-portal-gtk); the session didn't read
+  Sway Things' environment.d file, with the line to run before sway starts, as on Region & Time.
+- **GTK theme and icons:** drop-downs of the installed themes, the icon themes with a few of their icons.
+- **Qt apps:** _Qt's own_ (the default, writes nothing), _Follow the style_ (Qt 6 apps follow _Style_ live), _Like GTK
+  apps_ (Qt 6 apps take the colors of the GTK theme), _qt5ct and qt6ct_, _Kvantum_. A look no Qt can load is insensitive
+  in the list, with the packages it needs. Below the row: the look in use isn't installed, with the command to copy, or
+  _Qt 6 apps only_ / _Qt 5 apps only_; for qt5ct and qt6ct and for Kvantum a button opens qt6ct (else qt5ct) or Kvantum
+  Manager, where their colors and theme are picked. Whether Kvantum is dark is the theme picked there. The look applies
+  after re-login (the row's badge), and a later environment.d file that sets the variable again shows below the row.
+
 ## Bar
 
 Waybar, the bar most sway users run, set up without editing JSON and CSS by hand; swaybar as the alternative. A beginner

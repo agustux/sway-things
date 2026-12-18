@@ -8,8 +8,12 @@
 //!
 //! The defaults are those of the schema in `gsettings-desktop-schemas` 48 (Debian 13), shown
 //! only where GSettings can't be read.
+//!
+//! Qt apps read no GSettings: the look of Qt apps ([`QT_THEME`]) is the platform theme and the
+//! style they are told in Sway Things' environment.d file ([`crate::environment`]).
 
-use super::{Choice, Font, Page, Setting, ValueError, When};
+use super::environment::Variable;
+use super::{Apply, Choice, Font, Page, Setting, Value, ValueError, When};
 use crate::msg;
 
 /// The schema of the keys GTK apps read for their look: cursor, theme, icons, fonts, style.
@@ -26,6 +30,23 @@ const STYLE: &str = "look.style";
 const ANTIALIASING: &str = "look.antialiasing";
 /// The text size.
 pub const TEXT_SCALE: &str = "look.text_scale";
+/// The look of Qt apps: the platform theme, and the style for Kvantum.
+pub const QT_THEME: &str = "look.qt_theme";
+
+/// The variable that names the platform theme Qt loads.
+pub const PLATFORM_THEME: &str = "QT_QPA_PLATFORMTHEME";
+/// The variable that names the style every Qt app uses.
+pub const STYLE_OVERRIDE: &str = "QT_STYLE_OVERRIDE";
+
+/// The choices of [`QT_THEME`]; `default` writes nothing, so Qt picks by itself.
+pub const QT_THEMES: &[Choice] = &[
+    // TRANSLATORS: Qt apps look as Qt makes them without a theme set.
+    Choice::new("default", msg!("Qt's own")),
+    Choice::new("portal", msg!("Follow the style")),
+    Choice::new("gtk", msg!("Like GTK apps")),
+    Choice::new("qtct", msg!("qt5ct and qt6ct")),
+    Choice::new("kvantum", msg!("Kvantum")),
+];
 
 const STYLES: &[Choice] = &[
     // TRANSLATORS: No light or dark style asked for: apps choose, most of them light.
@@ -75,6 +96,31 @@ fn check_font(font: &str) -> Result<(), ValueError> {
     Ok(())
 }
 
+/// The variables of the choice in `value`:
+///
+/// - `portal`: `xdgdesktopportal`, which takes the light or dark style from the Settings portal
+///   (Qt 6) and opens the portal's file dialogs;
+/// - `gtk`: `gtk3`, the colors of the GTK theme (Qt 6.5 and later) and GTK's dialogs;
+/// - `qtct`: `qt5ct`, which qt5ct (Qt 5) and qt6ct (Qt 6) both answer to;
+/// - `kvantum`: the style `kvantum` with the portal's platform theme. The theme chosen in Kvantum
+///   Manager decides whether it is dark.
+fn qt_theme(value: &Value) -> Vec<Variable> {
+    let Value::Choice(id) = value else {
+        return Vec::new();
+    };
+    let theme = |name: &str| Variable::literal(PLATFORM_THEME, name);
+    match id.as_str() {
+        "portal" => vec![theme("xdgdesktopportal")],
+        "gtk" => vec![theme("gtk3")],
+        "qtct" => vec![theme("qt5ct")],
+        "kvantum" => vec![
+            theme("xdgdesktopportal"),
+            Variable::literal(STYLE_OVERRIDE, "kvantum"),
+        ],
+        _ => Vec::new(),
+    }
+}
+
 #[expect(
     clippy::too_many_lines,
     reason = "one builder per setting, read best as a list"
@@ -111,6 +157,27 @@ pub(super) fn settings() -> Vec<Setting> {
             ])
             .check_text(check_theme)
             .gsettings(INTERFACE, "gtk-theme")
+            .build(),
+        Setting::choice(QT_THEME, Page::AppsLookFeel, "default", QT_THEMES)
+            .section(msg!("Style"))
+            .title(msg!("Qt apps"))
+            .subtitle(msg!(
+                "Sets QT_QPA_PLATFORMTHEME. \u{201c}Follow the style\u{201d} turns Qt 6 apps dark \
+                 with the style."
+            ))
+            .apply(Apply::Relogin)
+            .environment(&[PLATFORM_THEME, STYLE_OVERRIDE], qt_theme)
+            .keywords(&[
+                msg!("QT_QPA_PLATFORMTHEME"),
+                msg!("QT_STYLE_OVERRIDE"),
+                msg!("Qt"),
+                msg!("KDE apps"),
+                msg!("qt5ct"),
+                msg!("qt6ct"),
+                msg!("Kvantum"),
+                msg!("dark mode"),
+                msg!("theme"),
+            ])
             .build(),
         Setting::text(ICON_THEME, Page::AppsLookFeel, "Adwaita")
             .section(msg!("Style"))
@@ -234,6 +301,29 @@ pub(super) fn settings() -> Vec<Setting> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn each_qt_theme_names_its_plugin() {
+        let variables = |id: &str| -> Vec<(String, String)> {
+            qt_theme(&Value::Choice(id.to_owned()))
+                .into_iter()
+                .map(|variable| (variable.name, variable.value))
+                .collect()
+        };
+        let theme = |name: &str| (PLATFORM_THEME.to_owned(), name.to_owned());
+        assert_eq!(variables("default"), []);
+        assert_eq!(variables("portal"), [theme("xdgdesktopportal")]);
+        assert_eq!(variables("gtk"), [theme("gtk3")]);
+        assert_eq!(variables("qtct"), [theme("qt5ct")]);
+        assert_eq!(
+            variables("kvantum"),
+            [
+                theme("xdgdesktopportal"),
+                (STYLE_OVERRIDE.to_owned(), "kvantum".to_owned())
+            ]
+        );
+        assert_eq!(variables("unknown"), []);
+    }
 
     #[test]
     fn theme_names_are_directory_names() {

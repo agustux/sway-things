@@ -14,7 +14,8 @@ setting takes its key as it is: its name says what the key turns on, and its def
 by default is a switch that starts on (`enable-animations` is _Animations_, not _Reduce animations_), so the row,
 `sway-things get` and `gsettings get` always say the same.
 
-- **Only in GSettings:** the settings of Apps Look & Feel (`look.*`) and Accessibility (`accessibility.*`, also in
+- **Only in GSettings:** the settings of Apps Look & Feel (`look.*`, except the look of Qt apps, which is environment
+  variables, see [Environment](#environment)) and Accessibility (`accessibility.*`, also in
   `org.gnome.desktop.a11y.interface`) have no sway directive. Without a stored value, their row and `sway-things get`
   show what GSettings has now (`SettingView::with_desktop`, source _GSettings_), so a theme picked with another tool is
   what the page says; the app follows changes of the schema while it runs. A change of the cursor theme shows sway's
@@ -244,6 +245,14 @@ whose settings are environment variables. The facts behind it are in the
   app has no Wayland support: `QT_QPA_PLATFORM=wayland;xcb`, `SDL_VIDEODRIVER=wayland,x11`,
   `_JAVA_AWT_WM_NONREPARENTING=1`, `ELECTRON_OZONE_PLATFORM_HINT=auto`. Firefox, Chromium 140 and Electron 38 need
   nothing.
+- **The look of Qt apps** (`look.qt_theme` on Apps Look & Feel, owns `QT_QPA_PLATFORMTHEME` and `QT_STYLE_OVERRIDE`):
+  `default` writes nothing, `portal` writes `QT_QPA_PLATFORMTHEME=xdgdesktopportal` (Qt 6 apps follow the style, live
+  from Qt 6.7 on), `gtk` writes `gtk3` (the colors of the GTK theme in Qt 6.5 and later), `qtct` writes `qt5ct`, which
+  qt5ct and qt6ct both answer to, and `kvantum` writes `xdgdesktopportal` and `QT_STYLE_OVERRIDE=kvantum`. Kvantum's
+  theme, and with it whether apps are dark, is the one picked in Kvantum Manager; qt5ct's and qt6ct's palette is their
+  own. Sway Things writes neither program's file. `look::qt` tells which Qt finds the plugin of each look in the
+  distributions' plugin directories (`platformthemes/`, `styles/`), the packages that install it and the program that
+  sets it up (qt6ct before qt5ct, Kvantum Manager); the app reads them once at startup (`themes::preload`).
 - **The user's own variables** (`environment.variables`, a list of `NAME=value`): written after the variables of every
   other setting, as typed. `environment::syntax` (defined in `registry::environment::syntax`) reads environment.d's
   syntax as systemd's generator does (comments, quotes only at the start of a value, backslashes, lines that go on after
@@ -251,11 +260,14 @@ whose settings are environment variables. The facts behind it are in the
   `${NAME:+alternate}` and `$$`. A typed value is held to more: one line, quotes closed, no `\` at its end, not empty,
   and every `${…}` closed and of those forms (`syntax::check_value`). The name is refused where the session sets it
   itself (`HOME`, `USER`, `LOGNAME`, `SHELL`, `XDG_RUNTIME_DIR`, `XDG_SESSION_*`, `XDG_CURRENT_DESKTOP`,
-  `WAYLAND_DISPLAY`, `DISPLAY`, `SWAYSOCK`, `I3SOCK`, `DBUS_SESSION_BUS_ADDRESS`) and where a setting owns it (a switch
-  of the page, `LANG` and `LC_*` of Region & Time); `PATH` must keep `$PATH` or `/usr/bin`. `PATH`, `LD_PRELOAD`,
-  `LD_LIBRARY_PATH`, `XDG_CONFIG_HOME`, `XDG_DATA_DIRS` and `XDG_CONFIG_DIRS` are taken with a warning. The check is the
-  setting's `check_text`, so the CLI and a hand-edited `settings.toml` are held to it too; the CLI splits a list at
-  commas, so a value with a comma is set in the app.
+  `WAYLAND_DISPLAY`, `DISPLAY`, `SWAYSOCK`, `I3SOCK`, `DBUS_SESSION_BUS_ADDRESS`) and, in the editor, where a setting
+  owns it (a switch of the page, `LANG` and `LC_*` of Region & Time, `QT_QPA_PLATFORMTHEME` and `QT_STYLE_OVERRIDE` of
+  Apps Look & Feel); `PATH` must keep `$PATH` or `/usr/bin`. A stored item with an owned name stays valid
+  (`check_stored`, set before the setting took the name, or through the CLI): it is written while the setting writes no
+  variable of that name, and left out once it does (`environment::written_instead`), with a warning on its line. `PATH`,
+  `LD_PRELOAD`, `LD_LIBRARY_PATH`, `XDG_CONFIG_HOME`, `XDG_DATA_DIRS` and `XDG_CONFIG_DIRS` are taken with a warning.
+  The stored check is the setting's `check_text`, so the CLI and a hand-edited `settings.toml` are held to it too; the
+  CLI splits a list at commas, so a value with a comma is set in the app.
 - **Variables set elsewhere** (`environment::files`): every `.conf` file of `~/.config/environment.d`, `/etc`, `/run`,
   `/usr/local/lib` and `/usr/lib/environment.d` in systemd's order, with what Sway Things will write in place of its own
   file. For each line, the later line that replaces it (one that sets the name again without referring to it; one that

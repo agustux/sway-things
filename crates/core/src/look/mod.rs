@@ -32,6 +32,7 @@
 //! assert_eq!(icons, ["Papirus"]);
 //! ```
 
+pub mod qt;
 #[cfg(test)]
 mod tests;
 

@@ -271,9 +271,13 @@
 - **Cursor & Tablet and Apps Look & Feel** (`crates/gui/src/widgets/cursor.rs`, `look.rs`): rows from the registry with
   page parts that `PageView` adds: drop-downs of the installed cursor themes (each with its arrow) and of the sizes the
   picked theme ships, of the screens a tablet or touchscreen can map to (following the outputs), of the installed GTK
-  themes and of the icon themes (each with a few of its icons); and notes at the top of Apps Look & Feel when GSettings
-  has no `org.gnome.desktop.interface` or no Settings portal reports the style
-  ([GSettings](Backends-Desktop-Integration.md#gsettings)). The installed themes and the arrow of each cursor theme come
+  themes and of the icon themes (each with a few of its icons); notes at the top of Apps Look & Feel when GSettings has
+  no `org.gnome.desktop.interface` or no Settings portal reports the style
+  ([GSettings](Backends-Desktop-Integration.md#gsettings)), and when the session didn't read Sway Things' environment.d
+  file (`environment::note`). The looks of Qt apps that no Qt can load are insensitive in their drop-down with the
+  packages they need (`SettingRow::mark_unavailable`, shared with the output chooser of the Environment page); below the
+  row (`look::below`), the command that installs the look in use, or which Qt alone loads it, and a button that opens
+  qt6ct, qt5ct or Kvantum Manager. The installed themes, the looks of Qt apps and the arrow of each cursor theme come
   from `crates/gui/src/themes.rs`, read once at startup in `gio::spawn_blocking` while the model loads
   (`themes::preload`), before the window is built; the rows and indicators that name a theme take its title from there
   too.

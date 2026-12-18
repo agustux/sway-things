@@ -920,6 +920,62 @@ impl SettingRow {
         }
     }
 
+    /// Draws the items of a choice's drop-down with `why` each can't be picked below its label,
+    /// insensitive: `why` takes the id of a choice and says why, or `None` for one that can be
+    /// picked. It is asked each time the list is drawn.
+    pub fn mark_unavailable(&self, why: impl Fn(&str) -> Option<String> + 'static) {
+        let (Some(dropdown), Some(setting)) = (self.choice_dropdown(), self.setting()) else {
+            return;
+        };
+        let sway_things_core::registry::Kind::Choice { choices, .. } = setting.kind() else {
+            return;
+        };
+        let ids: Vec<&'static str> = choices.iter().map(|choice| choice.id).collect();
+        let factory = gtk::SignalListItemFactory::new();
+        factory.connect_setup(|_, item| {
+            let Some(item) = item.downcast_ref::<gtk::ListItem>() else {
+                return;
+            };
+            let label = gtk::Label::new(None);
+            label.set_xalign(0.0);
+            let reason = gtk::Label::new(None);
+            reason.set_xalign(0.0);
+            reason.add_css_class(style::DIM);
+            let content = gtk::Box::new(gtk::Orientation::Vertical, 2);
+            content.append(&label);
+            content.append(&reason);
+            item.set_child(Some(&content));
+        });
+        factory.connect_bind(move |_, item| {
+            let Some(item) = item.downcast_ref::<gtk::ListItem>() else {
+                return;
+            };
+            let title = item
+                .item()
+                .and_downcast::<gtk::StringObject>()
+                .map(|object| object.string().to_string())
+                .unwrap_or_default();
+            let why = usize::try_from(item.position())
+                .ok()
+                .and_then(|index| ids.get(index))
+                .and_then(|id| why(id));
+            let Some(content) = item.child() else {
+                return;
+            };
+            if let Some(label) = content.first_child().and_downcast::<gtk::Label>() {
+                label.set_text(&title);
+            }
+            if let Some(reason) = content.last_child().and_downcast::<gtk::Label>() {
+                reason.set_text(why.as_deref().unwrap_or_default());
+                reason.set_visible(why.is_some());
+            }
+            content.set_sensitive(why.is_none());
+            item.set_activatable(why.is_none());
+            item.set_selectable(why.is_none());
+        });
+        dropdown.set_list_factory(Some(&factory));
+    }
+
     /// Opens GTK's font dialog at the font in effect and sends the font picked there.
     fn pick_font(&self, button: &gtk::Button) {
         let Some(label) = button.child().and_downcast::<gtk::Label>() else {

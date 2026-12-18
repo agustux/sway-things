@@ -316,7 +316,9 @@ filter, ICC profile) · 🟡 custom modes / modelines · 🟡 show which profile
 - [x] 🟢 GTK theme, icon theme, font (gsettings): the installed themes as drop-downs, the icon themes with a few of
       their icons, the interface, document and monospace fonts with GTK's font dialog
 - [x] 🟢 Dark / light preference (`color-scheme`)
-- [ ] 🟡 Qt theming (`QT_QPA_PLATFORMTHEME`, qt5ct/qt6ct, Kvantum) via our `environment.d` file
+- [x] 🟡 Qt theming (`QT_QPA_PLATFORMTHEME`, qt5ct/qt6ct, Kvantum) via our `environment.d` file: Qt's own, follow the
+      style (`xdgdesktopportal`), like GTK apps (`gtk3`), qt5ct and qt6ct, Kvantum (`QT_STYLE_OVERRIDE`); the looks that
+      aren't installed insensitive, a button that opens qt6ct, qt5ct or Kvantum Manager
 - [x] 🟢 Font rendering: antialiasing, hinting, subpixel order
 - [x] 🟢 Text scaling factor
 - [ ] 🟡 Automatic dark mode by time of day (darkman backend)

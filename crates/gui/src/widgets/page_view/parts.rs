@@ -65,6 +65,7 @@ pub(super) fn before_rows(
         }
         Page::AppsLookFeel => {
             body.append(&look::note());
+            body.append(&environment::note(model));
             Before::default()
         }
         Page::Accessibility => {
@@ -247,8 +248,8 @@ pub(super) fn above(model: &Model, page: Page, row: &SettingRow) -> Vec<gtk::Wid
 
 /// The widgets of `page` below `row`, in the row's list: the Keyboard page's layout list and
 /// option browser, what the keys of a media key switch replace on Keyboard Shortcuts, what the
-/// keys of the terminal and the launcher do now on Apps & Autostart, the notes of Screenshots &
-/// Clipboard, the lists of swaync's widgets and buttons on Notifications, the notes of the night
+/// keys of the terminal and the launcher do now on Apps & Autostart, the notes and the button of
+/// the look of Qt apps on Apps Look & Feel, the notes of Screenshots & Clipboard, the lists of swaync's widgets and buttons on Notifications, the notes of the night
 /// light, which line of another environment.d file replaces a variable of a setting; the Bar
 /// page's status of the bar, displays, module chips and presets; the workspaces with gaps of
 /// their own below the outer gaps of the Windows page, and the note below its
@@ -259,6 +260,7 @@ pub(super) fn below(model: &Model, page: Page, row: &SettingRow) -> Vec<gtk::Wid
     }
     let mut widgets = keyboard::below(model, row);
     widgets.extend(environment::below(model, row));
+    widgets.extend(look::below(model, row));
     widgets.extend(shortcuts::below(model, row));
     widgets.extend(apps::below(model, row));
     widgets.extend(capture::below(model, row));

@@ -85,8 +85,10 @@ position = "1920,0"
   file and key, never silently dropped, and the rest still loads: unknown keys, values of the wrong type or out of
   range, entries of `device` that aren't device identifiers, of `display` that can't name an output, of `collection`
   that aren't collection names, of `workspace` that can't name a workspace or of `app_rule` that can't name an app, and
-  settings in such a table that can't be set for it. The lines stay in the file. A save only changes the lines of the
-  settings that changed; comments, order, formatting and unknown keys survive.
+  settings in such a table that can't be set for it. A list whose own check refuses some items keeps the others
+  (`Setting::fitting_items`), so one refused environment variable doesn't take the rest with it. The lines stay in the
+  file. A save only changes the lines of the settings that changed; comments, order, formatting and unknown keys
+  survive.
 - **Schema version:** a top-level `version = 1` key, for migrations. A file without it loads as version 1, and the first
   save adds the line. A file with another version, a syntax error or one that can't be read is reported and left alone:
   nothing in it is in effect, and it is never written. The other file keeps working.

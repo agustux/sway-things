@@ -12,7 +12,9 @@
 //! The Environment page has the switches that make older apps use Wayland, each one fixed
 //! variable with a value that falls back to X11 where an app has no Wayland support, and the
 //! user's own variables ([`VARIABLES`]), in environment.d's syntax, guarded so a typo can't
-//! break the next login.
+//! break the next login. The editor refuses a name that a setting owns ([`check_variable`]), but
+//! a stored item with such a name stays valid ([`check_stored`]): it is written while the setting
+//! writes no variable of that name, and the setting's own takes its place once it does.
 
 use super::read::ReadError;
 use super::sway::{ConfigFile, Context, Directive, RenderError};
@@ -223,15 +225,34 @@ pub fn check_name(name: &str) -> Result<(), VariableError> {
     Ok(())
 }
 
-/// Checks an item of [`VARIABLES`]: `NAME=value` with a name [`check_name`] takes and a value in
-/// environment.d's syntax ([`syntax::check_value`]); a `PATH` must keep `$PATH` or `/usr/bin`.
+/// Checks an item of [`VARIABLES`] as the editor adds or changes it: `NAME=value` with a name
+/// [`check_name`] takes, and a value as [`check_stored`] wants it.
 ///
 /// # Errors
 ///
 /// Why it is refused.
 pub fn check_variable(item: &str) -> Result<(), VariableError> {
-    let (name, value) = split(item).ok_or(VariableError::NotAnAssignment)?;
+    let (name, _) = split(item).ok_or(VariableError::NotAnAssignment)?;
     check_name(name)?;
+    check_stored(item)
+}
+
+/// Checks a stored item of [`VARIABLES`]: `NAME=value` with a valid name that the session doesn't
+/// set and a value in environment.d's syntax ([`syntax::check_value`]); a `PATH` must keep
+/// `$PATH` or `/usr/bin`. A name a setting owns passes: the item counts while that setting writes
+/// no variable of the name ([`crate::environment::variables`]).
+///
+/// # Errors
+///
+/// Why it is refused.
+pub fn check_stored(item: &str) -> Result<(), VariableError> {
+    let (name, value) = split(item).ok_or(VariableError::NotAnAssignment)?;
+    if !is_variable_name(name) {
+        return Err(VariableError::NotAName);
+    }
+    if listed(&SESSION, name) {
+        return Err(VariableError::Session);
+    }
     syntax::check_value(value).map_err(VariableError::Syntax)?;
     if name == "PATH" {
         let value = syntax::unquote(value);
@@ -246,13 +267,13 @@ pub fn check_variable(item: &str) -> Result<(), VariableError> {
     Ok(())
 }
 
-/// The check of the items of [`VARIABLES`].
+/// The check of the stored items of [`VARIABLES`].
 ///
 /// # Errors
 ///
-/// [`ValueError::NotAVariable`] with what [`check_variable`] found.
+/// [`ValueError::NotAVariable`] with what [`check_stored`] found.
 pub fn check_item(item: &str) -> Result<(), ValueError> {
-    check_variable(item).map_err(ValueError::NotAVariable)
+    check_stored(item).map_err(ValueError::NotAVariable)
 }
 
 /// What to keep in mind before setting `name`, for the variables that every program depends on
@@ -272,14 +293,14 @@ pub fn warning(name: &str) -> Option<Msg> {
     }
 }
 
-/// The variables of the editor: the items that pass [`check_variable`], written as they are.
+/// The variables of the editor: the items that pass [`check_stored`], written as they are.
 fn edited(value: &Value) -> Vec<Variable> {
     let Value::List(items) = value else {
         return Vec::new();
     };
     items
         .iter()
-        .filter(|item| check_variable(item).is_ok())
+        .filter(|item| check_stored(item).is_ok())
         .filter_map(|item| split(item))
         .map(|(name, value)| Variable {
             name: name.to_owned(),
