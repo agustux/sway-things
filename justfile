@@ -45,6 +45,11 @@ fmt:
 website mode="":
     {{ if mode == "preview" { "npm --prefix website run build && npm --prefix website run preview:host" } else if mode == "host" { "npm --prefix website run dev:host" } else { "npm --prefix website run dev" } }}
 
+# Collect the repository statistics, then serve the website with live reload; the stats page is /stats/
+website-stats *args:
+    scripts/collect-stats.sh {{ args }}
+    npm --prefix website run dev
+
 # Build the binaries, the merged metadata and the translations for PREFIX (default /usr/local)
 build *args:
     scripts/build.sh {{ args }}

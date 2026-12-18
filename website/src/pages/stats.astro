@@ -1,0 +1,604 @@
+---
+// SPDX-FileCopyrightText: 2026 Sway Things contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+// Numbers about the repository and its GitHub project. No page links here and search engines are asked to skip it: it
+// is reached by its address. The cards are static, the script (src/stats/app.mjs) draws each chart when it scrolls into
+// view, from the JSON files scripts/collect-stats.sh writes to /stats/data/.
+import { existsSync, readdirSync } from 'node:fs';
+
+import Header from '../components/Header.astro';
+import Base from '../layouts/Base.astro';
+import { charts, sections } from '../stats/charts/index.mjs';
+
+const groups = sections
+  .map(([id, title]) => ({ id, title, charts: charts.filter((chart) => chart.section === id) }))
+  .filter((group) => group.charts.length);
+
+// The data files that were collected: the script fetches only these, so a copy built without them makes no requests
+// that fail.
+const dataDir = import.meta.env.STATS_DATA;
+const collected = existsSync(dataDir)
+  ? readdirSync(dataDir).filter((file) => file.endsWith('.json')).map((file) => file.slice(0, -'.json'.length))
+  : [];
+---
+
+<Base
+  title="Repository Stats · Sway Things"
+  description="Numbers about the Sway Things repository: commits, code, the Feature Catalog, pull requests and CI."
+  noindex
+>
+  <Header />
+  <main class="stats" data-files={JSON.stringify(collected)}>
+    <div class="intro">
+      <h1>Repository Stats</h1>
+      <p>Numbers about the repository and its project on GitHub, collected when the site was last built.</p>
+      <p class="meta" id="stats-meta"></p>
+      <noscript><p>The charts need JavaScript.</p></noscript>
+    </div>
+    <nav class="sections" aria-label="Chart sections">
+      <ul>
+        {groups.map(({ id, title }) => <li><a href={`#${id}`}>{title}</a></li>)}
+      </ul>
+    </nav>
+    {groups.map(({ id, title, charts }) => (
+      <section id={id} aria-labelledby={`${id}-heading`}>
+        <h2 id={`${id}-heading`}>{title}</h2>
+        <div class="grid">
+          {charts.map((chart) => (
+            <article class:list={['card', { wide: chart.wide }]} id={chart.id} aria-labelledby={`${chart.id}-title`}>
+              <div class="card-head">
+                <h3 id={`${chart.id}-title`}>{chart.title}</h3>
+                <div class="tools">
+                  <div class="views"></div>
+                  {!chart.plain && (
+                    <>
+                      <fieldset class="segmented show-as" disabled>
+                        <legend class="visually-hidden">{chart.title}: show as</legend>
+                        <label data-tip="Chart">
+                          <input type="radio" name={`${chart.id}-show-as`} value="chart" aria-label="Chart" checked />
+                          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13.5V9M8 13.5V3M13 13.5V6.5" /></svg>
+                        </label>
+                        <label data-tip="Table">
+                          <input type="radio" name={`${chart.id}-show-as`} value="table" aria-label="Table" />
+                          <svg viewBox="0 0 16 16" aria-hidden="true">
+                            <rect x="2" y="2.75" width="12" height="10.5" rx="2" />
+                            <path d="M2 6.5h12M2 10h12M6.5 6.5v6.75" />
+                          </svg>
+                        </label>
+                      </fieldset>
+                      <button
+                        type="button"
+                        class="icon save-png"
+                        aria-label="Download as PNG"
+                        data-tip="Download as PNG"
+                        disabled
+                      >
+                        <svg viewBox="0 0 16 16" aria-hidden="true">
+                          <path d="M8 2.5v8M4.75 7.25 8 10.5l3.25-3.25M3 13.5h10" />
+                        </svg>
+                      </button>
+                    </>
+                  )}
+                </div>
+              </div>
+              <p class="description">{chart.description}</p>
+              <div class="key-row">
+                <div class="legend" role="group" aria-label={`${chart.title}: series`}></div>
+                <p class="note"></p>
+              </div>
+              <div class="plot" style={`--height: ${chart.height}px`} role="img" aria-label={chart.title}></div>
+              {!chart.plain && <div class="table" style={`--height: ${chart.height}px`} tabindex="0" hidden></div>}
+            </article>
+          ))}
+        </div>
+      </section>
+    ))}
+  </main>
+</Base>
+
+<script>
+import '../stats/app.mjs';
+</script>
+
+<style>
+/* The chart colors (src/stats/theme.mjs reads them). The categorical slots are checked for color vision deficiencies
+   and contrast on both surfaces; in light, a few sit below 3:1, so every chart has its table view. */
+.stats {
+  --stats-surface: #fbfbfa;
+  --stats-deep: #e9e9e6;
+  --stats-border: rgb(58 63 68 / 0.14);
+  --stats-grid: #dededa;
+  --stats-ink: var(--ink);
+  --stats-ink-muted: var(--ink-muted);
+  --stats-other: var(--slate);
+  /* The picked choice of a control, on the page color in both schemes. */
+  --stats-pick: color-mix(in srgb, var(--heading) 12%, var(--page));
+  --series-1: #257de0;
+  --series-2: #f47230;
+  --series-3: #00b894;
+  --series-4: #f2a600;
+  --series-5: #ee7fac;
+  --series-6: #008a17;
+  --series-7: #6a4ce2;
+  --series-8: #ec4647;
+}
+
+@media (prefers-color-scheme: dark) {
+  .stats {
+    --stats-surface: #26292d;
+    --stats-deep: #1d2023;
+    --stats-border: rgb(240 240 238 / 0.1);
+    --stats-grid: #3a3f44;
+    --series-1: #338ced;
+    --series-2: #e76624;
+    --series-3: #00a888;
+    --series-4: #d28e05;
+    --series-5: #e24d8b;
+    --series-6: #0aac23;
+    --series-7: #9887ef;
+    --series-8: #eb6263;
+  }
+}
+
+.stats {
+  flex: 1;
+  width: 100%;
+  max-width: calc(1240px + 2 * var(--gutter));
+  margin: 0 auto;
+  padding: clamp(16px, 4vw, 40px) var(--gutter) 64px;
+}
+
+.intro h1 {
+  font-size: clamp(2rem, 5vw, 3rem);
+  letter-spacing: -0.03em;
+}
+
+.intro p {
+  max-width: var(--measure);
+  margin: 12px 0 0;
+}
+
+.intro .meta {
+  color: var(--ink-muted);
+  font-size: 0.9rem;
+}
+
+.intro .meta:empty {
+  display: none;
+}
+
+.sections {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  margin: 24px calc(-1 * var(--gutter)) 0;
+  padding: 10px var(--gutter);
+  background: color-mix(in srgb, var(--page) 92%, transparent);
+  backdrop-filter: blur(6px);
+}
+
+.sections ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sections a {
+  display: block;
+  padding: 4px 12px;
+  border-radius: 999px;
+  color: var(--heading);
+  font-weight: 600;
+  font-size: 0.9rem;
+  text-decoration: none;
+}
+
+.sections a:hover {
+  background: var(--stats-deep);
+}
+
+section {
+  scroll-margin-top: 64px;
+}
+
+h2 {
+  margin: 40px 0 16px;
+  font-size: 1.5rem;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 520px), 1fr));
+  gap: 16px;
+}
+
+.card {
+  min-width: 0;
+  padding: 18px 18px 10px;
+  border: 1px solid var(--stats-border);
+  border-radius: var(--radius);
+  background: var(--stats-surface);
+}
+
+.card.wide {
+  grid-column: 1 / -1;
+}
+
+.card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+
+h3 {
+  font-size: 1.1rem;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+}
+
+/* The toolbar: the views, the switch between chart and table, the download. One height, one border, one radius. */
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.views {
+  display: contents;
+}
+
+.tools :global(select),
+.tools :global(.segmented),
+.tools .icon {
+  height: 30px;
+  border: 1px solid var(--stats-border);
+  border-radius: 8px;
+  background: var(--page);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.8rem;
+}
+
+.tools :global(select) {
+  padding: 0 6px;
+  cursor: pointer;
+}
+
+.tools :global(.segmented) {
+  display: inline-flex;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 2px;
+  gap: 2px;
+}
+
+/* A choice of a segmented control: a native radio button, unseen, over its label. */
+.tools :global(.segmented label),
+.tools .icon {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  min-width: 26px;
+  padding: 0 8px;
+  border-radius: 6px;
+  color: var(--stats-ink-muted);
+  cursor: pointer;
+  transition: background-color 120ms var(--ease-out), color 120ms var(--ease-out);
+}
+
+.tools :global(.segmented input) {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+
+.tools .show-as label {
+  width: 26px;
+  padding: 0;
+}
+
+.tools .icon {
+  width: 30px;
+  padding: 0;
+  border: 1px solid var(--stats-border);
+  border-radius: 8px;
+  background: var(--page);
+  font: inherit;
+}
+
+.tools :global(.segmented:not(:disabled) label:hover),
+.tools .icon:hover:not(:disabled) {
+  color: var(--heading);
+}
+
+.tools :global(.segmented label:has(:checked)) {
+  background: var(--stats-pick);
+  color: var(--heading);
+  font-weight: 600;
+}
+
+.tools :global(.segmented label:has(:focus-visible)) {
+  outline: 3px solid var(--orange);
+  outline-offset: 1px;
+}
+
+.tools svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* The name of an icon, shown when it is pointed at or focused. */
+.tools [data-tip]::after {
+  content: attr(data-tip);
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 5;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: var(--heading);
+  color: var(--page);
+  font-size: 0.75rem;
+  font-weight: 400;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 120ms var(--ease-out);
+}
+
+/* The name of a focused icon, or of one pointed at where there is a pointer: on a touch screen it would stay. */
+.tools .show-as:not(:disabled) > label:has(:focus-visible)::after,
+.tools button[data-tip]:focus-visible::after {
+  opacity: 1;
+  transition-delay: 300ms;
+}
+
+@media (hover: hover) {
+  .tools .show-as:not(:disabled) > label:hover::after,
+  .tools button[data-tip]:not(:disabled):hover::after {
+    opacity: 1;
+    transition-delay: 300ms;
+  }
+}
+
+.tools button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.description {
+  margin: 6px 0 10px;
+  color: var(--stats-ink-muted);
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+
+/* The legend and a line about the data, above the chart. */
+.key-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  margin-bottom: 6px;
+}
+
+.key-row:has(.legend:empty):has(.note:empty) {
+  display: none;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 4px;
+}
+
+.legend :global(.key) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--stats-ink-muted);
+  font: inherit;
+  font-size: 0.8rem;
+}
+
+.legend :global(button.key) {
+  margin-left: -6px;
+  margin-right: 6px;
+  cursor: pointer;
+}
+
+.legend :global(button.key:hover) {
+  background: var(--stats-pick);
+}
+
+.legend :global(.key i) {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--key);
+}
+
+.legend :global(.key[aria-pressed="false"]) {
+  color: color-mix(in srgb, var(--stats-ink-muted) 55%, transparent);
+  text-decoration: line-through;
+}
+
+.legend :global(.key[aria-pressed="false"] i) {
+  background: none;
+  box-shadow: inset 0 0 0 1.5px var(--key);
+}
+
+.note {
+  margin: 0 0 0 auto;
+  color: var(--stats-ink-muted);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.note:empty {
+  display: none;
+}
+
+/* The table has no colors to switch. */
+.card:has(.table:not([hidden])) .legend {
+  display: none;
+}
+
+.legend:empty + .note {
+  margin-left: 0;
+}
+
+.plot {
+  width: 100%;
+  height: var(--height);
+}
+
+.plot[hidden],
+.table[hidden] {
+  display: none;
+}
+
+.table {
+  height: var(--height);
+  overflow: auto;
+  font-size: 0.8rem;
+}
+
+.table :global(table) {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.table :global(th),
+.table :global(td) {
+  padding: 4px 10px;
+  border-bottom: 1px solid var(--stats-border);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.table :global(th:first-child),
+.table :global(td:first-child) {
+  text-align: left;
+}
+
+.table :global(thead th) {
+  position: sticky;
+  top: 0;
+  background: var(--stats-surface);
+}
+
+.plot.empty {
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  border-radius: 10px;
+  background: var(--stats-deep);
+  color: var(--stats-ink-muted);
+  font-size: 0.9rem;
+  text-align: center;
+}
+
+.plot :global(.kpis) {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 12px;
+  margin: 8px 0;
+}
+
+.plot :global(.kpi) {
+  display: flex;
+  flex-direction: column-reverse;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--stats-deep);
+}
+
+.plot :global(.kpi dd) {
+  margin: 0;
+  color: var(--heading);
+  font-family: var(--font-display);
+  font-size: 1.9rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.plot :global(.kpi dt) {
+  color: var(--stats-ink-muted);
+  font-size: 0.85rem;
+}
+/* Phones: the section links scroll in one row, the toolbar gets a row of its own, the tiles sit two abreast. */
+@media (max-width: 640px) {
+  .sections ul {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin: 0 calc(-1 * var(--gutter));
+    padding: 0 var(--gutter);
+  }
+
+  .sections a {
+    white-space: nowrap;
+  }
+
+  h2 {
+    margin-top: 32px;
+  }
+
+  .grid {
+    gap: 12px;
+  }
+
+  .card {
+    padding: 14px 14px 8px;
+  }
+
+  /* A toolbar with views gets a row of its own; the icons alone stay beside the title. */
+  .tools:has(.views:not(:empty)) {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .tools .show-as {
+    margin-left: auto;
+  }
+
+  .tools :global(select) {
+    min-width: 0;
+    max-width: 60%;
+  }
+
+  .plot :global(.kpis) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .plot :global(.kpi) {
+    padding: 10px 12px;
+  }
+
+  .plot :global(.kpi dd) {
+    font-size: 1.5rem;
+  }
+}
+</style>
