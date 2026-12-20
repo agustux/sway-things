@@ -785,6 +785,22 @@ mod tests {
     }
 
     #[test]
+    fn an_open_workspace_on_its_display_or_not_placed_isn_t_moved() {
+        let open: Vec<crate::ipc::types::Workspace> = serde_json::from_str(
+            r#"[{"id": 1, "num": 1, "name": "1", "layout": "splith", "visible": true,
+                 "focused": true, "urgent": false, "representation": null, "orientation": "horizontal",
+                 "output": "DP-1", "rect": {"x": 0, "y": 0, "width": 0, "height": 0}},
+                {"id": 9, "num": 9, "name": "9", "layout": "splith", "visible": true,
+                 "focused": false, "urgent": false, "representation": null, "orientation": "horizontal",
+                 "output": "eDP-1", "rect": {"x": 0, "y": 0, "width": 0, "height": 0}}]"#,
+        )
+        .unwrap();
+        let placement = [("1".to_owned(), WIDE.to_owned())].into_iter().collect();
+        let sent = rendered(&commands(&placement, &outputs(THREE, 2), &open).unwrap());
+        assert_eq!(sent, [r#"workspace "1" output "DP-1""#]);
+    }
+
+    #[test]
     fn a_named_workspace_is_placed_by_its_full_name() {
         let three = outputs(THREE, 3);
         let placement: BTreeMap<String, String> = [

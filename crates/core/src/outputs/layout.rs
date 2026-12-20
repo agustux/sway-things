@@ -932,6 +932,88 @@ mod tests {
     }
 
     #[test]
+    fn a_slot_takes_a_center_only_within_the_height_the_two_share() {
+        use super::{Slot, slot_at};
+        let a = rect(0, 0, 1000, 500);
+        let b = rect(1000, 0, 1000, 500);
+        let slot = Slot {
+            before: 0,
+            after: 1,
+            stacked: false,
+        };
+        // Its center on the edge, at 450 and at 550 px from the top: only the first is within.
+        assert_eq!(slot_at(rect(800, 400, 400, 100), &[a, b], None), Some(slot));
+        assert_eq!(slot_at(rect(800, 500, 400, 100), &[a, b], None), None);
+        // Above the two.
+        assert_eq!(slot_at(rect(800, -200, 400, 100), &[a, b], None), None);
+    }
+
+    #[test]
+    fn a_display_put_between_two_lines_up_with_the_nearer_top() {
+        use super::{Slot, insert};
+        let a = rect(0, 0, 1000, 500);
+        let b = rect(1000, 200, 1000, 500);
+        let slot = Slot {
+            before: 0,
+            after: 1,
+            stacked: false,
+        };
+        let (placed, _) = insert(
+            rect(800, 190, 400, 300),
+            rect(0, 5000, 400, 300),
+            &[a, b],
+            slot,
+        )
+        .unwrap();
+        assert_eq!(placed, rect(1000, 200, 400, 300));
+        let (placed, _) = insert(
+            rect(800, 10, 400, 300),
+            rect(0, 5000, 400, 300),
+            &[a, b],
+            slot,
+        )
+        .unwrap();
+        assert_eq!(placed, rect(1000, 0, 400, 300));
+    }
+
+    #[test]
+    fn what_stands_on_or_under_a_moving_display_moves_with_it_nothing_else() {
+        let b = rect(1000, 0, 1000, 500);
+        let under = rect(1000, 500, 1000, 500);
+        let diagonal = rect(2000, 500, 1000, 500);
+        let beside = rect(2000, 0, 1000, 500);
+        let moves = super::with_stacked(&[b, under, diagonal, beside], |rect| *rect == b, |_| true);
+        assert_eq!(moves, [true, true, false, false]);
+    }
+
+    #[test]
+    fn a_display_that_touches_only_at_a_corner_doesn_t_push() {
+        // A big one with two on its right; one below it touches the lower right one at its
+        // corner. The big one grows by 200 px: the two on its right move by as much.
+        let before = [
+            rect(0, 0, 1000, 1000),
+            rect(1000, 0, 1000, 500),
+            rect(1000, 500, 1000, 500),
+            rect(0, 1000, 1000, 500),
+        ];
+        let after = [
+            rect(0, 0, 1200, 1000),
+            before[1],
+            before[2],
+            rect(0, 1000, 1500, 500),
+        ];
+        assert_eq!(
+            super::reflow(&before, &after),
+            Some(vec![
+                rect(0, 0, 1200, 1000),
+                rect(1200, 0, 1000, 500),
+                rect(1200, 500, 1000, 500),
+                rect(0, 1000, 1500, 500),
+            ])
+        );
+    }
+
+    #[test]
     fn of_two_slots_in_reach_the_nearer_one_is_taken_the_first_on_a_tie() {
         use super::{Slot, slot_at};
         // A display with one on its right and one below: near the corner, both slots reach.
