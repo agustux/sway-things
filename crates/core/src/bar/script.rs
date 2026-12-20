@@ -379,6 +379,13 @@ mod tests {
         ] {
             assert_eq!(split(text, Some(Path::new("/h"))), None, "{text}");
         }
+        // A word with `=` assigns only after a name a shell can assign to.
+        for text in ["_x=1 prog", "x_1=1 prog"] {
+            assert_eq!(split(text, None), None, "{text}");
+        }
+        for text in ["1x=1 prog", "a-b=1 prog", "=1 prog"] {
+            assert!(split(text, None).is_some(), "{text}");
+        }
         assert_eq!(
             split("printf 'a b' \"c d\" e\\ f key=value", None),
             Some(words(&["printf", "a b", "c d", "e f", "key=value"]))

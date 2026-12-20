@@ -726,6 +726,16 @@ mod tests {
             ""
         );
         assert_eq!(scope("", "r", None), "");
+        // A quote escaped in a string doesn't end it, and a color's name in a string of either
+        // quote stays as written.
+        assert_eq!(
+            scope(
+                "@define-color pill red;\n#a { font-family: \"a\\\"}b\", '@pill', \"@pill\"; }",
+                "r",
+                None
+            ),
+            "@define-color r_pill red;\n.r #a {\n  font-family: \"a\\\"}b\", '@pill', \"@pill\";\n}\n"
+        );
         assert_eq!(scope("{}{{}}}};;;@", "r", None), "");
     }
 

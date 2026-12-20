@@ -526,6 +526,34 @@ mod tests {
     }
 
     #[test]
+    fn an_item_moved_within_its_lane_lands_before_the_item_named() {
+        let mut lists = lists();
+        let mut modules = Modules::default();
+        // The first before the third (counted before the move): after the second.
+        assert_eq!(
+            move_item(
+                &mut lists,
+                &mut modules,
+                Place::Lane(2, 0),
+                Place::Lane(2, 2)
+            ),
+            Some(Place::Lane(2, 1))
+        );
+        assert_eq!(lists[2], ["backlight", "pulseaudio", "battery", "tray"]);
+        // The last to the front.
+        assert_eq!(
+            move_item(
+                &mut lists,
+                &mut modules,
+                Place::Lane(2, 3),
+                Place::Lane(2, 0)
+            ),
+            Some(Place::Lane(2, 0))
+        );
+        assert_eq!(lists[2], ["tray", "backlight", "pulseaudio", "battery"]);
+    }
+
+    #[test]
     fn styled_groups_are_those_shown_with_their_nesting() {
         let mut modules = Modules::default();
         modules.set(

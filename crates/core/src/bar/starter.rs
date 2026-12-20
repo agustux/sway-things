@@ -658,6 +658,14 @@ mod tests {
             assert_eq!(starts(text, 0), Start::Unit, "{text}");
         }
         assert_eq!(starts("~/.config/waybar/launch.sh", 0), Start::Maybe);
+        // A shell in up to three shells is followed, one in four isn't.
+        let nested = |shells: usize| {
+            (0..shells).fold("waybar".to_owned(), |inner, _| {
+                format!("sh -c {}", crate::shell::quoted(&inner))
+            })
+        };
+        assert_eq!(starts(&nested(4), 0), Start::Program);
+        assert_ne!(starts(&nested(5), 0), Start::Program);
         for text in [
             "pkill waybar",
             "swaync",
@@ -821,6 +829,16 @@ mod tests {
         let config = parse(&path, &crate::sway_config::Disk);
         let found = swaybars(&config, Path::new("/c/sway/sway-things"));
         assert_eq!(found, [(path, 1)]);
+    }
+
+    #[test]
+    fn the_bar_block_around_a_line_is_found() {
+        // The closing brace belongs to the block, a brace in a comment doesn't count.
+        let text = "set $mod Mod4\nbar {\n  colors {\n    background #000000\n  }\n  \
+                    swaybar_command waybar # }\n}\nbindsym $mod+q kill\n";
+        assert_eq!(block_around(text, 6), Some((2, 7)));
+        assert_eq!(block_around(text, 7), Some((2, 7)));
+        assert_eq!(block_around(text, 1), None);
     }
 
     #[test]
