@@ -338,6 +338,7 @@ mod tests {
     fn fonts_are_one_line() {
         assert_eq!(check_font("Adwaita Sans 11"), Ok(()));
         assert_eq!(check_font("Noto Sans Bold Italic 10.5"), Ok(()));
+        assert_eq!(check_font(&"x".repeat(255)), Ok(()));
         for bad in ["", "  ", "Sans\t11", &"x".repeat(256)] {
             assert_eq!(check_font(bad), Err(ValueError::NotAFont), "{bad:?}");
         }

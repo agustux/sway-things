@@ -1877,6 +1877,28 @@ fn an_opaque_color_takes_no_translucent_one() {
 }
 
 #[test]
+fn the_wallpaper_changes_at_most_every_30_days() {
+    let interval = setting(super::wallpaper::INTERVAL);
+    assert_eq!(interval.check(&Value::Integer(30 * 24 * 60)), Ok(()));
+    assert!(interval.check(&Value::Integer(30 * 24 * 60 + 1)).is_err());
+}
+
+#[test]
+fn only_the_terminal_of_the_default_apps_says_what_it_opens() {
+    for kind in super::apps::Kind::ALL {
+        let subtitle = setting(kind.key())
+            .subtitle()
+            .map(|text| text.msgid().to_owned());
+        assert_eq!(
+            subtitle.is_some(),
+            kind == super::apps::Kind::Terminal,
+            "{}: {subtitle:?}",
+            kind.key()
+        );
+    }
+}
+
+#[test]
 fn the_bar_s_font_and_stylesheet_are_checked() {
     let font = setting(super::bar::FONT);
     assert_eq!(font.check(&Value::Text("a".repeat(512))), Ok(()));
