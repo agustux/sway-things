@@ -534,6 +534,21 @@ mod tests {
     }
 
     #[test]
+    fn only_transfer_encoding_says_an_answer_is_chunked() {
+        let answer = b"HTTP/1.1 200 OK\r\nServer: chunked/1.0\r\nContent-Length: 2\r\n\r\nok";
+        assert_eq!(parse(answer, false).unwrap().unwrap().body, b"ok");
+    }
+
+    #[test]
+    fn a_header_of_up_to_64_kib_is_waited_for() {
+        let mut reader = Reader::default();
+        let mut head = b"HTTP/1.1 200 OK\r\nX-Long: ".to_vec();
+        head.extend(vec![b'a'; 60 * 1024]);
+        assert_eq!(reader.feed(&head).unwrap(), None);
+        assert!(reader.feed(&vec![b'a'; 8 * 1024]).is_err());
+    }
+
+    #[test]
     fn chunked_answers_are_joined() {
         let answer =
             b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n3\r\nabc\r\n2;x=y\r\nde\r\n";
