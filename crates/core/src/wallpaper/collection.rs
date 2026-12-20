@@ -182,6 +182,29 @@ mod tests {
     use super::{Collection, Order, expand, is_collection_name, pictures_in, tilde};
 
     #[test]
+    fn a_collection_changes_by_the_interval_it_was_given() {
+        use crate::registry::wallpaper::{CHANGE, INTERVAL};
+        use crate::registry::{Registry, Value};
+        let dir = tempfile::tempdir().unwrap();
+        let paths = crate::paths::Paths::new(dir.path(), dir.path(), "host").unwrap();
+        let mut state = crate::state::State::load(Registry::builtin(), paths);
+        let set = |state: &mut crate::state::State, key: &str, value: Value| {
+            state.set(key, Some("Work"), value, None).unwrap();
+        };
+        set(&mut state, CHANGE, Value::Choice("interval".to_owned()));
+        set(&mut state, INTERVAL, Value::Integer(15));
+        assert_eq!(
+            Collection::load(&state, "Work").change,
+            super::Change::Every(std::time::Duration::from_secs(15 * 60))
+        );
+        set(&mut state, CHANGE, Value::Choice("login".to_owned()));
+        assert_eq!(
+            Collection::load(&state, "Work").change,
+            super::Change::Login
+        );
+    }
+
+    #[test]
     fn collection_names_are_short_lines() {
         for name in ["Nature", "Holidays 2025", "Ä", &"x".repeat(64)] {
             assert!(is_collection_name(name), "{name}");

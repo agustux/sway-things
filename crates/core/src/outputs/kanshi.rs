@@ -658,6 +658,41 @@ mod tests {
             "{how}"
         );
         assert!(!matches("/a/*.conf", "/a/b/c.conf"));
+        // `?` is one character, but never a slash.
+        assert!(matches("/a/?.conf", "/a/b.conf"));
+        assert!(!matches("/a?b.conf", "/a/b.conf"));
+        assert!(!matches("/a/?.conf", "/a/bc.conf"));
+    }
+
+    #[test]
+    fn no_command_takes_away_an_include_with_a_bar_in_its_line() {
+        let dir = tempfile::tempdir().unwrap();
+        let files = KanshiFiles::in_dir(dir.path());
+        let old = format!("profile {{}}\ninclude \"{}\" # a|b\n", files.ours.display());
+        std::fs::write(&files.config, old).unwrap();
+        assert_eq!(files.include_command(), None);
+    }
+
+    #[test]
+    fn our_file_copies_the_user_s_profiles_and_names_where_they_come_from() {
+        let dir = tempfile::tempdir().unwrap();
+        let files = KanshiFiles::in_dir(dir.path());
+        let config = format!(
+            "include {}\nprofile Desk {{\n    output eDP-1 enable\n}}\n",
+            files.ours.display()
+        );
+        std::fs::write(&files.config, config).unwrap();
+        let text = files.config_for(
+            &super::super::profiles::Profiles::empty(&dir.path().join("displays.toml")),
+            None,
+            true,
+        );
+        assert!(
+            text.contains("# Your profile \u{201c}Desk\u{201d} from "),
+            "{text}"
+        );
+        assert!(text.contains("config, as you wrote it."), "{text}");
+        assert!(text.contains("    output eDP-1 enable\n"), "{text}");
     }
 
     /// Runs the command for `files` as the user does, in a terminal.

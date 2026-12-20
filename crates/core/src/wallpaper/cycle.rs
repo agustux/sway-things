@@ -697,6 +697,18 @@ mod tests {
     }
 
     #[test]
+    fn an_entry_that_isn_t_a_picture_shows_none() {
+        let dir = tempfile::tempdir().unwrap();
+        let notes = dir.path().join("notes.txt");
+        std::fs::write(&notes, "").unwrap();
+        let picture = dir.path().join("a.png");
+        std::fs::write(&picture, "").unwrap();
+        assert_eq!(super::first_picture(&notes), None);
+        assert_eq!(super::first_picture(&dir.path().join("gone.png")), None);
+        assert_eq!(super::first_picture(&picture), Some(picture));
+    }
+
+    #[test]
     fn in_order_goes_round() {
         let pictures = pictures();
         let next = |current: &str| {

@@ -370,6 +370,16 @@ mod tests {
             Page::read(&jpeg_bytes(10, 10, 4)),
             Err(PageError::Unsupported)
         );
+        // A lossless, hierarchical or arithmetic-coded frame is one a PDF reader can't show.
+        for marker in [0xc3, 0xc5, 0xc7, 0xc9, 0xcb, 0xcd, 0xcf] {
+            let mut bytes = jpeg_bytes(10, 10, 3);
+            bytes[9] = marker;
+            assert_eq!(
+                Page::read(&bytes),
+                Err(PageError::Unsupported),
+                "{marker:#x}"
+            );
+        }
     }
 
     #[test]
@@ -409,6 +419,9 @@ mod tests {
         for case in cases {
             assert_eq!(run_length_decode(&run_length(&case)), case);
         }
+        // A literal run holds up to 128 bytes: 256 bytes without a repeat take two of them.
+        let varied: Vec<u8> = (0..=255).collect();
+        assert_eq!(run_length(&varied).len(), 1 + 128 + 1 + 128 + 1);
         // A white page stays small.
         assert!(run_length(&vec![0; 1_000_000]).len() < 20_000);
     }

@@ -253,6 +253,11 @@ mod tests {
             "{error:?}"
         );
         assert!(parse(&" ".repeat(MAX_SIZE + 1)).is_err());
+        // A slash on its own starts no comment.
+        assert!(matches!(
+            parse("{\"a\": 1} / {\"b\": 2}"),
+            Err(JsoncError::Syntax { line: 1, .. })
+        ));
     }
 
     #[test]

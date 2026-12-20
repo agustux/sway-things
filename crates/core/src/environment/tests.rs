@@ -432,6 +432,14 @@ fn typed_values_are_checked() {
     ] {
         assert_eq!(syntax::check_value(bad), Err(error), "{bad:?}");
     }
+    // A reference nested deeper than 16 defaults is kept as it is, so it isn't checked.
+    let nested = |depth: usize| format!("{}$1{}", "${A:-".repeat(depth), "}".repeat(depth));
+    assert_eq!(
+        syntax::check_value(&nested(16)),
+        Err(SyntaxError::Expansion)
+    );
+    assert_eq!(syntax::check_value(&nested(17)), Ok(()));
+    assert_eq!(syntax::expand(&nested(17), &|_| None), "$1");
 }
 
 proptest::proptest! {

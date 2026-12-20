@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-18 19:55+0100\n"
+"POT-Creation-Date: 2026-12-20 18:10+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1352,11 +1352,6 @@ msgstr ""
 
 #: crates/core/src/bar/import.rs crates/core/src/bar/modules.rs
 msgid "expected an object"
-msgstr ""
-
-#: crates/core/src/bar/import.rs
-#, rust-format
-msgid "Includes go too deep, so {name} isn't read"
 msgstr ""
 
 #: crates/core/src/bar/import.rs

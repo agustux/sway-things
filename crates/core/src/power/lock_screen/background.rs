@@ -686,6 +686,55 @@ mod tests {
     }
 
     #[test]
+    fn a_seed_deals_the_same_order_every_time() {
+        let pictures: Vec<PathBuf> = ["/a", "/b", "/c", "/d", "/e"].map(PathBuf::from).to_vec();
+        let displays = names(&["DP-1", "DP-2", "DP-3", "DP-4", "DP-5"]);
+        let paths = |seed: u64| -> Vec<PathBuf> {
+            deal(&displays, &pictures, Some(seed), |_| true)
+                .into_iter()
+                .map(|image| image.path)
+                .collect()
+        };
+        for seed in [1, 2, 42, u64::MAX] {
+            assert_eq!(paths(seed), paths(seed), "{seed}");
+        }
+    }
+
+    #[test]
+    fn a_picture_that_isn_t_usable_is_left_out_and_no_more_are_asked_for() {
+        let pictures: Vec<PathBuf> = ["/a", "/b", "/c", "/d"].map(PathBuf::from).to_vec();
+        let displays = names(&["DP-1", "DP-2"]);
+        let asked = std::cell::Cell::new(0);
+        let usable = |path: &Path| {
+            asked.set(asked.get() + 1);
+            path != Path::new("/b")
+        };
+        let dealt: Vec<PathBuf> = deal(&displays, &pictures, None, usable)
+            .into_iter()
+            .map(|image| image.path)
+            .collect();
+        assert_eq!(dealt, ["/a", "/c"].map(PathBuf::from));
+        assert_eq!(asked.get(), 3);
+    }
+
+    #[test]
+    fn a_plain_line_stays_as_it_is() {
+        let from = [100_u8; 6];
+        let mut to = [0_u8; 6];
+        let line = Line {
+            start: 0,
+            step: 1,
+            length: 6,
+        };
+        smooth(&from, &mut to, line, 2);
+        assert_eq!(to, from);
+        // A step at the edge: the edge's pixel counts for those beyond it.
+        let from = [0, 0, 0, 0, 250, 250];
+        smooth(&from, &mut to, line, 1);
+        assert_eq!(to, [0, 0, 0, 83, 166, 250]);
+    }
+
+    #[test]
     fn a_folder_that_takes_too_long_gives_nothing() {
         let late = || std::thread::sleep(Duration::from_secs(30));
         let started = Instant::now();

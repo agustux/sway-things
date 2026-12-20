@@ -345,6 +345,53 @@ mod tests {
     }
 
     #[test]
+    fn a_missing_file_on_the_server_isn_t_the_limit() {
+        let dir = tempfile::tempdir().unwrap();
+        let index = index();
+        let curl = fake_curl(
+            dir.path(),
+            "echo 'curl: (22) The requested URL returned error: 404' >&2; exit 22",
+        );
+        assert_eq!(
+            download(
+                &index,
+                &index.photos[0],
+                &dir.path().join("wallpapers"),
+                &curl
+            ),
+            Err(Failure::Network(
+                "curl: (22) The requested URL returned error: 404".to_owned()
+            ))
+        );
+    }
+
+    #[test]
+    fn a_photo_counts_as_downloaded_only_with_its_content() {
+        let dir = tempfile::tempdir().unwrap();
+        let index = index();
+        let photo = &index.photos[0];
+        let path = dir.path().join(photo.file_name());
+        fs::write(&path, b"a phot0").unwrap();
+        assert!(!is_downloaded(photo, dir.path()));
+        fs::write(&path, PHOTO).unwrap();
+        assert!(is_downloaded(photo, dir.path()));
+    }
+
+    #[test]
+    fn a_failed_download_says_curl_s_message_where_there_is_one() {
+        assert_eq!(
+            Failure::Network(String::new()).text().english(),
+            "the download failed"
+        );
+        assert_eq!(
+            Failure::Network("curl: (7) Failed to connect".to_owned())
+                .text()
+                .english(),
+            "the download failed: curl: (7) Failed to connect"
+        );
+    }
+
+    #[test]
     fn removing_keeps_other_files() {
         let dir = tempfile::tempdir().unwrap();
         let folder = dir.path().join("wallpapers");

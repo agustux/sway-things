@@ -324,6 +324,9 @@ fn actions_make_commands_and_are_read_back() {
     // A hand-written exec without quotes is read as the line it runs.
     let plain = BindCommand::new("exec foot -e htop").unwrap();
     assert_eq!(Action::of(&plain), Action::Run("foot -e htop".to_owned()));
+    // An exec without a program stays sway's command.
+    let bare = BindCommand::new("exec").unwrap();
+    assert_eq!(Action::of(&bare), Action::Sway("exec".to_owned()));
 }
 
 #[test]
@@ -427,6 +430,57 @@ fn the_bindings_of_workspaces_go_by_number() {
             "move to workspace next",
         ]
     );
+}
+
+#[test]
+fn moves_and_the_tools_of_sound_and_notifications_are_described() {
+    let described = |command: &str| describe(command).map(|text| text.english());
+    for (command, text) in [
+        ("focus child", "Focus the child container"),
+        ("move left", "Move the window left"),
+        ("move down", "Move the window down"),
+        ("move scratchpad", "Move the window to the scratchpad"),
+        (
+            "move container to scratchpad",
+            "Move the window to the scratchpad",
+        ),
+        (
+            "move window to scratchpad",
+            "Move the window to the scratchpad",
+        ),
+        (
+            "exec pactl set-source-mute @DEFAULT_SOURCE@ toggle",
+            "Mute or unmute the microphone",
+        ),
+        (
+            "exec wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle",
+            "Mute or unmute the sound",
+        ),
+        ("exec wpctl status", "Run wpctl status"),
+        (
+            "exec swaync-client -t",
+            "Open or close the notification panel",
+        ),
+        (
+            "exec swaync-client --toggle-panel",
+            "Open or close the notification panel",
+        ),
+        ("exec swaync-client -C", "Clear the notifications"),
+        ("exec swaync-client --close-all", "Clear the notifications"),
+        ("exec swaync-client -R", "Run swaync-client -R"),
+        (
+            "exec makoctl mode -t do-not-disturb",
+            "Switch Do Not Disturb",
+        ),
+        (
+            "exec makoctl mode -s do-not-disturb",
+            "Run makoctl mode -s do-not-disturb",
+        ),
+        ("exec dunstctl set-paused toggle", "Switch Do Not Disturb"),
+        ("exec dunstctl close", "Run dunstctl close"),
+    ] {
+        assert_eq!(described(command).as_deref(), Some(text), "{command}");
+    }
 }
 
 #[test]
@@ -1186,6 +1240,11 @@ fn the_identity_ignores_what_sway_ignores() {
     }
     assert_eq!(seen.len(), 1);
     assert_eq!(keys::keysym_key("Page_Down"), "next");
+    // A hexadecimal name is the keysym itself, a Unicode one above Latin-1 is moved up.
+    assert_eq!(keys::keysym_key("0x1008ff13"), "0x1008ff13");
+    assert_eq!(keys::keysym_key("0x60"), "grave");
+    assert_eq!(keys::keysym_key("U20AC"), "0x10020ac");
+    assert_eq!(keys::keysym_key("U0060"), "grave");
     assert!(keys::is_plain("$mod+Shift+e"));
     assert!(!keys::is_plain("$mod+\"e\""));
     assert_eq!(
@@ -1545,6 +1604,18 @@ fn bindings_of_modes_are_listed_changed_moved_and_sent_live() {
     let h = row_of(&now, "resize", "h");
     assert!(matches!(now.rows()[h].kind, RowKind::Changed { .. }));
     assert!(edit::can_restore(&now.rows()[h]));
+    // Changed again, the change gets the new command; changed back to exactly what the
+    // user's config binds, the change goes.
+    let narrower = ours::parse_item("mode resize bindsym h resize shrink width 30px").unwrap();
+    assert_eq!(
+        edit::change(&now, &ours::items(&changed), h, &narrower, None),
+        ["mode \"resize\" unbindsym h => mode \"resize\" bindsym h resize shrink width 30px"]
+    );
+    let original = ours::parse_item("mode resize bindsym h resize shrink width 10px").unwrap();
+    assert_eq!(
+        edit::change(&now, &ours::items(&changed), h, &original, None),
+        Vec::<String>::new()
+    );
 
     // A binding of Sway Things moves to a mode of its own, which then is listed and sent.
     let mut ours_state = before.clone();
@@ -1597,6 +1668,21 @@ fn a_new_mode_is_its_bindings_and_the_keys_that_enter_it() {
     );
     for item in &items {
         assert_eq!(ours::check_item(item), Ok(()), "{item}");
+    }
+    // The keys that enter it are bound in the default mode, whatever line they come from.
+    for from in ["mode \"resize\" bindsym $mod+l nop", "unbindsym $mod+l"] {
+        let enter = ours::parse_item(from).unwrap();
+        let items = modes::add(
+            &listing,
+            &[],
+            "launch",
+            &enter,
+            false,
+            modes::Start::Nothing,
+            None,
+        )
+        .unwrap();
+        assert_eq!(items, ["bindsym $mod+l mode \"launch\""], "{from}");
     }
 
     // The resize keys of sway's sample config; keys the user binds are changed, not edited.
@@ -1709,6 +1795,62 @@ fn removing_a_mode_removes_its_bindings_and_the_keys_that_enter_it() {
             "bindsym $mod+x kill",
         ]
     );
+}
+
+#[test]
+fn a_binding_of_a_mode_read_after_the_generated_files_is_kept() {
+    let dir = tempfile::tempdir().unwrap();
+    let state = state(&dir);
+    let locations = locations();
+    let config =
+        format!("{USER_MODES}mode \"resize\" {{\n    bindsym l resize grow width 10px\n}}\n");
+    let status = status(&config, &locations);
+    let path = locations.path(crate::registry::ConfigFile::Bindings);
+    let listing = Listing::new(&status, &state, &path, None);
+    let removal = modes::removal(&listing, "resize");
+    assert_eq!(
+        (
+            removal.bindings.len(),
+            removal.entries.len(),
+            removal.kept.len()
+        ),
+        (2, 1, 1)
+    );
+    let kept = &listing.rows()[removal.kept[0]];
+    assert_eq!(kept.line.keys, "l");
+    assert!(
+        !modes::remove(&listing, &[], "resize")
+            .iter()
+            .any(|item| item.contains("unbindsym l"))
+    );
+}
+
+#[test]
+fn the_rows_of_workspaces_stand_by_their_number() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut state = state(&dir);
+    set_items(
+        &mut state,
+        &[
+            "bindsym $mod+3 workspace number 3",
+            "bindsym $mod+Shift+2 move container to workspace number 2",
+            "bindsym $mod+k kill",
+        ],
+    );
+    let locations = locations();
+    let status = status(USER, &locations);
+    let path = locations.path(crate::registry::ConfigFile::Bindings);
+    let listing = Listing::new(&status, &state, &path, None);
+    let order = |command: &str| {
+        listing
+            .rows()
+            .iter()
+            .find(|row| row.line.command.as_deref() == Some(command))
+            .map(Row::workspace_order)
+    };
+    assert_eq!(order("workspace number 3"), Some((0, 3)));
+    assert_eq!(order("move container to workspace number 2"), Some((1, 2)));
+    assert_eq!(order("kill"), Some((2, 0)));
 }
 
 /// Stores `changes` in `state`.

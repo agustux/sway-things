@@ -224,7 +224,17 @@ mod tests {
         assert_eq!(color("285577"), Ok(Color::rgb(0x28, 0x55, 0x77)));
         assert_eq!(color("#285577FF"), Ok(Color::rgb(0x28, 0x55, 0x77)));
         assert_eq!(color("#28557780"), Ok(Color::rgba(0x28, 0x55, 0x77, 0x80)));
-        for text in ["#28557", "#2855777", "#28557g", "red", "", "#"] {
+        // Only six or eight hex digits: no ten, and no sign that a number parser would take.
+        for text in [
+            "#28557",
+            "#2855777",
+            "#28557g",
+            "red",
+            "",
+            "#",
+            "#2855778899",
+            "+12233",
+        ] {
             assert!(color(text).is_err(), "{text}");
         }
     }

@@ -1,0 +1,21 @@
+# The mutants of the core that no test can or should catch (wiki/Testing.md, "Triaging a report").
+# Each regex matches a name as `cargo mutants --list` prints it. One that names a line stops
+# matching once code above it moves, and the mutant shows up in the next report to triage again.
+exclude_re = [
+  # The bit fields don't overlap, so `|` and `^` give the same index and checksum.
+  'replace \| with \^ in (extract|adler32)$',
+  # The order a seed deals isn't specified, only that one seed always deals the same.
+  'background\.rs:[0-9]+:[0-9]+: replace (<< with >>|>> with <<) in deal$',
+  # Without the arm, the fallback names the key "Print" as well.
+  'keys\.rs:[0-9]+:[0-9]+: delete match arm "print" in named_key$',
+  # An item moved onto its own place returns before this comparison.
+  'groups\.rs:304:[0-9]+: replace < with <= in move_item$',
+  # The next turn starts on the `}` and skips it as a stray one.
+  'preview\.rs:361:[0-9]+: replace \+ with \* in statements$',
+  # Only a number without digits gets here with nothing left, and both give an empty text.
+  'locales\.rs:[0-9]+:[0-9]+: replace > with >= in group$',
+  # The limit keeps the cast in range, and u32::MAX millihertz would fit as well.
+  'output\.rs:267:[0-9]+: replace < with <= in read_mode$',
+  # A file of another size can't have the photo's SHA-256, so the size only saves hashing it.
+  'download\.rs:48:[0-9]+: replace && with \|\| in is_downloaded$',
+]

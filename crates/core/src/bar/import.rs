@@ -36,9 +36,8 @@ const DIRS: &[&str] = &[
     "$HOME/waybar",
 ];
 
-/// The deepest includes go, as in waybar.
-const MAX_DEPTH: usize = 100;
-/// The most files read, so includes can't make the work grow without end.
+/// The most files read, so includes can't make the work grow without end. Every level of
+/// includes reads a file, so this also limits how deep they go.
 const MAX_FILES: usize = 64;
 /// The most bytes read from all files together.
 const MAX_TOTAL: usize = 16 * 1024 * 1024;
@@ -278,13 +277,6 @@ impl Reader<'_> {
         };
         let directory = path.parent().unwrap_or(Path::new("/"));
         for name in names {
-            if depth + 1 > MAX_DEPTH {
-                self.notes.push(
-                    Text::new(msg!("Includes go too deep, so {name} isn't read"))
-                        .text("name", Text::data(name.clone())),
-                );
-                continue;
-            }
             for include in self.resolve(&name, directory) {
                 // Each file counts, also those of one pattern.
                 if self.read.len() >= MAX_FILES {

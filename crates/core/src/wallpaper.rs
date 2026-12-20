@@ -158,6 +158,15 @@ mod tests {
     }
 
     #[test]
+    fn the_swaybg_command_in_effect_is_the_last_at_the_top_level() {
+        let text = "swaybg_command swaybg\nswaybg_command -\nmode \"x\" {\n    swaybg_command other\n}\nexec foo\n";
+        let files = MemoryFiles::new().file("/c/config", text);
+        let config = parse(Path::new("/c/config"), &files);
+        let line = super::swaybg_command(&config).map(|directive| directive.line);
+        assert_eq!(line, Some(2));
+    }
+
+    #[test]
     fn wallpaper_tools_and_scripts_are_found() {
         assert_eq!(
             found(

@@ -571,6 +571,28 @@ mod tests {
     use super::*;
 
     #[test]
+    fn the_pages_of_a_scan_are_its_page_files_in_order() {
+        let dir = tempfile::tempdir().unwrap();
+        for name in [
+            "page-0002.png",
+            "page-0001.png",
+            "page-0001.pnm",
+            "preview.png",
+            "x-page-3.png",
+        ] {
+            std::fs::write(dir.path().join(name), b"").unwrap();
+        }
+        let pages = pages_in(dir.path(), "png");
+        assert_eq!(
+            pages,
+            [
+                dir.path().join("page-0001.png"),
+                dir.path().join("page-0002.png")
+            ]
+        );
+    }
+
+    #[test]
     fn the_arguments_keep_names_whole() {
         let request = Request {
             device: "airscan:e0:Office -x (50%)".to_owned(),
