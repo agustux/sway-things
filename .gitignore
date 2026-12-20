@@ -236,3 +236,4 @@ Sessionx.vim
 /website/node_modules/
 /website/dist/
 /website/.astro/
+/website/public/stats/data/

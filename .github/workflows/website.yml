@@ -3,8 +3,10 @@ name: Website
 # sway-things.org: the site in website/, built with Astro and served by GitHub Pages. The custom domain and the Pages
 # source "GitHub Actions" are set in the repository settings. The site shows parts of README.md and the app icon, and
 # serves scripts/install-from-obs.sh as /install, so their changes deploy too. The imprint is fetched while building
-# from the page the repository variable IMPRINT_URL names; the build fails without it. The weekly build picks up a
-# changed imprint.
+# from the page the repository variable IMPRINT_URL names; the build fails without it. The build also collects the
+# repository statistics for the unlisted /stats/ page (scripts/collect-stats.sh): from the whole history, so the
+# checkout fetches all of it, and from the pull requests, issues and workflow runs, read with the workflow's token. The
+# daily build picks up a changed imprint and keeps the statistics current.
 on:
   push:
     branches: [main]
@@ -13,10 +15,11 @@ on:
       - README.md
       - data/icons/**
       - scripts/build-website.sh
+      - scripts/collect-stats.sh
       - scripts/install-from-obs.sh
       - .github/workflows/website.yml
   schedule:
-    - cron: "23 5 * * 1"
+    - cron: "23 5 * * *"
   workflow_dispatch:
 
 permissions: {}
@@ -31,17 +34,41 @@ jobs:
     runs-on: ubuntu-24.04
     permissions:
       contents: read
+      actions: read
+      issues: read
+      pull-requests: read
     steps:
       - name: Check Out Repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
+          fetch-tags: true
       - name: Set Up Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
       - name: Install Website Packages
         run: npm ci --prefix website --no-audit --no-fund
+      # The blames of the strata and what the weekly test quality runs left, kept across deploys: the runs' artifacts
+      # expire, and downloading them takes a while.
+      - name: Restore Stats Cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: website/node_modules/.cache/sway-things-stats
+          key: stats-${{ github.run_id }}
+          restore-keys: stats-
+      - name: Collect Stats
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STATS_REQUIRED: "1"
+        run: scripts/collect-stats.sh
+      - name: Save Stats Cache
+        if: ${{ !cancelled() }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: website/node_modules/.cache/sway-things-stats
+          key: stats-${{ github.run_id }}
       - name: Build Website
         env:
           IMPRINT_URL: ${{ vars.IMPRINT_URL }}

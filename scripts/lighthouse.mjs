@@ -32,6 +32,9 @@ const formFactors = [
 // the best of three to absorb what still does. The thresholds sit below what the site reaches today, with room for that
 // variance, and above where a real regression lands.
 const thresholds = { performance: 0.95, accessibility: 1, 'best-practices': 1, seo: 1 };
+// /stats/ draws its charts with ECharts and asks search engines to skip it (noindex), so its own budget leaves out SEO
+// and asks less of performance.
+const pageThresholds = { 'stats/': { performance: 0.8, accessibility: 1, 'best-practices': 1 } };
 const runs = 3;
 
 const dist = fileURLToPath(new URL('../website/dist/', import.meta.url));
@@ -39,6 +42,7 @@ const types = {
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
+  '.json': 'application/json',
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
   '.webp': 'image/webp',
@@ -72,22 +76,23 @@ let failed = false;
 try {
   for (const [formFactor, config] of formFactors) {
     for (const url of urls) {
+      const limits = pageThresholds[url.slice(base.length + 1)] ?? thresholds;
       const best = {};
       for (let run = 0; run < runs; run++) {
         const result = await lighthouse(url, {
           port: chrome.port,
           output: 'json',
           logLevel: 'error',
-          onlyCategories: Object.keys(thresholds),
+          onlyCategories: Object.keys(limits),
         }, config);
         for (const [id, category] of Object.entries(result.lhr.categories)) {
           best[id] = Math.max(best[id] ?? 0, category.score ?? 0);
         }
-        if (Object.entries(thresholds).every(([id, minimum]) => best[id] >= minimum)) {
+        if (Object.entries(limits).every(([id, minimum]) => best[id] >= minimum)) {
           break;
         }
       }
-      for (const [id, minimum] of Object.entries(thresholds)) {
+      for (const [id, minimum] of Object.entries(limits)) {
         const ok = best[id] >= minimum;
         failed ||= !ok;
         const score = Math.round(best[id] * 100);

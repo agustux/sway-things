@@ -2,8 +2,9 @@
 # SPDX-FileCopyrightText: 2026 Sway Things contributors
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
-# Runs the website's unit tests (website/src/lib/*.test.mjs, with node --test), builds the website and checks the
-# result: valid HTML (html-validate, configured in website/.htmlvalidate.json), working relative links and anchors
+# Runs the website's tests (every website/src/**/*.test.mjs, with node --test) and fails when they cover less than 97 %
+# of the lines, 90 % of the branches or 93 % of the functions of the code they load. Then builds the website and checks
+# the result: valid HTML (html-validate, configured in website/.htmlvalidate.json), working relative links and anchors
 # (lychee, offline), and the install script served next to the pages. The build itself fails when README.md no longer
 # has the sections the site reads.
 #
@@ -26,7 +27,13 @@ PATH="$PWD/tools/node_modules/.bin:$PATH"
 require_hint html-validate "npm ci --prefix tools"
 require lychee
 
-node --test website/src/lib/*.test.mjs
+# The floors sit below what the tests reach today, with room for a small change. The page script of /stats/
+# (website/src/stats/app.mjs) needs a browser, so no test loads it and it isn't counted.
+node --test --experimental-test-coverage \
+  --test-coverage-include='website/src/**' \
+  --test-coverage-exclude='website/src/**/*.test.mjs' --test-coverage-exclude='website/src/stats/collect/fixture.mjs' \
+  --test-coverage-lines=97 --test-coverage-branches=90 --test-coverage-functions=93 \
+  'website/src/**/*.test.mjs'
 
 scripts/build-website.sh
 

@@ -16,9 +16,11 @@ interface Props {
   description: string;
   // The footer continues a graphite band above it, instead of starting with a rounded top of its own.
   footerJoined?: boolean;
+  // Keeps the page out of search engines: for a page that is only reached by its address.
+  noindex?: boolean;
 }
 
-const { title, description, footerJoined = false } = Astro.props;
+const { title, description, footerJoined = false, noindex = false } = Astro.props;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 // Link previews need an absolute URL; the file is 1280 × 640.
 const previewImage = new URL(socialPreview, Astro.site);
@@ -31,6 +33,7 @@ const previewImage = new URL(socialPreview, Astro.site);
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <meta name="description" content={description} />
+    {noindex && <meta name="robots" content="noindex" />}
     <link rel="canonical" href={canonical} />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     {faces.filter((face) => face.preload).map(({ url }) => (
