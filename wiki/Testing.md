@@ -326,15 +326,42 @@ request and never a gate on a number, since both measures point to gaps rather t
 
 Each run's report job opens an issue of its own, _Weekly test quality report of_ and the date, with the missed and
 timed-out mutants, those that hit a limit, and the files with the least coverage, and assigns it to the repository's
-owner; the full results are the run's artifacts. Turn the findings worth a test into issues of their own, linked to the
-report as sub-issues, and close the report once they are all done. A part whose job failed before it wrote anything
-still gets its section, saying it has no results. Locally, run a slice or the changed lines with
-`scripts/quality.sh mutants …` (it needs the temporary directory outside `$HOME`, which a doctor test expects, and
-several GB in it) or the coverage with `scripts/quality.sh coverage DIR`.
+owner; the full results are the run's artifacts. A part whose job failed before it wrote anything still gets its
+section, saying it has no results. Locally, run a slice or the changed lines with `scripts/quality.sh mutants …` (it
+needs the temporary directory outside `$HOME`, which a doctor test expects, and several GB in it) or the coverage with
+`scripts/quality.sh coverage DIR`.
 
 The [stats page](Website.md#repository-stats) charts the coverage and the mutants of every run from these artifacts
 (`website/src/stats/collect/quality.mjs`). It reads the artifacts' names, `summary.txt`, `what` and
 `mutants.out/outcomes.json`: a change to them changes that collector too.
+
+### Triaging a report
+
+The report is assigned to the maintainer, who triages it as soon as possible after it opens. A missed mutant is a lead
+for a test, not a target, so each finding is checked in the code at the run's commit, not by its name alone.
+
+- **Worth a test:** logic that runs without a daemon, a program or a display: readers and parsers, checks of values,
+  layouts, descriptions and texts, file formats, and loops whose mutants time out or hit a limit where no test reaches
+  the loop. The mutants are tested only with the tests that run anywhere, so a test against a stand-in in the containers
+  can't catch them.
+- **Left as they are**, and skipped in `.cargo/mutants.toml` with a comment that says why, so the next turn of the slice
+  doesn't report them again: the wrappers around a daemon or program (the D-Bus clients, CUPS, SANE, PulseAudio and the
+  like), the checks whether a program is installed, `Display` and `Error::source` impls, fallbacks in data tables, paths
+  in the runtime directory, process lookups and code that only talks to sway over IPC. `exclude_re` skips a whole kind
+  or a single function. A timeout in a loop the tests do reach and the 0 % GUI files and daemon clients in the coverage,
+  which only the container tests run, need no skip.
+- **Test issues:** one per area (a page or a module), not one per mutant, from the Refactoring Request form with the
+  issue type Maintenance and a title that starts with "Test". Each lists its mutants as `path:line` and the mutation,
+  with the commit the lines are as of, says why a broken line would go unnoticed, and names the tests that make every
+  mutant fail. It gets `area:core` and its page's label, the next milestone and an Effort, and is linked to the report
+  as a sub-issue.
+- **A problem of the measurement itself**, a job that crashed, a part without results or changed lines that were missed,
+  is a Bug of its own, also a sub-issue.
+- **The triage comment** on the report names the sub-issues with a few words each, any problem of the measurement, and
+  what this triage skipped.
+
+The test issues of a report can be resolved together in one pull request, a commit per issue. The report is closed once
+all its sub-issues are.
 
 ## Performance
 
