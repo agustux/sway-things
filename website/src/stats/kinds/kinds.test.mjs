@@ -193,6 +193,8 @@ test('stacks areas without shared edges: each from the baseline, the top one beh
   assert.deepEqual(low.data, [['2026-11-01', 1], ['2026-11-02', 2]]);
   assert.equal(high.stack, undefined);
   assert.deepEqual([high.lineStyle.width, high.areaStyle.opacity, high.step], [0, 1, 'end']);
+  // Hovering keeps every layer where it is and as it is.
+  assert.deepEqual([high.emphasis, low.emphasis], [{ disabled: true }, { disabled: true }]);
   // The release lines lie in front.
   assert.equal(low.markLine.data.length, 0);
   assert.deepEqual(figure.table, {

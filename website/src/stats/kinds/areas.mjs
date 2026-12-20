@@ -44,6 +44,8 @@ export function areas(U, spec, hidden = new Set(), { compact = false } = {}) {
     showSymbol: points,
     lineStyle: { width: 0 },
     areaStyle: { color: l.color, opacity: 1 },
+    // A hovered series comes to the front, lighter: its area from the baseline would cover the layers below it.
+    emphasis: { disabled: true },
     data: x.map((t, j) => {
       const value = [t, Math.round(tops[k][j] * 1e6) / 1e6];
       return points && spec.hollow?.(j)
