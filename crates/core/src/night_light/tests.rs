@@ -201,6 +201,19 @@ fn the_tool_chosen_runs_if_installed_else_the_other() {
 }
 
 #[test]
+fn a_config_that_says_the_same_is_left_alone() {
+    use std::os::unix::fs::MetadataExt as _;
+
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("gammastep/config.ini");
+    let text = format!("{HEADER}\n[general]\n");
+    write_config(&path, &text).unwrap();
+    let inode = std::fs::metadata(&path).unwrap().ino();
+    write_config(&path, &text).unwrap();
+    assert_eq!(std::fs::metadata(&path).unwrap().ino(), inode);
+}
+
+#[test]
 fn only_our_own_config_is_written() {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("gammastep/config.ini");

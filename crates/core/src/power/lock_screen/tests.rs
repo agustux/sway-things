@@ -208,6 +208,23 @@ fn a_file_of_someone_else_s_is_never_written() {
 }
 
 #[test]
+fn an_own_config_is_replaced_and_one_that_says_the_same_is_left_alone() {
+    use std::os::unix::fs::MetadataExt as _;
+
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("swaylock/config");
+    let old = format!("{HEADER}\ncolor=000000\n");
+    write_config(&path, &old).unwrap();
+    let new = format!("{HEADER}\ncolor=ffffff\n");
+    write_config(&path, &new).unwrap();
+    assert_eq!(std::fs::read_to_string(&path).unwrap(), new);
+    // The same text again: the file isn't replaced.
+    let inode = std::fs::metadata(&path).unwrap().ino();
+    write_config(&path, &new).unwrap();
+    assert_eq!(std::fs::metadata(&path).unwrap().ino(), inode);
+}
+
+#[test]
 fn the_extras_of_swaylock_effects_are_written_only_for_it() {
     let (_dir, state) = load(
         "version = 1\n\n[lock]\nblur = true\nclock = true\n",

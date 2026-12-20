@@ -239,7 +239,10 @@ mod tests {
             let colors = extract(pixels, 5);
             let expected = [Color::rgb(a[0], a[1], a[2]), Color::rgb(b[0], b[1], b[2])];
             assert_eq!(colors.len(), 2, "{a:?} and {b:?}: {colors:?}");
-            assert!(expected.iter().all(|color| colors.contains(color)), "{colors:?}");
+            assert!(
+                expected.iter().all(|color| colors.contains(color)),
+                "{colors:?}"
+            );
         }
     }
 
