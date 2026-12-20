@@ -228,6 +228,48 @@ mod tests {
     }
 
     #[test]
+    fn colors_that_differ_in_one_channel_stay_apart() {
+        for (a, b) in [
+            ([0xe0, 0x50, 0x50], [0x20, 0x50, 0x50]),
+            ([0x50, 0xe0, 0x50], [0x50, 0x20, 0x50]),
+            ([0x50, 0x50, 0xe0], [0x50, 0x50, 0x20]),
+        ] {
+            let mut pixels = vec![a; 500];
+            pixels.extend(vec![b; 400]);
+            let colors = extract(pixels, 5);
+            let expected = [Color::rgb(a[0], a[1], a[2]), Color::rgb(b[0], b[1], b[2])];
+            assert_eq!(colors.len(), 2, "{a:?} and {b:?}: {colors:?}");
+            assert!(expected.iter().all(|color| colors.contains(color)), "{colors:?}");
+        }
+    }
+
+    #[test]
+    fn a_gray_that_covers_most_of_the_picture_comes_first() {
+        let gray = [0x80, 0x80, 0x80];
+        let red = [0xd0, 0x20, 0x20];
+        let mut pixels = vec![gray; 900];
+        pixels.extend(vec![red; 100]);
+        assert_eq!(
+            extract(pixels, 5),
+            [Color::rgb(0x80, 0x80, 0x80), Color::rgb(0xd0, 0x20, 0x20)]
+        );
+    }
+
+    #[test]
+    fn the_distance_counts_every_channel() {
+        let black = Color::rgb(0, 0, 0);
+        for color in [
+            Color::rgb(0xff, 0, 0),
+            Color::rgb(0, 0xff, 0),
+            Color::rgb(0, 0, 0xff),
+        ] {
+            assert!((distance(black, color) - 1.0).abs() < 1e-9, "{color}");
+        }
+        let white = Color::rgb(0xff, 0xff, 0xff);
+        assert!((distance(black, white) - 3.0_f64.sqrt()).abs() < 1e-9);
+    }
+
+    #[test]
     fn no_pixels_give_no_colors() {
         assert_eq!(extract(Vec::new(), 5), []);
     }
