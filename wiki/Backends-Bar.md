@@ -161,12 +161,12 @@ its definition there.
   comments, trailing commas, `\x` as `\u00`; a key given twice keeps its last value). `include`s are merged as waybar
   merges them (`Config::mergeConfig`: objects key by key, otherwise the first definition wins), each path expanded like
   `wordexp` without a shell, relative to the including file, then in waybar's directories; one that needs a shell isn't
-  read and is noted, at most 100 deep, 64 files (each file of a pattern counts) and 16 MiB together; a UTF-8 byte order
-  mark is skipped, as jsoncpp does. The app reads it off the main loop. A config with several bars gives its first.
-  Values with a setting become its values (a missing height is 0, which fits the bar to its modules; `margin` in each of
-  its spellings); outputs that are negated, `*` or a variable are noted. Every module definition (also unused ones) and
-  every other option of the bar are kept. The stylesheet next to the config becomes the user's own, with no look of ours
-  under it. Nothing is written.
+  read and is noted, at most 64 files (each file of a pattern counts, and every level of includes reads one) and 16 MiB
+  together; a UTF-8 byte order mark is skipped, as jsoncpp does. The app reads it off the main loop. A config with
+  several bars gives its first. Values with a setting become its values (a missing height is 0, which fits the bar to
+  its modules; `margin` in each of its spellings); outputs that are negated, `*` or a variable are noted. Every module
+  definition (also unused ones) and every other option of the bar are kept. The stylesheet next to the config becomes
+  the user's own, with no look of ours under it. Nothing is written.
 - **Templates** (`bar::templates`): custom modules the page offers, each a module definition and for most a POSIX `sh`
   script that ships inside the program (`crates/core/src/bar/templates/*.sh`, GPL, with our SPDX header and the line
   `# Sway Things template:`): a pomodoro timer, camera in use, updates available, a low battery warning, VPN status, the
