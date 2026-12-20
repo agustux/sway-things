@@ -324,6 +324,9 @@ fn actions_make_commands_and_are_read_back() {
     // A hand-written exec without quotes is read as the line it runs.
     let plain = BindCommand::new("exec foot -e htop").unwrap();
     assert_eq!(Action::of(&plain), Action::Run("foot -e htop".to_owned()));
+    // An exec without a program stays sway's command.
+    let bare = BindCommand::new("exec").unwrap();
+    assert_eq!(Action::of(&bare), Action::Sway("exec".to_owned()));
 }
 
 #[test]
@@ -427,6 +430,57 @@ fn the_bindings_of_workspaces_go_by_number() {
             "move to workspace next",
         ]
     );
+}
+
+#[test]
+fn moves_and_the_tools_of_sound_and_notifications_are_described() {
+    let described = |command: &str| describe(command).map(|text| text.english());
+    for (command, text) in [
+        ("focus child", "Focus the child container"),
+        ("move left", "Move the window left"),
+        ("move down", "Move the window down"),
+        ("move scratchpad", "Move the window to the scratchpad"),
+        (
+            "move container to scratchpad",
+            "Move the window to the scratchpad",
+        ),
+        (
+            "move window to scratchpad",
+            "Move the window to the scratchpad",
+        ),
+        (
+            "exec pactl set-source-mute @DEFAULT_SOURCE@ toggle",
+            "Mute or unmute the microphone",
+        ),
+        (
+            "exec wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle",
+            "Mute or unmute the sound",
+        ),
+        ("exec wpctl status", "Run wpctl status"),
+        (
+            "exec swaync-client -t",
+            "Open or close the notification panel",
+        ),
+        (
+            "exec swaync-client --toggle-panel",
+            "Open or close the notification panel",
+        ),
+        ("exec swaync-client -C", "Clear the notifications"),
+        ("exec swaync-client --close-all", "Clear the notifications"),
+        ("exec swaync-client -R", "Run swaync-client -R"),
+        (
+            "exec makoctl mode -t do-not-disturb",
+            "Switch Do Not Disturb",
+        ),
+        (
+            "exec makoctl mode -s do-not-disturb",
+            "Run makoctl mode -s do-not-disturb",
+        ),
+        ("exec dunstctl set-paused toggle", "Switch Do Not Disturb"),
+        ("exec dunstctl close", "Run dunstctl close"),
+    ] {
+        assert_eq!(described(command).as_deref(), Some(text), "{command}");
+    }
 }
 
 #[test]
@@ -1186,6 +1240,11 @@ fn the_identity_ignores_what_sway_ignores() {
     }
     assert_eq!(seen.len(), 1);
     assert_eq!(keys::keysym_key("Page_Down"), "next");
+    // A hexadecimal name is the keysym itself, a Unicode one above Latin-1 is moved up.
+    assert_eq!(keys::keysym_key("0x1008ff13"), "0x1008ff13");
+    assert_eq!(keys::keysym_key("0x60"), "grave");
+    assert_eq!(keys::keysym_key("U20AC"), "0x10020ac");
+    assert_eq!(keys::keysym_key("U0060"), "grave");
     assert!(keys::is_plain("$mod+Shift+e"));
     assert!(!keys::is_plain("$mod+\"e\""));
     assert_eq!(

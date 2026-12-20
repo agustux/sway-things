@@ -654,6 +654,17 @@ fn blocks_nested_too_deeply_are_skipped() {
         .collect();
     assert_eq!(read, [(33, 32, "gaps"), (51, 32, "y"), (84, 0, "gaps")]);
 
+    // A line in it is skipped too, even one with more words than the blocks around it.
+    let long = format!(
+        "{}c {{\nx{}\n}}\n{}",
+        "b {\n".repeat(32),
+        " 1".repeat(40),
+        "}\n".repeat(32),
+    );
+    let config = parsed(&long);
+    assert_eq!(kinds(&config), [(33, DiagnosticKind::BlockTooDeep)]);
+    assert_eq!(config.directives, []);
+
     // Each of these lines would take a copy of all the lines before it.
     let config = parsed(&"a {\n".repeat(2_000_000));
     assert_eq!(
