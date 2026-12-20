@@ -98,13 +98,14 @@ isn't secret: all its data is public already.
   lying), stacked areas, lines and dots, which share the grid, the axes, the tooltip and the table (`kinds/frame.mjs`).
   ECharts rounds every segment of a stacked bar or none, so `kinds/bars.mjs` draws the bars itself: a stack is one shape
   rounded at its outer end, its segments cut from it with a hairline between them. Stacked areas are drawn each from the
-  baseline up to its running total, so no two layers share an edge and no seam shows. The page (`src/pages/stats.astro`)
-  has a static card per chart; `src/stats/app.mjs` loads ECharts (`src/stats/echarts.mjs`, only the parts the charts
-  use) when the first card scrolls into view, then each card's data files, and draws it. The card's head holds its views
-  (a segmented control, or a drop-down when the choices are many or long), the switch to a table of the data and the PNG
-  download; the legend, whose entries switch a series off, and a note about the data sit above the chart. A plot
-  narrower than 480 pixels is drawn compact: shorter names, no names on points. Text from outside (titles, paths, names)
-  is escaped before it goes into a tooltip.
+  baseline up to its running total, so no two layers share an edge and no seam shows. Hovering highlights no layer,
+  since that would bring its whole area to the front. The page (`src/pages/stats.astro`) has a static card per chart;
+  `src/stats/app.mjs` loads ECharts (`src/stats/echarts.mjs`, only the parts the charts use) when the first card scrolls
+  into view, then each card's data files, and draws it. The card's head holds its views (a segmented control, or a
+  drop-down when the choices are many or long), the switch to a table of the data and the PNG download; the legend,
+  whose entries switch a series off, and a note about the data sit above the chart. A plot narrower than 480 pixels is
+  drawn compact: shorter names, no names on points. Text from outside (titles, paths, names) is escaped before it goes
+  into a tooltip.
 - **Colors.** The site's tokens, light and dark. The chart colors are custom properties in `stats.astro`, read by
   `src/stats/theme.mjs`: eight categorical slots in a fixed order, checked for color vision deficiencies and contrast on
   both card surfaces. When the color scheme changes, every drawn chart is drawn again.
