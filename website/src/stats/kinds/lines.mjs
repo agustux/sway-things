@@ -37,7 +37,11 @@ export function lines(U, spec, hidden = new Set(), { compact = false } = {}) {
     ),
   }));
   if (series.length && spec.releases) {
-    series.at(-1).markLine = releasesFor(spec.releases, compact);
+    series.at(-1).markLine = releasesFor(
+      spec.releases,
+      compact,
+      visible.flatMap((s) => s.points.map((point) => point[0])),
+    );
   }
 
   const formatter = (ps) => {

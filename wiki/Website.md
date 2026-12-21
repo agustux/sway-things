@@ -104,8 +104,9 @@ isn't secret: all its data is public already.
   into view, then each card's data files, and draws it. The card's head holds its views (a segmented control, or a
   drop-down when the choices are many or long), the switch to a table of the data and the PNG download; the legend,
   whose entries switch a series off, and a note about the data sit above the chart. A plot narrower than 480 pixels is
-  drawn compact: shorter names, no names on points. Text from outside (titles, paths, names) is escaped before it goes
-  into a tooltip.
+  drawn compact: shorter names, no names on points, and the release lines named by their short version (0.13 for
+  v0.13.0), leaving out a name too close to the next one. Text from outside (titles, paths, names) is escaped before it
+  goes into a tooltip.
 - **Colors.** The site's tokens, light and dark. The chart colors are custom properties in `stats.astro`, read by
   `src/stats/theme.mjs`: eight categorical slots in a fixed order, checked for color vision deficiencies and contrast on
   both card surfaces. When the color scheme changes, every drawn chart is drawn again.
@@ -119,4 +120,4 @@ isn't secret: all its data is public already.
   `noindex`.
 
 To try it: `just website-stats` collects (`--no-github` leaves out GitHub) and serves the site; the page is at
-`/stats/`.
+`/stats/`. `just website-stats host` also serves it to other devices on the network, to try it on a phone.
