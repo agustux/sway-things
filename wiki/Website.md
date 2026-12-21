@@ -120,4 +120,4 @@ isn't secret: all its data is public already.
   `noindex`.
 
 To try it: `just website-stats` collects (`--no-github` leaves out GitHub) and serves the site; the page is at
-`/stats/`.
+`/stats/`. `just website-stats host` also serves it to other devices on the network, to try it on a phone.
