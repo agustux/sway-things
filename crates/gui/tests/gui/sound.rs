@@ -187,10 +187,32 @@ pub(crate) fn check_sound_unknown_default(page: &SoundPage, stand_in: &SoundStan
         }),
         "  choosing the microphone didn't make it the default input",
     )?;
-    ensure(
-        run_until(Duration::from_secs(5), || items(page.input_choice()) == 1),
-        "  the entry for a device not listed stayed",
-    )
+    if run_until(Duration::from_secs(5), || items(page.input_choice()) == 1) {
+        return Ok(());
+    }
+    // What the page read, and whether it catches up late or not at all.
+    let state = |page: &SoundPage| {
+        format!(
+            "the server's default input {:?}, the page's {:?}, {} entries, no server shown: {}, \
+             error: {:?}",
+            pactl(&["get-default-source"]).trim(),
+            page.input_default(),
+            items(page.input_choice()),
+            page.missing_shown(),
+            page.error_text()
+        )
+    };
+    let after_5_s = state(page);
+    let start = std::time::Instant::now();
+    let caught_up = run_until(Duration::from_secs(10), || items(page.input_choice()) == 1);
+    let later = if caught_up {
+        format!("caught up {} ms later", start.elapsed().as_millis())
+    } else {
+        format!("still after 15 s: {}", state(page))
+    };
+    Err(format!(
+        "  the entry for a device not listed stayed: after 5 s {after_5_s}; {later}"
+    ))
 }
 
 /// The Sound page while the server goes away and comes back: the placeholder, then the controls.

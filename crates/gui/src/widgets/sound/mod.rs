@@ -253,6 +253,13 @@ impl SoundPage {
         self.device(true).map(|(_, device)| device.name)
     }
 
+    /// The server's default input as the page last read it, also one it doesn't list (a monitor
+    /// of an output); for tests.
+    pub fn input_default(&self) -> Option<String> {
+        let snapshot = self.imp().snapshot.borrow();
+        snapshot.as_ref()?.server.default_input.clone()
+    }
+
     /// The output's volume slider and mute button, for tests.
     pub fn output_volume(&self) -> Option<(gtk::Scale, gtk::ToggleButton)> {
         let volume = self.imp().output.volume.get()?;
