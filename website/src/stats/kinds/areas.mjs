@@ -56,7 +56,7 @@ export function areas(U, spec, hidden = new Set(), { compact = false } = {}) {
   // The top layer first, so it lies behind the others.
   series.reverse();
   if (series.length && spec.releases) {
-    series.at(-1).markLine = releasesFor(spec.releases, compact);
+    series.at(-1).markLine = releasesFor(spec.releases, compact, x);
   }
 
   const formatter = (ps) => {

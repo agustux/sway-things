@@ -61,9 +61,38 @@ export function timeCells(xs) {
   return xs.map((x) => (minutes ? `${String(x).slice(0, 16).replace('T', ' ')} UTC` : String(x).slice(0, 10)));
 }
 
-/** The release lines of a compact plot keep their lines but drop their names, which would collide. */
-export const releasesFor = (releases, compact) =>
-  releases && compact ? { ...releases, label: { show: false } } : releases;
+/** A release's name as a compact plot shows it: v0.13.0 is 0.13, v0.2.1 is 0.2.1. */
+export const shortRelease = (name) => String(name).replace(/^v/, '').replace(/^(\d+\.\d+)\.0$/, '$1');
+
+// A compact plot keeps a release's name only this share of the time axis away from the next name kept.
+const RELEASE_GAP = 1 / 16;
+
+/**
+ * The release lines as a plot of this width draws them. A compact plot names them shorter, and only as many as fit:
+ * from the latest back, a name too close to the one after it is left out; the line stays. `times` are the times of the
+ * plot's data, the extent of its time axis.
+ */
+export function releasesFor(releases, compact, times = []) {
+  if (!releases || !compact) {
+    return releases;
+  }
+  const at = (t) => Date.parse(t);
+  const all = [...times.map(at), ...releases.data.map((d) => at(d.xAxis))].filter(Number.isFinite);
+  const gap = all.length ? (Math.max(...all) - Math.min(...all)) * RELEASE_GAP : 0;
+  const shown = new Set();
+  let next = Infinity;
+  for (const d of [...releases.data].sort((a, b) => at(b.xAxis) - at(a.xAxis))) {
+    if (next - at(d.xAxis) >= gap) {
+      shown.add(d);
+      next = at(d.xAxis);
+    }
+  }
+  return {
+    ...releases,
+    label: { ...releases.label, formatter: (p) => shortRelease(p.name) },
+    data: releases.data.map((d) => (shown.has(d) ? d : { ...d, label: { show: false } })),
+  };
+}
 
 /** A category name in a compact plot: a path keeps its end, other names their start. */
 export function shortName(name, compact, max = 18) {

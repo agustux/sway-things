@@ -225,17 +225,47 @@ test('stacks areas as shares, with hollow dots where asked', () => {
   assert.equal(areas(U, { x: [], layers: [], share: true }).option.tooltip.formatter([]), '');
 });
 
-test('zooms areas with a slider when asked, and drops the release names in a compact plot', () => {
+test('zooms areas with a slider when asked, and names the releases shorter and fewer in a compact plot', () => {
+  const releases = {
+    label: { formatter: '{b}', position: 'insideEndTop' },
+    data: [
+      { name: 'v0.1.0', xAxis: '2026-11-01T10:00:00+01:00' },
+      { name: 'v0.2.0', xAxis: '2026-11-10' },
+      { name: 'v0.2.1', xAxis: '2026-11-11' },
+      { name: 'v0.3.0', xAxis: '2026-11-30' },
+    ],
+  };
   const spec = {
-    x: ['2026-11-01'],
+    x: ['2026-11-01', '2026-12-02'],
     zoom: true,
-    releases: { label: { show: true } },
-    layers: [{ name: 'a', values: [1] }],
+    releases,
+    layers: [{ name: 'a', values: [1, 2] }],
   };
   assert.equal(areas(U, spec).option.dataZoom.length, 2);
   assert.equal(areas(U, spec).option.grid.bottom, 64);
-  assert.equal(areas(U, spec, new Set(), { compact: true }).option.series[0].markLine.label.show, false);
+  // A wide plot draws the release lines as they come.
+  assert.equal(areas(U, spec).option.series[0].markLine, releases);
+  const compact = areas(U, spec, new Set(), { compact: true }).option.series[0].markLine;
+  assert.equal(compact.label.position, 'insideEndTop');
+  assert.deepEqual(
+    ['v0.1.0', 'v0.2.1', 'v0.10.0', 'v1.2.3', 'v2.0.0-rc.1'].map((name) => compact.label.formatter({ name })),
+    ['0.1', '0.2.1', '0.10', '1.2.3', '2.0.0-rc.1'],
+  );
+  // Every line stays; of two names a day apart, the later one is kept.
+  assert.deepEqual(compact.data.map((d) => d.name), ['v0.1.0', 'v0.2.0', 'v0.2.1', 'v0.3.0']);
+  assert.deepEqual(compact.data.map((d) => d.label?.show ?? true), [true, false, true, true]);
   assert.equal(releasesFor(undefined, true), undefined);
+  // Lines pass the times of their points as the extent of the axis.
+  const drawn = lines(
+    U,
+    {
+      releases,
+      series: [{ name: 'a', points: [['2026-11-01', 1], ['2026-12-02', 2]] }],
+    },
+    new Set(),
+    { compact: true },
+  );
+  assert.deepEqual(drawn.option.series[0].markLine.data.map((d) => d.label?.show ?? true), [true, false, true, true]);
 });
 
 test('draws lines, a row per time in their table', () => {
