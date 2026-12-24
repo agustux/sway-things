@@ -10694,10 +10694,6 @@ msgid "Title bar font"
 msgstr ""
 
 #: crates/core/src/registry/windows.rs
-msgid "Font family and size, e.g. \"monospace 10\""
-msgstr ""
-
-#: crates/core/src/registry/windows.rs
 msgid "expected a font"
 msgstr ""
 
