@@ -15359,6 +15359,7 @@ msgid "Clear the search"
 msgstr ""
 
 #: crates/gui/src/widgets/generated.rs
+#: crates/gui/src/widgets/page_view/about.rs
 msgid "Generated Config"
 msgstr ""
 
@@ -16624,12 +16625,12 @@ msgstr ""
 msgid "Arrangement"
 msgstr ""
 
-#: crates/gui/src/widgets/page_view.rs crates/gui/src/widgets/window_presets.rs
-msgid "Color presets"
+#: crates/gui/src/widgets/page_view.rs
+msgid "Color Presets"
 msgstr ""
 
 #: crates/gui/src/widgets/page_view.rs
-msgid "Test area"
+msgid "Test Area"
 msgstr ""
 
 #: crates/gui/src/widgets/page_view.rs
@@ -19542,6 +19543,10 @@ msgstr ""
 
 #: crates/gui/src/widgets/window_presets.rs
 msgid "Set every window color below to a known palette at once"
+msgstr ""
+
+#: crates/gui/src/widgets/window_presets.rs
+msgid "Color presets"
 msgstr ""
 
 #: crates/gui/src/widgets/window_presets.rs
