@@ -8260,6 +8260,7 @@ msgstr ""
 
 #: crates/core/src/registry/lock_screen.rs
 #: crates/gui/src/widgets/wallpaper/mod.rs
+#: crates/gui/src/widgets/wallpaper/preview.rs
 msgid "Background color"
 msgstr ""
 
@@ -9452,7 +9453,7 @@ msgid "Borders, colors, gaps and title bars of tiled windows"
 msgstr ""
 
 #: crates/core/src/registry/page.rs
-msgid "Background image or color per output"
+msgid "The picture or color behind your windows"
 msgstr ""
 
 #: crates/core/src/registry/page.rs
@@ -14206,6 +14207,7 @@ msgstr ""
 #: crates/gui/src/widgets/bluetooth/rows.rs
 #: crates/gui/src/widgets/environment/variables.rs
 #: crates/gui/src/widgets/network/rows.rs
+#: crates/gui/src/widgets/wallpaper/collections.rs
 msgid "More actions"
 msgstr ""
 
@@ -19129,6 +19131,22 @@ msgid "A collection with this name exists"
 msgstr ""
 
 #: crates/gui/src/widgets/wallpaper/collections.rs
+msgid "Edit Collection"
+msgstr ""
+
+#: crates/gui/src/widgets/wallpaper/collections.rs
+#, rust-format
+msgid "Edit {name}"
+msgstr ""
+
+#: crates/gui/src/widgets/wallpaper/collections.rs
+#, rust-format
+msgid "{count} picture"
+msgid_plural "{count} pictures"
+msgstr[0] ""
+msgstr[1] ""
+
+#: crates/gui/src/widgets/wallpaper/collections.rs
 msgid "Add Pictures"
 msgstr ""
 
@@ -19148,10 +19166,6 @@ msgid ""
 msgstr ""
 
 #: crates/gui/src/widgets/wallpaper/collections.rs
-msgid "Delete Collection…"
-msgstr ""
-
-#: crates/gui/src/widgets/wallpaper/collections.rs
 msgid "Also when sway starts"
 msgstr ""
 
@@ -19161,6 +19175,10 @@ msgstr ""
 
 #: crates/gui/src/widgets/wallpaper/collections.rs
 msgid "Add Folder…"
+msgstr ""
+
+#: crates/gui/src/widgets/wallpaper/collections.rs
+msgid "Delete Collection…"
 msgstr ""
 
 #: crates/gui/src/widgets/wallpaper/collections.rs
@@ -19186,20 +19204,6 @@ msgstr ""
 #: crates/gui/src/widgets/wallpaper/collections.rs
 msgid "Once per calendar day, after midnight or at the first login of a day"
 msgstr ""
-
-#: crates/gui/src/widgets/wallpaper/collections.rs
-#, rust-format
-msgid "{count} picture in {name}"
-msgid_plural "{count} pictures in {name}"
-msgstr[0] ""
-msgstr[1] ""
-
-#: crates/gui/src/widgets/wallpaper/collections.rs
-#, rust-format
-msgid "{count} picture"
-msgid_plural "{count} pictures"
-msgstr[0] ""
-msgstr[1] ""
 
 #: crates/gui/src/widgets/wallpaper/collections.rs
 msgid "shuffled"
@@ -19233,6 +19237,10 @@ msgid "every {count} minute"
 msgid_plural "every {count} minutes"
 msgstr[0] ""
 msgstr[1] ""
+
+#: crates/gui/src/widgets/wallpaper/collections.rs
+msgid "All Collections"
+msgstr ""
 
 #: crates/gui/src/widgets/wallpaper/collections.rs
 msgid "Show Sway Things Photos"
