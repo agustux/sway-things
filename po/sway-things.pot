@@ -14992,7 +14992,7 @@ msgstr ""
 msgid "Picture of {name}"
 msgstr ""
 
-#: crates/gui/src/widgets/displays/mirroring.rs
+#: crates/gui/src/widgets/displays/mirroring.rs crates/gui/src/widgets/note.rs
 msgid "Keep or revert the change first"
 msgstr ""
 
@@ -15540,8 +15540,8 @@ msgid ""
 "Install dconf, then log in again."
 msgstr ""
 
-#: crates/gui/src/widgets/message.rs crates/gui/src/widgets/problem.rs
-#: crates/gui/src/widgets/toast.rs crates/gui/src/window.rs
+#: crates/gui/src/widgets/message.rs crates/gui/src/widgets/note.rs
+#: crates/gui/src/widgets/problem.rs crates/gui/src/window.rs
 msgid "Dismiss"
 msgstr ""
 
@@ -16433,6 +16433,10 @@ msgid ""
 "Your config starts a night light itself, at {place}: {line}. Only one night "
 "light can change the colors, so the settings here are off. To set the night "
 "light here, remove that line, then turn the night light on here."
+msgstr ""
+
+#: crates/gui/src/widgets/note.rs
+msgid "Undo"
 msgstr ""
 
 #: crates/gui/src/widgets/notifications.rs
@@ -19122,10 +19126,6 @@ msgstr ""
 #: crates/gui/src/widgets/test_area.rs
 #, rust-format
 msgid "Button {number} triple-click"
-msgstr ""
-
-#: crates/gui/src/widgets/toast.rs
-msgid "Undo"
 msgstr ""
 
 #: crates/gui/src/widgets/values.rs
