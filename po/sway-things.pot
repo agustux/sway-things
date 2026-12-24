@@ -12844,7 +12844,7 @@ msgstr ""
 #: crates/gui/src/widgets/environment/variables.rs
 #: crates/gui/src/widgets/generated.rs crates/gui/src/widgets/live.rs
 #: crates/gui/src/widgets/network/dialogs.rs
-#: crates/gui/src/widgets/page_view.rs
+#: crates/gui/src/widgets/network/rows.rs crates/gui/src/widgets/page_view.rs
 #: crates/gui/src/widgets/page_view/backup.rs
 #: crates/gui/src/widgets/printers/details.rs
 #: crates/gui/src/widgets/printers/dialogs.rs
@@ -14129,19 +14129,18 @@ msgid "Pairing…"
 msgstr ""
 
 #: crates/gui/src/widgets/bluetooth/mod.rs
-#: crates/gui/src/widgets/network/actions.rs
-#: crates/gui/src/widgets/network/rows.rs crates/gui/src/widgets/power/mod.rs
+#: crates/gui/src/widgets/network/mod.rs crates/gui/src/widgets/network/rows.rs
+#: crates/gui/src/widgets/power/mod.rs
 msgid "Connecting…"
 msgstr ""
 
 #: crates/gui/src/widgets/bluetooth/mod.rs
-#: crates/gui/src/widgets/network/actions.rs
-#: crates/gui/src/widgets/network/rows.rs
+#: crates/gui/src/widgets/network/mod.rs crates/gui/src/widgets/network/rows.rs
 msgid "Disconnecting…"
 msgstr ""
 
 #: crates/gui/src/widgets/bluetooth/mod.rs
-#: crates/gui/src/widgets/network/actions.rs
+#: crates/gui/src/widgets/network/mod.rs
 msgid "Forgetting…"
 msgstr ""
 
@@ -15566,32 +15565,7 @@ msgstr ""
 
 #: crates/gui/src/widgets/network/actions.rs
 #, rust-format
-msgid "Couldn't connect the cable: {error}"
-msgstr ""
-
-#: crates/gui/src/widgets/network/actions.rs
-#, rust-format
-msgid "Couldn't disconnect the cable: {error}"
-msgstr ""
-
-#: crates/gui/src/widgets/network/actions.rs
-#, rust-format
-msgid "Couldn't connect “{vpn}”: {error}"
-msgstr ""
-
-#: crates/gui/src/widgets/network/actions.rs
-#, rust-format
-msgid "Couldn't disconnect “{vpn}”: {error}"
-msgstr ""
-
-#: crates/gui/src/widgets/network/actions.rs
-#, rust-format
 msgid "Couldn't forget “{network}”: {error}"
-msgstr ""
-
-#: crates/gui/src/widgets/network/actions.rs
-#: crates/gui/src/widgets/printers/actions.rs
-msgid "Removing…"
 msgstr ""
 
 #: crates/gui/src/widgets/network/actions.rs
@@ -15637,6 +15611,40 @@ msgid "Type"
 msgstr ""
 
 #: crates/gui/src/widgets/network/actions.rs
+#: crates/gui/src/widgets/network/mod.rs
+msgid "Turn On"
+msgstr ""
+
+#: crates/gui/src/widgets/network/actions.rs
+#, rust-format
+msgid "Couldn't turn networking on: {error}"
+msgstr ""
+
+#: crates/gui/src/widgets/network/actions.rs
+msgid "The connection is gone"
+msgstr ""
+
+#: crates/gui/src/widgets/network/actions.rs
+#, rust-format
+msgid "Couldn't connect “{vpn}”: {error}"
+msgstr ""
+
+#: crates/gui/src/widgets/network/actions.rs
+#, rust-format
+msgid "Couldn't disconnect “{vpn}”: {error}"
+msgstr ""
+
+#: crates/gui/src/widgets/network/actions.rs
+#, rust-format
+msgid "Couldn't connect the cable: {error}"
+msgstr ""
+
+#: crates/gui/src/widgets/network/actions.rs
+#, rust-format
+msgid "Couldn't disconnect the cable: {error}"
+msgstr ""
+
+#: crates/gui/src/widgets/network/actions.rs
 #, rust-format
 msgid "Couldn't turn Wi-Fi on: {error}"
 msgstr ""
@@ -15644,11 +15652,6 @@ msgstr ""
 #: crates/gui/src/widgets/network/actions.rs
 #, rust-format
 msgid "Couldn't turn Wi-Fi off: {error}"
-msgstr ""
-
-#: crates/gui/src/widgets/network/actions.rs
-#, rust-format
-msgid "Couldn't turn networking on: {error}"
 msgstr ""
 
 #: crates/gui/src/widgets/network/actions.rs
@@ -15891,6 +15894,11 @@ msgid "Choose File…"
 msgstr ""
 
 #: crates/gui/src/widgets/network/mod.rs
+#: crates/gui/src/widgets/printers/actions.rs
+msgid "Removing…"
+msgstr ""
+
+#: crates/gui/src/widgets/network/mod.rs
 msgid "Open nm-connection-editor for VPNs, 802.1X networks and more"
 msgstr ""
 
@@ -15966,10 +15974,6 @@ msgstr ""
 
 #: crates/gui/src/widgets/network/mod.rs
 msgid "Wi-Fi is off"
-msgstr ""
-
-#: crates/gui/src/widgets/network/mod.rs
-msgid "Turn On"
 msgstr ""
 
 #: crates/gui/src/widgets/network/mod.rs
