@@ -120,6 +120,7 @@ fn changes_settings(op: &Op) -> bool {
         | Op::MoveTo { .. }
         | Op::LetConfigWin(_)
         | Op::ResetPage(_)
+        | Op::UndoPageReset(_)
         | Op::Keep
         | Op::Revert
         | Op::Displays(_) => true,
