@@ -11883,6 +11883,7 @@ msgstr ""
 
 #: crates/core/src/sway_config/bindings/keys.rs
 #: crates/gui/src/widgets/capture.rs crates/gui/src/widgets/search_button.rs
+#: crates/gui/src/widgets/sound/mod.rs
 msgid "Stop"
 msgstr ""
 
@@ -13718,7 +13719,7 @@ msgstr ""
 msgid "It prints"
 msgstr ""
 
-#: crates/gui/src/widgets/bar/script.rs
+#: crates/gui/src/widgets/bar/script.rs crates/gui/src/widgets/sound/mod.rs
 msgid "Test"
 msgstr ""
 
@@ -18864,10 +18865,6 @@ msgid "Input level"
 msgstr ""
 
 #: crates/gui/src/widgets/sound/mod.rs
-msgid "Speak to test the microphone"
-msgstr ""
-
-#: crates/gui/src/widgets/sound/mod.rs
 msgid "Sound Cards"
 msgstr ""
 
@@ -18960,6 +18957,14 @@ msgstr ""
 #: crates/gui/src/widgets/sound/mod.rs
 #, rust-format
 msgid "The profile wasn’t switched: {error}"
+msgstr ""
+
+#: crates/gui/src/widgets/sound/mod.rs
+msgid "The headset plays in call quality during the test"
+msgstr ""
+
+#: crates/gui/src/widgets/sound/mod.rs
+msgid "Speak to test the microphone"
 msgstr ""
 
 #: crates/gui/src/widgets/sound/rows.rs

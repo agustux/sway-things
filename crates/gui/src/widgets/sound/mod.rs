@@ -51,9 +51,18 @@ pub enum Server {
     Off,
 }
 
-/// The level meter while it runs: the input's name and the connection it was started on, the
-/// meter, and the task showing its levels.
-type Metering = ((String, u64), Meter, glib::JoinHandle<()>);
+/// The level meter while it runs: what it measures, the meter, and the task showing its levels.
+type Metering = (Measured, Meter, glib::JoinHandle<()>);
+
+/// What a meter measures.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct Measured {
+    input: String,
+    /// The connection to the server.
+    generation: u64,
+    /// Whether it wakes a headset.
+    wakes: bool,
+}
 
 /// A row of an app that plays or records.
 struct StreamRow {
@@ -130,9 +139,13 @@ mod imp {
         pub(super) input: Side,
         pub meter_row: gtk::ListBoxRow,
         pub meter: OnceCell<sway_things_ui::Meter>,
-        /// The input measured and the connection it was measured on, the meter, and the task
-        /// showing its levels.
-        pub metering: RefCell<Option<super::Metering>>,
+        pub(super) metering: RefCell<Option<super::Metering>>,
+        pub meter_hint: gtk::Label,
+        /// Starts and stops the test of a microphone that is asleep, and which one is tested.
+        pub test: gtk::Button,
+        pub tested: RefCell<Option<String>>,
+        /// The headset whose test is over but which isn't asleep again yet.
+        pub settling: RefCell<Option<String>>,
         /// The window the page is in, and our handler of its `suspended`, while mapped.
         pub window: RefCell<Option<(gtk::Window, glib::SignalHandlerId)>>,
         pub apps: gtk::ListBox,
@@ -291,6 +304,11 @@ impl SoundPage {
         self.imp().meter.get_or_init(sway_things_ui::Meter::bare)
     }
 
+    /// The button that tests the microphone of a headset, for tests.
+    pub fn test_button(&self) -> &gtk::Button {
+        &self.imp().test
+    }
+
     /// The name and detail of each app row, in order; for tests.
     pub fn app_rows(&self) -> Vec<(String, String)> {
         let imp = self.imp();
@@ -360,12 +378,17 @@ impl SoundPage {
         meter.set_size_request(120, -1);
         meter.set_valign(gtk::Align::Center);
         meter.update_property(&[gtk::accessible::Property::Label(tr(msg!("Input level")))]);
-        let meter_hint = gtk::Label::new(Some(tr(msg!("Speak to test the microphone"))));
-        meter_hint.add_css_class(style::DIM);
+        imp.meter_hint.add_css_class(style::DIM);
+        imp.test.set_valign(gtk::Align::Center);
+        imp.test.connect_clicked(glib::clone!(
+            #[weak(rename_to = page)]
+            self,
+            move |_| page.toggle_test()
+        ));
         imp.meter_row.set_child(Some(&row(
             &gtk::Label::new(Some(tr(msg!("Input level")))),
-            &meter_hint,
-            &[meter.upcast_ref()],
+            &imp.meter_hint,
+            &[meter.upcast_ref(), imp.test.upcast_ref()],
         )));
         plain_row(&imp.meter_row);
         imp.input.list.append(&imp.meter_row);
@@ -738,9 +761,36 @@ impl SoundPage {
         });
     }
 
+    /// Starts the test of a headset's microphone, or ends it.
+    fn toggle_test(&self) {
+        let imp = self.imp();
+        let tested = imp.tested.take();
+        if tested.is_none() {
+            let input = self.device(false).map(|(_, device)| device.name);
+            imp.tested.replace(input);
+        }
+        imp.settling.replace(tested);
+        self.update_meter();
+    }
+
+    /// Whether the microphone `input` sleeps, or is about to again after its test.
+    fn sleeps(&self, input: &Device) -> bool {
+        let imp = self.imp();
+        let snapshot = imp.snapshot.borrow();
+        let asleep = snapshot
+            .as_ref()
+            .is_some_and(|snapshot| snapshot.is_asleep(input));
+        if asleep || imp.settling.borrow().as_ref() != Some(&input.name) {
+            imp.settling.take();
+            return asleep;
+        }
+        true
+    }
+
     /// Starts, moves or stops the level meter: it records the default input's level while the
     /// page is on screen (mapped, in a window that isn't suspended on a hidden workspace), and
-    /// starts again on a new connection to the server.
+    /// starts again on a new connection to the server. The microphone of a Bluetooth headset that
+    /// plays music is measured only on a click, as that changes how the music sounds.
     fn update_meter(&self) {
         let imp = self.imp();
         let visible = self.is_mapped()
@@ -748,29 +798,39 @@ impl SoundPage {
                 .root()
                 .and_downcast::<gtk::Window>()
                 .is_none_or(|window| !window.is_suspended());
-        let wanted = visible
-            .then(|| self.device(false))
-            .flatten()
-            .map(|(sound, device)| {
-                let generation = sound.generation();
-                (sound, (device.name, generation))
-            });
+        let device = visible.then(|| self.device(false)).flatten();
+        let input = device.as_ref().map(|(_, device)| &device.name);
+        if imp.tested.borrow().as_ref() != input {
+            imp.tested.take();
+        }
+        let wakes = imp.tested.borrow().is_some();
+        let sleeps = device.as_ref().is_some_and(|(_, input)| self.sleeps(input));
+        self.show_test(wakes, sleeps && !wakes);
+        let wanted = device.filter(|_| wakes || !sleeps).map(|(sound, device)| {
+            let measured = Measured {
+                input: device.name,
+                generation: sound.generation(),
+                wakes,
+            };
+            (sound, measured)
+        });
         let running = imp
             .metering
             .borrow()
             .as_ref()
-            .map(|(key, _, _)| key.clone());
-        if running.as_ref() == wanted.as_ref().map(|(_, key)| key) {
+            .map(|(measured, _, _)| measured.clone());
+        if running.as_ref() == wanted.as_ref().map(|(_, measured)| measured) {
             return;
         }
         if let Some((_, _, task)) = imp.metering.take() {
             task.abort();
         }
         show_level(self.meter(), 0.0);
-        let Some((sound, key)) = wanted else {
+        let Some((sound, measured)) = wanted else {
             return;
         };
-        let Ok(meter) = Meter::start(&sound, &key.0) else {
+        let start = if wakes { Meter::wake } else { Meter::start };
+        let Ok(meter) = start(&sound, &measured.input) else {
             return;
         };
         let mut levels = meter.levels();
@@ -783,7 +843,22 @@ impl SoundPage {
                 show_level(&bar, level);
             }
         });
-        imp.metering.replace(Some((key, meter, task)));
+        imp.metering.replace(Some((measured, meter, task)));
+    }
+
+    /// Shows the button of the test while it `runs`, or instead of the meter while the microphone
+    /// `waits` for it.
+    fn show_test(&self, runs: bool, waits: bool) {
+        let imp = self.imp();
+        self.meter().set_visible(!waits);
+        imp.test.set_visible(runs || waits);
+        imp.test
+            .set_label(tr(if runs { msg!("Stop") } else { msg!("Test") }));
+        imp.meter_hint.set_text(tr(if runs || waits {
+            msg!("The headset plays in call quality during the test")
+        } else {
+            msg!("Speak to test the microphone")
+        }));
     }
 }
 

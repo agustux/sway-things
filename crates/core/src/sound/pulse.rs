@@ -726,6 +726,7 @@ macro_rules! device_from {
                 .map(str::to_owned),
             card: info.card,
             icon: icon(&info.proplist, &[properties::DEVICE_ICON_NAME]),
+            wakes_headset: info.proplist.get_str("bluez5.loopback").as_deref() == Some("true"),
         }
     }};
 }

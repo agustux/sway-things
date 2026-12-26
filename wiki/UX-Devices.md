@@ -46,7 +46,9 @@ Things, so it has no reset, no indicators and no generated file. Every change ap
   level_, a meter that moves with the default input while the page is on screen: not on a hidden workspace, where the
   window is suspended, so it doesn't keep the microphone in use ("Speak to test the microphone"). While the meter runs,
   a privacy indicator may show the microphone in use, since the meter does read it; a Bluetooth headset stays in its
-  music profile (A2DP), because WirePlumber doesn't switch it for a meter. A monitor of an output as the default input
+  music profile (A2DP), because WirePlumber doesn't switch it for a meter. In that profile its microphone is silent, so
+  _Test_ stands in the place of the meter ("The headset plays in call quality during the test"): a click switches the
+  headset and shows the level, until _Stop_, another device or another page. A monitor of an output as the default input
   shows as _Another device_.
 - **Apps:** a row per app that plays or records: its icon, its name, what it plays (or _Recording_), _on_ the device
   when it isn't the default, and its volume with mute. A new row goes where it sorts; the rows already there are never

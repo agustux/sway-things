@@ -53,12 +53,27 @@ impl std::fmt::Debug for Meter {
 }
 
 impl Meter {
-    /// Starts measuring the input with the server's name `input`.
+    /// Starts measuring the input with the server's name `input`. The microphone of a Bluetooth
+    /// headset that plays music stays asleep, and silent.
     ///
     /// # Errors
     ///
     /// [`Error::Failed`] if the server refuses the recording stream.
     pub fn start(sound: &Sound, input: &str) -> Result<Self, Error> {
+        Self::record(sound, input, true)
+    }
+
+    /// The same as an app that records: a Bluetooth headset switches to the quality of a call until
+    /// the meter is dropped.
+    ///
+    /// # Errors
+    ///
+    /// [`Error::Failed`] if the server refuses the recording stream.
+    pub fn wake(sound: &Sound, input: &str) -> Result<Self, Error> {
+        Self::record(sound, input, false)
+    }
+
+    fn record(sound: &Sound, input: &str, only_watches: bool) -> Result<Self, Error> {
         let spec = Spec {
             format: Format::F32le,
             rate: RATE,
@@ -70,9 +85,11 @@ impl Meter {
             // WirePlumber switches a Bluetooth headset to its worse sound for a stream that records,
             // unless the stream only watches.
             let mut properties = Proplist::new().ok_or_else(refused)?;
-            properties
-                .set_str("stream.monitor", "true")
-                .map_err(|()| refused())?;
+            if only_watches {
+                properties
+                    .set_str("stream.monitor", "true")
+                    .map_err(|()| refused())?;
+            }
             let stream =
                 PaStream::new_with_proplist(context, "Level meter", &spec, None, &mut properties)
                     .ok_or_else(refused)?;
