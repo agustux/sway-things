@@ -10,6 +10,7 @@ use gtk::{gdk, gio, glib, pango};
 use gtk4_layer_shell::{Edge, KeyboardMode, Layer, LayerShell};
 use sway_things_core::capture::shot::{self, Target};
 use sway_things_core::command::Color;
+use sway_things_ui::color_code::Format;
 use sway_things_ui::color_picker::{FromScreen, color_button};
 use sway_things_ui::font_picker::font_button;
 use sway_things_ui::loupe::{self, Picture, Screen};
@@ -18,6 +19,7 @@ use sway_things_ui::{
 };
 
 use crate::i18n::{Msg, msg, tr};
+use crate::model::Model;
 
 /// The colors that are ready to pick, with their names.
 const READY: [(Msg, Color); 16] = [
@@ -133,6 +135,19 @@ fn color_picker(has_alpha: bool) -> ColorPicker {
     let picker = ColorPicker::new(names, &ready, first);
     picker.set_from_screen(from_screen);
     picker
+}
+
+/// Has all pickers write a color as they did the last time, and remembers in `model` when the user
+/// wants it another way.
+pub fn remember_format(model: &Model) {
+    let format = model.color_format();
+    let format = format.and_then(|format| Format::from_id(&format));
+    color_picker::set_format(format.unwrap_or_default());
+    color_picker::keep_format(glib::clone!(
+        #[weak]
+        model,
+        move |format| model.set_color_format(format.id())
+    ));
 }
 
 /// Shows a magnifying glass over pictures of all screens, and says which color was picked.

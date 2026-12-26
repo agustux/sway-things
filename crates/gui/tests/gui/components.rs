@@ -13,6 +13,7 @@ use gtk::glib::translate::IntoGlib as _;
 use sway_things_core::command::Color;
 use sway_things_ui::ask::{Question, Weight, ask, choose, tell};
 use sway_things_ui::code::Language;
+use sway_things_ui::color_code::Format;
 use sway_things_ui::color_picker;
 use sway_things_ui::date;
 use sway_things_ui::font_picker;
@@ -1431,6 +1432,44 @@ fn check_radio() -> Outcome {
     Ok(())
 }
 
+/// Picking a format changes how all pickers write their color, and says so to remember it.
+fn check_color_format() -> Outcome {
+    let names = color_picker::Names {
+        shade: "Shade",
+        hue: "Hue",
+        opacity: "Opacity",
+        code: "Code",
+        before: "Before",
+        copy: "Copy",
+        copied: "Copied",
+        format: "Format",
+        screen: "Screen",
+    };
+    let blue = Color::rgb(0x2f, 0x74, 0xd0);
+    let pickers = [(); 2].map(|()| ColorPicker::new(names, &[], blue));
+    let window = shown(&pickers[0])?;
+    let kept = Rc::new(Cell::new(Format::Hex));
+    let keeps = Rc::clone(&kept);
+    color_picker::keep_format(move |format| keeps.set(format));
+    let formats = with_type::<Segments>(&pickers[0]);
+    let rgb = formats.first().and_then(|formats| formats.option(1));
+    let rgb = rgb.and_downcast::<gtk::Button>().ok_or("  no formats")?;
+    rgb.emit_clicked();
+    let codes = pickers.each_ref().map(ColorPicker::code);
+    let later = ColorPicker::new(names, &[], blue).code();
+    color_picker::set_format(Format::Hex);
+    ensure(kept.get() == Format::Rgb, "nobody is told")?;
+    ensure(
+        codes
+            .iter()
+            .chain([&later])
+            .all(|code| code == "rgb(47, 116, 208)"),
+        &format!("the codes are {codes:?} and {later}"),
+    )?;
+    window.destroy();
+    Ok(())
+}
+
 /// Going through the fonts changes nothing. Picking one says so, also one whose only style is the
 /// usual one.
 fn check_font() -> Outcome {
@@ -1942,6 +1981,10 @@ pub(crate) fn check_components() -> Vec<(String, Outcome)> {
         ),
         ("components: a font".to_owned(), check_font()),
         ("components: radio buttons".to_owned(), check_radio()),
+        (
+            "components: the format of colors".to_owned(),
+            check_color_format(),
+        ),
         (
             "components: a row that was searched".to_owned(),
             animated(check_reveal),

@@ -18,7 +18,7 @@ use crate::widgets::dialog::confirm;
 use crate::widgets::{
     BluetoothBus, Endpoints, GeneratedWindow, NetworkBus, OPEN_LINK, PageView, Panes, PrintService,
     RELOAD_SWAY, SHOW_BINDING, SHOW_GENERATED, SHOW_INSTRUCTIONS, ScanService, Sidebar,
-    SoundServer, Welcome,
+    SoundServer, Welcome, pickers,
 };
 use sway_things_ui::ask::Weight;
 
@@ -207,6 +207,7 @@ impl Window {
         crate::theme::follow(model);
 
         imp.welcome.set_model(model);
+        pickers::remember_format(model);
         imp.welcome.connect_look_around(glib::clone!(
             #[weak(rename_to = window)]
             self,

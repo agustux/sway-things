@@ -118,8 +118,8 @@ A control changes its shape instead of being swapped for another one. All of the
 - **A color** (`color_button` with a `ColorPicker`): ready colors, a field with a slider for the hue and one for how
   opaque it is, and the code to type or to copy, as Hex, RGB or HSL. Any of the three can be typed at any time, also
   `36f` or `47 116 208`. It changes the setting at once. The color from before is the small part beside the new one, and
-  one click brings it back. The button writes the color like the picker does. While the picker is open, the button only
-  gets wider.
+  one click brings it back. All buttons and pickers write a color the same way, and the app remembers the one picked
+  last (`color_picker::keep_format`). While the picker is open, the button only gets wider.
 - **A color from the screen** (`loupe::pick`): a magnifying glass over pictures of all screens, ten or twenty times as
   large, with the color and its code below it. The wheel, the keys 1 and 2 or the bar at the bottom choose. The arrow
   keys go one pixel, ten with Shift. The caller takes the pictures and makes the windows, and

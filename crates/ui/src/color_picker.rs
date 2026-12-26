@@ -5,7 +5,7 @@
 //! copy, in the [format](crate::color_code) the user likes. It changes the color at once; the color
 //! from before is one click away.
 
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use gtk::glib;
@@ -58,7 +58,7 @@ mod imp {
     use crate::color_code::Format;
     use crate::color_field::{ColorField, Shade};
     use crate::hsv::Hsv;
-    use crate::{Message, Swatch};
+    use crate::{Message, Segments, Swatch};
 
     pub type Changed = Box<dyn Fn(Color)>;
 
@@ -70,6 +70,7 @@ mod imp {
         pub now: Swatch,
         pub before: Swatch,
         pub ready: Vec<Swatch>,
+        pub formats: Segments,
         /// Shown once there is a way to pick from the screen, with what is said if that fails.
         pub screen: gtk::Button,
         pub problem: Message,
@@ -205,7 +206,8 @@ impl ColorPicker {
         let code = picker.code_field(names.code);
         let kind = gtk::Box::new(gtk::Orientation::Horizontal, 10);
         kind.append(&pair);
-        kind.append(&picker.formats(names.format));
+        let formats = Self::formats(names.format);
+        kind.append(&formats);
         let line = gtk::Box::new(gtk::Orientation::Horizontal, 8);
         line.append(&crate::Field::new(&code));
         line.append(&picker.copies(names));
@@ -223,10 +225,13 @@ impl ColorPicker {
             now,
             before,
             ready: swatches,
+            formats,
             screen,
             problem,
         });
+        picker.write_as(format());
         picker.set_color(color);
+        SHARED.with(|shared| shared.pickers.borrow_mut().push(picker.downgrade()));
         picker
     }
 
@@ -327,26 +332,37 @@ impl ColorPicker {
     }
 
     /// The choice between the ways to write the code.
-    fn formats(&self, name: &str) -> Segments {
+    fn formats(name: &str) -> Segments {
         let formats = Segments::new(&Format::ALL.map(Format::name));
         formats.set_halign(gtk::Align::Fill);
         formats.set_hexpand(true);
         formats.set_valign(gtk::Align::Center);
         formats.update_property(&[gtk::accessible::Property::Label(name)]);
-        formats.connect_picked(glib::clone!(
-            #[weak(rename_to = picker)]
-            self,
-            move |_, index| {
-                let index = usize::try_from(index).unwrap_or_default();
-                let format = Format::ALL.get(index).copied().unwrap_or_default();
-                picker.imp().format.set(format);
-                picker.show_code();
-                for tell in picker.imp().rewritten.borrow().iter() {
-                    tell();
-                }
+        formats.connect_picked(|_, index| {
+            let index = usize::try_from(index).unwrap_or_default();
+            let format = Format::ALL.get(index).copied().unwrap_or_default();
+            set_format(format);
+            let keep = SHARED.with(|shared| shared.keep.borrow().clone());
+            if let Some(keep) = keep {
+                keep(format);
             }
-        ));
+        });
         formats
+    }
+
+    /// Writes the code like this from now on.
+    fn write_as(&self, format: Format) {
+        let imp = self.imp();
+        imp.format.set(format);
+        if let Some(parts) = imp.parts.get() {
+            parts
+                .formats
+                .show(Format::ALL.iter().position(|other| *other == format));
+        }
+        self.show_code();
+        for tell in imp.rewritten.borrow().iter() {
+            tell();
+        }
     }
 
     /// The code of the color, as it is written now.
@@ -540,6 +556,44 @@ impl ColorPicker {
             imp.shows.set(was_showing);
         }
     }
+}
+
+/// What remembers the format.
+type Keep = Rc<dyn Fn(Format)>;
+
+/// What all pickers have in common: a color is written the same way everywhere.
+#[derive(Default)]
+struct Shared {
+    format: Cell<Format>,
+    pickers: RefCell<Vec<glib::WeakRef<ColorPicker>>>,
+    keep: RefCell<Option<Keep>>,
+}
+
+thread_local! {
+    static SHARED: Shared = Shared::default();
+}
+
+/// How all pickers write their color.
+pub fn format() -> Format {
+    SHARED.with(|shared| shared.format.get())
+}
+
+/// Lets all pickers write their color as `format`, such as the one from the last time.
+pub fn set_format(format: Format) {
+    let pickers: Vec<ColorPicker> = SHARED.with(|shared| {
+        shared.format.set(format);
+        let mut pickers = shared.pickers.borrow_mut();
+        pickers.retain(|picker| picker.upgrade().is_some());
+        pickers.iter().filter_map(glib::WeakRef::upgrade).collect()
+    });
+    for picker in pickers {
+        picker.write_as(format);
+    }
+}
+
+/// Calls `keep` with the format whenever the user picks another one, to remember it.
+pub fn keep_format(keep: impl Fn(Format) + 'static) {
+    SHARED.with(|shared| shared.keep.replace(Some(Rc::new(keep))));
 }
 
 /// A button that shows the color of `picker` and opens it below. In CSS it is `.st-color-button`.

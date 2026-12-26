@@ -30,6 +30,20 @@ impl Format {
         }
     }
 
+    /// Its name in a file.
+    pub fn id(self) -> &'static str {
+        match self {
+            Self::Hex => "hex",
+            Self::Rgb => "rgb",
+            Self::Hsl => "hsl",
+        }
+    }
+
+    /// The format with the name `id` in a file.
+    pub fn from_id(id: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|format| format.id() == id)
+    }
+
     /// `color` written like this.
     pub fn write(self, color: Color) -> String {
         let [red, green, blue] = color.channels();

@@ -22,6 +22,18 @@ pub const NOT_COMPONENTS: &[&str] = &["motion", "style", "tokens", "wait"];
 /// What the gallery doesn't name although a page can take it, each with where it is seen.
 pub const SEEN_IN: &[(&str, &str)] = &[
     (
+        "ui::color_picker::format",
+        "the color picker, whose field is written in it",
+    ),
+    (
+        "ui::color_picker::keep_format",
+        "the color picker, whose buttons for the format call it",
+    ),
+    (
+        "ui::color_picker::set_format",
+        "the color picker, whose buttons for the format do the same",
+    ),
+    (
         "ui::font_picker::Sample",
         "the font picker and its button, which make it",
     ),

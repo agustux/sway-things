@@ -209,7 +209,8 @@ struct Core {
     /// saving would run sway and the follow-ups would start programs of the session the tests
     /// run in).
     autosave: bool,
-    /// Which sections are collapsed, saved while `app.remember_collapsed_sections` is on.
+    /// Which sections are collapsed, saved while `app.remember_collapsed_sections` is on, and the
+    /// format of colors.
     ui: UiState,
     /// Where settings are copied to GSettings, read for what a setting that lives only there has
     /// now.
@@ -417,10 +418,11 @@ impl Model {
         let mut outputs = Outputs::default();
         outputs.set_stored(applier.state());
         let ui_path = applier.state().paths().ui();
+        let ui = UiState::load(ui_path);
         let ui = if remembers_sections(applier.state()) {
-            UiState::load(ui_path)
+            ui
         } else {
-            UiState::empty(ui_path)
+            ui.without_collapsed()
         };
         let desktop = applier.gsettings();
         let core = Core {
@@ -734,10 +736,24 @@ impl Model {
         self.save_ui();
     }
 
-    /// Says that the collapsed sections couldn't be written.
+    /// The id of the format colors are written in, if the user picked one.
+    pub fn color_format(&self) -> Option<String> {
+        let core = self.imp().core.borrow();
+        core.as_ref()?.ui.color_format().map(str::to_owned)
+    }
+
+    /// Remembers `format`, an id, as the format colors are written in.
+    pub fn set_color_format(&self, format: &str) {
+        if let Some(core) = self.imp().core.borrow_mut().as_mut() {
+            core.ui.set_color_format(format);
+        }
+        self.save_ui();
+    }
+
+    /// Says that the state of the window couldn't be written.
     fn emit_ui_unsaved(&self, error: &std::io::Error) {
         self.emit_problem(&trf(
-            msg!("Collapsed sections can’t be remembered: {error}"),
+            msg!("The state of the window can’t be remembered: {error}"),
             &[("error", &error)],
         ));
     }
@@ -756,12 +772,14 @@ impl Model {
             async move {
                 loop {
                     model.imp().ui_again.set(false);
-                    let ui = model
-                        .imp()
-                        .core
-                        .borrow()
-                        .as_ref()
-                        .map(|core| core.ui.clone());
+                    let ui = model.imp().core.borrow().as_ref().map(|core| {
+                        let ui = core.ui.clone();
+                        if remembers_sections(&core.state) {
+                            ui
+                        } else {
+                            ui.without_collapsed()
+                        }
+                    });
                     let Some(ui) = ui else { break };
                     let saved = gtk::gio::spawn_blocking(move || ui.save())
                         .await

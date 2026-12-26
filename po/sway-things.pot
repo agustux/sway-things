@@ -12283,7 +12283,7 @@ msgstr ""
 
 #: crates/gui/src/model.rs
 #, rust-format
-msgid "Collapsed sections can’t be remembered: {error}"
+msgid "The state of the window can’t be remembered: {error}"
 msgstr ""
 
 #: crates/gui/src/model/displays.rs
