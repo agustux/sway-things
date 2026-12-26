@@ -207,6 +207,8 @@ fn workspace(model: &Model, name: &str) -> gtk::Box {
     title.set_ellipsize(gtk::pango::EllipsizeMode::End);
     title.add_css_class("heading");
     let remove = gtk::Button::from_icon_name("window-close-symbolic");
+    // It goes away with its row, and the page would scroll to where the focus goes then.
+    remove.set_focus_on_click(false);
     remove.add_css_class("flat");
     remove.set_valign(gtk::Align::Center);
     remove.set_tooltip_text(Some(tr(msg!("Use the gaps of every workspace again"))));

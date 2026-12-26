@@ -628,7 +628,8 @@ window.st-dialog {
   background-color: var(--st-selected);
 }
 
-.st-ui row:focus-visible {
+/* Only with the focus on the row itself. GTK marks it also for a control in the row. */
+.st-ui row:focus:focus-visible {
   outline: 2px solid var(--st-ink);
   outline-offset: -2px;
 }

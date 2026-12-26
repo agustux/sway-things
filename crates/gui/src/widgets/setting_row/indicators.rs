@@ -125,6 +125,19 @@ pub(crate) fn tilde(path: &std::path::Path) -> String {
 }
 
 impl SettingRow {
+    /// Gives the focus to the control if it is on a button that goes away. GTK would look for the
+    /// next place to put it, and the page would scroll there, also in a window that isn't active.
+    fn keep_focus(&self, resets: bool, stored: bool) {
+        let imp = self.imp();
+        let goes = [
+            (imp.reset.upcast_ref::<gtk::Widget>(), !resets),
+            (imp.machine.upcast_ref(), !stored),
+        ];
+        if goes.iter().any(|(button, goes)| *goes && button.is_focus()) {
+            self.focus_control();
+        }
+    }
+
     /// Shows the reset button, the toggle, the badges and the ⋮ menu as `view` and the stored
     /// value ask.
     pub(super) fn refresh_indicators(
@@ -145,6 +158,7 @@ impl SettingRow {
         let resets = layer.is_some()
             && super::reset_in_place(model, setting, device)
                 .is_none_or(|value| view.value != value);
+        self.keep_focus(resets, layer.is_some());
         imp.reset.set_there(resets);
         imp.reset.set_sensitive(!read_only);
         let to_config = layer.is_some() && model.resets_to_config(setting, device);

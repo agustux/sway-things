@@ -463,6 +463,15 @@ impl SettingRow {
         })
     }
 
+    /// Gives the focus to the control.
+    fn focus_control(&self) {
+        if let Some(control) = self.controls().first() {
+            if !control.grab_focus() {
+                control.child_focus(gtk::DirectionType::TabForward);
+            }
+        }
+    }
+
     /// Removes the stored value, or, in a row that [keeps its value](reset_in_place), stores the
     /// value it goes back to.
     pub fn reset(&self) {
