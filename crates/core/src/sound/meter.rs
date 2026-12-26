@@ -18,6 +18,7 @@ use pulse::proplist::Proplist;
 use pulse::sample::{Format, Spec};
 use pulse::stream::{FlagSet, PeekResult, Stream as PaStream};
 
+use super::pulse::Recording;
 use super::{Error, Sound};
 use crate::msg;
 
@@ -37,11 +38,11 @@ const QUIETEST: f64 = -50.0;
 /// `Rc<RefCell<…>>`, which isn't `Send`. That is sound only because every touch of the stream,
 /// and of the `Rc` itself, happens with the main loop's lock held: libpulse runs its callbacks
 /// under that lock, [`Meter::start`] makes the stream inside [`Sound::locked`], and `Drop` lets it
-/// go there too. So never two threads at once. Keep it that way: touching the stream (or cloning
-/// or dropping the `Rc`) anywhere else is a data race.
+/// go there too ([`Sound::give_up`]). So never two threads at once. Keep it that way: touching the
+/// stream (or cloning or dropping the `Rc`) anywhere else is a data race.
 pub struct Meter {
     // Before `sound`: the stream is let go under the lock of the main loop `sound` holds.
-    stream: Option<Rc<RefCell<PaStream>>>,
+    stream: Option<Recording>,
     sound: Sound,
     levels: Receiver<f64>,
 }
@@ -153,23 +154,9 @@ impl Meter {
 
 impl Drop for Meter {
     fn drop(&mut self) {
-        let Some(stream) = self.stream.take() else {
-            return;
-        };
-        self.sound.locked(move |_| {
-            {
-                let mut stream = stream.borrow_mut();
-                // Dropping the callback ends its hold on the stream.
-                stream.set_read_callback(None);
-                #[allow(
-                    clippy::let_underscore_must_use,
-                    reason = "a stream that can't be disconnected ends with its last reference, dropped below"
-                )]
-                let _ = stream.disconnect();
-            }
-            // The last reference goes here, with the lock held.
-            drop(stream);
-        });
+        if let Some(stream) = self.stream.take() {
+            self.sound.give_up(stream);
+        }
     }
 }
 

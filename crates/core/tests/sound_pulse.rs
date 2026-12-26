@@ -234,6 +234,42 @@ fn the_meter_works_while_nothing_records() -> Result<()> {
 
 #[test]
 #[ignore = "needs PipeWire and pipewire-pulse; run scripts/check-integration.sh"]
+fn a_meter_that_is_dropped_at_once_stops_recording() -> Result<()> {
+    run(async {
+        let (stand_in, sound) = with_devices()?;
+        let snapshot = sound.snapshot().await?;
+        let mic = snapshot.input().ok_or("no input")?.name.clone();
+        // The server is still making the stream when it is given up.
+        for _ in 0..5 {
+            drop(Meter::start(&sound, &mic)?);
+        }
+        Timer::after(Duration::from_secs(1)).await;
+        let streams = stand_in.pactl(&["list", "source-outputs"])?;
+        assert!(!streams.contains("Level meter"), "{streams}");
+        Ok(())
+    })
+}
+
+#[test]
+#[ignore = "needs PipeWire and pipewire-pulse; run scripts/check-integration.sh"]
+fn the_connection_can_go_right_after_a_meter() -> Result<()> {
+    run(async {
+        let (stand_in, sound) = with_devices()?;
+        let snapshot = sound.snapshot().await?;
+        let mic = snapshot.input().ok_or("no input")?.name.clone();
+        // The server is still making the stream when the connection ends, which ends the stream.
+        for _ in 0..20 {
+            let sound = stand_in.sound()?;
+            sound.snapshot().await?;
+            drop(Meter::start(&sound, &mic)?);
+            drop(sound);
+        }
+        Ok(())
+    })
+}
+
+#[test]
+#[ignore = "needs PipeWire and pipewire-pulse; run scripts/check-integration.sh"]
 fn reading_reports_no_change() -> Result<()> {
     run(async {
         let (_stand_in, sound) = with_devices()?;

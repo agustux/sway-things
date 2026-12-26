@@ -96,7 +96,12 @@ impl std::fmt::Debug for Sound {
     }
 }
 
+/// A stream that records, only ever touched with the main loop's lock held.
+pub(super) type Recording = Rc<RefCell<pulse::stream::Stream>>;
+
 pub(super) struct Inner {
+    /// The streams that were given up while the server still made them ([`Sound::give_up`]).
+    given_up: RefCell<Vec<Recording>>,
     // Dropped in this order: the context before the main loop it belongs to.
     pub(super) context: RefCell<Context>,
     pub(super) mainloop: RefCell<Mainloop>,
@@ -114,10 +119,30 @@ pub(super) struct Inner {
     generation: Cell<u64>,
 }
 
+/// Ends a stream that is there.
+fn end(stream: &mut pulse::stream::Stream) {
+    #[allow(
+        clippy::let_underscore_must_use,
+        reason = "a stream that can't be ended has ended or failed already"
+    )]
+    let _ = stream.disconnect();
+}
+
+/// Takes the state callback of a stream that is about to go: libpulse keeps the stream until the
+/// server has ended it, and would then call a callback that is gone already.
+fn forget_state(stream: &Recording) {
+    if let Ok(mut stream) = stream.try_borrow_mut() {
+        stream.set_state_callback(None);
+    }
+}
+
 impl Drop for Inner {
     fn drop(&mut self) {
         let mainloop = self.mainloop.get_mut();
         mainloop.lock();
+        for stream in self.given_up.get_mut().drain(..) {
+            forget_state(&stream);
+        }
         self.context.get_mut().disconnect();
         mainloop.unlock();
         mainloop.stop();
@@ -149,6 +174,7 @@ impl Sound {
         mainloop.start().map_err(failed)?;
         Ok(Self {
             inner: Rc::new(Inner {
+                given_up: RefCell::default(),
                 context: RefCell::new(context),
                 mainloop: RefCell::new(mainloop),
                 changes,
@@ -187,6 +213,47 @@ impl Sound {
         self.inner.mainloop.borrow_mut().lock();
         let _unlock = Unlock(&self.inner.mainloop);
         f(&mut self.inner.context.borrow_mut())
+    }
+
+    /// Ends `stream`. One the server is still making can't be ended yet, and would go on recording
+    /// if it was dropped: it is kept until it is there, and ended then.
+    pub(super) fn give_up(&self, stream: Recording) {
+        use pulse::stream::State;
+        self.locked(move |_| {
+            let mut given_up = self.inner.given_up.borrow_mut();
+            given_up.retain(|stream| {
+                let state = stream.borrow().get_state();
+                let stays = matches!(state, State::Creating | State::Ready);
+                if !stays {
+                    forget_state(stream);
+                }
+                stays
+            });
+            let mut ending = stream.borrow_mut();
+            // Dropping the callback ends its hold on the stream.
+            ending.set_read_callback(None);
+            if ending.get_state() == State::Creating {
+                let waiting = Rc::downgrade(&stream);
+                ending.set_state_callback(Some(Box::new(move || {
+                    let Some(stream) = waiting.upgrade() else {
+                        return;
+                    };
+                    let Ok(mut stream) = stream.try_borrow_mut() else {
+                        return;
+                    };
+                    if stream.get_state() == State::Ready {
+                        end(&mut stream);
+                    }
+                })));
+                drop(ending);
+                given_up.push(stream);
+            } else {
+                end(&mut ending);
+                drop(ending);
+                // The last reference goes here, with the lock held.
+                drop(stream);
+            }
+        });
     }
 
     /// Starts operations with [`locked`](Self::locked): [`Error::Unavailable`] if the connection

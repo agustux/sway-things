@@ -163,10 +163,11 @@ the profile of its card. `Meter::wake` leaves the property out and records like 
 the meter is dropped, and WirePlumber switches it back a moment later. Privacy indicators that list the streams
 recording from a microphone, such as waybar's privacy module, may show the microphone in use while the meter runs, which
 is true: it reads the microphone, only while the page is on screen. The stream and its read callback (on libpulse's
-thread) share an `Rc<RefCell<…>>`, sound only because every touch happens with the main loop's lock held. The volume of
-alert sounds is left out: `libpulse-binding`'s stream-restore write hands libpulse a Rust array where it expects C
-structs, and a fix would need unsafe code. The page shows volumes up to 100 %, or 150 % with `app.sound_above_100`;
-`delegate` starts pwvucontrol, else pavucontrol, for the rest.
+thread) share an `Rc<RefCell<…>>`, sound only because every touch happens with the main loop's lock held. A stream that
+is dropped while the server still makes it can't be ended yet and would go on recording, so `Sound::give_up` keeps it
+until it is there. The volume of alert sounds is left out: `libpulse-binding`'s stream-restore write hands libpulse a
+Rust array where it expects C structs, and a fix would need unsafe code. The page shows volumes up to 100 %, or 150 %
+with `app.sound_above_100`; `delegate` starts pwvucontrol, else pavucontrol, for the rest.
 
 ## Printers
 
