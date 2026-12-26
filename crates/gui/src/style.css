@@ -553,12 +553,6 @@ st-display-canvas > .st-display-grip:hover {
   margin-top: 12px;
 }
 
-/* A display's card on the Workspaces page, with the numbers of its workspaces */
-.st-workspace-card > flowbox > flowboxchild > button {
-  min-width: 24px;
-  padding: 4px 10px;
-}
-
 /* The guide lines while a display is dragged: the accent, like a selection */
 st-display-canvas > .st-display-guide {
   background-color: var(--st-ink);

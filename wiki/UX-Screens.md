@@ -163,10 +163,10 @@ The numbered workspaces you reach with `$mod+1` … `$mod+0`, and where they are
   every display shows one of its own workspaces, so the number of another display's workspace never leads there.
 - **Workspaces placed:** how many, from 1 (default 10, up to 20), in a number field with buttons for less and more.
   sway's own keys reach 1 to 10; the Keys section below reaches 11 to 20.
-- **The map:** below the rows, a card per display from left to right (two displays of one brand with their connector)
-  with the numbers it holds. A click on a number sends it to the next display, dragging puts it on another card, which
-  shows it faintly at its place among the numbers; either makes the placement _Fixed_, starting from what the rule gave.
-  With one display there is nothing to arrange, and the map says so.
+- **The map:** below the rows, a screen per display from left to right (two displays of one brand with their connector)
+  with the numbers it holds. A click on a number sends it to the next display, dragging puts it on another one, which
+  lights up. The number glides there and the others make room; either makes the placement _Fixed_, starting from what
+  the rule gave. With one display there is nothing to arrange, and the map says so.
 - **Applied:** open workspaces move at once. sway only adds to the displays it knows for a workspace, so the ones that
   aren't open follow with the next reload: the change waits for it like other settings, with the reload banner.
 - **When displays come and go:** every workspace gets the other displays after its own, from left to right

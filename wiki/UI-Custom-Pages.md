@@ -267,13 +267,14 @@
   below the status command the files (`files.rs`). Module and file names, the user's config lines, Waybar's options and
   a command's output are only ever set as plain label text.
 - **Workspaces page** (`crates/gui/src/widgets/workspaces.rs`): below the rows of `workspaces.count` and
-  `workspaces.placement`, a map with a card per display that takes workspaces, holding the numbers the placement rule
-  gives it (`DisplaysController::placement`). A click on a number sends it to the next display, a drag onto another card
-  puts it there; either makes the placement fixed for this combination (`DisplaysController::fix_placement`), see
-  [Outputs](Outputs.md#workspace-placement). While sway places the workspaces itself, the map is hidden. Below each
-  switch of the Keys section (`workspace_keys.rs`): the clashes of its `RowKind::Fixed` rows in `Model::bindings`
-  (`capture::clashes`), and while it is on and an XKB option in effect switches the layout with Ctrl+Shift
-  (`outputs::keys::ctrl_shift_switch`, for every keyboard and each one connected), a note naming the option.
+  `workspaces.placement`, a map (`Places`) with a screen per display that takes workspaces, holding the numbers the
+  placement rule gives it (`DisplaysController::placement`). A click on a number sends it to the next display, a drag
+  onto another one puts it there; either makes the placement fixed for this combination
+  (`DisplaysController::fix_placement`), see [Outputs](Outputs.md#workspace-placement). While a change is stored, the
+  map isn't updated, or the number would glide back for a moment. While sway places the workspaces itself, the map is
+  hidden. Below each switch of the Keys section (`workspace_keys.rs`): the clashes of its `RowKind::Fixed` rows in
+  `Model::bindings` (`capture::clashes`), and while it is on and an XKB option in effect switches the layout with
+  Ctrl+Shift (`outputs::keys::ctrl_shift_switch`, for every keyboard and each one connected), a note naming the option.
 - **Cursor & Tablet and Apps Look & Feel** (`crates/gui/src/widgets/cursor.rs`, `look.rs`): rows from the registry with
   page parts that `PageView` adds: drop-downs of the installed cursor themes (each with its arrow) and of the sizes the
   picked theme ships, of the screens a tablet or touchscreen can map to (following the outputs), of the installed GTK

@@ -19660,13 +19660,11 @@ msgid "Put an emoji in front of the name"
 msgstr ""
 
 #: crates/gui/src/widgets/workspaces.rs
-msgid "The displays show here while Sway Things runs in a sway session"
+msgid "Click to send it to the next display, or drag it"
 msgstr ""
 
 #: crates/gui/src/widgets/workspaces.rs
-msgid ""
-"With one display, every workspace is on it. Connect another one to arrange "
-"them."
+msgid "The displays show here while Sway Things runs in a sway session"
 msgstr ""
 
 #: crates/gui/src/widgets/workspaces.rs
@@ -19677,7 +19675,9 @@ msgid ""
 msgstr ""
 
 #: crates/gui/src/widgets/workspaces.rs
-msgid "Click to send it to the next display, or drag it"
+msgid ""
+"With one display, every workspace is on it. Connect another one to arrange "
+"them."
 msgstr ""
 
 #: crates/gui/src/widgets/workspaces.rs

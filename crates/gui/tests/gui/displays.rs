@@ -4,6 +4,7 @@
 //! The Displays page and the Workspaces map against a stand-in that reports outputs.
 
 use super::*;
+use sway_things_ui::Places;
 /// A desk: two monitors side by side, the left one with the focus, and a laptop panel that is
 /// off.
 pub(crate) const DESK_OUTPUTS: &str = r#"[
@@ -487,27 +488,22 @@ pub(crate) fn check_display_identify() -> Outcome {
     Ok(())
 }
 
-/// The numbers on each card of the Workspaces page's map, by the card's title.
-pub(crate) fn workspace_cards(window: &Window) -> Result<Vec<(String, Vec<String>)>, String> {
+/// The numbers on each display of the Workspaces page's map, by the display's name.
+pub(crate) fn workspace_places(window: &Window) -> Result<Vec<(String, Vec<String>)>, String> {
     let content = window
         .content()
         .ok_or_else(|| "  no content pane".to_owned())?;
-    Ok(all::<gtk::Box>(&content)
-        .into_iter()
-        .filter(|card| card.has_css_class("st-workspace-card") && card.is_visible())
-        .map(|card| {
-            let title = card
-                .first_child()
-                .and_downcast::<gtk::Label>()
-                .map(|label| label.text().to_string())
-                .unwrap_or_default();
-            let numbers = all::<gtk::Button>(card.upcast_ref())
-                .into_iter()
-                .filter_map(|button| button.label().map(|label| label.to_string()))
-                .collect();
-            (title, numbers)
-        })
-        .collect())
+    let maps = all::<Places>(&content);
+    let Some(map) = maps.iter().find(|map| map.is_mapped()) else {
+        return Ok(Vec::new());
+    };
+    let things = map.things();
+    let on = |place: usize| {
+        let here = things.iter().filter(|thing| thing.place == place);
+        here.map(|thing| thing.text.clone()).collect()
+    };
+    let names = map.names().into_iter().enumerate();
+    Ok(names.map(|(place, name)| (name, on(place))).collect())
 }
 
 /// Round robin on the two desk displays (the panel is off): the odd numbers on the left, the
@@ -521,7 +517,7 @@ pub(crate) fn check_workspace_map() -> Outcome {
     )?;
     let window = open(&fixture, Page::Workspaces)?;
     let numbers = |list: &[&str]| list.iter().map(|n| (*n).to_owned()).collect::<Vec<_>>();
-    let cards = workspace_cards(&window)?;
+    let cards = workspace_places(&window)?;
     ensure(
         cards
             == [
@@ -530,16 +526,8 @@ pub(crate) fn check_workspace_map() -> Outcome {
             ],
         &format!("  the cards are {cards:?}"),
     )?;
-    let one = all::<gtk::Button>(window.upcast_ref())
-        .into_iter()
-        .find(|button| {
-            button.label().as_deref() == Some("1")
-                && button
-                    .ancestor(gtk::Box::static_type())
-                    .is_some_and(|parent| parent.is_visible())
-                && button.ancestor(gtk::FlowBox::static_type()).is_some()
-        })
-        .ok_or_else(|| "  no button 1".to_owned())?;
+    let map = widget::<Places>(&window)?;
+    let one = map.button(0).ok_or_else(|| "  no button 1".to_owned())?;
     one.grab_focus();
     one.emit_clicked();
     wait_for_model(&fixture.model)?;
@@ -552,30 +540,25 @@ pub(crate) fn check_workspace_map() -> Outcome {
         &format!("  the placement is {placement:?}"),
     )?;
     let cards = run_until(Duration::from_secs(5), || {
-        workspace_cards(&window).is_ok_and(|cards| {
+        workspace_places(&window).is_ok_and(|cards| {
             cards
                 .get(1)
                 .is_some_and(|(_, numbers)| numbers.contains(&"1".to_owned()))
         })
     });
     ensure(cards, "  1 didn't move to the right")?;
-    // The number keeps the focus on its new card.
+    // The same number is there, so it keeps the focus.
     let focus = gtk::prelude::GtkWindowExt::focus(&window);
     ensure(
-        focus
-            .as_ref()
-            .and_then(|focus| focus.downcast_ref::<gtk::Button>())
-            .is_some_and(|button| {
-                button.label().as_deref() == Some("1") && *button != one && button.root().is_some()
-            }),
-        &format!("  the focus is on {focus:?}, not on 1 on its new card"),
+        focus.as_ref() == Some(one.upcast_ref()),
+        &format!("  the focus is on {focus:?}, not on 1"),
     )?;
     window.destroy();
 
     let fixture = displays_fixture(&sway, "version = 1\n")?;
     let window = open(&fixture, Page::Workspaces)?;
     ensure(
-        workspace_cards(&window)?.is_empty(),
+        workspace_places(&window)?.is_empty(),
         "  a map shows while sway places the workspaces",
     )?;
     window.destroy();
@@ -620,15 +603,12 @@ pub(crate) fn check_workspace_names() -> Outcome {
         name == Some(Value::Text("\u{1f310} web".to_owned())),
         &format!("  the name is {name:?}"),
     )?;
+    let map = widget::<Places>(&window)?;
     let shown = run_until(Duration::from_secs(5), || {
-        all::<gtk::Button>(content.upcast_ref())
-            .into_iter()
-            .filter(|button| button.widget_name() == "1")
-            .any(|button| {
-                all::<gtk::Label>(button.upcast_ref())
-                    .iter()
-                    .any(|label| label.text() == "\u{1f310} web")
-            })
+        let things = map.things();
+        things
+            .iter()
+            .any(|thing| thing.id == "1" && thing.detail == "\u{1f310} web")
     });
     ensure(shown, "  the map doesn't show the name under 1")?;
     window.destroy();
