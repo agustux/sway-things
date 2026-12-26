@@ -171,9 +171,9 @@ A control changes its shape instead of being swapped for another one. All of the
   the button itself. Without an emoji it shows a faint face.
 - **A picture from several** (`tile::tile` and `tile::picks_one` for a `gtk::FlowBox`): the picked one draws in and a
   ring closes around it. Tab and the arrow keys only go from one to the next, with a thin line around it. A click, Enter
-  or Space picks. `tile::titled` puts a name and a line about it below the picture, outside the ring, and with
-  `tile::keep_shape` a picture grows with its place and keeps its shape. `tile::pick` marks one or none, and
-  `tile::is_picked` tells.
+  or Space picks. Two pictures are at least 12 px apart. `tile::titled` is a card with a name and a line about it below
+  the picture: the ring goes around the picture, the line of the focus around the card. With `tile::keep_shape` a
+  picture grows with its place and keeps its shape. `tile::pick` marks one or none, and `tile::is_picked` tells.
 - **A filter** (`tip::chip`): its tick opens beside its name.
 - **What stays in view** (`Pinned`): the head of a page, such as a preview, stays at the top while the rest scrolls away
   below it. A head that takes more than a quarter of the page scrolls along. What gets the focus is never left behind

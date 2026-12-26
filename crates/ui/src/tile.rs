@@ -177,13 +177,17 @@ glib::wrapper! {
         @implements gtk::Accessible, gtk::Buildable, gtk::ConstraintTarget;
 }
 
+/// The least room between two tiles, so that the outline of the one with the focus and the growth
+/// under the pointer never touch the next one.
+const GAP: u32 = 12;
+
 /// `picture` for a flow box that [`picks_one`]. `name` is for screen readers.
 pub fn tile(picture: &impl IsA<gtk::Widget>, name: &str) -> gtk::FlowBoxChild {
     child_with(&ringed(picture), name)
 }
 
-/// [`tile`] with its `name` below the picture, and `detail` below the name. The ring goes around
-/// the picture alone.
+/// [`tile`] as a card with its `name` below the picture, and `detail` below the name. The ring of
+/// the one that is picked goes around the picture alone, the outline of the focus around the card.
 pub fn titled(picture: &impl IsA<gtk::Widget>, name: &str, detail: &str) -> gtk::FlowBoxChild {
     let line = |text: &str, class: &str| {
         let line = gtk::Label::new(Some(text));
@@ -198,7 +202,9 @@ pub fn titled(picture: &impl IsA<gtk::Widget>, name: &str, detail: &str) -> gtk:
     let whole = gtk::Box::new(gtk::Orientation::Vertical, 8);
     whole.append(&ringed(picture));
     whole.append(&texts);
-    child_with(&whole, name)
+    let child = child_with(&whole, name);
+    child.add_css_class("st-titled");
+    child
 }
 
 /// Lets the picture of `child` be `width` pixels wide or more, and as high as `height` is to
@@ -237,10 +243,12 @@ fn tile_of(child: &gtk::FlowBoxChild) -> Option<Tile> {
 
 /// Lets the user pick one of the tiles in `tiles` with a click, Enter or Space, and calls `picked`
 /// with it. Tab and the arrow keys only go from one to the next: GTK's own selection would come
-/// along with them.
+/// along with them. The tiles have some room between them, or more if `tiles` says so.
 pub fn picks_one(tiles: &gtk::FlowBox, picked: impl Fn(&gtk::FlowBoxChild) + 'static) {
     tiles.set_selection_mode(gtk::SelectionMode::None);
     tiles.set_activate_on_single_click(true);
+    tiles.set_column_spacing(tiles.column_spacing().max(GAP));
+    tiles.set_row_spacing(tiles.row_spacing().max(GAP));
     tiles.connect_child_activated(move |tiles, child| {
         pick(tiles, Some(child));
         picked(child);
