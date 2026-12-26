@@ -1804,7 +1804,8 @@ fn check_choice() -> Outcome {
         let answers = Rc::default();
         let window = open(&answers);
         settle(&window)?;
-        let buttons = all::<gtk::Button>(window.upcast_ref());
+        // Not those of a title bar, which there is where the compositor draws none.
+        let buttons = all::<gtk::Button>(&window.child().ok_or("  nothing in it")?);
         ensure(buttons.len() == 3, "  it doesn't have three buttons")?;
         ensure(
             window.default_widget().as_ref() == Some(buttons[2].upcast_ref()),
@@ -1831,7 +1832,7 @@ fn check_choice() -> Outcome {
             .any(|label| label.label() == "<b>It is all there</b>" && !label.uses_markup()),
         "  the message isn't plain text",
     )?;
-    let buttons = all::<gtk::Button>(window.upcast_ref());
+    let buttons = all::<gtk::Button>(&window.child().ok_or("  nothing in it")?);
     ensure(buttons.len() == 1, "  a message has more than one button")?;
     buttons[0].emit_clicked();
     ensure(

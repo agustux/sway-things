@@ -155,7 +155,8 @@ A control changes its shape instead of being swapped for another one. All of the
   ring closes around it. Tab and the arrow keys only go from one to the next, with a thin line around it. A click, Enter
   or Space picks.
 - **A filter** (`tip::chip`): its tick opens beside its name.
-- **What opens over the page** (`appear`): menus, lists of choices and dialogs fade in with a slight movement.
+- **What opens over the page** (`appear`): menus and lists of choices fade in with a slight movement. A window of its
+  own (`st-question`, `st-dialog`) fades in as a whole, where it is.
 
 ### What helps and asks
 

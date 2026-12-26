@@ -10,7 +10,7 @@ use std::rc::Rc;
 use gtk::prelude::*;
 use gtk::{gdk, glib, pango};
 
-use crate::{appear, style};
+use crate::style;
 
 /// How tall a text gets before it scrolls, in pixels.
 const TALL: i32 = 360;
@@ -113,7 +113,6 @@ fn open(
     let form = gtk::Box::new(gtk::Orientation::Vertical, 0);
     form.add_css_class(style::ROOT);
     form.add_css_class("st-dialog");
-    appear(&form);
     let heading = line(title, "st-dialog-title");
     heading.set_accessible_role(gtk::AccessibleRole::Heading);
     form.append(&heading);
@@ -142,6 +141,7 @@ fn open(
         )]);
     }
     window.set_transient_for(parent);
+    window.add_css_class("st-question");
     let answer: Rc<Cell<Option<usize>>> = Rc::default();
     let row = gtk::Box::builder().homogeneous(true).build();
     row.add_css_class("st-dialog-buttons");

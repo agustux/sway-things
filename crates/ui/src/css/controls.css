@@ -381,6 +381,12 @@
   animation: st-fade-in var(--st-move) ease-out;
 }
 
+/* A small window over the app fades in as a whole. */
+window.st-question,
+window.st-dialog {
+  animation: st-fade-in var(--st-lead) ease-out;
+}
+
 @keyframes st-appear {
   from {
     opacity: 0;
@@ -388,8 +394,7 @@
   }
 }
 
-.st-ui popover.st-appear > contents,
-.st-ui.st-dialog.st-appear {
+.st-ui popover.st-appear > contents {
   animation: st-appear var(--st-lead) ease-out;
 }
 
