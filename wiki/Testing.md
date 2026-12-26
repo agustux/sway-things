@@ -259,6 +259,10 @@ The rules, in `crates/architecture/src/rules.rs`:
   crates: `core::theme` and `core::command::color::Color`. A component takes plain values and reports what the user did,
   the page does the rest. Its functions run on the main context, so R5 covers them like the GUI's. The gallery in
   `crates/ui/examples/` isn't part of this graph: a component's code never lives there.
+- **R12, own parts**: `OWN_PARTS` in `own.rs` names every module of the GUI that builds something without `crates/ui`,
+  with what it is. A module does when it defines a widget, draws one (`gtk::DrawingArea`), lets something be dragged
+  (`gtk::DragSource`, `gtk::DropTarget`, `gtk::GestureDrag`) or has buttons that move something up and down. A new one
+  fails until it is a component in the gallery or is listed there. What is only put together from components isn't seen.
 
 **Ignored tests.** A test file under `crates/*/tests/` with an `#[ignore]` test must be named in a test array of
 `scripts/check-integration.sh`, which runs the ignored tests in the containers

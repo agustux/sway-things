@@ -8,7 +8,7 @@
 //! until they are repaired.
 //!
 //! It also reads the gallery of the UI library, which has to show every component
-//! ([`gallery`]).
+//! ([`gallery`]), and lists what the app builds without that library ([`own`]).
 //!
 //! The checks themselves are the integration tests in `tests/`; this library builds the graph,
 //! evaluates the rules and reads and writes the baseline. It is a dev-only crate: never built by the
@@ -21,6 +21,7 @@ pub mod controls;
 pub mod gallery;
 pub mod graph;
 pub mod literals;
+pub mod own;
 pub mod rules;
 pub mod workspace;
 
