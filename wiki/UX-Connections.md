@@ -51,8 +51,8 @@ networks_ choose per page between two modes:
   _Search_ button.
 - **Manual:** opening the page shows what BlueZ and NetworkManager already know, and nothing searches by itself. A flat
   _Search_ button with a refresh icon at the right of the heading starts one search: a Bluetooth discovery of 30 s, or
-  one Wi-Fi scan that ends when NetworkManager reports the new list. While it runs, a spinner takes the icon's place and
-  the button reads _Stop_. The button is insensitive while the radio is off.
+  one Wi-Fi scan that ends when NetworkManager reports the new list. While it runs, the arrow of the icon turns and the
+  button reads _Stop_. The button is insensitive while the radio is off.
 - Either way a search stops when the page goes off screen, the radio is turned off or another adapter is chosen.
   Switching the preference shows or hides the button at once.
 

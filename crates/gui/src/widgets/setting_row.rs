@@ -194,7 +194,7 @@ mod imp {
     use gtk::prelude::*;
     use gtk::subclass::prelude::*;
     use sway_things_core::registry::{Setting, Value};
-    use sway_things_ui::Toggle;
+    use sway_things_ui::{Toggle, TurnButton};
 
     use crate::model::Model;
 
@@ -232,7 +232,7 @@ mod imp {
         pub(super) controls: gtk::Box,
         /// Controls a page added after the first ([`super::SettingRow::add_control`]).
         pub(super) added: RefCell<Vec<gtk::Widget>>,
-        pub(super) reset: gtk::Button,
+        pub(super) reset: TurnButton,
         pub(super) machine: Toggle,
         pub(super) conflict: gtk::MenuButton,
         pub(super) conflict_title: gtk::Label,
@@ -423,7 +423,7 @@ impl SettingRow {
     /// The reset button, if the value is stored.
     pub fn reset_button(&self) -> Option<gtk::Button> {
         let reset = &self.imp().reset;
-        reset.is_visible().then(|| reset.clone())
+        (reset.is_there() && reset.is_visible()).then(|| reset.clone().upcast())
     }
 
     /// The "This machine only" toggle, if the value is stored.

@@ -593,6 +593,26 @@ window.st-dialog {
   margin-top: 6px;
 }
 
+/* A button with an arrow that turns (src/turn.rs) */
+
+.st-ui button > .st-turn {
+  border-spacing: 6px;
+}
+
+.st-ui button.st-leaves {
+  animation: st-leave var(--st-move) ease-in forwards;
+}
+
+@keyframes st-leave {
+  40% {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+  }
+}
+
 /* Lists, and what is in them and in texts */
 
 .st-ui row {

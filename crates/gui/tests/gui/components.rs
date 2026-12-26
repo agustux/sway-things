@@ -28,7 +28,7 @@ use sway_things_ui::tokens::Wishes;
 use sway_things_ui::{
     Check, Code, ColorPicker, DatePicker, Field, Folding, FontPicker, Glide, Glyph, Message, Meter,
     Pages, Password, Pinned, Radio, Scene, Search, Segments, Shortcut, Sidebar, Slider, Swap,
-    Unfold, WaitButton, choices, copy_button, glyph, reveal, tabs,
+    TurnButton, Unfold, WaitButton, choices, copy_button, glyph, reveal, tabs,
 };
 
 /// Long enough for every movement to end.
@@ -1735,6 +1735,42 @@ fn check_renewed_page() -> Outcome {
     Ok(())
 }
 
+/// The button finishes its turn before it goes, and turns as long as the work goes on.
+fn check_turn() -> Outcome {
+    let button = TurnButton::back();
+    let line = gtk::Box::new(gtk::Orientation::Horizontal, 6);
+    line.append(&button);
+    line.append(&gtk::Label::new(Some("Beside")));
+    let window = shown(&line)?;
+    ensure(!button.gets_focus_on_click(), "  a click takes the focus")?;
+    button.emit_clicked();
+    button.set_there(false);
+    ensure(!button.is_there(), "  it says that it is there")?;
+    ensure(button.is_visible(), "  it goes before it has turned")?;
+    ensure(
+        run_until(ARRIVES, || !button.is_visible()),
+        "  it never goes",
+    )?;
+    button.set_there(true);
+    ensure(button.is_there(), "  it doesn't come back")?;
+    button.set_text("Search");
+    ensure(button.text() == "Search", "  it has no text")?;
+    let glyphs = with_type::<Glyph>(&button);
+    let glyph = glyphs.first().ok_or("  no arrow")?;
+    button.set_works(true);
+    ensure(
+        !run_until(Duration::from_millis(1200), || !glyph.is_moving()),
+        "  the arrow stops during the work",
+    )?;
+    button.set_works(false);
+    ensure(
+        run_until(ARRIVES, || !glyph.is_moving()),
+        "  the arrow never stops",
+    )?;
+    window.destroy();
+    Ok(())
+}
+
 /// Picking a format changes how all pickers write their color, and says so to remember it.
 fn check_color_format() -> Outcome {
     let names = color_picker::Names {
@@ -2328,6 +2364,10 @@ pub(crate) fn check_components() -> Vec<(String, Outcome)> {
         (
             "components: a page that says something else".to_owned(),
             animated(check_renewed_page),
+        ),
+        (
+            "components: an arrow that turns".to_owned(),
+            animated(check_turn),
         ),
         (
             "components: the format of colors".to_owned(),

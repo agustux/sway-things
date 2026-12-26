@@ -14192,7 +14192,6 @@ msgstr ""
 
 #: crates/gui/src/widgets/bluetooth/mod.rs
 #: crates/gui/src/widgets/network/mod.rs
-#: crates/gui/src/widgets/printers/scanners.rs
 msgid "Searching"
 msgstr ""
 

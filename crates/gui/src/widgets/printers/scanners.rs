@@ -130,20 +130,8 @@ impl PrintersPage {
         title.set_margin_top(0);
         title.set_margin_bottom(0);
         line.append(&title);
-        let again = gtk::Box::new(gtk::Orientation::Horizontal, 6);
-        again.append(&parts.busy);
-        parts.busy.set_visible(false);
-        parts
-            .busy
-            .update_property(&[gtk::accessible::Property::Label(tr(msg!("Searching")))]);
-        let icon = gtk::Image::from_icon_name("view-refresh-symbolic");
-        again.append(&icon);
-        again.append(&gtk::Label::new(Some(tr(msg!("Search Again")))));
-        parts.again.set_child(Some(&again));
-        parts.again.add_css_class("flat");
-        parts
-            .again
-            .update_property(&[gtk::accessible::Property::Label(tr(msg!("Search Again")))]);
+        parts.again.set_text(tr(msg!("Search Again")));
+        parts.again.add_css_class("st-heading-button");
         let weak = self.downgrade();
         parts.again.connect_clicked(move |_| {
             if let Some(page) = weak.upgrade() {
@@ -207,7 +195,7 @@ impl PrintersPage {
         if service == ScanService::Off || imp.scan.searching.replace(true) {
             return;
         }
-        imp.scan.busy.set_visible(true);
+        imp.scan.again.set_works(true);
         imp.scan.again.set_sensitive(false);
         if imp.scan.found.borrow().is_none() {
             set_hint(
@@ -223,7 +211,7 @@ impl PrintersPage {
             if let Some(page) = weak.upgrade() {
                 let imp = page.imp();
                 imp.scan.searching.set(false);
-                imp.scan.busy.set_visible(false);
+                imp.scan.again.set_works(false);
                 imp.scan.again.set_sensitive(true);
                 imp.scan.found.replace(Some(found));
                 page.render_scanners();

@@ -142,11 +142,10 @@ impl SettingRow {
             .stored_in(setting, device)
             .filter(|_| !model.kanshi_sets_up(setting));
         let read_only = matches!(view.locked, Some(Locked::ReadOnly(_)));
-        imp.reset.set_visible(
-            layer.is_some()
-                && super::reset_in_place(model, setting, device)
-                    .is_none_or(|value| view.value != value),
-        );
+        let resets = layer.is_some()
+            && super::reset_in_place(model, setting, device)
+                .is_none_or(|value| view.value != value);
+        imp.reset.set_there(resets);
         imp.reset.set_sensitive(!read_only);
         let to_config = layer.is_some() && model.resets_to_config(setting, device);
         imp.reset
@@ -268,7 +267,7 @@ impl SettingRow {
     /// title's line is as tall as they are, so the row keeps its height too.
     pub(super) fn build_indicators(&self, title: &str, line: &gtk::Box) {
         let imp = self.imp();
-        imp.reset.set_icon_name("edit-undo-symbolic");
+        imp.reset.set_takes_back();
         imp.reset
             .update_property(&[gtk::accessible::Property::Label(&format!("Reset {title}"))]);
         imp.reset.connect_clicked(glib::clone!(

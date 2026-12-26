@@ -172,7 +172,7 @@ mod imp {
         pub searching: gtk::Box,
         pub searching_label: gtk::Label,
         /// _Search_, or _Stop_ while a search started with it runs.
-        pub search: gtk::Button,
+        pub search: sway_things_ui::TurnButton,
         /// Whether the page only looks for devices after _Search_.
         pub manual: Cell<bool>,
         /// The adapter a search started with _Search_ runs on, and when it ends.

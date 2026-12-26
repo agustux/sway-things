@@ -113,8 +113,7 @@ pub(super) struct ScanParts {
     status: gtk::Label,
     /// The hints for what is missing.
     hints: gtk::Box,
-    again: gtk::Button,
-    busy: Busy,
+    again: sway_things_ui::TurnButton,
     /// _Open Document Scanner_, or another scan app.
     app: gtk::Button,
     searching: std::cell::Cell<bool>,

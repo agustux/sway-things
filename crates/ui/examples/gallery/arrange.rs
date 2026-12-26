@@ -5,13 +5,113 @@
 //! picture, and options that come and go.
 
 use std::cell::Cell;
+use std::time::Duration;
 
 use gtk::prelude::*;
 use gtk::{gdk, glib};
 use sway_things_ui::choices::{previews, side_by_side, width_of};
-use sway_things_ui::{Pages, Segments, Slider, Switch, choices};
+use sway_things_ui::{Pages, Segments, Slider, Switch, TurnButton, choices, fades_in};
 
 use super::item::{card, label, row, section};
+
+/// How long the made-up search takes.
+const SEARCH: Duration = Duration::from_secs(4);
+
+fn named(button: TurnButton, name: &str) -> TurnButton {
+    button.set_tooltip_text(Some(name));
+    button.update_property(&[gtk::accessible::Property::Label(name)]);
+    button
+}
+
+/// A value with its way back to the default beside the title, once it isn't the default.
+fn way_back() -> gtk::Box {
+    let line = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+    let title = label("Natural scrolling", "st-name");
+    let reset = named(TurnButton::back(), "Reset to default");
+    reset.add_css_class("flat");
+    reset.set_visible(false);
+    fades_in(&reset);
+    let switch = Switch::new();
+    switch.set_valign(gtk::Align::Center);
+    switch.update_property(&[gtk::accessible::Property::Label("Natural scrolling")]);
+    switch.connect_active_notify(glib::clone!(
+        #[weak]
+        reset,
+        move |switch| reset.set_there(switch.active())
+    ));
+    reset.connect_clicked(glib::clone!(
+        #[weak]
+        switch,
+        move |_| switch.set_active(false)
+    ));
+    line.append(&title);
+    line.append(&reset);
+    line.set_hexpand(true);
+    let whole = gtk::Box::new(gtk::Orientation::Horizontal, 24);
+    whole.add_css_class("st-row");
+    whole.append(&line);
+    whole.append(&switch);
+    let item = gtk::Box::new(gtk::Orientation::Vertical, 0);
+    item.add_css_class("st-item");
+    item.append(&whole);
+    item
+}
+
+/// A search that is started and stopped with the same button.
+fn search() -> TurnButton {
+    let button = TurnButton::again("Search");
+    button.add_css_class("st-heading-button");
+    let show = |button: &TurnButton, works: bool| {
+        button.set_works(works);
+        button.set_text(if works { "Stop" } else { "Search" });
+    };
+    button.connect_clicked(move |button| {
+        let works = !button.works();
+        show(button, works);
+        if works {
+            glib::timeout_add_local_once(
+                SEARCH,
+                glib::clone!(
+                    #[weak]
+                    button,
+                    move || show(&button, false)
+                ),
+            );
+        }
+    });
+    button
+}
+
+/// The button whose arrow turns, in all its forms.
+pub fn turns() -> gtk::Box {
+    card(&[
+        way_back(),
+        row(
+            "Take back",
+            "It turns back once",
+            "",
+            &named(TurnButton::back(), "Take Back"),
+        ),
+        row(
+            "Again",
+            "The same button without a text",
+            "",
+            &named(TurnButton::default(), "Search Again"),
+        ),
+        row(
+            "Again, with a text",
+            "It turns once with each click",
+            "",
+            &TurnButton::again("Search Again"),
+        ),
+        row(
+            "Search",
+            "It turns as long as the search goes on",
+            "",
+            &search(),
+        ),
+    ])
+}
 
 /// Choices with one picture and with several.
 fn pictures() -> gtk::Box {
@@ -126,8 +226,9 @@ fn comes_and_goes() -> gtk::Box {
 }
 
 /// The sections of the page of the controls.
-pub fn sections() -> [gtk::Box; 3] {
+pub fn sections() -> [gtk::Box; 4] {
     [
+        section("Again, and back", &[turns().upcast_ref()]),
         section(
             "An option that comes and goes",
             &[comes_and_goes().upcast_ref()],

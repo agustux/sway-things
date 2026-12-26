@@ -7,6 +7,8 @@ use gtk::glib;
 use gtk::prelude::*;
 use gtk::subclass::prelude::*;
 
+use crate::motion;
+
 /// What an icon shows, and what its level means.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Shape {
@@ -27,6 +29,8 @@ pub enum Shape {
     Battery,
     /// The arrow of a reset. Each whole number is a turn: see [`Glyph::turn`].
     Reset,
+    /// The arrow of what is done again. Each whole number is a turn, as for [`Shape::Reset`].
+    Reload,
     /// A plus to add at 0, a cross to close at 1.
     Plus,
     /// A magnifying glass at 0, the cross that clears the search at 1.
@@ -39,6 +43,7 @@ pub enum Shape {
 mod imp {
     use std::cell::Cell;
     use std::f32::consts::{FRAC_PI_4, PI, TAU};
+    use std::time::Duration;
 
     use gtk::prelude::*;
     use gtk::subclass::prelude::*;
@@ -53,10 +58,14 @@ mod imp {
     const LINE: f32 = 1.6;
     /// How strong the parts of a signal are that are missing.
     const FAINT: f32 = 0.28;
+    /// How long a turn takes while it goes on turning.
+    const TURN: Duration = Duration::from_millis(900);
 
     pub struct Glyph {
         pub shape: Cell<Shape>,
         pub level: Cell<Spring>,
+        /// Whether it turns until it is told to stop.
+        pub spins: Cell<bool>,
         pub ticker: Ticker,
     }
 
@@ -65,6 +74,7 @@ mod imp {
             Self {
                 shape: Cell::default(),
                 level: Cell::new(Spring::new(0.0, motion::MOVE)),
+                spins: Cell::default(),
                 ticker: Ticker::default(),
             }
         }
@@ -115,7 +125,8 @@ mod imp {
                 Shape::Signal => pen.signal(level.clamp(0.0, 1.0)),
                 Shape::Record => pen.record(level.clamp(0.0, 1.0)),
                 Shape::Battery => pen.battery(level.clamp(0.0, 1.0)),
-                Shape::Reset => pen.reset(level),
+                Shape::Reset => pen.arrow(level, true),
+                Shape::Reload => pen.arrow(level, false),
                 Shape::Plus => pen.plus(level),
                 Shape::Search => pen.search(level.clamp(0.0, 1.0)),
                 Shape::Pen => pen.pen(level.clamp(-2.0, 1.0)),
@@ -146,13 +157,21 @@ mod imp {
                 self.jump();
                 return;
             }
-            self.ticker.run(&*glyph, |glyph, passed| {
+            self.run();
+        }
+
+        pub fn run(&self) {
+            self.ticker.run(&*self.obj(), |glyph, passed| {
                 let imp = glyph.imp();
                 let mut level = imp.level.get();
-                level.step(passed);
+                if imp.spins.get() {
+                    level.jump(level.value() + passed.as_secs_f64() / TURN.as_secs_f64());
+                } else {
+                    level.step(passed);
+                }
                 imp.level.set(level);
                 glyph.queue_draw();
-                if level.at_rest() {
+                if level.at_rest() && !imp.spins.get() {
                     glib::ControlFlow::Break
                 } else {
                     glib::ControlFlow::Continue
@@ -425,9 +444,15 @@ mod imp {
             self.stroke(&path, &self.color);
         }
 
-        fn reset(&self, turns: f32) {
+        /// An arrow that goes around, `back` against the clock.
+        fn arrow(&self, turns: f32, back: bool) {
+            self.snapshot.save();
+            if !back {
+                self.snapshot.translate(&at(GRID, 0.0));
+                self.snapshot.scale(-1.0, 1.0);
+            }
             self.turned(-360.0 * turns.fract(), || {
-                // Open at the upper left, where the arrow is.
+                // Open at the upper left, where the head is.
                 self.arc(
                     (8.0, 8.0),
                     5.4,
@@ -437,6 +462,7 @@ mod imp {
                 );
                 self.line(&[(4.2, 0.9), (4.0, 4.4), (7.5, 4.7)]);
             });
+            self.snapshot.restore();
         }
 
         fn plus(&self, closes: f32) {
@@ -484,9 +510,28 @@ impl Glyph {
         self.imp().level.get().target()
     }
 
+    /// Draws another shape from now on.
+    pub fn set_shape(&self, shape: Shape) {
+        self.imp().shape.set(shape);
+        self.queue_draw();
+    }
+
     /// Turns it around once.
     pub fn turn(&self) {
-        self.set_level(self.level() + 1.0);
+        self.set_level(self.level().round() + 1.0);
+    }
+
+    /// Turns it on and on, or lets it finish the turn it is in. Without animations it rests.
+    pub fn set_spins(&self, spins: bool) {
+        let imp = self.imp();
+        if imp.spins.replace(spins) == spins {
+            return;
+        }
+        if !spins {
+            self.set_level(imp.level.get().value().ceil());
+        } else if motion::enabled(self) {
+            imp.run();
+        }
     }
 
     /// Whether it changes now.

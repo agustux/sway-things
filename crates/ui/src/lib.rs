@@ -34,6 +34,7 @@
 //!   in view while the rest scrolls.
 //! - [`Sidebar`]: the pages of the app beside the one that is shown, as icons in a narrow window.
 //! - [`tip`] and [`ask`]: tooltips, keys, filters, empty places, and questions in their own window.
+//! - [`TurnButton`]: a button to do something again or to take it back, whose arrow turns.
 //! - [`Busy`]: the ring of such a wait alone, beside a text.
 //! - [`tokens`] and [`style`]: the colors and sizes of the look, and its stylesheet.
 
@@ -90,6 +91,7 @@ pub mod tip;
 mod toggle;
 pub mod tokens;
 mod track;
+pub mod turn;
 mod unfold;
 pub mod wait;
 mod wait_button;
@@ -125,5 +127,6 @@ pub use swatch::Swatch;
 pub use switch::Switch;
 pub use tabs::{tabs, tabs_and_pages};
 pub use toggle::Toggle;
+pub use turn::TurnButton;
 pub use unfold::Unfold;
 pub use wait_button::WaitButton;

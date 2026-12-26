@@ -123,7 +123,7 @@ fn clash_sign(row: &Row) -> Option<gtk::Image> {
 
 /// The button that puts back the user's binding that Sway Things changed or removes.
 fn restore_button(model: &Model, index: usize, writable: bool) -> gtk::Button {
-    let button = gtk::Button::from_icon_name("edit-undo-symbolic");
+    let button = sway_things_ui::TurnButton::back();
     button.add_css_class("flat");
     button.set_valign(gtk::Align::Center);
     button.set_sensitive(writable);
@@ -137,5 +137,5 @@ fn restore_button(model: &Model, index: usize, writable: bool) -> gtk::Button {
             listing, items, index
         ))
     ));
-    button
+    button.upcast()
 }

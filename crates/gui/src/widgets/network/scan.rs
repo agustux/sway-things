@@ -29,12 +29,12 @@ impl NetworkPage {
 
     /// The _Search_ button next to "Other networks"; for tests.
     pub fn search_button(&self) -> &gtk::Button {
-        &self.imp().search
+        self.imp().search.upcast_ref()
     }
 
     /// What the _Search_ button reads: `Search` or `Stop`; for tests.
     pub fn search_text(&self) -> String {
-        search_button::text(&self.imp().search)
+        self.imp().search.text().to_string()
     }
 
     /// _Search_ (manual mode only) asks for one scan and waits for the new list; _Stop_ stops waiting.
