@@ -3,7 +3,7 @@
 
 //! The System Details dialog that About's _System Details…_ opens: every line of the system
 //! details by group (software, services, hardware, tools), read each time it opens, with
-//! _Copy System Details_ in its header bar. A missing tool shows the command that installs it on
+//! _Copy System Details_ below them. A missing tool shows the command that installs it on
 //! this distribution, with a button that copies it; Sway Things never runs it.
 
 use std::cell::RefCell;
@@ -45,13 +45,11 @@ pub(super) fn show(
 
     let details = Rc::new(RefCell::new(None::<Details>));
     let copy = copy_button(&details);
-    copy.set_halign(gtk::Align::Fill);
-    let header = gtk::HeaderBar::new();
-    header.pack_end(&copy);
-    window.set_titlebar(Some(&header));
+    copy.set_halign(gtk::Align::End);
+    window.set_titlebar(Some(&gtk::HeaderBar::new()));
 
     let content = gtk::Box::new(gtk::Orientation::Vertical, 6);
-    content.set_margin_top(18);
+    content.set_margin_top(6);
     content.set_margin_bottom(18);
     content.set_margin_start(20);
     content.set_margin_end(20);
@@ -64,7 +62,15 @@ pub(super) fn show(
         .child(&content)
         .vexpand(true)
         .build();
-    window.set_child(Some(&scroller));
+    // The lines go past below the title and above the button, so an edge parts them.
+    let foot = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+    foot.add_css_class("st-window-foot");
+    copy.set_hexpand(true);
+    foot.append(&copy);
+    let whole = gtk::Box::new(gtk::Orientation::Vertical, 0);
+    whole.append(&scroller);
+    whole.append(&foot);
+    window.set_child(Some(&whole));
 
     let escape = gtk::ShortcutController::new();
     escape.add_shortcut(gtk::Shortcut::new(

@@ -500,6 +500,22 @@ st-placeholder {
   text-decoration: underline;
 }
 
+/* A window to read: its title and what it offers stand at its edges. */
+window.st-history,
+window.st-system-details {
+  padding: 0;
+}
+
+.st-history scrolledwindow,
+.st-system-details scrolledwindow {
+  border-top: 1px solid var(--st-line);
+}
+
+.st-window-foot {
+  border-top: 1px solid var(--st-line);
+  padding: 12px 20px;
+}
+
 /* The arrangement of the displays: the outputs as tiles on a canvas */
 st-display-canvas {
   background-color: var(--st-sidebar);

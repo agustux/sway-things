@@ -273,8 +273,8 @@ Some parts hold different content each time, so they share a kit instead of one 
   and a row of buttons: _Cancel_ and the main action at equal width, the main action `suggested-action`, a destructive
   extra first and apart. Widths from `dialog::Width`: small 360 px (a field or two), medium 460 (a form), large 560 (a
   form with many parts), extra large 760 (a preview beside the form).
-- **A window to read or browse** (System Details, the backup history, the generated config): a header bar with close and
-  its own actions.
+- **A window to read or browse** (System Details, the backup history, the generated config): a header bar with the title
+  and close. What it offers stands below what is read, with a line between them.
 - **A confirmation:** a [question](#what-helps-and-asks) of the UI library.
 
 ### Item row
