@@ -3,13 +3,17 @@
 
 //! The sidebar with all pages of the app, in a window whose width can be changed.
 
+use std::cell::RefCell;
+use std::collections::HashMap;
+
 use gtk::glib;
 use gtk::prelude::*;
 use sway_things_ui::sidebar::Group;
-use sway_things_ui::{Scene, Search, Segments, Sidebar, Switch};
+use sway_things_ui::{Scene, Search, Segments, Sidebar};
 
 use super::find::name_of;
-use super::item::{card, content, label, row};
+use super::item::{content, label};
+use super::samples;
 
 /// The groups of the sidebar with their pages, as in the app.
 const GROUPS: [(&str, &str, &[&str]); 6] = [
@@ -45,31 +49,6 @@ const GROUPS: [(&str, &str, &[&str]); 6] = [
     ),
 ];
 
-/// A page called `name` with some rows.
-fn sample_page(name: &str) -> gtk::Box {
-    let rows = ["Natural scrolling", "Tap to click", "Left-handed"];
-    // Not the same on every page, so that a change shows.
-    let count = 1 + name.len() % rows.len();
-    let rows: Vec<_> = rows
-        .into_iter()
-        .take(count)
-        .map(|name| {
-            let switch = Switch::new();
-            switch.set_active(name != "Left-handed");
-            row(name, "", "", &switch)
-        })
-        .collect();
-    let page = gtk::Box::new(gtk::Orientation::Vertical, 16);
-    page.set_hexpand(true);
-    page.set_margin_top(16);
-    page.set_margin_bottom(16);
-    page.set_margin_start(16);
-    page.set_margin_end(16);
-    page.append(&label(name, "st-title"));
-    page.append(&card(&rows));
-    page
-}
-
 /// Lists the pages whose names hold `wanted`.
 fn find(list: &gtk::ListBox, wanted: &str) {
     list.remove_all();
@@ -100,7 +79,7 @@ fn place_of(name: &str) -> Option<(usize, usize)> {
 /// The column of icons that spreads out into the list, in a window whose width can be changed.
 fn sample() -> gtk::Box {
     let scene = Scene::default();
-    scene.change_to(&sample_page("Mouse & Touchpad"));
+    scene.change_to(&samples::page("Mouse & Touchpad"));
     let texts = [
         "Search settings",
         "Try “wallpaper”",
@@ -144,9 +123,17 @@ fn sample() -> gtk::Box {
     ));
     sidebar.set_name("Pages");
     sidebar.mark(Some((0, 0)));
+    let made = RefCell::new(HashMap::new());
     sidebar.connect_picked(move |_, group, page| {
         let name = GROUPS.get(group).and_then(|(_, _, pages)| pages.get(page));
-        scene.change_to(&sample_page(name.copied().unwrap_or_default()));
+        let name = name.copied().unwrap_or_default();
+        // Each page is made once and stays as it was left, as in the app.
+        let page = made
+            .borrow_mut()
+            .entry(name)
+            .or_insert_with(|| samples::page(name))
+            .clone();
+        scene.change_to(&page);
     });
     sidebar.set_vexpand(true);
     let window = gtk::Box::new(gtk::Orientation::Vertical, 0);
@@ -155,13 +142,13 @@ fn sample() -> gtk::Box {
     window.set_halign(gtk::Align::Start);
     window.set_valign(gtk::Align::Start);
     window.append(&sidebar);
-    window.set_size_request(560, 460);
+    window.set_size_request(600, 600);
     let widths = Segments::new(&["Half a screen", "Wide"]);
     widths.set_halign(gtk::Align::Start);
     widths.connect_picked(glib::clone!(
         #[weak]
         window,
-        move |_, index| window.set_size_request(if index == 0 { 560 } else { 900 }, 460)
+        move |_, index| window.set_size_request(if index == 0 { 600 } else { 940 }, 600)
     ));
     let whole = gtk::Box::new(gtk::Orientation::Vertical, 10);
     whole.append(&widths);

@@ -16,6 +16,7 @@ mod item;
 mod messages;
 mod page;
 mod pickers;
+mod samples;
 mod screen;
 mod sidebar;
 mod states;

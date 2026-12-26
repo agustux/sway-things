@@ -72,7 +72,7 @@ mod pinned;
 mod radio;
 mod reveal;
 mod ring;
-mod scene;
+pub mod scene;
 pub mod search;
 mod segments;
 pub mod shortcut;

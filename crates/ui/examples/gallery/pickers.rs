@@ -80,7 +80,7 @@ fn fonts(font: &str, monospace: bool) -> gtk::MenuButton {
 }
 
 /// A shortcut that takes the keys pressed after a click.
-fn shortcut() -> Shortcut {
+pub fn shortcut() -> Shortcut {
     let button = Shortcut::new("Shortcut", &["Super", "Shift", "F"]);
     button.connect_clicked(|button| {
         if !button.listens() {
@@ -153,7 +153,7 @@ fn gradient(index: i32) -> gtk::Box {
 }
 
 /// Pictures with their name, which keep their shape.
-fn titled_tiles() -> gtk::FlowBox {
+pub fn titled_tiles() -> gtk::FlowBox {
     let tiles = gtk::FlowBox::builder()
         .min_children_per_line(3)
         .max_children_per_line(3)
@@ -177,7 +177,7 @@ fn titled_tiles() -> gtk::FlowBox {
 }
 
 /// Pictures alone.
-fn tiles() -> gtk::FlowBox {
+pub fn tiles() -> gtk::FlowBox {
     let tiles = gtk::FlowBox::builder()
         .column_spacing(14)
         .row_spacing(14)
@@ -197,17 +197,22 @@ fn tiles() -> gtk::FlowBox {
 
 /// A list that scrolls below a head that stays.
 fn pinned() -> gtk::ScrolledWindow {
-    let head = gtk::Box::new(gtk::Orientation::Vertical, 0);
-    head.append(&gradient(2));
+    // As high as the preview of a bar: a head that takes more than a quarter of what is seen
+    // scrolls along.
+    let head = gtk::CenterBox::new();
+    head.add_css_class("sample-bar");
+    head.set_start_widget(Some(&gtk::Label::new(Some("1   2   3"))));
+    head.set_center_widget(Some(&gtk::Label::new(Some("Fri 14:05"))));
+    head.set_end_widget(Some(&gtk::Label::new(Some("72 %"))));
     let rest = gtk::Box::new(gtk::Orientation::Vertical, 10);
     rest.set_margin_top(10);
-    for index in 1..12 {
+    for index in 1..16 {
         let line = gtk::Button::with_label(&format!("Row {index}"));
         rest.append(&line);
     }
     let area = gtk::ScrolledWindow::builder()
         .child(&Pinned::new(&head, &rest))
-        .height_request(300)
+        .height_request(340)
         .build();
     area.set_policy(gtk::PolicyType::Never, gtk::PolicyType::Automatic);
     area
@@ -237,7 +242,7 @@ fn file(name: &str, language: Language, text: &str) -> Code {
     code
 }
 
-fn files() -> gtk::Box {
+pub fn files() -> gtk::Box {
     let files = [
         ("~/.config/sway/config", Language::Sway, SWAY),
         (
@@ -260,7 +265,7 @@ fn files() -> gtk::Box {
 }
 
 /// A list that is empty until its button is clicked, and again.
-fn nothing_yet() -> gtk::Box {
+pub fn nothing_yet() -> gtk::Box {
     let empty = empty(
         "bluetooth-symbolic",
         "No devices yet",

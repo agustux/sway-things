@@ -299,7 +299,7 @@ pub fn slider(scale: &gtk::Scale) -> Slider {
 }
 
 /// The displays on their canvas: one picked, one on, one off.
-fn displays() -> gtk::Box {
+pub fn displays() -> gtk::Box {
     let canvas = gtk::Box::new(gtk::Orientation::Horizontal, 6);
     canvas.add_css_class("st-canvas");
     let inner = gtk::Box::new(gtk::Orientation::Horizontal, 6);

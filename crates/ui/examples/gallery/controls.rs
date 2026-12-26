@@ -121,7 +121,7 @@ fn menu() -> gtk::MenuButton {
 }
 
 /// Made-up settings of three devices, each with a different number of rows.
-fn device_tabs() -> gtk::Box {
+pub fn device_tabs() -> gtk::Box {
     let pages = [
         (
             "All devices",
@@ -203,7 +203,7 @@ fn changing(name: &str, shape: Shape, levels: &'static [f64]) -> gtk::Button {
     button
 }
 
-fn icons() -> gtk::Box {
+pub fn icons() -> gtk::Box {
     let rows = [
         (
             "Mute",
@@ -385,7 +385,7 @@ fn speak(meter: &Meter) {
     });
 }
 
-fn bars() -> gtk::Box {
+pub fn bars() -> gtk::Box {
     let [photos, black, cyan] = [(); 3].map(|()| {
         let meter = Meter::new();
         meter.set_width_request(260);
@@ -412,7 +412,7 @@ fn bars() -> gtk::Box {
 }
 
 /// What is picked, typed or dragged.
-fn fields() -> gtk::Box {
+pub fn fields() -> gtk::Box {
     let modes = gtk::DropDown::from_strings(&["Adaptive", "Flat", "As the device says"]);
     choices(&modes);
     let gap = gtk::SpinButton::with_range(0.0, 60.0, 1.0);

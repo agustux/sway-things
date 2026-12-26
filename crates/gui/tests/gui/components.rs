@@ -1530,6 +1530,7 @@ fn check_scene() -> Outcome {
         ensure(scene.is_moving(), "the second page doesn't come in")?;
         ensure(pages[0].parent().is_none(), "the first page stays")?;
         ensure(pages[1].grab_focus(), "it can't have the focus yet")?;
+        ensure(scene.shows_before(), "the first page is gone at once")?;
         scene.change_to(&pages[0]);
         ensure(
             scene.page().as_ref() == Some(pages[0].upcast_ref()) && pages[1].parent().is_none(),
@@ -1539,6 +1540,7 @@ fn check_scene() -> Outcome {
         settle(&window)?;
         ensure(place(&pages[0]) == Some(0.0), "it isn't at its place")?;
         ensure(run_until(ARRIVES, || !scene.is_moving()), "it never rests")?;
+        ensure(!scene.shows_before(), "the page before still shows")?;
         scene.change_to(&pages[0]);
         ensure(!scene.is_moving(), "the page that shows comes in again")?;
         window.destroy();

@@ -33,8 +33,8 @@ a look of its own, calm and flat, and takes its accent color from sway. How its 
 
 - **Sidebar** with the search field at the top and every page under its group, whose heading has an icon. The **page**
   is beside it. The marked page has a highlight, which glides there when another one is opened.
-- **Another page** takes the place of the one before at once and fades in while it rises a few pixels, in under 0.2 s.
-  It can be used from the start, so fast switching and going back never wait. Without animations it is just there.
+- **Another page** fades into the place of the one before in under 0.2 s. It can be used from the start, so fast
+  switching and going back never wait. Without animations it is just there.
 - **The title bar** is sway's, as for every other window. The app draws none of its own.
 - A **page** has a header (title + one-line description), sections with setting rows, and a footer showing the files
   that page writes to, each with a _Show_ button that opens it in _Generated Config_.
@@ -136,6 +136,9 @@ Space and the headings separate the groups. The headings take no focus in a wide
   back to the field. From the page, `Esc` goes back to the result, and once more clears the search.
 - **What was found** fades in where the pages were, with the words of the search marked in the titles. A page is where a
   search ends: opening one brings the pages back.
+- **The arrow keys never pick:** in a list, a grid of pictures or a group of radio buttons they only go from one to the
+  next. `Enter`, `Space` or a click picks. A number and a slider are the exception, as the arrow keys are how they
+  change.
 - **Keyboard-first:** typing anywhere (or `Ctrl+F`) focuses search; arrow keys move through the sidebar without opening
   pages; `Enter` (or a click) opens one; `Esc` clears the search or goes back from the page to the sidebar. `Tab` goes
   to the marked page and then past the others to the page itself. Every control there is reachable with `Tab`. `Ctrl+W`
