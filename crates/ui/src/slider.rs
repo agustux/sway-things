@@ -22,6 +22,12 @@ mod imp {
     use crate::motion::{self, Spring, Ticker};
     use crate::track;
 
+    /// The room between the value and the ends of the handle, in pixels, as on a bar.
+    const BESIDE: i32 = 9;
+    /// How far the handle reaches beyond its place in the track, on both sides together. The
+    /// stylesheet has it as a negative margin, and GTK adds it to the width that is asked for.
+    const BEYOND: i32 = 14;
+
     pub struct Slider {
         pub scale: OnceCell<gtk::Scale>,
         /// Makes the text of a value.
@@ -168,6 +174,12 @@ mod imp {
             slider.snapshot_child(part, snapshot);
         }
 
+        fn map(&self) {
+            // The font is known now.
+            self.make_room();
+            self.parent_map();
+        }
+
         fn unmap(&self) {
             self.settle();
             self.parent_unmap();
@@ -179,6 +191,20 @@ mod imp {
     }
 
     impl Slider {
+        /// Makes the handle as wide as its value needs, with the same room beside each of them.
+        pub fn make_room(&self) {
+            let (Some(scale), Some(text)) = (self.scale.get(), self.text.get()) else {
+                return;
+            };
+            let Some(handle) = track::handle(scale) else {
+                return;
+            };
+            let text = text(scale.value());
+            let wide = self.tag.create_pango_layout(Some(&text)).pixel_size().0;
+            // The stylesheet has the least width.
+            handle.set_width_request(wide + 2 * BESIDE - BEYOND);
+        }
+
         /// Where the handle has its middle at `value`, in pixels from the start of the slider.
         pub fn place(&self, value: f64) -> Option<f64> {
             let scale = self.scale.get()?;
@@ -412,6 +438,7 @@ impl Slider {
             let text = text(scale.value());
             imp.tag.set_text(&text);
             scale.update_property(&[gtk::accessible::Property::ValueText(&text)]);
+            imp.make_room();
         }
     }
 

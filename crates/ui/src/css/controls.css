@@ -227,7 +227,7 @@
 .st-ui st-slider > scale > trough > slider {
   margin: -9px -7px;
   min-height: 24px;
-  min-width: 46px;
+  min-width: 30px;
 }
 
 .st-ui st-slider > .st-tag {
@@ -388,7 +388,8 @@
   border-radius: 999px;
   color: var(--st-ring-text);
   font-feature-settings: "tnum";
-  font-size: 0.92em;
+  /* As on a slider. GTK cuts off the top of some digits in other sizes, such as 0.92em. */
+  font-size: 0.88em;
   font-weight: 600;
   padding: 0 9px;
 }

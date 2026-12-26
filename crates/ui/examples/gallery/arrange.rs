@@ -9,7 +9,7 @@ use std::cell::Cell;
 use gtk::prelude::*;
 use gtk::{gdk, glib};
 use sway_things_ui::choices::{previews, side_by_side, width_of};
-use sway_things_ui::{Pages, Segments, Switch, choices};
+use sway_things_ui::{Pages, Segments, Slider, Switch, choices};
 
 use super::item::{card, label, row, section};
 
@@ -50,6 +50,21 @@ fn pictures() -> gtk::Box {
     card(&[
         row("Cursor", "A picture before each choice", "", &one),
         row("Icons", "Several of them", "", &several),
+    ])
+}
+
+/// Values that are longer and shorter than the handle of a slider.
+fn numbers() -> gtk::Box {
+    let slider = |high: f64, value: f64, unit: &'static str| {
+        let scale = gtk::Scale::with_range(gtk::Orientation::Horizontal, 0.0, high, 1.0);
+        scale.set_width_request(260);
+        scale.set_value(value);
+        Slider::new(&scale, move |value| format!("{value:.0}{unit}"))
+    };
+    card(&[
+        row("Opacity", "", "", &slider(100.0, 100.0, " %")),
+        row("Delay", "", "", &slider(2000.0, 600.0, " ms")),
+        row("Gap", "", "", &slider(20.0, 4.0, "")),
     ])
 }
 
@@ -111,12 +126,13 @@ fn comes_and_goes() -> gtk::Box {
 }
 
 /// The sections of the page of the controls.
-pub fn sections() -> [gtk::Box; 2] {
+pub fn sections() -> [gtk::Box; 3] {
     [
         section(
             "An option that comes and goes",
             &[comes_and_goes().upcast_ref()],
         ),
         section("Choices with pictures", &[pictures().upcast_ref()]),
+        section("Long and short values", &[numbers().upcast_ref()]),
     ]
 }
