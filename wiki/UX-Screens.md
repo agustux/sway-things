@@ -161,8 +161,8 @@ The numbered workspaces you reach with `$mod+1` … `$mod+0`, and where they are
   displays it was told for each workspace until it reloads, and a number that still led onto the picture would hide it),
   so no number leads onto the picture and every number is back on its display when the picture ends. After placing,
   every display shows one of its own workspaces, so the number of another display's workspace never leads there.
-- **Workspaces placed:** how many, from 1 (default 10, up to 20). sway's own keys reach 1 to 10; the Keys section below
-  reaches 11 to 20.
+- **Workspaces placed:** how many, from 1 (default 10, up to 20), in a number field with buttons for less and more.
+  sway's own keys reach 1 to 10; the Keys section below reaches 11 to 20.
 - **The map:** below the rows, a card per display from left to right (two displays of one brand with their connector)
   with the numbers it holds. A click on a number sends it to the next display, dragging puts it on another card, which
   shows it faintly at its place among the numbers; either makes the placement _Fixed_, starting from what the rule gave.

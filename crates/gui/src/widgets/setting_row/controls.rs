@@ -6,7 +6,7 @@
 
 use gtk::glib;
 use gtk::prelude::*;
-use sway_things_core::registry::{Font, Kind, Registry, Setting, Value};
+use sway_things_core::registry::{Font, Kind, NumberControl, Registry, Setting, Value};
 use sway_things_ui::{Slider, Switch};
 
 use super::{Control, DIRECTIVES_KEY, SLIDER_MINIMUM_WIDTH};
@@ -70,7 +70,8 @@ pub(super) const COMMIT_DELAY: std::time::Duration = std::time::Duration::from_m
 const MOST_STEPS: f64 = 10_000.0;
 
 /// A slider over the slider range, with the setting's default marked, in which every value the
-/// setting accepts can be typed. A range too fine for a slider gets a number field.
+/// setting accepts can be typed. A range too fine for a slider gets a number field, and so does a
+/// setting that [asks for one](Setting::number_control).
 pub(super) fn number_control(
     setting: &Setting,
     (min, max): (f64, f64),
@@ -78,7 +79,8 @@ pub(super) fn number_control(
 ) -> Option<Control> {
     let range = setting.slider()?;
     let places = digits(range.step, whole);
-    if (range.max - range.min) / range.step > MOST_STEPS {
+    let is_too_fine = (range.max - range.min) / range.step > MOST_STEPS;
+    if is_too_fine || setting.number_control() == NumberControl::Field {
         let spin = gtk::SpinButton::with_range(min, max, range.step);
         spin.set_digits(places);
         spin.set_width_chars(7);

@@ -242,6 +242,7 @@ pub struct Setting {
     section: Msg,
     group: Option<SettingGroup>,
     slider: Option<Slider>,
+    number_control: NumberControl,
     scope: Scope,
     apply: Apply,
     requirements: Requirements,
@@ -259,6 +260,15 @@ pub struct Setting {
     one_at_a_time: bool,
     font: Option<Font>,
     sets_up_display: bool,
+}
+
+/// What a number setting is changed with ([`Setting::number_control`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum NumberControl {
+    /// A slider, unless its range is too fine for one.
+    Slider,
+    /// A field with buttons for less and more.
+    Field,
 }
 
 /// What kind of font a text setting holds ([`Setting::font`]).
@@ -282,6 +292,7 @@ impl Setting {
             section: Msg::new(""),
             group: None,
             slider: None,
+            number_control: NumberControl::Slider,
             scope: Scope::Global,
             apply: Apply::Live,
             requirements: Requirements {
@@ -491,6 +502,11 @@ impl Setting {
         }
     }
 
+    /// What a number setting is changed with.
+    pub fn number_control(&self) -> NumberControl {
+        self.number_control
+    }
+
     /// What the setting applies to.
     pub fn scope(&self) -> Scope {
         self.scope
@@ -687,6 +703,13 @@ impl SettingBuilder {
     /// setting accepts (which stay valid, e.g. typed into the row's number field).
     pub fn slider(mut self, min: f64, max: f64, step: f64) -> Self {
         self.0.slider = Some(Slider { min, max, step });
+        self
+    }
+
+    /// Gives a number setting a field with buttons for less and more instead of a slider, as each
+    /// step changes what the page shows below it.
+    pub fn number_field(mut self) -> Self {
+        self.0.number_control = NumberControl::Field;
         self
     }
 
