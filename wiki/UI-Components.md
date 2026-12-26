@@ -115,13 +115,30 @@ A control changes its shape instead of being swapped for another one. All of the
   while the list is open. The list is as wide as its longest text and opens to the side of the window that has more
   room, as a menu does with `open_inward`. `Swap` is that text alone, which the buttons of a color and of a font use
   too.
-- **Slider** (`Slider`): the handle is a tag with the value on it, as on a bar. A double click on the tag, Enter or the
-  first digit makes it a field for any value. `set_mark` marks the default. The mark holds a handle that is dragged over
-  it for 9 px, gets longer, and a ripple in the shape of the handle leaves it. After that the handle catches up with the
-  pointer, so it never jumps and every step next to the mark can be reached. Keys and the wheel don't feel the mark and
-  go one step at a time. While the handle covers the mark, the mark looks out above and below it. A press on the handle
-  moves nothing, and one beside it brings the handle to the pointer. `track.rs` follows the pointer for that, as GTK
-  counts as if the handle had no width.
+- **Choices with pictures** (`choices::previews`): a picture before each text, on the button and in the list, such as
+  the arrow of a cursor theme. `choices::side_by_side` makes one of several. In the list all texts start at the same
+  place, also that of a choice without a picture.
+- **An option that comes and goes** (`Segments::offer`), such as a mode that only the device itself can choose: its room
+  opens while the highlight goes there, and closes once it is left. The others keep their size.
+- **Again and back** (`TurnButton`): the same button for both, with or without a text. The arrow turns once with each
+  click, and with `set_works` as long as the work goes on. `set_there(false)` lets it finish its turn and fade away, for
+  a reset that has nothing left to reset. A click doesn't give it the focus: the page would scroll when it goes.
+- **Rows in an order** (`Reorder`): a row that is taken at its handle lifts and goes with the pointer, the others make
+  room, and it settles where it is dropped. Alt+↑/↓ moves the row with the focus. A row is highlighted under the pointer
+  and keeps that shape while it is carried. From one list to another one, `reorder::drag_picture` lets the pointer carry
+  the whole part as a lifted card, and a `Room` lets the others make room for it, so everything stands as it will after
+  the drop. Where it came from closes. What is dragged is a `Dragged`, not a text, which every text field would take.
+  Rows of a `ListBox` get the same look with the class `st-movable`.
+- **Some of several, in an order** (`Checklist`): what is picked stands first and can be moved, the others wait below in
+  the order they are offered. A click on a check box lets the row glide to the end of what is picked, or back.
+- **Buttons on a card** that has the color of a button itself (class `st-inset`): they have the color of a page's cards.
+- **Slider** (`Slider`): the handle is a tag with the value on it, as on a bar, with the same room beside every value. A
+  double click on the tag, Enter or the first digit makes it a field for any value. `set_mark` marks the default. The
+  mark holds a handle that is dragged over it for 9 px, gets longer, and a ripple in the shape of the handle leaves it.
+  After that the handle catches up with the pointer, so it never jumps and every step next to the mark can be reached.
+  Keys and the wheel don't feel the mark and go one step at a time. While the handle covers the mark, the mark looks out
+  above and below it. A press on the handle moves nothing, and one beside it brings the handle to the pointer.
+  `track.rs` follows the pointer for that, as GTK counts as if the handle had no width.
 - **Icons** (`Glyph`): an eye that opens, a chevron that turns, a loudspeaker, a microphone, the strength of a Wi-Fi, a
   battery, recording, a reset, a plus that becomes a cross, a magnifying glass that becomes one too, and a pen that
   becomes a tick. `copy_button` draws a tick once something was copied.

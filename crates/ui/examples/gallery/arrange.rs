@@ -12,7 +12,7 @@ use gtk::{gdk, glib, graphene};
 use sway_things_ui::choices::{previews, side_by_side, width_of};
 use sway_things_ui::reorder::drag_picture;
 use sway_things_ui::{
-    Pages, Reorder, Room, Segments, Slider, Switch, TurnButton, choices, fades_in,
+    Checklist, Pages, Reorder, Room, Segments, Slider, Switch, TurnButton, choices, fades_in,
 };
 
 use super::item::{card, label, row, section};
@@ -358,6 +358,25 @@ pub fn many_tabs() -> gtk::Box {
     whole
 }
 
+/// What a panel shows, in an order of one's own.
+fn picked_in_order() -> gtk::Box {
+    let offered = [
+        ("title", "Title"),
+        ("dnd", "Do Not Disturb"),
+        ("notifications", "Notifications"),
+        ("player", "Media player"),
+        ("volume", "Volume"),
+        ("brightness", "Brightness"),
+    ]
+    .map(|(id, name)| (id.to_owned(), name.to_owned()));
+    let list = Checklist::new(&offered);
+    list.show(&offered[..3]);
+    let whole = card(&[]);
+    whole.add_css_class("sample-movables");
+    whole.append(&list);
+    whole
+}
+
 /// An option that comes and goes, such as a mode that only the device can choose.
 fn comes_and_goes() -> gtk::Box {
     let steps = Segments::new(&["Off", "Auto", "1", "2"]);
@@ -378,11 +397,15 @@ fn comes_and_goes() -> gtk::Box {
 }
 
 /// The sections of the page of the controls.
-pub fn sections() -> [gtk::Box; 6] {
+pub fn sections() -> [gtk::Box; 7] {
     [
         section("Again, and back", &[turns().upcast_ref()]),
         section("Rows in an order", &[layouts().upcast_ref()]),
         section("From one list to another", &[between().upcast_ref()]),
+        section(
+            "Some of several, in an order",
+            &[picked_in_order().upcast_ref()],
+        ),
         section(
             "An option that comes and goes",
             &[comes_and_goes().upcast_ref()],

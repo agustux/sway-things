@@ -26,9 +26,10 @@ use sway_things_ui::style::{ROOT, Sheet};
 use sway_things_ui::tile;
 use sway_things_ui::tokens::Wishes;
 use sway_things_ui::{
-    Check, Code, ColorPicker, DatePicker, Field, Folding, FontPicker, Glide, Glyph, Message, Meter,
-    Pages, Password, Pinned, Radio, Reorder, Room, Scene, Search, Segments, Shortcut, Sidebar,
-    Slider, Swap, TurnButton, Unfold, WaitButton, choices, copy_button, glyph, reveal, tabs,
+    Check, Checklist, Code, ColorPicker, DatePicker, Field, Folding, FontPicker, Glide, Glyph,
+    Message, Meter, Pages, Password, Pinned, Radio, Reorder, Room, Scene, Search, Segments,
+    Shortcut, Sidebar, Slider, Swap, TurnButton, Unfold, WaitButton, choices, copy_button, glyph,
+    reveal, tabs,
 };
 
 /// Long enough for every movement to end.
@@ -1689,6 +1690,55 @@ fn check_reorder() -> Outcome {
     Ok(())
 }
 
+/// What is checked goes to the end of what is picked, and back to its place once it isn't. Only
+/// picked rows move, and showing what is set tells nobody.
+fn check_checklist() -> Outcome {
+    let named = |id: &str| (id.to_owned(), format!("The {id}"));
+    let offered = ["title", "clock", "volume", "player"].map(named);
+    let list = Checklist::new(&offered);
+    let told: Rc<RefCell<Vec<Vec<String>>>> = Rc::default();
+    let changes = Rc::clone(&told);
+    list.connect_changed(move |picked| changes.borrow_mut().push(picked));
+    let window = shown(&list)?;
+    list.show(&["volume", "own", "title"].map(named));
+    let rests = || run_until(ARRIVES, || !list.list().is_moving());
+    ensure(rests(), "  the rows never rest")?;
+    ensure(
+        list.picked() == ["volume", "own", "title"] && told.borrow().is_empty(),
+        &format!("  it shows {:?}, tells {:?}", list.picked(), told.borrow()),
+    )?;
+    let check = |id: &str| list.check(id).ok_or(format!("  no check box of {id}"));
+    check("player")?.set_active(true);
+    check("volume")?.set_active(false);
+    ensure(rests(), "  the rows never rest after a click")?;
+    ensure(
+        *told.borrow()
+            == [
+                vec!["volume", "own", "title", "player"],
+                vec!["own", "title", "player"],
+            ],
+        &format!("  the clicks tell {:?}", told.borrow()),
+    )?;
+    let top = |id: &str| {
+        let area = check(id).ok()?.compute_bounds(&list)?;
+        Some(area.y())
+    };
+    ensure(
+        top("player") < top("clock") && top("clock") < top("volume"),
+        "  one that isn't picked isn't back at its place",
+    )?;
+    // The last picked one can't go below the others.
+    list.list().step(2, true);
+    list.list().step(0, true);
+    ensure(rests(), "  the rows never rest after a step")?;
+    ensure(
+        list.picked() == ["title", "own", "player"] && told.borrow().len() == 3,
+        &format!("  a step leads to {:?}", list.picked()),
+    )?;
+    window.destroy();
+    Ok(())
+}
+
 /// An option comes and goes with its room, and is gone at the end.
 fn check_offer() -> Outcome {
     let steps = Segments::new(&["Off", "Auto", "1"]);
@@ -2457,6 +2507,10 @@ pub(crate) fn check_components() -> Vec<(String, Outcome)> {
         (
             "components: room for a row from another list".to_owned(),
             animated(check_room),
+        ),
+        (
+            "components: some of several, in an order".to_owned(),
+            animated(check_checklist),
         ),
         (
             "components: an option that comes and goes".to_owned(),
