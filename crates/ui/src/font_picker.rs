@@ -10,6 +10,7 @@ use gtk::prelude::*;
 use gtk::subclass::prelude::*;
 use gtk::{glib, pango};
 
+use crate::choices::{PICKED, row_with_tick};
 use crate::number::{self, number};
 use crate::swap::{Swap, Way};
 use crate::{Search, appear, choices};
@@ -44,13 +45,15 @@ mod imp {
     use gtk::subclass::prelude::*;
     use gtk::{glib, pango};
 
-    use super::Sample;
+    use super::{Sample, Ticks};
 
     pub type Changed = Box<dyn Fn(&pango::FontDescription)>;
 
     pub struct Parts {
         pub list: gtk::ListView,
+        /// The row the arrow keys or the pointer are at. It is only picked with Enter or a click.
         pub selection: gtk::SingleSelection,
+        pub ticks: Ticks,
         pub styles: gtk::DropDown,
         pub size: gtk::SpinButton,
         pub sample: Sample,
@@ -102,7 +105,7 @@ impl FontPicker {
         families.sort_by_key(|family| family.name().to_lowercase());
 
         let search = Search::new(&[names.search], names.clear);
-        let (list, selection) = list(&families, search.entry());
+        let (list, selection, ticks) = list(&families, search.entry());
         list.update_property(&[gtk::accessible::Property::Label(names.fonts)]);
         let nothing = gtk::Label::new(Some(names.nothing));
         nothing.add_css_class("st-dim");
@@ -147,10 +150,25 @@ impl FontPicker {
         picker.append(&line);
         picker.append(&sample);
 
-        selection.connect_selected_item_notify(glib::clone!(
+        // GTK enters a list at its first row. The arrow keys go on from the font that is marked.
+        let enters = gtk::EventControllerFocus::new();
+        enters.connect_enter(glib::clone!(
+            #[weak]
+            list,
+            #[weak]
+            selection,
+            move |_| {
+                let place = selection.selected();
+                if place != gtk::INVALID_LIST_POSITION {
+                    list.scroll_to(place, gtk::ListScrollFlags::FOCUS, None);
+                }
+            }
+        ));
+        list.add_controller(enters);
+        list.connect_activate(glib::clone!(
             #[weak]
             picker,
-            move |_| picker.pick_family()
+            move |_, place| picker.pick_family(place)
         ));
         styles.connect_selected_notify(glib::clone!(
             #[weak]
@@ -174,6 +192,7 @@ impl FontPicker {
         picker.imp().parts.get_or_init(|| imp::Parts {
             list,
             selection,
+            ticks,
             styles,
             size,
             sample,
@@ -199,13 +218,6 @@ impl FontPicker {
             .size
             .set_value(f64::from(font.size()) / f64::from(pango::SCALE));
         imp.font.replace(font.clone());
-        let name = font.family().unwrap_or_default().to_lowercase();
-        let place = (0..parts.selection.n_items()).find(|index| {
-            name_at(&parts.selection, *index).is_some_and(|at| at.to_lowercase() == name)
-        });
-        parts
-            .selection
-            .set_selected(place.unwrap_or(gtk::INVALID_LIST_POSITION));
         self.show_styles();
         self.show_sample();
         imp.shows.set(was_showing);
@@ -214,15 +226,23 @@ impl FontPicker {
         }
     }
 
-    /// Scrolls to the font that is picked.
+    /// Goes to the font that is picked and scrolls there.
     pub fn reveal(&self) {
-        if let Some(parts) = self.imp().parts.get() {
-            let place = parts.selection.selected();
-            if place != gtk::INVALID_LIST_POSITION {
-                parts
-                    .list
-                    .scroll_to(place, gtk::ListScrollFlags::NONE, None);
-            }
+        let Some(parts) = self.imp().parts.get() else {
+            return;
+        };
+        let name = self.font().family().unwrap_or_default().to_lowercase();
+        let place = (0..parts.selection.n_items()).find(|index| {
+            name_at(&parts.selection, *index).is_some_and(|at| at.to_lowercase() == name)
+        });
+        parts
+            .selection
+            .set_selected(place.unwrap_or(gtk::INVALID_LIST_POSITION));
+        if let Some(place) = place {
+            // From here the arrow keys go on.
+            parts
+                .list
+                .scroll_to(place, gtk::ListScrollFlags::FOCUS, None);
         }
     }
 
@@ -231,12 +251,12 @@ impl FontPicker {
         self.imp().changed.borrow_mut().push(Box::new(changed));
     }
 
-    fn pick_family(&self) {
+    fn pick_family(&self, place: u32) {
         let imp = self.imp();
         let Some(parts) = imp.parts.get().filter(|_| !imp.shows.get()) else {
             return;
         };
-        let Some(name) = name_at(&parts.selection, parts.selection.selected()) else {
+        let Some(name) = name_at(&parts.selection, place) else {
             return;
         };
         // The same style, if the new font has it.
@@ -311,7 +331,44 @@ impl FontPicker {
 
     fn show_sample(&self) {
         if let Some(parts) = self.imp().parts.get() {
-            parts.sample.set_font(&self.font());
+            let font = self.font();
+            parts.sample.set_font(&font);
+            parts.ticks.pick(&font.family().unwrap_or_default());
+        }
+    }
+}
+
+/// The rows that are made, of which the one with the font that is picked has a tick.
+#[derive(Clone, Default)]
+pub struct Ticks {
+    rows: Rc<RefCell<Vec<glib::WeakRef<gtk::ListItem>>>>,
+    picked: Rc<RefCell<String>>,
+}
+
+impl Ticks {
+    fn add(&self, item: &gtk::ListItem) {
+        self.rows.borrow_mut().push(item.downgrade());
+    }
+
+    fn pick(&self, name: &str) {
+        self.picked.replace(name.to_lowercase());
+        let mut rows = self.rows.borrow_mut();
+        rows.retain(|item| item.upgrade().is_some());
+        for item in rows.iter().filter_map(glib::WeakRef::upgrade) {
+            self.show(&item);
+        }
+    }
+
+    fn show(&self, item: &gtk::ListItem) {
+        let name = item.item().and_downcast::<gtk::StringObject>();
+        let is_picked =
+            name.is_some_and(|name| name.string().to_lowercase() == *self.picked.borrow());
+        if let Some(row) = item.child() {
+            if is_picked {
+                row.add_css_class(PICKED);
+            } else {
+                row.remove_css_class(PICKED);
+            }
         }
     }
 }
@@ -390,7 +447,7 @@ fn is_seen(label: &gtk::Label) -> bool {
 fn list(
     families: &[pango::FontFamily],
     search: &gtk::SearchEntry,
-) -> (gtk::ListView, gtk::SingleSelection) {
+) -> (gtk::ListView, gtk::SingleSelection, Ticks) {
     let names: Vec<_> = families.iter().map(FontFamilyExt::name).collect();
     let names: Vec<&str> = names.iter().map(glib::GString::as_str).collect();
     let text = gtk::PropertyExpression::new(
@@ -414,32 +471,42 @@ fn list(
         .model(&found)
         .build();
     let rows = gtk::SignalListItemFactory::new();
-    rows.connect_setup(|_, item| {
+    let ticks = Ticks::default();
+    let all = ticks.clone();
+    rows.connect_setup(move |_, item| {
         if let Some(item) = item.downcast_ref::<gtk::ListItem>() {
             let label = gtk::Label::builder()
                 .xalign(0.0)
+                .hexpand(true)
                 .ellipsize(pango::EllipsizeMode::End)
                 .build();
-            item.set_child(Some(&label));
+            item.set_child(Some(&row_with_tick(&label)));
+            all.add(item);
         }
     });
     let own_letters = OwnLetters::default();
     let letters = own_letters.clone();
+    let all = ticks.clone();
     rows.connect_bind(move |_, item| {
         let Some(item) = item.downcast_ref::<gtk::ListItem>() else {
             return;
         };
         let name = item.item().and_downcast::<gtk::StringObject>();
-        let label = item.child().and_downcast::<gtk::Label>();
+        let label = item.child().and_then(|row| row.first_child());
+        let label = label.and_downcast::<gtk::Label>();
         if let (Some(name), Some(label)) = (name, label) {
             label.set_attributes(None);
             label.set_label(&name.string());
             letters.add(&label);
         }
+        all.show(item);
     });
     let list = gtk::ListView::builder()
         .model(&selection)
         .factory(&rows)
+        .single_click_activate(true)
+        // Tab goes on to the style, not from font to font.
+        .tab_behavior(gtk::ListTabBehavior::Item)
         .build();
     list.add_css_class("st-choices");
     list.connect_vadjustment_notify(move |list| {
@@ -448,7 +515,7 @@ fn list(
             adjustment.connect_value_changed(move |_| letters.run());
         }
     });
-    (list, selection)
+    (list, selection, ticks)
 }
 
 mod sample {

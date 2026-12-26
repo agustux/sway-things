@@ -402,13 +402,10 @@ tooltip.background > box > .st-tip.st-appear {
   transition: background-color var(--st-state);
 }
 
-.st-ui listview.st-choices > row:hover {
-  background-color: var(--st-hover);
-}
-
+/* The one the arrow keys or the pointer are at. The one that is picked has a tick. */
+.st-ui listview.st-choices > row:hover,
 .st-ui listview.st-choices > row:selected {
-  background-color: var(--st-fill);
-  color: var(--st-on-fill);
+  background-color: var(--st-hover);
 }
 
 .st-ui listview.st-choices > row:focus-visible {

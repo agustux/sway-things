@@ -72,7 +72,8 @@ widgets of their own.
 A control changes its shape instead of being swapped for another one. All of them jump without animations.
 
 - **Check box** (`Check`): the tick draws itself and runs out the same way.
-- **Radio button** (`Radio`): one of a group, of which exactly one is on.
+- **Radio button** (`Radio`): one of a group, of which exactly one is on. The arrow keys only go from one to the next,
+  Space or Enter picks.
 - **Pressed button** (`Toggle`): a picture that stays pressed while it is on, such as _Mute_ beside a volume.
 - **One of two or three** (`Segments`) and **tabs** (`tabs`): one highlight, or one line, stretches over to the next
   one. `show` shows what is set, also none of them, and `pick` is a click. The page of a tab (`Pages`) fades out before
@@ -124,7 +125,8 @@ A control changes its shape instead of being swapped for another one. All of the
   keys go one pixel, ten with Shift. The caller takes the pictures and makes the windows, and
   `ColorPicker::set_from_screen` shows the button for it.
 - **A font** (`font_button` with a `FontPicker`): each font in its own letters, which only the rows in view load, with
-  its styles, its size and a sample. The sample keeps its height in every size and fades out where it goes on.
+  its styles, its size and a sample. The arrow keys only go through the list. Enter or a click picks a font, which then
+  has a tick, as in a drop-down. The sample keeps its height in every size and fades out where it goes on.
 - **A date and a time** (`DatePicker`, `date::time`): GTK's calendar, which knows the first day of the week in every
   country, below a heading of our own. A click on the month shows all months, one on the year a list of years. Looking
   around doesn't change the date: only a click on a day, Space or Enter does. The picked day stays marked, also in grey

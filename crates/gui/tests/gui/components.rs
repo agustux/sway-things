@@ -26,8 +26,8 @@ use sway_things_ui::tile;
 use sway_things_ui::tokens::Wishes;
 use sway_things_ui::{
     Check, Code, ColorPicker, DatePicker, Field, FontPicker, Glide, Glyph, Message, Meter, Pages,
-    Password, Search, Segments, Shortcut, Sidebar, Slider, Swap, Unfold, WaitButton, choices,
-    copy_button, glyph, reveal, tabs,
+    Password, Radio, Search, Segments, Shortcut, Sidebar, Slider, Swap, Unfold, WaitButton,
+    choices, copy_button, glyph, reveal, tabs,
 };
 
 /// Long enough for every movement to end.
@@ -1412,7 +1412,27 @@ fn check_list_keys() -> Outcome {
     Ok(())
 }
 
-/// Picking a font says so, also one whose only style is the usual one.
+/// The arrow keys go from one radio button to the next and pick none.
+fn check_radio() -> Outcome {
+    let first = Radio::new("One", None);
+    let second = Radio::new("Two", Some(&first));
+    first.set_active(true);
+    let line = gtk::Box::new(gtk::Orientation::Horizontal, 6);
+    line.append(&first);
+    line.append(&second);
+    let window = shown(&line)?;
+    first.grab_focus();
+    window.child_focus(gtk::DirectionType::Right);
+    ensure(second.is_focus(), "the arrow doesn't go there")?;
+    ensure(first.is_active(), "the arrow picks one")?;
+    second.emit_activate();
+    ensure(second.is_active(), "Enter doesn't pick it")?;
+    window.destroy();
+    Ok(())
+}
+
+/// Going through the fonts changes nothing. Picking one says so, also one whose only style is the
+/// usual one.
 fn check_font() -> Outcome {
     let names = font_picker::Names {
         search: "Search",
@@ -1434,13 +1454,15 @@ fn check_font() -> Outcome {
     picker.connect_changed(move |font| list.borrow_mut().push(font.to_string()));
     let window = shown(&picker)?;
     let list = with_type::<gtk::ListView>(&picker);
+    let list = list.first().ok_or("  no list")?;
     let fonts = list
-        .first()
-        .and_then(gtk::ListView::model)
+        .model()
         .and_downcast::<gtk::SingleSelection>()
         .ok_or("  no list of fonts")?;
     ensure(fonts.n_items() > 0, "there are no fonts to test with")?;
     fonts.set_selected(0);
+    ensure(told.borrow().is_empty(), "going to a font picks it")?;
+    list.emit_by_name::<()>("activate", &[&0_u32]);
     ensure(
         told.borrow().len() == 1,
         &format!("one pick told {:?}", told.borrow()),
@@ -1919,6 +1941,7 @@ pub(crate) fn check_components() -> Vec<(String, Outcome)> {
             check_list_keys(),
         ),
         ("components: a font".to_owned(), check_font()),
+        ("components: radio buttons".to_owned(), check_radio()),
         (
             "components: a row that was searched".to_owned(),
             animated(check_reveal),

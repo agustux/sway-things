@@ -8,6 +8,7 @@ use gtk::prelude::*;
 
 mod imp {
     use gtk::glib;
+    use gtk::prelude::*;
     use gtk::subclass::prelude::*;
 
     #[derive(Default)]
@@ -21,7 +22,18 @@ mod imp {
     }
 
     impl ObjectImpl for Radio {}
-    impl WidgetImpl for Radio {}
+    impl WidgetImpl for Radio {
+        /// GTK picks a radio button when an arrow key goes to it. Here it only goes there, and Space
+        /// or Enter picks, as everywhere else.
+        fn focus(&self, direction: gtk::DirectionType) -> bool {
+            use gtk::DirectionType::{TabBackward, TabForward};
+            if matches!(direction, TabForward | TabBackward) {
+                return self.parent_focus(direction);
+            }
+            let radio = self.obj();
+            !radio.is_focus() && radio.grab_focus()
+        }
+    }
     impl CheckButtonImpl for Radio {}
 }
 
