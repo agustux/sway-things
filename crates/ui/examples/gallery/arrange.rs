@@ -8,9 +8,12 @@ use std::cell::Cell;
 use std::time::Duration;
 
 use gtk::prelude::*;
-use gtk::{gdk, glib};
+use gtk::{gdk, glib, graphene};
 use sway_things_ui::choices::{previews, side_by_side, width_of};
-use sway_things_ui::{Pages, Segments, Slider, Switch, TurnButton, choices, fades_in};
+use sway_things_ui::reorder::drag_picture;
+use sway_things_ui::{
+    Pages, Reorder, Room, Segments, Slider, Switch, TurnButton, choices, fades_in,
+};
 
 use super::item::{card, label, row, section};
 
@@ -111,6 +114,155 @@ pub fn turns() -> gtk::Box {
             &search(),
         ),
     ])
+}
+
+fn handle() -> gtk::Image {
+    let handle = gtk::Image::from_icon_name("list-drag-handle-symbolic");
+    handle.add_css_class("st-dim");
+    handle
+}
+
+/// Rows that are dragged to another place, one of them higher than the others.
+pub fn layouts() -> gtk::Box {
+    let list = Reorder::default();
+    list.update_property(&[gtk::accessible::Property::Label("Layouts")]);
+    for (name, hint) in [
+        ("German", ""),
+        ("English (US)", ""),
+        ("French", "A row with a second line is higher"),
+        ("Greek", ""),
+    ] {
+        let line = gtk::Box::new(gtk::Orientation::Horizontal, 10);
+        line.set_focusable(true);
+        let texts = gtk::Box::new(gtk::Orientation::Vertical, 2);
+        texts.set_hexpand(true);
+        texts.set_valign(gtk::Align::Center);
+        let title = label(name, "st-name");
+        title.set_xalign(0.0);
+        texts.append(&title);
+        if !hint.is_empty() {
+            let hint = label(hint, "st-dim");
+            hint.set_xalign(0.0);
+            texts.append(&hint);
+        }
+        let variants = gtk::DropDown::from_strings(&["Standard", "No dead keys"]);
+        choices(&variants);
+        let handle = handle();
+        line.append(&handle);
+        line.append(&texts);
+        line.append(&variants);
+        list.append(&line, &handle);
+    }
+    let card = card(&[]);
+    card.add_css_class("sample-movables");
+    card.append(&list);
+    card
+}
+
+/// Two lists with rows that go from one to the other. The others make room while one is dragged.
+pub fn between() -> gtk::Box {
+    let whole = gtk::Box::new(gtk::Orientation::Horizontal, 12);
+    whole.set_homogeneous(true);
+    let room = Room::default();
+    for (title, names) in [
+        ("Left", &["Workspaces", "Window", "Keyboard layout"][..]),
+        ("Right", &["Clock", "Battery"]),
+    ] {
+        let lane = gtk::Box::new(gtk::Orientation::Vertical, 6);
+        lane.add_css_class("st-card");
+        lane.add_css_class("sample-lane");
+        let heading = label(title, "st-dim");
+        heading.set_xalign(0.0);
+        lane.append(&heading);
+        let list = gtk::ListBox::new();
+        list.set_selection_mode(gtk::SelectionMode::None);
+        list.update_property(&[gtk::accessible::Property::Label(title)]);
+        for name in names {
+            list.append(&movable(name, &room));
+        }
+        lane.append(&list);
+        takes_rows(&lane, &list, &room);
+        whole.append(&lane);
+    }
+    whole
+}
+
+/// A row that can be dragged to another list.
+fn movable(name: &str, room: &Room) -> gtk::ListBoxRow {
+    let content = gtk::Box::new(gtk::Orientation::Horizontal, 10);
+    content.append(&handle());
+    let title = label(name, "st-name");
+    title.set_hexpand(true);
+    title.set_xalign(0.0);
+    content.append(&title);
+    let row = gtk::ListBoxRow::builder().child(&content).build();
+    row.add_css_class("st-movable");
+    let source = gtk::DragSource::new();
+    source.set_actions(gdk::DragAction::MOVE);
+    source.connect_prepare(glib::clone!(
+        #[weak]
+        row,
+        #[upgrade_or]
+        None,
+        move |_, _, _| Some(gdk::ContentProvider::for_value(&row.to_value()))
+    ));
+    drag_picture(&source, &row);
+    room.follow(&source, &row);
+    row.add_controller(source);
+    row
+}
+
+/// Lets rows be dropped onto `lane`, into its `list`.
+fn takes_rows(lane: &gtk::Box, list: &gtk::ListBox, room: &Room) {
+    let target = gtk::DropTarget::new(gtk::ListBoxRow::static_type(), gdk::DragAction::MOVE);
+    target.connect_motion(glib::clone!(
+        #[weak]
+        lane,
+        #[weak]
+        list,
+        #[strong]
+        room,
+        #[upgrade_or]
+        gdk::DragAction::empty(),
+        move |_, x, y| {
+            if !room.is_at(&lane, x, y) {
+                #[expect(clippy::cast_possible_truncation, reason = "a place in pixels")]
+                let point = graphene::Point::new(x as f32, y as f32);
+                let middle = lane.compute_point(&list, &point).map(|point| point.y());
+                let row = middle.and_then(|y| {
+                    #[expect(clippy::cast_possible_truncation, reason = "a place in pixels")]
+                    let row = list.row_at_y(y as i32)?;
+                    let area = row.compute_bounds(&list)?;
+                    Some(row.index() + i32::from(y > area.center().y()))
+                });
+                room.open(&list, row);
+            }
+            gdk::DragAction::MOVE
+        }
+    ));
+    target.connect_leave(glib::clone!(
+        #[strong]
+        room,
+        move |_| room.close()
+    ));
+    target.connect_drop(glib::clone!(
+        #[strong]
+        room,
+        move |_, value, _, _| {
+            let Ok(row) = value.get::<gtk::ListBoxRow>() else {
+                return false;
+            };
+            let Some((list, next)) = room.place() else {
+                return false;
+            };
+            if let Some(before) = row.parent().and_downcast::<gtk::ListBox>() {
+                before.remove(&row);
+            }
+            list.insert(&row, next.map_or(-1, |next| next.index()));
+            true
+        }
+    ));
+    lane.add_controller(target);
 }
 
 /// Choices with one picture and with several.
@@ -226,9 +378,11 @@ fn comes_and_goes() -> gtk::Box {
 }
 
 /// The sections of the page of the controls.
-pub fn sections() -> [gtk::Box; 4] {
+pub fn sections() -> [gtk::Box; 6] {
     [
         section("Again, and back", &[turns().upcast_ref()]),
+        section("Rows in an order", &[layouts().upcast_ref()]),
+        section("From one list to another", &[between().upcast_ref()]),
         section(
             "An option that comes and goes",
             &[comes_and_goes().upcast_ref()],

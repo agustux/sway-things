@@ -27,8 +27,8 @@ use sway_things_ui::tile;
 use sway_things_ui::tokens::Wishes;
 use sway_things_ui::{
     Check, Code, ColorPicker, DatePicker, Field, Folding, FontPicker, Glide, Glyph, Message, Meter,
-    Pages, Password, Pinned, Radio, Scene, Search, Segments, Shortcut, Sidebar, Slider, Swap,
-    TurnButton, Unfold, WaitButton, choices, copy_button, glyph, reveal, tabs,
+    Pages, Password, Pinned, Radio, Reorder, Room, Scene, Search, Segments, Shortcut, Sidebar,
+    Slider, Swap, TurnButton, Unfold, WaitButton, choices, copy_button, glyph, reveal, tabs,
 };
 
 /// Long enough for every movement to end.
@@ -1644,6 +1644,51 @@ fn check_radio() -> Outcome {
     Ok(())
 }
 
+/// A row moves with the keys and tells it once it is there. Moved there and back, it says nothing.
+fn check_reorder() -> Outcome {
+    let list = Reorder::default();
+    let rows = ["One", "Two", "Three"].map(|name| {
+        let row = gtk::Box::new(gtk::Orientation::Horizontal, 6);
+        let handle = gtk::Label::new(Some(name));
+        row.append(&handle);
+        list.append(&row, &handle);
+        row.upcast::<gtk::Widget>()
+    });
+    let moves: Rc<RefCell<Vec<(usize, usize)>>> = Rc::default();
+    let told = Rc::clone(&moves);
+    list.connect_moved(move |from, to| told.borrow_mut().push((from, to)));
+    let window = shown(&list)?;
+    let rests = || run_until(ARRIVES, || !list.is_moving());
+    list.step(0, true);
+    list.step(1, true);
+    ensure(rests(), "  the rows never rest")?;
+    let [one, two, three] = &rows;
+    ensure(
+        list.rows() == [two.clone(), three.clone(), one.clone()],
+        "  the row isn't at the end",
+    )?;
+    ensure(
+        *moves.borrow() == [(0, 2)],
+        &format!("  it tells {:?}", moves.borrow()),
+    )?;
+    let top = |row: &gtk::Widget| row.compute_bounds(&list).map_or(-1.0, |area| area.y());
+    ensure(
+        top(two) < top(three) && top(three) < top(one),
+        "  the rows aren't drawn in their order",
+    )?;
+    list.step(2, true);
+    list.step(0, false);
+    list.step(0, true);
+    list.step(1, false);
+    ensure(rests(), "  the rows never rest again")?;
+    ensure(
+        moves.borrow().len() == 1,
+        &format!("  a row that came back tells {:?}", moves.borrow()),
+    )?;
+    window.destroy();
+    Ok(())
+}
+
 /// An option comes and goes with its room, and is gone at the end.
 fn check_offer() -> Outcome {
     let steps = Segments::new(&["Off", "Auto", "1"]);
@@ -1673,6 +1718,58 @@ fn check_offer() -> Outcome {
     ensure(
         !auto.is_visible() && long() == without,
         "  it is still there",
+    )?;
+    window.destroy();
+    Ok(())
+}
+
+/// The other rows make room for one that is dragged, in one list at a time. After a drop, it stays
+/// until the list of the row is filled again.
+fn check_room() -> Outcome {
+    let lists = [gtk::ListBox::new(), gtk::ListBox::new()];
+    let both = gtk::Box::new(gtk::Orientation::Horizontal, 6);
+    for list in &lists {
+        for name in ["One", "Two"] {
+            list.append(&gtk::Label::new(Some(name)));
+        }
+        list.set_valign(gtk::Align::Start);
+        both.append(list);
+    }
+    let window = shown(&both)?;
+    let [from, to] = &lists;
+    let row = from.row_at_index(0).ok_or("  no row")?;
+    let high = to.height();
+    let is_high = |list: &gtk::ListBox, rows: i32| {
+        run_until(ARRIVES, || (list.height() * 2 - high * rows).abs() <= 1)
+    };
+    let room = Room::default();
+    room.open(to, Some(1));
+    ensure(room.place().is_none(), "  there is room without a drag")?;
+    room.take(&row);
+    ensure(!row.is_visible(), "  the row is still in its list")?;
+    ensure(is_high(from, 2), "  there is no room where it was")?;
+    room.open(to, Some(1));
+    let next = to.row_at_index(2);
+    ensure(
+        room.place() == Some((to.clone(), next)),
+        "  the room isn't before the second row",
+    )?;
+    ensure(is_high(to, 3), "  the others make no room")?;
+    ensure(is_high(from, 1), "  the room where it was stays")?;
+    let rows = || to.observe_children().n_items();
+    ensure(rows() == 3, "  there is more than one room")?;
+    room.open(to, Some(1));
+    ensure(rows() == 3, "  it opens a second time")?;
+    room.close();
+    ensure(is_high(to, 2), "  the room stays once the pointer left")?;
+    room.open(to, None);
+    room.hold();
+    room.over();
+    ensure(!row.is_visible(), "  the old order shows after the drop")?;
+    from.remove_all();
+    ensure(
+        run_until(ARRIVES, || room.place().is_none() && rows() == 2),
+        "  the room stays although the list was filled again",
     )?;
     window.destroy();
     Ok(())
@@ -2353,6 +2450,14 @@ pub(crate) fn check_components() -> Vec<(String, Outcome)> {
         ),
         ("components: a font".to_owned(), check_font()),
         ("components: radio buttons".to_owned(), check_radio()),
+        (
+            "components: rows change their places".to_owned(),
+            animated(check_reorder),
+        ),
+        (
+            "components: room for a row from another list".to_owned(),
+            animated(check_room),
+        ),
         (
             "components: an option that comes and goes".to_owned(),
             animated(check_offer),

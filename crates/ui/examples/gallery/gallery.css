@@ -77,3 +77,13 @@
   padding: 0 14px;
 }
 
+/* Rows that are dragged */
+
+.st-ui .sample-movables {
+  padding: 6px;
+}
+
+.st-ui .sample-lane {
+  padding: 10px;
+}
+

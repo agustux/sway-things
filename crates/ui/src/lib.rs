@@ -35,6 +35,8 @@
 //! - [`Sidebar`]: the pages of the app beside the one that is shown, as icons in a narrow window.
 //! - [`tip`] and [`ask`]: tooltips, keys, filters, empty places, and questions in their own window.
 //! - [`TurnButton`]: a button to do something again or to take it back, whose arrow turns.
+//! - [`Reorder`]: rows that are dragged to another place. [`Room`]: the place for one that comes from
+//!   another list.
 //! - [`Busy`]: the ring of such a wait alone, beside a text.
 //! - [`tokens`] and [`style`]: the colors and sizes of the look, and its stylesheet.
 
@@ -71,8 +73,10 @@ pub mod pages;
 pub mod password;
 mod pinned;
 mod radio;
+pub mod reorder;
 mod reveal;
 mod ring;
+mod room;
 pub mod scene;
 pub mod search;
 mod segments;
@@ -115,7 +119,9 @@ pub use pages::Pages;
 pub use password::Password;
 pub use pinned::Pinned;
 pub use radio::Radio;
+pub use reorder::Reorder;
 pub use reveal::reveal;
+pub use room::Room;
 pub use scene::Scene;
 pub use search::Search;
 pub use segments::Segments;

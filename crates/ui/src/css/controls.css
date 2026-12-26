@@ -613,6 +613,50 @@ window.st-dialog {
   }
 }
 
+/* The room for a row from another list (src/room.rs) */
+.st-ui list > row.st-room {
+  all: unset;
+}
+
+/* Rows that change their places (src/reorder.rs) */
+
+.st-ui st-reorder > *,
+.st-ui list > row.st-movable {
+  background-color: transparent;
+  border-radius: var(--st-control-radius);
+  min-height: 34px;
+  padding: 4px 8px;
+  transition: background-color var(--st-state), box-shadow var(--st-state);
+}
+
+.st-ui st-reorder > *:hover,
+.st-ui list > row.st-movable:hover {
+  background-color: var(--st-hover);
+}
+
+.st-ui st-reorder > .st-carried,
+.st-ui.st-dragged > .st-dragged-card {
+  background-color: var(--st-hover);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 30%), 0 6px 14px rgb(0 0 0 / 28%);
+}
+
+.st-ui.st-dragged {
+  background-color: transparent;
+  padding: 16px;
+}
+
+.st-ui.st-dragged > .st-dragged-card {
+  border-radius: var(--st-control-radius);
+}
+
+.st-ui.st-dragged > .st-dragged-card.st-of-card {
+  border-radius: var(--st-card-radius);
+}
+
+.st-ui .st-drag-source {
+  opacity: 0.35;
+}
+
 /* Lists, and what is in them and in texts */
 
 .st-ui row {
