@@ -464,7 +464,11 @@ pub fn page() -> gtk::Box {
     content.append(&section("Icons that change", &[icons().upcast_ref()]));
     content.append(&section(
         "Tabs",
-        &[device_tabs().upcast_ref(), tabs_beside().upcast_ref()],
+        &[
+            device_tabs().upcast_ref(),
+            tabs_beside().upcast_ref(),
+            arrange::many_tabs().upcast_ref(),
+        ],
     ));
     content
 }

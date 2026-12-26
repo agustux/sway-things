@@ -177,9 +177,8 @@
 }
 
 .st-ui st-segments.st-tabs > .st-highlight {
-  background-color: transparent;
+  background-color: var(--st-ink);
   border-radius: 0;
-  box-shadow: inset 0 -3px 0 var(--st-ink);
   margin: 0;
 }
 
@@ -189,6 +188,17 @@
 
 .st-ui st-segments.st-tabs > button:checked {
   color: var(--st-text);
+}
+
+/* The tabs that have no room are in a menu at the end. */
+.st-ui st-segments.st-tabs > menubutton > button {
+  background-color: transparent;
+  border-color: transparent;
+  padding: 5px 10px 7px;
+}
+
+.st-ui st-segments.st-tabs > menubutton > button:hover {
+  background-color: var(--st-hover);
 }
 
 /* The sidebar, whose highlight glides (src/glide.rs) */

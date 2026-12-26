@@ -78,7 +78,9 @@ A control changes its shape instead of being swapped for another one. All of the
 - **One of two or three** (`Segments`) and **tabs** (`tabs`): one highlight, or one line, stretches over to the next
   one. `show` shows what is set, also none of them, and `pick` is a click. The page of a tab (`Pages`) fades out before
   the next one fades in, and the height glides along. If the next page ends below the visible area, the area scrolls
-  along until all of it shows, with the tabs and their heading always in view.
+  along until all of it shows, with the tabs and their heading always in view. `Pages::renew` does the same for a page
+  whose rows stay but say something else, such as for another device. `Segments::tabs` are tabs that come and go
+  (`set_names`), and `set_more` puts those that have no room into a menu at the end; the picked one is always there.
 - **Sidebar** (`Glide`): the same for the picked row of a list.
 - **Number** (`number`): a field with _less_ and _more_ side by side at its end. They go on while they are held and stop
   at the limits. The arrow keys and scrolling work as in GTK's field, so Tab stops only there.

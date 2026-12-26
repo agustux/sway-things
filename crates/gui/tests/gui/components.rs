@@ -1432,6 +1432,97 @@ fn check_radio() -> Outcome {
     Ok(())
 }
 
+/// An option comes and goes with its room, and is gone at the end.
+fn check_offer() -> Outcome {
+    let steps = Segments::new(&["Off", "Auto", "1"]);
+    steps.offer(1, false);
+    let window = shown(&steps)?;
+    let auto = steps.option(1).ok_or("  no option")?;
+    let long = || steps.measure(gtk::Orientation::Horizontal, -1).1;
+    let rests = || run_until(ARRIVES, || !steps.is_moving());
+    let without = long();
+    ensure(!auto.is_visible(), "  it is there from the start")?;
+    steps.offer(1, true);
+    steps.show(Some(1));
+    ensure(
+        auto.is_visible() && long() < without + 10,
+        "  it takes all its room at once",
+    )?;
+    ensure(rests(), "  it never arrives")?;
+    let with = long();
+    ensure(with > without + 20, "  it has no room")?;
+    steps.offer(1, false);
+    steps.show(Some(0));
+    ensure(
+        auto.is_visible() && !steps.is_offered(1),
+        "  it is gone at once",
+    )?;
+    ensure(rests(), "  it never goes")?;
+    ensure(
+        !auto.is_visible() && long() == without,
+        "  it is still there",
+    )?;
+    window.destroy();
+    Ok(())
+}
+
+/// Tabs without room are in the menu at the end, but the picked one is always there. Other names
+/// don't pick anything.
+fn check_many_tabs() -> Outcome {
+    let tabs = Segments::tabs(&["All"]);
+    tabs.set_more("More");
+    let picks: Rc<Cell<u32>> = Rc::default();
+    let told = Rc::clone(&picks);
+    tabs.connect_picked(move |_, _| told.set(told.get() + 1));
+    let narrow = gtk::ScrolledWindow::builder()
+        .hscrollbar_policy(gtk::PolicyType::External)
+        .vscrollbar_policy(gtk::PolicyType::Never)
+        .child(&tabs)
+        .width_request(320)
+        .build();
+    let window = shown(&narrow)?;
+    let names = [
+        "All",
+        "The first device",
+        "The second device",
+        "The third device",
+    ];
+    tabs.set_names(&names, 0);
+    settle(&window)?;
+    let there = |index: usize| tabs.option(index).is_some_and(|tab| tab.is_child_visible());
+    ensure(there(0) && there(1) && !there(3), "  the last one has room")?;
+    ensure(picks.get() == 0, "  other names pick something")?;
+    tabs.pick(3);
+    settle(&window)?;
+    ensure(there(0) && there(3), "  the picked one isn't there")?;
+    ensure(picks.get() == 1, "  it doesn't tell what is picked")?;
+    tabs.set_names(&names[..2], 1);
+    settle(&window)?;
+    ensure(tabs.picked() == Some(1), "  another one is picked")?;
+    ensure(
+        there(0) && there(1),
+        "  one is missing although there is room",
+    )?;
+    window.destroy();
+    Ok(())
+}
+
+/// A page that says something else comes in as another page does, with its new height at the end.
+fn check_renewed_page() -> Outcome {
+    let text = gtk::Label::new(Some("One line"));
+    let pages = Pages::new(&[text.upcast_ref()]);
+    let window = shown(&pages)?;
+    let before = pages.height();
+    pages.renew(true, || text.set_text("One line\nand another one"));
+    ensure(pages.is_moving(), "  it changes at once")?;
+    ensure(
+        run_until(ARRIVES, || !pages.is_moving() && pages.height() > before),
+        "  it never has its new height",
+    )?;
+    window.destroy();
+    Ok(())
+}
+
 /// Picking a format changes how all pickers write their color, and says so to remember it.
 fn check_color_format() -> Outcome {
     let names = color_picker::Names {
@@ -1981,6 +2072,18 @@ pub(crate) fn check_components() -> Vec<(String, Outcome)> {
         ),
         ("components: a font".to_owned(), check_font()),
         ("components: radio buttons".to_owned(), check_radio()),
+        (
+            "components: an option that comes and goes".to_owned(),
+            animated(check_offer),
+        ),
+        (
+            "components: more tabs than room".to_owned(),
+            check_many_tabs(),
+        ),
+        (
+            "components: a page that says something else".to_owned(),
+            animated(check_renewed_page),
+        ),
         (
             "components: the format of colors".to_owned(),
             check_color_format(),

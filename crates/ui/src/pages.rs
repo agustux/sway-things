@@ -16,7 +16,7 @@ mod imp {
 
     use gtk::prelude::*;
     use gtk::subclass::prelude::*;
-    use gtk::{glib, graphene, gsk};
+    use gtk::{gdk, glib, graphene, gsk};
 
     use crate::follow::Follow;
     use crate::motion::{self, Ticker};
@@ -37,11 +37,21 @@ mod imp {
         part * part * (3.0 - 2.0 * part)
     }
 
+    /// What gives way.
+    pub enum Old {
+        Page(usize),
+        /// The picture of the page as it was before it changed in place, and where it was: a page
+        /// can have margins, which aren't in the picture.
+        Picture(gdk::Paintable, graphene::Point),
+    }
+
     pub struct Pages {
         pub list: RefCell<Vec<gtk::Widget>>,
         pub shown: Cell<usize>,
         /// The page that gives way.
-        old: Cell<Option<usize>>,
+        old: RefCell<Option<Old>>,
+        /// Whether the new page comes from the end.
+        forward: Cell<bool>,
         /// How long the change has been going on.
         time: Cell<Duration>,
         /// The height and how strong the old page was when it began.
@@ -60,7 +70,8 @@ mod imp {
             Self {
                 list: RefCell::default(),
                 shown: Cell::default(),
-                old: Cell::default(),
+                old: RefCell::default(),
+                forward: Cell::default(),
                 time: Cell::default(),
                 height: Cell::default(),
                 strength: Cell::new(1.0),
@@ -124,7 +135,7 @@ mod imp {
                 return (0, 0, -1, -1);
             };
             let (minimum, natural, _, _) = page.measure(orientation, for_size);
-            if self.old.get().is_none() {
+            if !self.changes() {
                 return (minimum, natural, -1, -1);
             }
             let start = f64::from(self.height.get());
@@ -135,15 +146,16 @@ mod imp {
         #[expect(clippy::cast_possible_truncation, reason = "places in pixels")]
         fn size_allocate(&self, width: i32, height: i32, _: i32) {
             let pages = self.list.borrow();
-            let old = self.old.get();
+            let changes = self.changes();
             for (index, page) in pages.iter().enumerate() {
-                if index != self.shown.get() && old != Some(index) {
+                let is_new = index == self.shown.get();
+                if !is_new && !self.is_old(index) {
                     continue;
                 }
-                let place = graphene::Point::new(self.place(index) as f32, 0.0);
+                let place = graphene::Point::new(self.place(is_new) as f32, 0.0);
                 // Each has its own height: a page isn't stretched while the height changes.
                 let (_, natural, _, _) = page.measure(gtk::Orientation::Vertical, width);
-                let high = if old.is_none() || self.fills() {
+                let high = if !changes || self.fills() {
                     height
                 } else {
                     natural
@@ -153,6 +165,7 @@ mod imp {
             }
         }
 
+        #[expect(clippy::cast_possible_truncation, reason = "places in pixels")]
         fn snapshot(&self, snapshot: &gtk::Snapshot) {
             let list = self.list.borrow();
             let draw = |index: usize, strength: f64| {
@@ -163,11 +176,27 @@ mod imp {
                 }
             };
             let shown = self.shown.get();
-            let Some(old) = self.old.get() else {
-                draw(shown, 1.0);
-                return;
-            };
-            draw(old, self.strength.get() * (1.0 - self.gone()));
+            let strength = self.strength.get() * (1.0 - self.gone());
+            match &*self.old.borrow() {
+                None => {
+                    draw(shown, 1.0);
+                    return;
+                }
+                Some(Old::Page(old)) => draw(*old, strength),
+                Some(Old::Picture(picture, corner)) if strength > 0.0 => {
+                    let size = |size: i32| f64::from(size);
+                    let shift = self.place(false) as f32;
+                    let place = graphene::Point::new(corner.x() + shift, corner.y());
+                    snapshot.push_opacity(strength.min(1.0));
+                    snapshot.save();
+                    snapshot.translate(&place);
+                    let wide = size(picture.intrinsic_width());
+                    picture.snapshot(snapshot, wide, size(picture.intrinsic_height()));
+                    snapshot.restore();
+                    snapshot.pop();
+                }
+                Some(Old::Picture(..)) => {}
+            }
             draw(shown, self.new_strength());
         }
     }
@@ -176,6 +205,16 @@ mod imp {
         /// Whether the pages take the height they get, whichever is shown.
         fn fills(&self) -> bool {
             self.obj().compute_expand(gtk::Orientation::Vertical)
+        }
+
+        /// Whether a page gives way.
+        fn changes(&self) -> bool {
+            self.old.borrow().is_some()
+        }
+
+        /// Whether the page `index` is the one that gives way.
+        fn is_old(&self, index: usize) -> bool {
+            matches!(&*self.old.borrow(), Some(Old::Page(old)) if *old == index)
         }
 
         /// How much of the change is over.
@@ -200,14 +239,13 @@ mod imp {
             smooth(self.arrived() * 2.2)
         }
 
-        /// Where the page `index` is now.
-        fn place(&self, index: usize) -> f64 {
-            let Some(old) = self.old.get() else {
+        /// Where the new page or the old one is now.
+        fn place(&self, is_new: bool) -> f64 {
+            if !self.changes() {
                 return 0.0;
-            };
-            let is_new = index == self.shown.get();
+            }
             let mirrored = self.obj().direction() == gtk::TextDirection::Rtl;
-            let side = if (self.shown.get() > old) == mirrored {
+            let side = if self.forward.get() == mirrored {
                 -1.0
             } else {
                 1.0
@@ -228,17 +266,14 @@ mod imp {
             }
             // From where it is, also in the middle of another change.
             let height = pages.height();
-            let strength = if self.old.get().is_some() {
-                self.new_strength()
-            } else {
-                1.0
-            };
+            let strength = self.strength_now();
             self.arrive();
             self.shown.set(index);
             if let Some(page) = self.list.borrow().get(index) {
                 page.set_child_visible(true);
             }
-            self.old.set(Some(old));
+            self.forward.set(index > old);
+            self.old.replace(Some(Old::Page(old)));
             self.laid_out.set(false);
             self.follow.replace(self.way_to(index));
             if !pages.is_mapped() || !motion::enabled(&*pages) {
@@ -248,12 +283,48 @@ mod imp {
                 }
                 return;
             }
+            self.begin(height, strength);
+        }
+
+        /// How strong the page is that gives way next.
+        fn strength_now(&self) -> f64 {
+            if self.changes() {
+                self.new_strength()
+            } else {
+                1.0
+            }
+        }
+
+        fn begin(&self, height: i32, strength: f64) {
+            let pages = self.obj();
             self.height.set(height);
             self.strength.set(strength);
             self.time.set(Duration::ZERO);
             pages.set_overflow(gtk::Overflow::Hidden);
             pages.queue_resize();
             self.run();
+        }
+
+        /// Lets `change` change the page that is shown, and shows it as another page. The area around
+        /// stays where it is.
+        pub fn renew(&self, forward: bool, change: impl FnOnce()) {
+            let pages = self.obj();
+            let page = self.list.borrow().get(self.shown.get()).cloned();
+            let page = page.filter(|_| pages.is_mapped() && motion::enabled(&*pages));
+            let Some(page) = page else {
+                change();
+                return;
+            };
+            let (height, strength) = (pages.height(), self.strength_now());
+            let picture = gtk::WidgetPaintable::new(Some(&page)).current_image();
+            let bounds = page.compute_bounds(&*pages);
+            let corner = bounds.map_or_else(graphene::Point::zero, |bounds| bounds.top_left());
+            self.arrive();
+            self.follow.take();
+            change();
+            self.forward.set(forward);
+            self.old.replace(Some(Old::Picture(picture, corner)));
+            self.begin(height, strength);
         }
 
         fn run(&self) {
@@ -286,7 +357,7 @@ mod imp {
         }
 
         fn frame(&self, passed: Duration) -> glib::ControlFlow {
-            if self.old.get().is_none() {
+            if !self.changes() {
                 // The page is there, but its height counts only from the next layout on.
                 if self.laid_out.replace(true) {
                     self.scroll(1.0);
@@ -312,7 +383,7 @@ mod imp {
 
         /// Ends the change at once.
         pub fn arrive(&self) {
-            if let Some(old) = self.old.take() {
+            if let Some(Old::Page(old)) = self.old.take() {
                 if let Some(page) = self.list.borrow().get(old) {
                     page.set_child_visible(false);
                 }
@@ -349,6 +420,12 @@ impl Pages {
         if let Ok(index) = usize::try_from(index) {
             self.imp().show(index);
         }
+    }
+
+    /// Has `change` change what the page shown says, such as from one device to another one, and lets
+    /// it come in as another page would: from the end if it goes `forward`.
+    pub fn renew(&self, forward: bool, change: impl FnOnce()) {
+        self.imp().renew(forward, change);
     }
 
     /// The index of the page shown.

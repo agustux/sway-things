@@ -4,12 +4,14 @@
 //! Buttons that do something again or take it back, rows that change their places, choices with a
 //! picture, and options that come and go.
 
-use gtk::gdk;
-use gtk::prelude::*;
-use sway_things_ui::choices;
-use sway_things_ui::choices::{previews, side_by_side, width_of};
+use std::cell::Cell;
 
-use super::item::{card, row, section};
+use gtk::prelude::*;
+use gtk::{gdk, glib};
+use sway_things_ui::choices::{previews, side_by_side, width_of};
+use sway_things_ui::{Pages, Segments, Switch, choices};
+
+use super::item::{card, label, row, section};
 
 /// Choices with one picture and with several.
 fn pictures() -> gtk::Box {
@@ -51,7 +53,70 @@ fn pictures() -> gtk::Box {
     ])
 }
 
+/// Tabs for things that come and go, more than there is room for: the others are in the menu at the
+/// end. The page stays the same, only what it says changes.
+pub fn many_tabs() -> gtk::Box {
+    let names = [
+        "All",
+        "Laptop keyboard",
+        "Extra buttons",
+        "Logitech K380",
+        "Keyboard with quite a long name",
+        "Keypad",
+        "Remote control",
+        "Sleep button",
+        "Video bus",
+    ];
+    let tabs = Segments::tabs(&names[..1]);
+    tabs.set_more("More");
+    tabs.set_names(&names, 0);
+    let text = label("All", "st-dim");
+    text.set_xalign(0.0);
+    text.set_margin_top(12);
+    let pages = Pages::new(&[text.upcast_ref()]);
+    let before = Cell::new(0);
+    tabs.connect_picked(glib::clone!(
+        #[weak]
+        pages,
+        move |_, index| {
+            let forward = index > before.replace(index);
+            pages.renew(forward, || text.set_text(names[index as usize]));
+        }
+    ));
+    let whole = gtk::Box::new(gtk::Orientation::Vertical, 0);
+    whole.set_halign(gtk::Align::Start);
+    whole.set_size_request(480, -1);
+    whole.append(&tabs);
+    whole.append(&pages);
+    whole
+}
+
+/// An option that comes and goes, such as a mode that only the device can choose.
+fn comes_and_goes() -> gtk::Box {
+    let steps = Segments::new(&["Off", "Auto", "1", "2"]);
+    steps.offer(1, false);
+    let switch = Switch::new();
+    switch.connect_active_notify(glib::clone!(
+        #[weak]
+        steps,
+        move |switch| {
+            steps.offer(1, switch.active());
+            steps.show(Some(usize::from(switch.active())));
+        }
+    ));
+    card(&[
+        row("Keyboard light", "", "", &steps),
+        row("Auto", "As if it was chosen on the keyboard", "", &switch),
+    ])
+}
+
 /// The sections of the page of the controls.
-pub fn sections() -> [gtk::Box; 1] {
-    [section("Choices with pictures", &[pictures().upcast_ref()])]
+pub fn sections() -> [gtk::Box; 2] {
+    [
+        section(
+            "An option that comes and goes",
+            &[comes_and_goes().upcast_ref()],
+        ),
+        section("Choices with pictures", &[pictures().upcast_ref()]),
+    ]
 }
