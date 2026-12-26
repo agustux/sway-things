@@ -214,7 +214,7 @@ fn apps_are_listed_and_set_apart() -> Result<()> {
 #[ignore = "needs PipeWire and pipewire-pulse; run scripts/check-integration.sh"]
 fn the_meter_works_while_nothing_records() -> Result<()> {
     run(async {
-        let (_stand_in, sound) = with_devices()?;
+        let (stand_in, sound) = with_devices()?;
         let snapshot = sound.snapshot().await?;
         assert!(snapshot.recording.is_empty(), "{:?}", snapshot.recording);
         // An input nobody records from is suspended; the meter must wake it, or it shows nothing.
@@ -225,6 +225,9 @@ fn the_meter_works_while_nothing_records() -> Result<()> {
             let level = levels.next().await.ok_or("no level")?;
             assert!((0.0..=1.0).contains(&level));
         }
+        // It only watches, so WirePlumber leaves the profile of a Bluetooth headset alone.
+        let streams = stand_in.pactl(&["list", "source-outputs"])?;
+        assert!(streams.contains("stream.monitor = \"true\""), "{streams}");
         Ok(())
     })
 }

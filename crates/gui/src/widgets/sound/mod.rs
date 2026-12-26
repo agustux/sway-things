@@ -780,8 +780,7 @@ impl SoundPage {
                 let Some(bar) = bar.upgrade() else {
                     return;
                 };
-                // The square root shows quiet speech, which peaks far below full scale.
-                show_level(&bar, level.sqrt());
+                show_level(&bar, level);
             }
         });
         imp.metering.replace(Some((key, meter, task)));

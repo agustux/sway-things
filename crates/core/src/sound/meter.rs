@@ -1,10 +1,11 @@
 // SPDX-FileCopyrightText: 2026 Sway Things contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! The level of an input, as a meter shows it: a recording stream that asks the server for the
-//! peak only (25 values a second, one channel), the way pavucontrol does it. It wakes the device
-//! while it runs: on PipeWire, a stream that lets the device sleep gets nothing from an input no
-//! app records from. It doesn't move with the default.
+//! The level of an input, as a meter shows it: a recording stream of one channel at a low rate, of
+//! which it keeps only how far the sound swings, 25 times a second. The server could send the peaks
+//! alone, but a microphone whose samples aren't around zero then shows a level in silence, in which
+//! speech hardly counts. It wakes the device while it runs: on PipeWire, a stream that lets the
+//! device sleep gets nothing from an input no app records from. It doesn't move with the default.
 
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -13,14 +14,22 @@ use async_channel::Receiver;
 use futures_lite::Stream;
 use libpulse_binding as pulse;
 use pulse::def::BufferAttr;
+use pulse::proplist::Proplist;
 use pulse::sample::{Format, Spec};
 use pulse::stream::{FlagSet, PeekResult, Stream as PaStream};
 
 use super::{Error, Sound};
 use crate::msg;
 
-/// How many levels a second the meter reports.
-const RATE: u32 = 25;
+/// How many samples a second the meter records: enough for speech.
+const RATE: u32 = 8000;
+
+/// How many samples make a level: 25 levels a second.
+const SAMPLES: usize = 320;
+
+/// The quietest sound the meter shows, in decibels below full scale. The noise of a quiet room is
+/// around it.
+const QUIETEST: f64 = -50.0;
 
 /// A running level meter on one input. Dropping it stops it.
 ///
@@ -58,9 +67,18 @@ impl Meter {
         let refused = || Error::Failed(msg!("the level meter can't be started").into());
         let (send, levels) = async_channel::bounded(4);
         let stream = sound.locked(|context| {
-            let stream = PaStream::new(context, "Level meter", &spec, None).ok_or_else(refused)?;
+            // WirePlumber switches a Bluetooth headset to its worse sound for a stream that records,
+            // unless the stream only watches.
+            let mut properties = Proplist::new().ok_or_else(refused)?;
+            properties
+                .set_str("stream.monitor", "true")
+                .map_err(|()| refused())?;
+            let stream =
+                PaStream::new_with_proplist(context, "Level meter", &spec, None, &mut properties)
+                    .ok_or_else(refused)?;
             let stream = Rc::new(RefCell::new(stream));
             let reader = Rc::clone(&stream);
+            let mut swing = Swing::default();
             stream
                 .borrow_mut()
                 .set_read_callback(Some(Box::new(move |_| {
@@ -68,7 +86,7 @@ impl Meter {
                         return;
                     };
                     let level = match stream.peek() {
-                        Ok(PeekResult::Data(data)) => Some(peak(data)),
+                        Ok(PeekResult::Data(data)) => swing.add(data),
                         Ok(PeekResult::Hole(_)) => None,
                         Ok(PeekResult::Empty) | Err(_) => return,
                     };
@@ -87,13 +105,13 @@ impl Meter {
                 tlength: u32::MAX,
                 prebuf: u32::MAX,
                 minreq: u32::MAX,
-                // One sample (4 bytes) per read: the peak of each 40 ms.
-                fragsize: 4,
+                // The samples of one level, 4 bytes each.
+                fragsize: RATE / 25 * 4,
             };
             let connected = stream.borrow_mut().connect_record(
                 Some(input),
                 Some(&attr),
-                FlagSet::PEAK_DETECT | FlagSet::ADJUST_LATENCY | FlagSet::DONT_MOVE,
+                FlagSet::ADJUST_LATENCY | FlagSet::DONT_MOVE,
             );
             if connected.is_err() {
                 // The callback holds the stream; without it, both go.
@@ -109,7 +127,8 @@ impl Meter {
         })
     }
 
-    /// The levels as they come, from 0.0 (silence) to 1.0 (full scale).
+    /// The levels as they come, as loud as they sound: in decibels, from 0.0 (a quiet room) to 1.0
+    /// (full scale).
     pub fn levels(&self) -> impl Stream<Item = f64> + Unpin + use<> {
         Box::pin(self.levels.clone())
     }
@@ -137,29 +156,79 @@ impl Drop for Meter {
     }
 }
 
-/// The loudest sample of `data` (native-endian 32-bit floats), clamped to 0.0 … 1.0.
-fn peak(data: &[u8]) -> f64 {
-    data.chunks_exact(4)
-        .filter_map(|bytes| bytes.try_into().ok())
-        .map(|bytes: [u8; 4]| f64::from(f32::from_le_bytes(bytes)).abs())
-        .filter(|level| level.is_finite())
-        .fold(0.0, f64::max)
-        .clamp(0.0, 1.0)
+/// How far the samples since the last level swing.
+#[derive(Default)]
+struct Swing {
+    /// The lowest and the highest one.
+    ends: Option<(f64, f64)>,
+    count: usize,
+}
+
+impl Swing {
+    /// Adds the samples in `data` (little-endian 32-bit floats). Once there are enough of them, they
+    /// are a level.
+    fn add(&mut self, data: &[u8]) -> Option<f64> {
+        let samples = data
+            .chunks_exact(4)
+            .filter_map(|bytes| bytes.try_into().ok())
+            .map(|bytes: [u8; 4]| f64::from(f32::from_le_bytes(bytes)))
+            .filter(|sample| sample.is_finite());
+        for sample in samples {
+            let (low, high) = self.ends.unwrap_or((sample, sample));
+            self.ends = Some((low.min(sample), high.max(sample)));
+            self.count += 1;
+        }
+        if self.count < SAMPLES {
+            return None;
+        }
+        self.count = 0;
+        let (low, high) = self.ends.take()?;
+        Some(loudness((high - low) / 2.0))
+    }
+}
+
+/// Where a sound that swings by `swing`, 1.0 at full scale, is between silence and full scale.
+fn loudness(swing: f64) -> f64 {
+    if swing <= 0.0 {
+        return 0.0;
+    }
+    (1.0 - 20.0 * swing.log10() / QUIETEST).clamp(0.0, 1.0)
 }
 
 #[cfg(test)]
 mod tests {
-    use super::peak;
+    use super::{SAMPLES, Swing, loudness};
+
+    /// The level of a tone as loud as `swing` around `middle`.
+    fn level(middle: f32, swing: f32) -> f64 {
+        let data: Vec<u8> = (0..SAMPLES)
+            .map(|index| middle + if index % 2 == 0 { swing } else { -swing })
+            .flat_map(f32::to_le_bytes)
+            .collect();
+        Swing::default().add(&data).unwrap()
+    }
 
     #[test]
-    fn the_peak_is_the_loudest_sample() {
-        let data: Vec<u8> = [0.1f32, -0.7, 0.3]
-            .iter()
-            .flat_map(|sample| sample.to_le_bytes())
-            .collect();
-        assert!((peak(&data) - 0.7).abs() < 1e-6);
-        assert!(peak(&[]).abs() < f64::EPSILON);
-        assert!((peak(&2.0f32.to_le_bytes()) - 1.0).abs() < f64::EPSILON);
-        assert!(peak(&f32::NAN.to_le_bytes()).abs() < f64::EPSILON);
+    fn a_microphone_that_is_not_around_zero_is_silent_in_silence() {
+        assert!(level(0.25, 0.0).abs() < f64::EPSILON);
+        assert!((level(0.25, 0.1) - level(0.0, 0.1)).abs() < 1e-4);
+    }
+
+    #[test]
+    fn the_scale_is_in_decibels() {
+        assert!((loudness(1.0) - 1.0).abs() < 1e-9);
+        assert!((loudness(0.1) - 0.6).abs() < 1e-9);
+        assert!((loudness(0.01) - 0.2).abs() < 1e-9);
+        assert!(loudness(0.001).abs() < f64::EPSILON);
+        assert!((loudness(2.0) - 1.0).abs() < f64::EPSILON);
+    }
+
+    #[test]
+    fn a_level_needs_enough_samples() {
+        let mut swing = Swing::default();
+        assert_eq!(swing.add(&0.5f32.to_le_bytes()), None);
+        assert_eq!(swing.add(&[]), None);
+        let not_a_number: Vec<u8> = f32::NAN.to_le_bytes().repeat(SAMPLES);
+        assert_eq!(swing.add(&not_a_number), None);
     }
 }
