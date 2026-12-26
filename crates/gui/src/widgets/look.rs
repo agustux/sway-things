@@ -15,16 +15,16 @@
 
 use std::cell::RefCell;
 use std::collections::BTreeMap;
-use std::rc::Rc;
 
 use gtk::prelude::*;
-use gtk::{gio, glib};
+use gtk::{gdk, gio, glib};
 use sway_things_core::delegate::Tool;
 use sway_things_core::gsettings::{Gio, INTERFACE};
 use sway_things_core::look::qt::{Coverage, Installed, QtTheme};
 use sway_things_core::packages::Manager;
 use sway_things_core::registry::look::{QT_THEME, QT_THEMES};
 use sway_things_core::registry::{Setting, Value};
+use sway_things_ui::choices::{previews, side_by_side, width_of};
 
 use super::SettingRow;
 use crate::i18n::{Msg, msg, tr, trf};
@@ -55,7 +55,7 @@ const SAMPLE_ICONS: [&str; 4] = [
 ];
 
 /// The size the sample icons are drawn at.
-const SAMPLE_SIZE: i32 = 20;
+const SAMPLE_SIZE: u16 = 20;
 
 /// The choices of a setting the page offers as a drop-down, each a value and its label: the
 /// installed GTK themes and icon themes. `None` for other settings.
@@ -269,83 +269,30 @@ fn draw_samples(row: &SettingRow) {
     let Some(dropdown) = row.dropdown() else {
         return;
     };
-    // An icon theme object per title, made when its item is first drawn.
-    let themes: Rc<RefCell<BTreeMap<String, gtk::IconTheme>>> = Rc::default();
-    let factory = gtk::SignalListItemFactory::new();
-    factory.connect_setup(|_, item| {
-        let Some(item) = item.downcast_ref::<gtk::ListItem>() else {
-            return;
-        };
-        let content = gtk::Box::new(gtk::Orientation::Horizontal, 8);
-        let label = gtk::Label::new(None);
-        label.set_xalign(0.0);
-        label.set_hexpand(true);
-        content.append(&label);
-        let icons = gtk::Box::new(gtk::Orientation::Horizontal, 4);
-        for _ in SAMPLE_ICONS {
-            let image = gtk::Image::new();
-            image.set_pixel_size(SAMPLE_SIZE);
-            image.set_accessible_role(gtk::AccessibleRole::Presentation);
-            icons.append(&image);
-        }
-        content.append(&icons);
-        item.set_child(Some(&content));
-    });
-    factory.connect_bind(move |_, item| {
-        let Some(item) = item.downcast_ref::<gtk::ListItem>() else {
-            return;
-        };
-        let Some(title) = item
-            .item()
-            .and_downcast::<gtk::StringObject>()
-            .map(|object| object.string().to_string())
-        else {
-            return;
-        };
-        let Some(content) = item.child() else {
-            return;
-        };
-        if let Some(label) = content.first_child().and_downcast::<gtk::Label>() {
-            label.set_text(&title);
-        }
-        let icons = content.last_child();
-        let name = crate::themes::icon()
-            .iter()
-            .find(|theme| theme.title == title)
-            .map(|theme| theme.name.clone());
-        // A theme that isn't installed shows no icons rather than another theme's.
-        if let Some(icons) = &icons {
-            icons.set_visible(name.is_some());
-        }
-        let Some(name) = name else {
-            return;
-        };
-        let theme = themes
+    // The icons of each theme title, loaded when first drawn.
+    let samples: RefCell<BTreeMap<String, Option<gdk::Paintable>>> = RefCell::default();
+    let scale = dropdown.scale_factor();
+    let wide = width_of(SAMPLE_ICONS.len(), SAMPLE_SIZE);
+    previews(&dropdown, wide, move |title| {
+        samples
             .borrow_mut()
-            .entry(name.clone())
+            .entry(title.to_owned())
             .or_insert_with(|| {
+                // A theme that isn't installed shows no icons rather than another theme's.
+                let installed = crate::themes::icon();
+                let name = &installed.iter().find(|theme| theme.title == title)?.name;
                 let theme = gtk::IconTheme::new();
-                theme.set_theme_name(Some(&name));
-                theme
+                theme.set_theme_name(Some(name));
+                let icons = SAMPLE_ICONS.map(|icon| {
+                    let direction = gtk::TextDirection::None;
+                    let flags = gtk::IconLookupFlags::empty();
+                    let size = i32::from(SAMPLE_SIZE);
+                    theme
+                        .lookup_icon(icon, &[], size, scale, direction, flags)
+                        .upcast()
+                });
+                side_by_side(&icons, SAMPLE_SIZE)
             })
-            .clone();
-        let mut child = icons.and_then(|icons| icons.first_child());
-        for icon in SAMPLE_ICONS {
-            let Some(image) = child.and_downcast_ref::<gtk::Image>().cloned() else {
-                break;
-            };
-            let paintable = theme.lookup_icon(
-                icon,
-                &[],
-                SAMPLE_SIZE,
-                image.scale_factor(),
-                gtk::TextDirection::None,
-                gtk::IconLookupFlags::empty(),
-            );
-            image.set_paintable(Some(&paintable));
-            child = image.next_sibling();
-        }
+            .clone()
     });
-    // The button keeps showing the title alone; the list shows the icons.
-    dropdown.set_list_factory(Some(&factory));
 }

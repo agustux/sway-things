@@ -11,12 +11,12 @@
 
 use std::cell::RefCell;
 use std::collections::BTreeMap;
-use std::rc::Rc;
 
 use gtk::prelude::*;
 use gtk::{gdk, glib};
 use sway_things_core::cursor::{DEFAULT_SIZE, DEFAULT_THEME};
 use sway_things_core::registry::{MAP_AUTOMATIC, MAP_DESKTOP, Registry, Setting, Value};
+use sway_things_ui::choices::{previews, side_by_side};
 
 use super::SettingRow;
 use crate::i18n::{msg, tr, trf};
@@ -122,57 +122,20 @@ pub fn follow(model: &Model, row: &SettingRow) {
     }
 }
 
-/// Draws each item of the theme drop-down with the theme's arrow before its title.
+/// Shows the arrow of each theme before its title.
 fn draw_previews(row: &SettingRow) {
     let Some(dropdown) = row.dropdown() else {
         return;
     };
     // The arrow of each theme title, loaded when first drawn.
-    let textures: Rc<RefCell<BTreeMap<String, Option<gdk::Texture>>>> = Rc::default();
-    let factory = gtk::SignalListItemFactory::new();
-    factory.connect_setup(|_, item| {
-        let Some(item) = item.downcast_ref::<gtk::ListItem>() else {
-            return;
-        };
-        let image = gtk::Image::new();
-        image.set_pixel_size(PREVIEW_SIZE);
-        let label = gtk::Label::new(None);
-        label.set_xalign(0.0);
-        let content = gtk::Box::new(gtk::Orientation::Horizontal, 8);
-        content.append(&image);
-        content.append(&label);
-        item.set_child(Some(&content));
-    });
-    factory.connect_bind(move |_, item| {
-        let Some(item) = item.downcast_ref::<gtk::ListItem>() else {
-            return;
-        };
-        let Some(title) = item
-            .item()
-            .and_downcast::<gtk::StringObject>()
-            .map(|object| object.string().to_string())
-        else {
-            return;
-        };
-        let Some(content) = item.child() else {
-            return;
-        };
-        let image = content.first_child().and_downcast::<gtk::Image>();
-        let label = content.last_child().and_downcast::<gtk::Label>();
-        if let Some(label) = label {
-            label.set_text(&title);
-        }
-        let texture = textures
+    let arrows: RefCell<BTreeMap<String, Option<gdk::Paintable>>> = RefCell::default();
+    previews(&dropdown, i32::from(PREVIEW_SIZE), move |title| {
+        arrows
             .borrow_mut()
-            .entry(title.clone())
-            .or_insert_with(|| preview(&title))
-            .clone();
-        if let Some(image) = image {
-            image.set_paintable(texture.as_ref());
-            image.set_visible(texture.is_some());
-        }
+            .entry(title.to_owned())
+            .or_insert_with(|| side_by_side(&[preview(title)?.upcast()], PREVIEW_SIZE))
+            .clone()
     });
-    dropdown.set_factory(Some(&factory));
 }
 
 /// The arrow of the theme titled `title`, at the size the list draws it, or `None` if it can't be

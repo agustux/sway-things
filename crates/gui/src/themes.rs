@@ -16,7 +16,7 @@ use sway_things_core::look::qt::{self, Installed};
 use sway_things_core::look::{self, Theme};
 
 /// The size the cursor theme list draws the arrows at.
-pub const PREVIEW_SIZE: i32 = 24;
+pub const PREVIEW_SIZE: u16 = 24;
 
 /// The themes [`preload`] read.
 static THEMES: OnceLock<Themes> = OnceLock::new();
@@ -47,7 +47,7 @@ pub fn preload() -> impl Future<Output = ()> {
         let previews = cursor
             .iter()
             .filter_map(|theme| {
-                let image = theme.preview_on_disk(PREVIEW_SIZE.unsigned_abs()).ok()?;
+                let image = theme.preview_on_disk(u32::from(PREVIEW_SIZE)).ok()?;
                 Some((theme.name.clone(), image))
             })
             .collect();
