@@ -320,7 +320,7 @@ fn check_terminal_binding() -> Outcome {
     let pointed = run_until(Duration::from_secs(2), || {
         all::<gtk::ListBoxRow>(window.upcast_ref())
             .iter()
-            .any(|item| item.has_css_class("st-highlight"))
+            .any(|item| item.has_css_class("st-found"))
     });
     ensure(pointed, "  the terminal's binding isn't pointed to")?;
     window.show_page(Page::AppsAutostart);

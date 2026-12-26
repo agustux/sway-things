@@ -49,7 +49,7 @@ use crate::model::Model;
 use crate::style;
 use crate::widgets::list::{list_row, section_list};
 use sway_things_core::notifications::Daemon;
-use sway_things_ui::Folding;
+use sway_things_ui::{Folding, reveal};
 
 /// How long a row a deep link points to stays tinted before it fades back.
 const HIGHLIGHT: Duration = Duration::from_millis(1500);
@@ -439,42 +439,57 @@ impl PageView {
             group.expand_at_once();
         }
         let tinted = row.parent().unwrap_or_else(|| row.clone().upcast());
-        self.tint(&tinted);
+        self.lead_to(
+            &tinted,
+            glib::clone!(
+                #[weak]
+                row,
+                move || {
+                    if let Some(control) = row.controls().first() {
+                        if !control.grab_focus() {
+                            control.child_focus(gtk::DirectionType::TabForward);
+                        }
+                    }
+                }
+            ),
+        );
+    }
+}
 
+impl PageView {
+    /// Scrolls to `part`, lets it stand out for a moment and calls `focus` once it is laid out: a
+    /// page that was just built, or a window that isn't shown yet, has no layout to scroll in.
+    fn lead_to(&self, part: &gtk::Widget, focus: impl Fn() + 'static) {
+        let imp = self.imp();
         if let Some(old) = imp.pointing.take() {
             old.remove();
         }
-        // A page that was just built, or a window that isn't shown yet, has no layout to scroll
-        // in: wait for the frame after the row got its place.
-        let tick = row.add_tick_callback(glib::clone!(
+        reveal(part);
+        let tick = part.add_tick_callback(glib::clone!(
             #[weak(rename_to = view)]
             self,
             #[upgrade_or]
             glib::ControlFlow::Break,
-            move |row, _| {
-                if !row.is_mapped() || row.height() == 0 {
+            move |part, _| {
+                if !part.is_mapped() || part.height() == 0 {
                     return glib::ControlFlow::Continue;
                 }
                 view.imp().pointing.take();
-                if let Some(viewport) = view.imp().scroller.child().and_downcast::<gtk::Viewport>()
-                {
-                    viewport.scroll_to(&tinted, None);
+                // The page is on its way already. The focus would take it there at once.
+                let page = view.imp().scroller.child().and_downcast::<gtk::Viewport>();
+                if let Some(page) = &page {
+                    page.set_scroll_to_focus(false);
                 }
-                if let Some(control) = row.controls().first() {
-                    if !control.grab_focus() {
-                        control.child_focus(gtk::DirectionType::TabForward);
-                    }
+                focus();
+                if let Some(page) = &page {
+                    page.set_scroll_to_focus(true);
                 }
                 glib::ControlFlow::Break
             }
         ));
         imp.pointing.replace(Some(tick));
     }
-}
 
-impl PageView {
-    /// Points to `widget`, which stands for a row the page doesn't show: opens its section,
-    /// scrolls it into view once it is laid out and gives it the keyboard focus.
     /// Tints `widget` with the accent for a moment, as the row a link points to; a row tinted
     /// before fades back.
     fn tint(&self, widget: &gtk::Widget) {
@@ -588,6 +603,8 @@ impl PageView {
         Some(value.round() as i64)
     }
 
+    /// Points to `widget`, which stands for a row the page doesn't show: opens its section,
+    /// scrolls it into view once it is laid out and gives it the keyboard focus.
     fn point_to_widget(&self, widget: &gtk::Widget) {
         let imp = self.imp();
         if let Some(section) = imp
@@ -598,30 +615,18 @@ impl PageView {
         {
             section.folding.set_open_at_once(true);
         }
-        if let Some(old) = imp.pointing.take() {
-            old.remove();
-        }
-        let tick = widget.add_tick_callback(glib::clone!(
-            #[weak(rename_to = view)]
-            self,
-            #[upgrade_or]
-            glib::ControlFlow::Break,
-            move |widget, _| {
-                if !widget.is_mapped() || widget.height() == 0 {
-                    return glib::ControlFlow::Continue;
+        self.lead_to(
+            widget,
+            glib::clone!(
+                #[weak]
+                widget,
+                move || {
+                    if !widget.grab_focus() {
+                        widget.child_focus(gtk::DirectionType::TabForward);
+                    }
                 }
-                view.imp().pointing.take();
-                if let Some(viewport) = view.imp().scroller.child().and_downcast::<gtk::Viewport>()
-                {
-                    viewport.scroll_to(widget, None);
-                }
-                if !widget.grab_focus() {
-                    widget.child_focus(gtk::DirectionType::TabForward);
-                }
-                glib::ControlFlow::Break
-            }
-        ));
-        imp.pointing.replace(Some(tick));
+            ),
+        );
     }
 }
 

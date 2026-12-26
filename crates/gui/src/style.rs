@@ -23,7 +23,7 @@ pub(crate) const USERS_BAR: u32 = PREVIEWS + 1;
 pub const DIM: &str = "st-dim";
 
 /// The style class of a row a deep link points to: tinted with the accent for a moment.
-pub const HIGHLIGHT: &str = "st-highlight";
+pub const HIGHLIGHT: &str = "st-found";
 
 /// Loads the look and the style sheet for the default display. Call it once, after GTK is
 /// initialized.

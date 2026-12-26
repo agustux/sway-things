@@ -173,7 +173,10 @@ pub(crate) fn check_open_link() -> Outcome {
         row.parent()
             .is_some_and(|item| item.has_css_class(style::HIGHLIGHT))
     };
-    ensure(tinted(), "  the row isn't tinted")?;
+    ensure(
+        run_until(Duration::from_secs(5), tinted),
+        "  the row isn't tinted",
+    )?;
     let focused = run_until(Duration::from_secs(5), || {
         gtk::prelude::GtkWindowExt::focus(&window).is_some_and(|focus| focus.is_ancestor(&row))
     });
@@ -264,8 +267,10 @@ pub(crate) fn check_search_group() -> Outcome {
     )?;
     let row = row(&window, "windows.focused.border")?;
     ensure(
-        row.parent()
-            .is_some_and(|item| item.is_visible() && item.has_css_class(style::HIGHLIGHT)),
+        run_until(Duration::from_secs(5), || {
+            row.parent()
+                .is_some_and(|item| item.is_visible() && item.has_css_class(style::HIGHLIGHT))
+        }),
         "  the member's row isn't shown and tinted",
     )?;
     window.destroy();
@@ -311,8 +316,10 @@ pub(crate) fn check_search() -> Outcome {
     let key = "input.pointer.pointer_accel";
     let row = row(&window, key)?;
     ensure(
-        row.parent()
-            .is_some_and(|item| item.has_css_class(style::HIGHLIGHT)),
+        run_until(Duration::from_secs(5), || {
+            row.parent()
+                .is_some_and(|item| item.has_css_class(style::HIGHLIGHT))
+        }),
         "  the setting's row isn't tinted",
     )?;
     let focused = run_until(Duration::from_secs(5), || {
@@ -466,8 +473,10 @@ pub(crate) fn check_open_group_link() -> Outcome {
     ensure(group.is_expanded(), "  the link didn't expand the group")?;
     let row = row(&window, key)?;
     ensure(
-        row.parent()
-            .is_some_and(|item| item.is_visible() && item.has_css_class(style::HIGHLIGHT)),
+        run_until(Duration::from_secs(5), || {
+            row.parent()
+                .is_some_and(|item| item.is_visible() && item.has_css_class(style::HIGHLIGHT))
+        }),
         "  the member's row isn't shown and tinted",
     )?;
     let focused = run_until(Duration::from_secs(5), || {

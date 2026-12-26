@@ -212,7 +212,7 @@ st-page st-unfold .st-member {
   transition: background-color var(--st-found) ease-out;
 }
 
-st-page st-unfold .st-member.st-highlight {
+st-page st-unfold .st-member.st-found {
   background-color: var(--st-selected);
   transition: none;
 }
@@ -229,7 +229,7 @@ st-page list.st-section > row {
   transition: background-color var(--st-found) ease-out;
 }
 
-st-page list.st-section > row.st-highlight {
+st-page list.st-section > row.st-found {
   background-color: var(--st-selected);
   transition: none;
 }
