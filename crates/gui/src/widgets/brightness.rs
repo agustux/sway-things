@@ -428,10 +428,10 @@ impl BacklightRow {
             if let Some(auto) = steps.option(AUTO_OPTION) {
                 // Auto mode can't be set from userspace.
                 auto.set_sensitive(false);
-                auto.set_visible(false);
                 auto.set_tooltip_text(Some(tr(AUTO_HINT)));
                 auto.update_property(&[gtk::accessible::Property::Description(tr(AUTO_HINT))]);
             }
+            steps.offer(AUTO_OPTION, false);
             (Control::Steps(steps.clone()), steps.upcast::<gtk::Widget>())
         } else {
             let min = if screen {
@@ -496,9 +496,7 @@ impl BacklightRow {
                     brightness::Level::Auto => (true, AUTO_OPTION),
                     brightness::Level::Raw(raw) => (false, option_of(raw)),
                 };
-                if let Some(option) = steps.option(AUTO_OPTION) {
-                    option.set_visible(auto);
-                }
+                steps.offer(AUTO_OPTION, auto);
                 steps.show(Some(option));
             }
         }
