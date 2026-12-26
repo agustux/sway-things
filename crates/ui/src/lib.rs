@@ -73,6 +73,7 @@ mod segments;
 pub mod shortcut;
 pub mod sidebar;
 mod slider;
+mod still;
 pub mod style;
 pub mod swap;
 mod swatch;

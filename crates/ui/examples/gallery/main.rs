@@ -9,6 +9,7 @@
 //! stylesheets are read from `crates/ui/src/css/` and again whenever one of them is saved. The tools
 //! at the side keep their own look, so they never move or change with what is shown.
 
+mod arrange;
 mod controls;
 mod find;
 mod item;

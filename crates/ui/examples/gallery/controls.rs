@@ -16,6 +16,7 @@ use sway_things_ui::{
     tabs, tabs_and_pages,
 };
 
+use super::arrange;
 use super::item::{card, content, label, row, section};
 use super::page::{scale, slider};
 
@@ -455,6 +456,9 @@ pub fn page() -> gtk::Box {
     let content = content();
     content.append(&label("Controls", "st-title"));
     content.append(&section("Choices and fields", &[fields().upcast_ref()]));
+    for part in &arrange::sections() {
+        content.append(part);
+    }
     content.append(&section("Bars", &[bars().upcast_ref()]));
     content.append(&section("Menus and dialogs", &[opens.upcast_ref()]));
     content.append(&section("Icons that change", &[icons().upcast_ref()]));
