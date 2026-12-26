@@ -16570,14 +16570,6 @@ msgid "Import My swaync Config"
 msgstr ""
 
 #: crates/gui/src/widgets/notifications.rs
-msgid "Move up"
-msgstr ""
-
-#: crates/gui/src/widgets/notifications.rs
-msgid "Move down"
-msgstr ""
-
-#: crates/gui/src/widgets/notifications.rs
 msgid "Title and Clear All"
 msgstr ""
 
