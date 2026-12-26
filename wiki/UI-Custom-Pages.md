@@ -50,13 +50,13 @@
   color, stops a collection on that output.
 - **Keyboard page** (`crates/gui/src/widgets/keyboard.rs`): `PageView` adds the page's own widgets below some rows. The
   XKB rules come from `crates/gui/src/xkb.rs`, read once at startup in `gio::spawn_blocking` while the model loads
-  (`xkb::preload`), before the window is built. Below the layouts, a `LayoutList` (a row per layout with a drag handle,
-  its name, a drop-down of its variants and ✕; Alt+↑/↓ move the focused layout and Delete removes it; the last layout
-  can't be removed) and _Add layout…_, a popover that searches the layouts and variants by name, description, language
-  and country (exotic ones only in search results). Every change tries the layouts and the variants as one change
-  (`Model::try_risky_all`). _Active layout_ lists the layouts sway reports for the keyboard (for all keyboards, the
-  first usable one) and switches them (`Model::switch_layout`, only in a session). The keyboard model is a drop-down of
-  the rules' models, and _Try it_ is a field to type in at the end of the section.
+  (`xkb::preload`), before the window is built. Below the layouts, a `LayoutList` (a `Reorder` with a row per layout: a
+  drag handle, its name, a drop-down of its variants and ✕; Alt+↑/↓ move the focused layout and Delete removes it; the
+  last layout can't be removed) and _Add layout…_, a popover that searches the layouts and variants by name,
+  description, language and country (exotic ones only in search results). Every change tries the layouts and the
+  variants as one change (`Model::try_risky_all`). _Active layout_ lists the layouts sway reports for the keyboard (for
+  all keyboards, the first usable one) and switches them (`Model::switch_layout`, only in a session). The keyboard model
+  is a drop-down of the rules' models, and _Try it_ is a field to type in at the end of the section.
 - **Keyboard Shortcuts page** (`crates/gui/src/widgets/shortcuts/`): `PageView` starts the page with a `ShortcutList`
   section: a search field, _Add Shortcut…_, the ⋮ `MenuButton` of the cheat sheet, and a `ListBox` per group (the
   categories, "other" under "system", then one per mode) of the rows of `Model::bindings` (the core's `Listing` for the
@@ -252,7 +252,7 @@
   setting depends on is set otherwise, and `PageView::row_or_cause` leads a link to the row that decides it. The rows of
   the bar program and the item lists are built but not shown (`parts::is_hidden`); their widgets stand for them in deep
   links (`parts::anchors`). In their place the lanes (`lanes.rs`): three `ListBox`es side by side, the same width each;
-  a row is dragged (`DragSource` with the lane and place, `DropTarget` on the lane with a line where it lands), moved
+  a row is dragged (`DragSource` with the lane and place, `DropTarget` on the lane, and a `Room` where it lands), moved
   with Alt and the arrows, or from its ⋯ menu; the focus follows a moved row, a move is announced, and a removal shows a
   note with _Undo_ (`note.rs`). A folded lane or group hides its list; what is folded is kept with the collapsed
   sections (`Model::set_collapsed`), and `lanes::Folding` holds what a drag or _Find an Item_ opens for the moment,

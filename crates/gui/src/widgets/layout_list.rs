@@ -40,6 +40,8 @@ mod imp {
     use gtk::prelude::*;
     use gtk::subclass::prelude::*;
 
+    use sway_things_ui::Reorder;
+
     use crate::model::Model;
     use crate::widgets::SettingRow;
 
@@ -47,7 +49,9 @@ mod imp {
     pub struct LayoutList {
         pub(super) row: OnceCell<SettingRow>,
         pub(super) model: OnceCell<Model>,
-        pub(super) list: gtk::ListBox,
+        pub(super) list: Reorder,
+        /// Set when the rows may be in another order than what is shown.
+        pub(super) moved: Cell<bool>,
         pub(super) add: gtk::MenuButton,
         pub(super) search: gtk::SearchEntry,
         pub(super) results: gtk::ListBox,
@@ -102,8 +106,15 @@ impl LayoutList {
             layout.set_orientation(gtk::Orientation::Vertical);
             layout.set_spacing(10);
         }
-        imp.list.set_selection_mode(gtk::SelectionMode::None);
         imp.list.add_css_class("st-layouts");
+        imp.list.connect_moved(glib::clone!(
+            #[weak]
+            list,
+            move |from, to| {
+                list.imp().moved.set(true);
+                list.move_layout(from, to);
+            }
+        ));
         imp.list
             .update_property(&[gtk::accessible::Property::Label("Layouts")]);
         imp.list.set_parent(&list);
@@ -136,15 +147,9 @@ impl LayoutList {
 
     /// The rows of the layouts, in order.
     pub fn rows(&self) -> Vec<gtk::ListBoxRow> {
-        let mut rows = Vec::new();
-        let mut child = self.imp().list.first_child();
-        while let Some(widget) = child {
-            if let Ok(row) = widget.clone().downcast::<gtk::ListBoxRow>() {
-                rows.push(row);
-            }
-            child = widget.next_sibling();
-        }
-        rows
+        let rows = self.imp().list.rows();
+        let rows = rows.into_iter().map(gtk::prelude::Cast::downcast);
+        rows.filter_map(Result::ok).collect()
     }
 
     /// The _Add layout…_ button.
@@ -245,7 +250,8 @@ impl LayoutList {
         variants.resize(layouts.len(), String::new());
         let locked = row.locked();
         let shown = Some((layouts, variants, locked));
-        if *imp.shown.borrow() == shown {
+        // The rows are where they were dropped, also if the change didn't work.
+        if *imp.shown.borrow() == shown && !imp.moved.get() {
             return;
         }
         imp.shown.replace(shown);
@@ -255,17 +261,16 @@ impl LayoutList {
     /// Builds a row for each layout shown.
     fn build_rows(&self) {
         let imp = self.imp();
-        while let Some(child) = imp.list.first_child() {
-            imp.list.remove(&child);
-        }
+        imp.moved.set(false);
+        imp.list.clear();
         let Some((layouts, variants, locked)) = imp.shown.borrow().clone() else {
             return;
         };
         imp.updating.set(true);
         let count = layouts.len();
         for (index, (layout, variant)) in layouts.iter().zip(&variants).enumerate() {
-            let item = self.layout_row(index, count, layout, variant);
-            imp.list.append(&item);
+            let (item, handle) = self.layout_row(index, count, layout, variant);
+            imp.list.append(&item, &handle);
         }
         imp.updating.set(false);
         let sensitive = locked.is_none();
@@ -288,13 +293,12 @@ impl LayoutList {
         count: usize,
         layout: &str,
         variant: &str,
-    ) -> gtk::ListBoxRow {
+    ) -> (gtk::ListBoxRow, gtk::Image) {
         let label = xkb::layout_label(layout);
         let content = gtk::Box::new(gtk::Orientation::Horizontal, 12);
 
         let handle = gtk::Image::from_icon_name("list-drag-handle-symbolic");
         handle.set_tooltip_text(Some(tr(HOW_TO_MOVE)));
-        handle.set_cursor_from_name(Some("grab"));
         handle.set_accessible_role(gtk::AccessibleRole::Presentation);
         content.append(&handle);
 
@@ -368,74 +372,24 @@ impl LayoutList {
             )),
             gtk::accessible::Property::Description(tr(HOW_TO_MOVE)),
         ]);
-        self.add_moves(&item, &handle, index);
-        item
+        self.add_keys(&item, index);
+        (item, handle)
     }
 
-    /// Moving the layout at `index`: by dragging its handle onto another row, and with Alt+↑,
-    /// Alt+↓ and Delete on its row.
-    fn add_moves(&self, item: &gtk::ListBoxRow, handle: &gtk::Image, index: usize) {
-        let Ok(dragged) = u32::try_from(index) else {
-            return;
-        };
-        let source = gtk::DragSource::new();
-        source.set_actions(gdk::DragAction::MOVE);
-        source.set_content(Some(&gdk::ContentProvider::for_value(&dragged.to_value())));
-        source.connect_drag_begin(glib::clone!(
-            #[weak]
-            item,
-            move |source, _| {
-                let icon = gtk::WidgetPaintable::new(Some(&item));
-                source.set_icon(Some(&icon), 0, 0);
-            }
-        ));
-        handle.add_controller(source);
-
-        let target = gtk::DropTarget::new(u32::static_type(), gdk::DragAction::MOVE);
-        target.connect_drop(glib::clone!(
-            #[weak(rename_to = list)]
-            self,
-            #[upgrade_or]
-            false,
-            move |_, value, _, _| {
-                let Some(from) = value
-                    .get::<u32>()
-                    .ok()
-                    .and_then(|from| usize::try_from(from).ok())
-                else {
-                    return false;
-                };
-                list.move_layout(from, index);
-                true
-            }
-        ));
-        item.add_controller(target);
-
+    /// Delete on the row of the layout at `index` removes it.
+    fn add_keys(&self, item: &gtk::ListBoxRow, index: usize) {
         let keys = gtk::EventControllerKey::new();
         keys.connect_key_pressed(glib::clone!(
             #[weak(rename_to = list)]
             self,
             #[upgrade_or]
             glib::Propagation::Proceed,
-            move |_, key, _, modifiers| {
-                let alt = modifiers.contains(gdk::ModifierType::ALT_MASK);
-                match key {
-                    gdk::Key::Up | gdk::Key::KP_Up if alt => {
-                        if let Some(to) = index.checked_sub(1) {
-                            list.move_layout(index, to);
-                        }
-                        glib::Propagation::Stop
-                    }
-                    gdk::Key::Down | gdk::Key::KP_Down if alt => {
-                        list.move_layout(index, index + 1);
-                        glib::Propagation::Stop
-                    }
-                    gdk::Key::Delete | gdk::Key::KP_Delete => {
-                        list.remove(index);
-                        glib::Propagation::Stop
-                    }
-                    _ => glib::Propagation::Proceed,
+            move |_, key, _, _| {
+                if matches!(key, gdk::Key::Delete | gdk::Key::KP_Delete) {
+                    list.remove(index);
+                    return glib::Propagation::Stop;
                 }
+                glib::Propagation::Proceed
             }
         ));
         item.add_controller(keys);

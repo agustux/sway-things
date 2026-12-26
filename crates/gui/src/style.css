@@ -249,6 +249,12 @@ menubutton.st-row-action > button {
   -gtk-icon-size: 12px;
 }
 
+/* The layouts and what can be checked line up with the text above them. A row that is lifted is a bit wider. */
+.st-ui st-reorder.st-layouts,
+.st-ui st-checklist {
+  margin: 0 -8px;
+}
+
 /* The sway directive under a row's title, in monospace */
 .st-row-detail.monospace {
   font-size: 0.85em;
@@ -528,7 +534,8 @@ st-display-canvas > .st-display-grip:hover {
 
 /* A display's card on the Workspaces page, with the numbers of its workspaces */
 .st-workspace-card > flowbox > flowboxchild > button {
-  min-width: 32px;
+  min-width: 24px;
+  padding: 4px 10px;
 }
 
 /* The guide lines while a display is dragged: the accent, like a selection */
@@ -869,22 +876,20 @@ st-page list.st-bar-lane-list {
 }
 
 st-page list.st-bar-lane-list > row {
-  border-radius: 8px;
+  border-radius: var(--st-control-radius);
   padding: 4px 4px 4px 2px;
   margin: 1px 0;
 }
 
+/* The room for an item that is dragged is as high as the item, with nothing around it. */
+st-page list.st-bar-lane-list > row.st-room,
+st-page list.st-bar-group-list > row.st-room {
+  margin: 0;
+  padding: 0;
+}
+
 st-page .st-bar-lane-empty {
   padding: 14px 8px;
-}
-
-/* Where a dragged item lands: a line above or below the row under the pointer */
-st-page list.st-bar-lane-list > row.st-drop-before {
-  box-shadow: inset 0 2px var(--st-ink);
-}
-
-st-page list.st-bar-lane-list > row.st-drop-after {
-  box-shadow: inset 0 -2px var(--st-ink);
 }
 
 st-page .st-bar-lane-add {
@@ -896,6 +901,11 @@ st-page list.st-bar-lane-list > row.st-bar-group-row {
   padding: 2px 0;
 }
 
+/* The items in it are highlighted, one at a time. */
+st-page list.st-bar-lane-list > row.st-bar-group-row:hover {
+  background: none;
+}
+
 st-page .st-bar-group-header {
   padding: 4px 2px 4px 8px;
 }
@@ -905,7 +915,7 @@ st-page list.st-bar-group-list {
 }
 
 st-page list.st-bar-group-list > row {
-  border-radius: 8px;
+  border-radius: var(--st-control-radius);
   padding: 3px 2px 3px 1px;
 }
 
@@ -922,14 +932,6 @@ st-page list.st-bar-lane-list > row.st-drop-into .st-bar-group-card {
 st-page row.st-drop-combine {
   box-shadow: inset 0 0 0 2px var(--st-ink);
   background-color: var(--st-selected);
-}
-
-st-page list.st-bar-group-list > row.st-drop-before {
-  box-shadow: inset 0 2px var(--st-ink);
-}
-
-st-page list.st-bar-group-list > row.st-drop-after {
-  box-shadow: inset 0 -2px var(--st-ink);
 }
 
 /* The note with Undo after a removal or a preset */

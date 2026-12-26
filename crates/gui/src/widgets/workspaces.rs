@@ -15,7 +15,9 @@
 //! [`DisplaysController::placement`]: crate::model::DisplaysController::placement
 //! [`DisplaysController::fix_placement`]: crate::model::DisplaysController::fix_placement
 
+use std::cell::{Cell, RefCell};
 use std::collections::BTreeMap;
+use std::rc::Rc;
 
 use gtk::gdk;
 use gtk::glib;
@@ -28,6 +30,7 @@ use super::displays::short_label;
 use crate::i18n::{msg, tr, trf};
 use crate::model::Model;
 use crate::style;
+use crate::widgets::Dragged;
 
 /// The map, applied through `model`.
 #[derive(Debug, Clone)]
@@ -252,8 +255,11 @@ fn card(
         source.set_actions(gdk::DragAction::MOVE);
         let payload = name.clone();
         source.connect_prepare(move |_, _, _| {
-            Some(gdk::ContentProvider::for_value(&payload.to_value()))
+            Some(gdk::ContentProvider::for_value(
+                &Dragged(payload.clone()).to_value(),
+            ))
         });
+        sway_things_ui::reorder::drag_picture(&source, &button);
         button.add_controller(source);
         numbers.insert(&button, -1);
     }
@@ -262,7 +268,9 @@ fn card(
     crate::widgets::list::card(&card, crate::widgets::list::Card::Compact);
     card.append(&title);
     card.append(&numbers);
-    let target = gtk::DropTarget::new(glib::Type::STRING, gdk::DragAction::MOVE);
+    let target = gtk::DropTarget::new(Dragged::static_type(), gdk::DragAction::MOVE);
+    let dropped: Rc<Cell<bool>> = Rc::default();
+    show_place(&target, &numbers, named, &dropped);
     let display = display.to_owned();
     target.connect_drop(glib::clone!(
         #[weak]
@@ -270,13 +278,66 @@ fn card(
         #[upgrade_or]
         false,
         move |_, value, _, _| {
-            let Ok(name) = value.get::<String>() else {
+            let Ok(Dragged(name)) = value.get() else {
                 return false;
             };
+            dropped.set(true);
             model.displays().fix_placement(&name, &display);
             true
         }
     ));
     card.add_controller(target);
     card
+}
+
+/// Shows the number that is dragged over `target` at its place among `numbers`, faintly, as they are
+/// in order wherever it is dropped. `dropped` says that it was.
+fn show_place(
+    target: &gtk::DropTarget,
+    numbers: &gtk::FlowBox,
+    named: &BTreeMap<u32, String>,
+    dropped: &Rc<Cell<bool>>,
+) {
+    target.set_preload(true);
+    let shown: Rc<RefCell<Option<gtk::Button>>> = Rc::default();
+    let named = named.clone();
+    target.connect_value_notify(glib::clone!(
+        #[weak]
+        numbers,
+        #[strong]
+        shown,
+        #[strong]
+        dropped,
+        move |target| {
+            // Once it is dropped, it stays until the card is built again with it.
+            if dropped.replace(false) {
+                return;
+            }
+            if let Some(button) = shown.take() {
+                if let Some(child) = button.parent() {
+                    numbers.remove(&child);
+                }
+            }
+            let dragged = target.value().and_then(|value| value.get::<Dragged>().ok());
+            let Some(Dragged(name)) = dragged else {
+                return;
+            };
+            let mut buttons = Vec::new();
+            buttons_in(numbers.upcast_ref(), &mut buttons);
+            if buttons.iter().any(|button| button.widget_name() == name) {
+                return;
+            }
+            let number = |name: &str| name.parse::<u32>().unwrap_or(u32::MAX);
+            let place = buttons
+                .iter()
+                .take_while(|button| number(&button.widget_name()) < number(&name))
+                .count();
+            let button = number_button(&name, &named);
+            button.add_css_class("st-drag-source");
+            button.set_can_target(false);
+            button.set_focusable(false);
+            numbers.insert(&button, i32::try_from(place).unwrap_or(-1));
+            shown.replace(Some(button));
+        }
+    ));
 }

@@ -42,13 +42,15 @@ use sway_things_core::bar::groups::{self, Drawer, Place};
 use sway_things_core::bar::{Modules, catalog};
 use sway_things_core::push;
 use sway_things_core::registry::{Page, Value, bar as keys};
+use sway_things_ui::Room;
+use sway_things_ui::reorder::drag_picture;
 
 use super::preview::{group_title, item_missing, item_sample, item_title, spoken};
 use super::{Ctx, dialog, follow_present, picker};
 use crate::i18n::{Msg, msg, msg_plural, ntrf, tr, tr_rich, trf};
-use crate::widgets::RowLayout;
 use crate::widgets::message;
 use crate::widgets::note::{Note, not_while_risky};
+use crate::widgets::{Dragged, RowLayout};
 
 /// How to move a row, for its tooltip and accessible description.
 const HOW_TO_MOVE: Msg = msg!(
@@ -105,6 +107,10 @@ struct Folding {
     /// The folds folded by hand while _Find an Item_ was filled: they stay folded although it
     /// finds something in them, until it changes.
     shut: RefCell<BTreeSet<String>>,
+    /// The room for the row that is dragged, in one of the lanes or groups.
+    room: Room,
+    /// Where a drop into the room lands.
+    landed: Cell<Option<Drop>>,
 }
 
 impl Folding {
@@ -1019,7 +1025,8 @@ impl Lane {
             None => item_menu(place, count, name, &self.note),
         };
         menu.set_popover(Some(&popover(ctx, entries)));
-        drag_source(&row, &content, place);
+        row.add_css_class("st-movable");
+        drag_source(&row, &row, place, &self.folding.room);
         add_keys(ctx, &row, place, &self.note);
         row
     }
@@ -1235,7 +1242,7 @@ impl Lane {
         let leave = mark(false);
         focus.connect_leave(move |_| leave());
         row.add_controller(focus);
-        drag_source(&row, &header, place);
+        drag_source(&row, &card, place, &self.folding.room);
         add_keys(ctx, &row, place, &self.note);
         self.fold_keys(ctx, &row, name);
         self.rows
@@ -1377,20 +1384,15 @@ fn place_of(payload: &str) -> Option<Place> {
     }
 }
 
-/// Lets `row` be dragged by `content`, as the item at `place`.
-fn drag_source(row: &gtk::ListBoxRow, content: &impl IsA<gtk::Widget>, place: Place) {
+/// Lets `row` be dragged as the item at `place`. The pointer carries `content`.
+fn drag_source(row: &gtk::ListBoxRow, content: &impl IsA<gtk::Widget>, place: Place, room: &Room) {
     let source = gtk::DragSource::new();
     source.set_actions(gdk::DragAction::MOVE);
     source.set_content(Some(&gdk::ContentProvider::for_value(
-        &payload(place).to_value(),
+        &Dragged(payload(place)).to_value(),
     )));
-    let weak_content = content.as_ref().downgrade();
-    source.connect_drag_begin(move |source, _| {
-        if let Some(content) = weak_content.upgrade() {
-            let icon = gtk::WidgetPaintable::new(Some(&content));
-            source.set_icon(Some(&icon), 0, 0);
-        }
-    });
+    drag_picture(&source, content);
+    room.follow(&source, row);
     row.add_controller(source);
 }
 
@@ -1509,7 +1511,9 @@ fn lane_moves(place: Place, entries: &mut Vec<Option<Entry>>) {
         entries.push(Entry::new(
             &trf(MOVE_TO, &[("lane", &tr(*title))]),
             true,
-            Box::new(move |ctx, _| move_to(ctx, place, Place::Lane(other, usize::MAX))),
+            Box::new(move |ctx, _| {
+                move_to(ctx, place, Place::Lane(other, usize::MAX));
+            }),
         ));
     }
 }
@@ -1578,7 +1582,9 @@ fn member_menu(
         entries.push(Entry::new(
             tr(msg!("Make Always Shown")),
             member > 0,
-            Box::new(move |ctx, _| move_to(ctx, place, Place::Member(lane, group, 0))),
+            Box::new(move |ctx, _| {
+                move_to(ctx, place, Place::Member(lane, group, 0));
+            }),
         ));
     }
     entries.push(Entry::new(
@@ -1594,7 +1600,9 @@ fn member_menu(
     entries.push(Entry::new(
         tr(msg!("Move Out of the Group")),
         true,
-        Box::new(move |ctx, _| move_to(ctx, place, Place::Lane(lane, group + 1))),
+        Box::new(move |ctx, _| {
+            move_to(ctx, place, Place::Lane(lane, group + 1));
+        }),
     ));
     let note = note.clone();
     entries.push(None);
@@ -1822,20 +1830,20 @@ fn step(ctx: &Rc<Ctx>, place: Place, direction: isize) {
 }
 
 /// Moves the item at `from` to the place before `to` (counted before the move), as one step of
-/// Ctrl+Z, and says where it went.
-pub(crate) fn move_to(ctx: &Rc<Ctx>, from: Place, to: Place) {
+/// Ctrl+Z, and says where it went. Whether it is at another place then.
+pub(crate) fn move_to(ctx: &Rc<Ctx>, from: Place, to: Place) -> bool {
     let mut lists = lists(ctx);
     let before = ctx.modules();
     let mut modules = before.clone();
     let Some(name) = groups::at(&lists, &modules, from) else {
-        return;
+        return false;
     };
     // A group goes into no group.
     if groups::is_group(&name) && matches!(to, Place::Member(..)) {
-        return;
+        return false;
     }
     let Some(landed) = groups::move_item(&mut lists, &mut modules, from, to) else {
-        return;
+        return false;
     };
     focus_next(&lists, &modules, landed);
     let title = item_title(&modules, &name);
@@ -1864,6 +1872,7 @@ pub(crate) fn move_to(ctx: &Rc<Ctx>, from: Place, to: Place) {
     };
     commit(ctx, before, &lists, modules);
     ctx.announce(&said);
+    landed != from
 }
 
 /// A name for a group of `members`: the category they share (Network & Sound), else the first
@@ -1888,10 +1897,10 @@ fn default_title(modules: &Modules, members: &[String]) -> String {
 }
 
 /// Makes the item at `from` and the item at `onto` (both in lanes) one group, at the place of
-/// `onto`, with a name from them that is edited at once.
-pub(crate) fn combine(ctx: &Rc<Ctx>, from: Place, onto: Place) {
+/// `onto`, with a name from them that is edited at once. Whether that worked.
+pub(crate) fn combine(ctx: &Rc<Ctx>, from: Place, onto: Place) -> bool {
     let (Place::Lane(lane, target_index), Place::Lane(..)) = (onto, from) else {
-        return;
+        return false;
     };
     let mut lists = lists(ctx);
     let before = ctx.modules();
@@ -1900,10 +1909,10 @@ pub(crate) fn combine(ctx: &Rc<Ctx>, from: Place, onto: Place) {
         groups::at(&lists, &modules, onto),
         groups::at(&lists, &modules, from),
     ) else {
-        return;
+        return false;
     };
     if target == moved || groups::is_group(&target) || groups::is_group(&moved) {
-        return;
+        return false;
     }
     // The dragged item next to the one it was dropped on (unless it is there), then both as
     // one group.
@@ -1916,16 +1925,16 @@ pub(crate) fn combine(ctx: &Rc<Ctx>, from: Place, onto: Place) {
         )
         .is_none()
     {
-        return;
+        return false;
     }
     let Some(at) = lists[lane].iter().position(|item| *item == target) else {
-        return;
+        return false;
     };
     let members = vec![target.clone(), moved.clone()];
     let title = default_title(&modules, &members);
     let name = groups::free_name(&lists, &modules, &title);
     if !groups::group(&mut lists, &mut modules, lane, &[at, at + 1], &name, None) {
-        return;
+        return false;
     }
     // A group of this name that Ctrl+Z took back may have left its fold.
     ctx.model().set_collapsed(Page::Bar, &name, false);
@@ -1941,6 +1950,7 @@ pub(crate) fn combine(ctx: &Rc<Ctx>, from: Place, onto: Place) {
     );
     commit(ctx, before, &lists, modules);
     ctx.announce(&said);
+    true
 }
 
 /// Offers the items and groups of the lane of `place` to group the item there with.
@@ -1966,7 +1976,9 @@ fn group_with(ctx: &Rc<Ctx>, anchor: &gtk::Widget, place: Place) {
             entries.push(Entry::new(
                 &trf(msg!("Add to {group}"), &[("group", &group_title(name))]),
                 true,
-                Box::new(move |ctx, _| move_to(ctx, place, Place::Member(lane, other, count))),
+                Box::new(move |ctx, _| {
+                    move_to(ctx, place, Place::Member(lane, other, count));
+                }),
             ));
         } else {
             entries.push(Entry::new(
@@ -1975,7 +1987,9 @@ fn group_with(ctx: &Rc<Ctx>, anchor: &gtk::Widget, place: Place) {
                     &[("item", &item_title(&modules, name))],
                 ),
                 true,
-                Box::new(move |ctx, _| combine(ctx, place, Place::Lane(lane, other))),
+                Box::new(move |ctx, _| {
+                    combine(ctx, place, Place::Lane(lane, other));
+                }),
             ));
         }
     }
@@ -2134,7 +2148,7 @@ fn drags_group(ctx: &Ctx, dragged: Option<Place>) -> bool {
 }
 
 /// Where a drop at `x`, `y` of `lane` lands for the item at `dragged`, with the row to mark and
-/// its class: before or after the row under the pointer, into a group or onto the middle of an
+/// its class if it goes into a group or onto an item: before or after the row under the pointer, into a group or onto the middle of an
 /// item; else at the end of the lane. A group goes into no group and onto no item.
 fn landing(
     ctx: &Ctx,
@@ -2176,23 +2190,22 @@ fn landing(
     let fraction = f64::from(point.y()) / f64::from(row.height().max(1));
     let dragging_group = drags_group(ctx, dragged);
     let widget: gtk::Widget = row.upcast();
-    let before = |place| (Drop::At(place), Some((widget.clone(), "st-drop-before")));
-    let after = |place| (Drop::At(place), Some((widget.clone(), "st-drop-after")));
     match (kind, at) {
         (Kind::Member, Place::Member(lane_index, group, member)) => {
             if dragging_group {
                 (Drop::At(Place::Lane(lane_index, group + 1)), None)
             } else if fraction < 0.5 {
-                before(at)
+                (Drop::At(at), None)
             } else {
-                after(Place::Member(lane_index, group, member + 1))
+                let after = Place::Member(lane_index, group, member + 1);
+                (Drop::At(after), None)
             }
         }
         (Kind::Group, Place::Lane(lane_index, index)) => {
             if fraction < 0.2 || (dragging_group && fraction < 0.5) {
-                before(at)
+                (Drop::At(at), None)
             } else if dragging_group {
-                after(Place::Lane(lane_index, index + 1))
+                (Drop::At(Place::Lane(lane_index, index + 1)), None)
             } else {
                 // Into the group, at its end.
                 let members = rows
@@ -2211,9 +2224,9 @@ fn landing(
         (_, Place::Lane(lane_index, index)) => {
             let plain = dragged == Some(at) || dragging_group;
             if fraction < 0.3 || (plain && fraction < 0.5) {
-                before(at)
+                (Drop::At(at), None)
             } else if fraction > 0.7 || plain {
-                after(Place::Lane(lane_index, index + 1))
+                (Drop::At(Place::Lane(lane_index, index + 1)), None)
             } else {
                 (Drop::Combine(at), Some((widget.clone(), "st-drop-combine")))
             }
@@ -2222,22 +2235,68 @@ fn landing(
     }
 }
 
-/// Rows dropped onto lane `lane` land where [`landing`] says; a line, the group's frame or the
-/// hint "Drop to group" shows where while they are dragged.
+/// Makes room in `lane` for a drop at `drop`. A drop onto an item needs none, and what is open stays.
+fn make_room(lane: &Lane, drop: Drop) {
+    let Drop::At(place) = drop else {
+        return;
+    };
+    let rows = lane.rows.borrow();
+    let row = rows.iter().find(|(_, at, _)| *at == place);
+    let list = match place {
+        Place::Lane(..) => Some(lane.list.clone()),
+        Place::Member(_, group, _) => rows
+            .iter()
+            .find(|(_, at, _)| matches!(at, Place::Member(_, of, _) if *of == group))
+            .and_then(|(row, _, _)| row.parent().and_downcast::<gtk::ListBox>()),
+    };
+    let room = &lane.folding.room;
+    match list.filter(WidgetExt::is_mapped) {
+        Some(list) => room.open(&list, row.map(|(row, _, _)| row.index())),
+        // Folded away.
+        None => room.close(),
+    }
+}
+
+/// Whether the pointer at `x`, `y` of `lane` is where the last landing still counts: in the room, or
+/// between two rows.
+fn keeps_landing(lane: &Lane, x: f64, y: f64) -> bool {
+    let room = &lane.folding.room;
+    if room.is_at(&lane.root, x, y) {
+        return true;
+    }
+    #[expect(clippy::cast_possible_truncation, reason = "pixels of a widget")]
+    let point = gtk::graphene::Point::new(x as f32, y as f32);
+    let has_room = room
+        .place()
+        .is_some_and(|(list, _)| list.is_ancestor(&lane.root));
+    let at = lane.root.compute_point(&lane.list, &point);
+    has_room
+        && at.is_some_and(|at| {
+            let rows = lane.rows.borrow();
+            let shown = rows.iter().filter(|(row, _, _)| row.is_mapped());
+            let (mut above, mut below) = (false, false);
+            for area in shown.filter_map(|(row, _, _)| row.compute_bounds(&lane.list)) {
+                if area.y() <= at.y() && at.y() <= area.y() + area.height() {
+                    return false;
+                }
+                above |= area.y() + area.height() < at.y();
+                below |= area.y() > at.y();
+            }
+            above && below
+        })
+}
+
+/// Rows dropped onto lane `lane` land where [`landing`] says. While they are dragged, the others
+/// make room there, or the group's frame or the hint "Drop to group" shows.
 fn drop_onto(ctx: &Rc<Ctx>, lane: &Rc<Lane>) {
-    let target = gtk::DropTarget::new(String::static_type(), gdk::DragAction::MOVE);
+    let target = gtk::DropTarget::new(Dragged::static_type(), gdk::DragAction::MOVE);
     target.set_preload(true);
     let marked: Rc<RefCell<Vec<gtk::Widget>>> = Rc::new(RefCell::new(Vec::new()));
     let unmark = {
         let marked = marked.clone();
         move || {
             for widget in marked.take() {
-                for class in [
-                    "st-drop-before",
-                    "st-drop-after",
-                    "st-drop-combine",
-                    "st-drop-into",
-                ] {
+                for class in ["st-drop-combine", "st-drop-into"] {
                     widget.remove_css_class(class);
                 }
                 if let Some(hint) = widget.downcast_ref::<gtk::ListBoxRow>().and_then(hint_of) {
@@ -2249,8 +2308,8 @@ fn drop_onto(ctx: &Rc<Ctx>, lane: &Rc<Lane>) {
     let dragged = |target: &gtk::DropTarget| -> Option<Place> {
         target
             .value()
-            .and_then(|value| value.get::<String>().ok())
-            .and_then(|payload| place_of(&payload))
+            .and_then(|value| value.get::<Dragged>().ok())
+            .and_then(|dragged| place_of(&dragged.0))
     };
     let motion_lane = Rc::downgrade(lane);
     let motion_ctx = Rc::downgrade(ctx);
@@ -2260,7 +2319,15 @@ fn drop_onto(ctx: &Rc<Ctx>, lane: &Rc<Lane>) {
         let (Some(lane), Some(ctx)) = (motion_lane.upgrade(), motion_ctx.upgrade()) else {
             return gdk::DragAction::empty();
         };
+        if keeps_landing(&lane, x, y) {
+            lane.folding.stop_resting();
+            return gdk::DragAction::MOVE;
+        }
         let landed = landing(&ctx, &lane, x, y, dragged(target));
+        if let (drop @ Drop::At(_), _) = landed {
+            lane.folding.landed.set(Some(drop));
+        }
+        make_room(&lane, landed.0);
         // Resting on a folded group, or anywhere on a folded lane, opens it after a moment.
         let resting = match &landed {
             (_, Some((widget, "st-drop-into"))) => Some(widget.widget_name().to_string()),
@@ -2285,6 +2352,7 @@ fn drop_onto(ctx: &Rc<Ctx>, lane: &Rc<Lane>) {
     target.connect_leave(move |_| {
         leave_unmark();
         if let (Some(lane), Some(ctx)) = (leave_lane.upgrade(), leave_ctx.upgrade()) {
+            lane.folding.room.close();
             lane.close_opened(&ctx);
         }
     });
@@ -2297,17 +2365,23 @@ fn drop_onto(ctx: &Rc<Ctx>, lane: &Rc<Lane>) {
         };
         lane.folding.stop_resting();
         let Some(from) = value
-            .get::<String>()
+            .get::<Dragged>()
             .ok()
-            .and_then(|payload| place_of(&payload))
+            .and_then(|dragged| place_of(&dragged.0))
         else {
             return false;
         };
-        let (drop, _) = landing(&ctx, &lane, x, y, Some(from));
+        let kept = lane.folding.landed.take();
+        let kept = kept.filter(|_| keeps_landing(&lane, x, y));
+        let drop = kept.unwrap_or_else(|| landing(&ctx, &lane, x, y, Some(from)).0);
         lane.close_opened(&ctx);
-        match drop {
+        let changes = match drop {
             Drop::Combine(onto) => combine(&ctx, from, onto),
             Drop::At(to) => move_to(&ctx, from, to),
+        };
+        if changes {
+            // The lanes are filled again once the change is stored.
+            lane.folding.room.hold();
         }
         stay_folded();
         true

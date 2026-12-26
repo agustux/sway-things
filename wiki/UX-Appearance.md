@@ -189,13 +189,13 @@ ADVANCED your own stylesheet, swaybar's status command, the files Sway Things wr
   right-to-left language, where Waybar mirrors the bar too (GTK does it for both), and at the top of a vertical bar. A
   row has the item's icon and name, what it shows (or why it can't work here, with a warning icon) and a ⋯ menu:
   _Settings…_, _Move Up_, _Move Down_, _Move to Start/Center/End_, _Remove_. Every move has three ways: drag a row
-  within or between lanes (a line shows where it lands); Alt+↑/↓ within its lane and Alt+←/→ to the lane beside it on
-  that side of the screen; or the menu. The focus follows the moved row, and a screen reader hears _Clock moved to End,
-  position 2 of 4_. The preview of Waybar mirrors with the page; swaybar's doesn't, as swaybar draws the workspaces on
-  the left and the status on the right in any language. Delete or _Remove_ take an item out with a note (_Removed Clock
-  from the bar_) and _Undo_; Ctrl+Z anywhere on the page takes back the last move, removal, size or look, one at a time.
-  Enter or a double click opens an item's settings. With swaybar the lanes stay, greyed, with a sentence that swaybar
-  shows other things and the items stay saved for Waybar.
+  within or between lanes (the others make room where it lands); Alt+↑/↓ within its lane and Alt+←/→ to the lane beside
+  it on that side of the screen; or the menu. The focus follows the moved row, and a screen reader hears _Clock moved to
+  End, position 2 of 4_. The preview of Waybar mirrors with the page; swaybar's doesn't, as swaybar draws the workspaces
+  on the left and the status on the right in any language. Delete or _Remove_ take an item out with a note (_Removed
+  Clock from the bar_) and _Undo_; Ctrl+Z anywhere on the page takes back the last move, removal, size or look, one at a
+  time. Enter or a double click opens an item's settings. With swaybar the lanes stay, greyed, with a sentence that
+  swaybar shows other things and the items stay saved for Waybar.
 - **Groups:** several items as one pill. Until there is one, a tip above the lanes says _Tip: drag an item onto another
   to combine them into one pill._ (dismissible). Dragging an item over the middle of another frames it and shows _Drop
   to group_; dropping makes a group of both at that place, named from them (_Network & Audio_ for two of that category,
@@ -206,15 +206,15 @@ ADVANCED your own stylesheet, swaybar's status command, the files Sway Things wr
   Others Only on Hover_ (a drawer), _Open Toward the Left_ / _Right_ and _Open on Click Instead_ for a drawer,
   _Settings…_, the moves, _Ungroup_ and _Remove the Group and Its 3 Items_. In a drawer the first item says _Always
   shown_ and the others _Shown on hover_; an item's menu there has _Make Always Shown_ and _Move Out of the Group_.
-  Items move in and out by drag (a line between a group's rows, the group's frame for its end), by Alt+↑/↓ (a step into
-  a group passes into it, its first or last place; a step beyond its ends leaves it) and by the menus; a group itself
-  moves like an item and never into another group. In a lane too narrow for the header, the number of items and the ⋯
-  menu are below the name, and a name that is still too long is shortened, whole in its tooltip and for a screen reader.
-  A screen reader hears _Battery moved into group Audio, 3 of 3_, and a member row is _Battery, in group Audio, 3 of 3_.
-  Pointing at a group card, or the focus in it, marks its pill in the preview with a dashed outline and opens its drawer
-  there; the preview opens a drawer under the pointer too, and a click on a group's pill opens its settings: its items,
-  _Show the others only on hover_, where they slide out, the slide time and _Open on a click instead of on hover_.
-  Ungrouping puts the items back where the group was; removing a group's last item removes the group.
+  Items move in and out by drag (between a group's rows, or onto its frame for its end), by Alt+↑/↓ (a step into a group
+  passes into it, its first or last place; a step beyond its ends leaves it) and by the menus; a group itself moves like
+  an item and never into another group. In a lane too narrow for the header, the number of items and the ⋯ menu are
+  below the name, and a name that is still too long is shortened, whole in its tooltip and for a screen reader. A screen
+  reader hears _Battery moved into group Audio, 3 of 3_, and a member row is _Battery, in group Audio, 3 of 3_. Pointing
+  at a group card, or the focus in it, marks its pill in the preview with a dashed outline and opens its drawer there;
+  the preview opens a drawer under the pointer too, and a click on a group's pill opens its settings: its items, _Show
+  the others only on hover_, where they slide out, the slide time and _Open on a click instead of on hover_. Ungrouping
+  puts the items back where the group was; removing a group's last item removes the group.
 - **Folding:** a long bar folds so its lanes fit on a screen. A lane's heading (_Start_, its number of items, a chevron)
   folds the lane; a chevron at the start of a group's header folds the group to that header line, which still says its
   name, how many items it holds and whether it is a drawer. On a group's card ← folds and → unfolds (mirrored from right

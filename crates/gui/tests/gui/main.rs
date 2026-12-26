@@ -114,9 +114,9 @@ use sway_things_gui::model::Model;
 use sway_things_gui::style;
 use sway_things_gui::theme;
 use sway_things_gui::widgets::{
-    Arrangement, BluetoothBus, BluetoothPage, DeviceSelector, GdkKeymap, GestureDialog, GroupRow,
-    LayoutList, ModeDialog, NetworkBus, NetworkPage, OptionBrowser, OutputPicker, PageView,
-    PowerBatteryPage, PrintService, PrintersPage, RegionTimePage, RowLayout, ScanDialog,
+    Arrangement, BluetoothBus, BluetoothPage, DeviceSelector, Dragged, GdkKeymap, GestureDialog,
+    GroupRow, LayoutList, ModeDialog, NetworkBus, NetworkPage, OptionBrowser, OutputPicker,
+    PageView, PowerBatteryPage, PrintService, PrintersPage, RegionTimePage, RowLayout, ScanDialog,
     ScanService, SettingRow, ShortcutEditor, ShortcutSheet, SoundPage, SoundServer, TestArea,
 };
 use sway_things_gui::window::{NARROW_WIDTH, Window};

@@ -225,7 +225,7 @@ fn place_in(lane: &gtk::ListBox, row: &gtk::ListBoxRow) -> Result<(f64, f64), St
 fn drop_on(lane: &gtk::ListBox, row: &gtk::ListBoxRow, payload: &str) -> Outcome {
     let lane_root = lane_box(lane)?;
     let (x, y) = place_in(lane, row)?;
-    let payload = gtk::glib::value::BoxedValue(payload.to_value());
+    let payload = gtk::glib::value::BoxedValue(Dragged(payload.to_owned()).to_value());
     let dropped: bool =
         controller_of::<gtk::DropTarget>(&lane_root)?.emit_by_name("drop", &[&payload, &x, &y]);
     ensure(dropped, "  the drop wasn't taken")
@@ -593,7 +593,7 @@ fn check_bar_fold() -> Outcome {
     // A drop onto the folded group puts the item at its end, and it stays folded.
     let (x, y) = middle(&card)?;
     let _: gtk::gdk::DragAction = drop.emit_by_name("motion", &[&x, &y]);
-    let payload = gtk::glib::value::BoxedValue("2\n1".to_value());
+    let payload = gtk::glib::value::BoxedValue(Dragged("2\n1".to_owned()).to_value());
     let dropped: bool = drop.emit_by_name("drop", &[&payload, &x, &y]);
     ensure(dropped, "  the drop wasn't taken")?;
     wait_for_model(model)?;
@@ -927,7 +927,8 @@ fn check_bar_parts() -> Outcome {
         .ok_or_else(|| "  the center lane takes no drops".to_owned())?;
     let left = list_value(model, keys::MODULES_LEFT)?;
     // The signal takes the dropped value as a boxed GValue.
-    let payload = gtk::glib::value::BoxedValue(format!("0\n{}", left.len() - 1).to_value());
+    let payload =
+        gtk::glib::value::BoxedValue(Dragged(format!("0\n{}", left.len() - 1)).to_value());
     let dropped: bool = drop.emit_by_name("drop", &[&payload, &10.0f64, &60.0f64]);
     ensure(dropped, "  the drop wasn't taken")?;
     wait_for_model(model)?;
@@ -2134,7 +2135,7 @@ fn check_bar_groups() -> Outcome {
         target.has_css_class("st-drop-combine") && hint.is_visible(),
         "  the middle of an item doesn't offer to group",
     )?;
-    let payload = gtk::glib::value::BoxedValue("2\n1".to_value());
+    let payload = gtk::glib::value::BoxedValue(Dragged("2\n1".to_owned()).to_value());
     let dropped: bool = drop.emit_by_name("drop", &[&payload, &x, &y]);
     ensure(dropped, "  the drop wasn't taken")?;
     wait_for_model(model)?;
