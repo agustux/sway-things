@@ -286,7 +286,7 @@ impl PageView {
             list.set_visible(false);
         }
         for group in groups {
-            group.follow(model);
+            group.follow(model, &body);
         }
         parts::after_rows(model, page, &body, &mut sections, before.daemon.as_ref());
         let displays = before

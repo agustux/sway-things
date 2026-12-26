@@ -6,7 +6,7 @@
 //!
 //! [`Arrangement`] is the first section: the [`Canvas`] with the outputs that are on, a hint how
 //! to use it, and a warning with a fix when outputs overlap or don't touch, so the pointer can't
-//! reach every one. [`OutputPicker`] is the first row of the "Display" section: it picks the
+//! reach every one. [`OutputPicker`] is above the rows of the "Display" section: it picks the
 //! output the rows below are for, among all outputs (also those that are off or not connected,
 //! which aren't on the canvas) and every output at once. The canvas and the picker follow each
 //! other. [`follow`] keeps all of it current with the model, also when a monitor is plugged in or
@@ -35,6 +35,7 @@ use sway_things_core::outputs::layout::{self, overlaps};
 use sway_things_core::outputs::{ENABLED, MODE, POSITION};
 use sway_things_core::registry::{Setting, Value};
 use sway_things_core::sway_outputs::{Output, Outputs, Rect};
+use sway_things_ui::Pages;
 
 pub use canvas::Canvas;
 pub(crate) use canvas::{View, extent, measure, short_label};
@@ -44,6 +45,7 @@ use super::SettingRow;
 use crate::i18n::{Msg, msg, tr, tr_rich, trf};
 use crate::model::Model;
 use crate::style;
+use crate::widgets::device_selector::below_tabs;
 use crate::widgets::message;
 
 /// The label of the picker's entry for every output at once.
@@ -425,8 +427,8 @@ fn refresh_label(mode: Mode) -> String {
 pub fn follow(model: &Model, arrangement: &Arrangement, rows: &[SettingRow]) -> OutputPicker {
     let picker = OutputPicker::new();
     let mirroring = Mirroring::new(model);
-    let rows = Rc::new(insert_picker(&picker, rows, &mirroring));
-    let weak_numbers = picker.downgrade();
+    let (rows, pages) = insert_picker(&picker, rows, &mirroring);
+    let (rows, weak_numbers) = (Rc::new(rows), picker.downgrade());
     let show_mirroring = Rc::new(
         move |model: &Model, outputs: &Outputs, identifier: Option<&str>| {
             let picker = weak_numbers.upgrade();
@@ -435,17 +437,19 @@ pub fn follow(model: &Model, arrangement: &Arrangement, rows: &[SettingRow]) -> 
         },
     );
     let point_rows = Rc::new({
-        let rows = Rc::clone(&rows);
-        let show_mirroring = Rc::clone(&show_mirroring);
+        let (rows, show_mirroring) = (Rc::clone(&rows), Rc::clone(&show_mirroring));
+        let turn_to = turning(pages, picker.downgrade());
         move |model: &Model, identifier: Option<&str>| {
-            let outputs = model.outputs().unwrap_or_default();
-            let output = identifier.and_then(|identifier| outputs.get(identifier));
-            for row in rows.iter().filter_map(glib::WeakRef::upgrade) {
-                row.set_device(identifier);
-                offer_modes(&row, output);
-            }
-            show_rows_for(&rows, model, identifier, output);
-            show_mirroring(model, &outputs, identifier);
+            turn_to(identifier, &|| {
+                let outputs = model.outputs().unwrap_or_default();
+                let output = identifier.and_then(|id| outputs.get(id));
+                for row in rows.iter().filter_map(glib::WeakRef::upgrade) {
+                    row.set_device(identifier);
+                    offer_modes(&row, output);
+                }
+                show_rows_for(&rows, model, identifier, output);
+                show_mirroring(model, &outputs, identifier);
+            });
         }
     });
     picker.connect_picked(glib::clone!(
@@ -528,13 +532,30 @@ pub fn follow(model: &Model, arrangement: &Arrangement, rows: &[SettingRow]) -> 
     picker
 }
 
-/// Puts `picker` before the first of the rows of `rows` that are for outputs, and returns those
-/// rows.
+/// Changes what `pages` says to another output, as to another tab of `picker`.
+fn turning(
+    pages: glib::WeakRef<Pages>,
+    picker: picker::WeakPicker,
+) -> impl Fn(Option<&str>, &dyn Fn()) {
+    let before = std::cell::Cell::new(0);
+    move |identifier, change| {
+        let picker = picker.upgrade();
+        let index = picker.map_or(0, |picker| picker.index_of(identifier));
+        let last = before.replace(index);
+        match pages.upgrade().filter(|_| index != last) {
+            Some(pages) => pages.renew(index > last, change),
+            None => change(),
+        }
+    }
+}
+
+/// Puts `picker` above the list with the rows of `rows` that are for outputs, and returns those
+/// rows and the page they are on.
 fn insert_picker(
     picker: &OutputPicker,
     rows: &[SettingRow],
     mirroring: &Mirroring,
-) -> Vec<glib::WeakRef<SettingRow>> {
+) -> (Vec<glib::WeakRef<SettingRow>>, glib::WeakRef<Pages>) {
     let rows: Vec<&SettingRow> = rows
         .iter()
         .filter(|row| row.setting().is_some_and(Setting::sets_up_display))
@@ -544,16 +565,15 @@ fn insert_picker(
         .and_then(|row| row.parent())
         .and_then(|item| item.parent())
         .and_downcast::<gtk::ListBox>();
+    let pages = glib::WeakRef::new();
     if let Some(list) = list {
-        let item = gtk::ListBoxRow::new();
-        item.set_activatable(false);
-        item.set_focusable(false);
-        item.set_child(Some(picker.widget()));
-        list.prepend(&item);
         // What the display shows, after its settings.
         list.append(mirroring.item());
+        if let Some(section) = list.parent().and_downcast::<gtk::Box>() {
+            pages.set(Some(&below_tabs(&section, picker.tabs())));
+        }
     }
-    rows.into_iter().map(ObjectExt::downgrade).collect()
+    (rows.into_iter().map(ObjectExt::downgrade).collect(), pages)
 }
 
 /// Shows `row` unless its setting is only for one display at a time and the rows are for every

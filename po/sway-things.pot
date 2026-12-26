@@ -14702,13 +14702,14 @@ msgid "Default"
 msgstr ""
 
 #: crates/gui/src/widgets/device_selector.rs
-#: crates/gui/src/widgets/displays/picker.rs
-msgid "Settings for"
-msgstr ""
-
-#: crates/gui/src/widgets/device_selector.rs
 #, rust-format
 msgid "{device} (not connected)"
+msgstr ""
+
+#. TRANSLATORS: The button at the end of a row of tabs, for the devices that have no room.
+#: crates/gui/src/widgets/device_selector.rs crates/gui/src/widgets/fields.rs
+#: crates/gui/src/widgets/page_view/checkup.rs
+msgid "More"
 msgstr ""
 
 #: crates/gui/src/widgets/device_selector.rs
@@ -15039,20 +15040,20 @@ msgstr ""
 msgid "Refresh rate"
 msgstr ""
 
-#. TRANSLATORS: A display in the drop-down of displays: its number and name.
+#. TRANSLATORS: A display in the tabs of displays: its number and name.
 #: crates/gui/src/widgets/displays/picker.rs
 #, rust-format
 msgid "{number}  {label} (not connected)"
 msgstr ""
 
-#. TRANSLATORS: A display in the drop-down of displays: its number, name and connector;
+#. TRANSLATORS: A display in the tabs of displays: its number, name and connector;
 #. the laptop's own panel, which Sway Things turned off as the lid is closed.
 #: crates/gui/src/widgets/displays/picker.rs
 #, rust-format
 msgid "{number}  {label} · {name} (off while the lid is closed)"
 msgstr ""
 
-#. TRANSLATORS: A display in the drop-down of displays: its number, name and connector.
+#. TRANSLATORS: A display in the tabs of displays: its number, name and connector.
 #: crates/gui/src/widgets/displays/picker.rs
 #, rust-format
 msgid "{number}  {label} · {name} (off)"
@@ -15330,10 +15331,6 @@ msgstr ""
 
 #: crates/gui/src/widgets/fields.rs
 msgid "Less"
-msgstr ""
-
-#: crates/gui/src/widgets/fields.rs crates/gui/src/widgets/page_view/checkup.rs
-msgid "More"
 msgstr ""
 
 #: crates/gui/src/widgets/fields.rs

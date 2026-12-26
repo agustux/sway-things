@@ -1,11 +1,11 @@
 // SPDX-FileCopyrightText: 2026 Sway Things contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! The row that picks which input devices the per-device rows below it are for: all devices of
+//! The tabs that pick which input devices the per-device rows below them are for: all devices of
 //! one type, or one of them. Devices that aren't connected but have stored values are listed
 //! with "(not connected)" after their name, so those values stay reachable.
 //!
-//! Device names are external strings: they are only shown as plain text in the drop-down.
+//! Device names are external strings: they are only shown as plain text.
 
 use crate::i18n::{msg, tr, trf};
 use gtk::glib;
@@ -14,9 +14,10 @@ use gtk::prelude::*;
 use gtk::subclass::prelude::*;
 use sway_things_core::command::input::InputType;
 use sway_things_core::devices::Devices;
+use sway_things_ui::{Pages, Segments};
 
 mod imp {
-    use std::cell::{Cell, OnceCell, RefCell};
+    use std::cell::{OnceCell, RefCell};
     use std::sync::OnceLock;
 
     use gtk::glib;
@@ -24,17 +25,15 @@ mod imp {
     use gtk::prelude::*;
     use gtk::subclass::prelude::*;
     use sway_things_core::command::input::InputType;
+    use sway_things_ui::Segments;
 
     #[derive(Debug, Default)]
     pub struct DeviceSelector {
         pub(super) kind: OnceCell<InputType>,
-        pub(super) title: gtk::Label,
-        pub(super) dropdown: gtk::DropDown,
-        pub(super) labels: gtk::StringList,
-        /// The device of each entry of the drop-down after the first, which is all of them.
+        pub(super) tabs: OnceCell<Segments>,
+        pub(super) labels: RefCell<Vec<String>>,
+        /// The device of each tab after the first, which is all of them.
         pub(super) identifiers: RefCell<Vec<String>>,
-        /// Set while the list is rebuilt, so that isn't reported as a choice.
-        pub(super) updating: Cell<bool>,
     }
 
     #[glib::object_subclass]
@@ -85,31 +84,16 @@ impl DeviceSelector {
         let selector: Self = glib::Object::new();
         let imp = selector.imp();
         crate::cell::init(&imp.kind, kind);
-        if let Some(layout) = selector.layout_manager().and_downcast::<gtk::BoxLayout>() {
-            layout.set_spacing(24);
-        }
-        imp.title.set_text(tr(msg!("Settings for")));
-        imp.title.set_hexpand(true);
-        crate::widgets::text::wrap(&imp.title);
-        imp.title.add_css_class("st-row-title");
-        imp.title.set_parent(&selector);
-
-        imp.labels.append(all_of_type_start(kind));
-        sway_things_ui::choices(&imp.dropdown);
-        imp.dropdown.set_model(Some(&imp.labels));
-        imp.dropdown.set_valign(gtk::Align::Center);
-        imp.dropdown
-            .update_property(&[gtk::accessible::Property::Label("Settings for")]);
-        imp.dropdown.connect_selected_notify(glib::clone!(
+        let all = all_of_type_start(kind);
+        let tabs = device_tabs(all);
+        tabs.connect_picked(glib::clone!(
             #[weak]
             selector,
-            move |_| {
-                if !selector.imp().updating.get() {
-                    selector.emit_changed();
-                }
-            }
+            move |_, _| selector.emit_changed()
         ));
-        imp.dropdown.set_parent(&selector);
+        tabs.set_parent(&selector);
+        imp.labels.replace(vec![all.to_owned()]);
+        crate::cell::init(&imp.tabs, tabs);
         selector
     }
 
@@ -118,42 +102,37 @@ impl DeviceSelector {
         self.imp().kind.get().copied()
     }
 
-    /// The drop-down.
-    pub fn dropdown(&self) -> &gtk::DropDown {
-        &self.imp().dropdown
+    /// What the tabs say, in order: all devices first.
+    pub fn labels(&self) -> Vec<String> {
+        self.imp().labels.borrow().clone()
     }
 
-    /// What the drop-down offers, in order: all devices first.
-    pub fn labels(&self) -> Vec<String> {
-        let labels = &self.imp().labels;
-        (0..labels.n_items())
-            .filter_map(|index| labels.string(index))
-            .map(String::from)
-            .collect()
+    /// The index of the tab picked, 0 for all devices.
+    pub(crate) fn index(&self) -> usize {
+        let tabs = self.imp().tabs.get();
+        tabs.and_then(Segments::picked).unwrap_or_default()
     }
 
     /// The device picked, or `None` for all devices of the type.
     pub fn selected_device(&self) -> Option<String> {
-        let imp = self.imp();
-        let index = usize::try_from(imp.dropdown.selected()).ok()?;
-        imp.identifiers.borrow().get(index.checked_sub(1)?).cloned()
+        let identifiers = self.imp().identifiers.borrow();
+        identifiers.get(self.index().checked_sub(1)?).cloned()
     }
 
     /// Picks the device with this identifier, or with `None` all devices of the type. A device
     /// that isn't listed picks all of them.
     pub fn select_device(&self, device: Option<&str>) {
-        let imp = self.imp();
-        let index = device
-            .and_then(|device| {
-                imp.identifiers
-                    .borrow()
-                    .iter()
-                    .position(|known| known == device)
-            })
-            .map_or(0, |index| index + 1);
-        if let Ok(index) = u32::try_from(index) {
-            imp.dropdown.set_selected(index);
+        let index = self.index_of(device);
+        if let Some(tabs) = self.imp().tabs.get() {
+            tabs.pick(index);
         }
+    }
+
+    fn index_of(&self, device: Option<&str>) -> usize {
+        let identifiers = self.imp().identifiers.borrow();
+        device
+            .and_then(|device| identifiers.iter().position(|known| known == device))
+            .map_or(0, |index| index + 1)
     }
 
     /// Lists the devices of the type in `devices`. The device picked stays picked; if it is no
@@ -185,18 +164,20 @@ impl DeviceSelector {
             return;
         }
         let selected = self.selected_device();
-        imp.updating.set(true);
         imp.identifiers.replace(
             listed
                 .into_iter()
                 .map(|(identifier, _)| identifier)
                 .collect(),
         );
-        let label_refs: Vec<&str> = labels.iter().map(String::as_str).collect();
-        imp.labels
-            .splice(1, imp.labels.n_items().saturating_sub(1), &label_refs);
-        self.select_device(selected.as_deref());
-        imp.updating.set(false);
+        let labels: Vec<String> = std::iter::once(all_of_type_start(kind).to_owned())
+            .chain(labels)
+            .collect();
+        if let Some(tabs) = imp.tabs.get() {
+            let names: Vec<&str> = labels.iter().map(String::as_str).collect();
+            tabs.set_names(&names, self.index_of(selected.as_deref()));
+        }
+        imp.labels.replace(labels);
         if self.selected_device() != selected {
             self.emit_changed();
         }
@@ -221,6 +202,30 @@ impl DeviceSelector {
             }),
         )
     }
+}
+
+/// Tabs for devices, with `all` of them first. Those that have no room are in a menu.
+pub(crate) fn device_tabs(all: &str) -> Segments {
+    let tabs = Segments::tabs(&[all]);
+    // TRANSLATORS: The button at the end of a row of tabs, for the devices that have no room.
+    tabs.set_more(tr(msg!("More")));
+    tabs.set_hexpand(true);
+    tabs.add_css_class("st-device-tabs");
+    tabs
+}
+
+/// Moves what is in `rows` into a page that can change from one device to another one, and puts
+/// `tabs` above it.
+pub(crate) fn below_tabs(rows: &gtk::Box, tabs: &impl IsA<gtk::Widget>) -> Pages {
+    let page = gtk::Box::new(gtk::Orientation::Vertical, 0);
+    while let Some(child) = rows.first_child() {
+        rows.remove(&child);
+        page.append(&child);
+    }
+    let pages = Pages::new(&[page.upcast_ref()]);
+    rows.append(tabs);
+    rows.append(&pages);
+    pages
 }
 
 /// "all mice", "all touchpads", …: every device of type `kind`, inside a sentence.

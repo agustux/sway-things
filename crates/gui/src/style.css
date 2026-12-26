@@ -115,6 +115,11 @@ st-page st-folding.st-page-section.st-first {
   margin-top: 0;
 }
 
+/* The tabs for the device that the rows below them are for */
+st-page st-segments.st-device-tabs {
+  margin-bottom: 12px;
+}
+
 /* A framed list, on a page or in a dialog: regular rows, or compact ones for pickers */
 list.st-section {
   background-color: var(--st-card);

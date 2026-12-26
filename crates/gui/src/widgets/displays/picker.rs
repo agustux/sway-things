@@ -1,17 +1,19 @@
 // SPDX-FileCopyrightText: 2026 Sway Things contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! The picker of the output the rows are for: a drop-down of the outputs by number, with every
-//! output at once first.
+//! The picker of the output the rows are for: tabs for the outputs by number, with every output at
+//! once first.
 use std::cell::RefCell;
 use std::rc::Rc;
 
 use gtk::glib;
 use gtk::prelude::*;
 use sway_things_core::sway_outputs::{Output, Outputs};
+use sway_things_ui::Segments;
 
 use super::ALL_DISPLAYS;
 use crate::i18n::{msg, tr, trf};
+use crate::widgets::device_selector::device_tabs;
 
 /// The entry of an output in the picker: its number, make and model, and its name or that it
 /// is off (for the closed lid, `lid_off`) or not connected.
@@ -19,13 +21,13 @@ pub(super) fn entry(number: usize, output: &Output, lid_off: bool) -> String {
     let label = output.label();
     if !output.is_connected() {
         trf(
-            // TRANSLATORS: A display in the drop-down of displays: its number and name.
+            // TRANSLATORS: A display in the tabs of displays: its number and name.
             msg!("{number}  {label} (not connected)"),
             &[("number", &number), ("label", &label)],
         )
     } else if !output.is_enabled() && lid_off {
         trf(
-            // TRANSLATORS: A display in the drop-down of displays: its number, name and connector;
+            // TRANSLATORS: A display in the tabs of displays: its number, name and connector;
             // the laptop's own panel, which Sway Things turned off as the lid is closed.
             msg!("{number}  {label} \u{b7} {name} (off while the lid is closed)"),
             &[
@@ -36,7 +38,7 @@ pub(super) fn entry(number: usize, output: &Output, lid_off: bool) -> String {
         )
     } else if !output.is_enabled() {
         trf(
-            // TRANSLATORS: A display in the drop-down of displays: its number, name and connector.
+            // TRANSLATORS: A display in the tabs of displays: its number, name and connector.
             msg!("{number}  {label} \u{b7} {name} (off)"),
             &[
                 ("number", &number),
@@ -54,13 +56,10 @@ pub(super) fn entry(number: usize, output: &Output, lid_off: bool) -> String {
 /// Picks the output the rows are for: every output at once, or one of them.
 #[derive(Debug, Clone)]
 pub struct OutputPicker {
-    root: gtk::Box,
-    dropdown: gtk::DropDown,
-    labels: gtk::StringList,
-    /// The output of each entry after the first, which is every output.
+    tabs: Segments,
+    labels: Rc<RefCell<Vec<String>>>,
+    /// The output of each tab after the first, which is every output.
     identifiers: Rc<RefCell<Vec<String>>>,
-    /// Set while the list is rebuilt, so that isn't taken as the user's choice.
-    updating: Rc<std::cell::Cell<bool>>,
 }
 
 impl Default for OutputPicker {
@@ -72,48 +71,26 @@ impl Default for OutputPicker {
 impl OutputPicker {
     /// A picker with only "All displays".
     pub fn new() -> Self {
-        let title = gtk::Label::new(Some(tr(msg!("Settings for"))));
-        title.set_hexpand(true);
-        crate::widgets::text::wrap(&title);
-        title.add_css_class("st-row-title");
-        let labels = gtk::StringList::new(&[tr(ALL_DISPLAYS)]);
-        let dropdown = crate::widgets::fields::drop_down(&[]);
-        dropdown.set_model(Some(&labels));
-        dropdown.set_valign(gtk::Align::Center);
-        dropdown.update_property(&[gtk::accessible::Property::Label(tr(msg!("Settings for")))]);
-        let root = gtk::Box::new(gtk::Orientation::Horizontal, 24);
-        root.append(&title);
-        root.append(&dropdown);
         Self {
-            root,
-            dropdown,
-            labels,
-            identifiers: Rc::new(RefCell::new(Vec::new())),
-            updating: Rc::new(std::cell::Cell::new(false)),
+            tabs: device_tabs(tr(ALL_DISPLAYS)),
+            labels: Rc::new(RefCell::new(vec![tr(ALL_DISPLAYS).to_owned()])),
+            identifiers: Rc::default(),
         }
     }
 
-    /// The widget to show.
-    pub fn widget(&self) -> &gtk::Box {
-        &self.root
+    /// The tabs.
+    pub fn tabs(&self) -> &Segments {
+        &self.tabs
     }
 
-    /// The drop-down.
-    pub fn dropdown(&self) -> &gtk::DropDown {
-        &self.dropdown
-    }
-
-    /// What the drop-down offers, in order: every output first.
+    /// What the tabs say, in order: every output first.
     pub fn labels(&self) -> Vec<String> {
-        (0..self.labels.n_items())
-            .filter_map(|index| self.labels.string(index))
-            .map(String::from)
-            .collect()
+        self.labels.borrow().clone()
     }
 
     /// The output picked, or `None` for every output.
     pub fn selected(&self) -> Option<String> {
-        let index = usize::try_from(self.dropdown.selected()).ok()?;
+        let index = self.tabs.picked()?;
         self.identifiers
             .borrow()
             .get(index.checked_sub(1)?)
@@ -122,20 +99,14 @@ impl OutputPicker {
 
     /// Picks the output `identifier`, or with `None` every output, without telling.
     pub fn select(&self, identifier: Option<&str>) {
-        let index = match identifier {
-            Some(identifier) => self
-                .identifiers
-                .borrow()
-                .iter()
-                .position(|known| known == identifier)
-                .map_or(0, |index| index + 1),
-            None => 0,
-        };
-        if let Ok(index) = u32::try_from(index) {
-            self.updating.set(true);
-            self.dropdown.set_selected(index);
-            self.updating.set(false);
-        }
+        self.tabs.show(Some(self.index_of(identifier)));
+    }
+
+    /// The index of the tab of the output `identifier`, the first one for every output.
+    pub(super) fn index_of(&self, identifier: Option<&str>) -> usize {
+        identifier
+            .and_then(|identifier| self.number(identifier))
+            .unwrap_or_default()
     }
 
     /// The number of the output `identifier`, as the canvas and the picker show it: its place
@@ -177,29 +148,24 @@ impl OutputPicker {
         if same && shown == self.labels() {
             return;
         }
-        self.updating.set(true);
-        let texts: Vec<&str> = shown.iter().map(String::as_str).collect();
-        self.labels.splice(0, self.labels.n_items(), &texts);
         self.identifiers.replace(
             entries
                 .into_iter()
                 .map(|(identifier, _)| identifier)
                 .collect(),
         );
-        self.updating.set(false);
-        self.select(picked.as_deref());
+        let names: Vec<&str> = shown.iter().map(String::as_str).collect();
+        self.tabs
+            .set_names(&names, self.index_of(picked.as_deref()));
+        self.labels.replace(shown);
     }
 
     /// Calls `callback` with the output the user picked, or `None` for every output.
     pub(super) fn connect_picked<F: Fn(Option<&str>) + 'static>(&self, callback: F) {
-        // Not the picker itself: the drop-down would keep itself alive.
+        // Not the picker itself: the tabs would keep themselves alive.
         let identifiers = Rc::clone(&self.identifiers);
-        let updating = Rc::clone(&self.updating);
-        self.dropdown.connect_selected_notify(move |dropdown| {
-            if updating.get() {
-                return;
-            }
-            let picked = usize::try_from(dropdown.selected())
+        self.tabs.connect_picked(move |_, index| {
+            let picked = usize::try_from(index)
                 .ok()
                 .and_then(|index| index.checked_sub(1))
                 .and_then(|index| identifiers.borrow().get(index).cloned());
@@ -210,11 +176,9 @@ impl OutputPicker {
     /// The picker without keeping its widgets alive, for handlers of other objects.
     pub(super) fn downgrade(&self) -> WeakPicker {
         WeakPicker {
-            root: self.root.downgrade(),
-            dropdown: self.dropdown.downgrade(),
-            labels: self.labels.clone(),
+            tabs: self.tabs.downgrade(),
+            labels: Rc::clone(&self.labels),
             identifiers: Rc::clone(&self.identifiers),
-            updating: Rc::clone(&self.updating),
         }
     }
 }
@@ -222,21 +186,17 @@ impl OutputPicker {
 /// An [`OutputPicker`] whose widgets may be gone.
 #[derive(Debug)]
 pub(super) struct WeakPicker {
-    root: glib::WeakRef<gtk::Box>,
-    dropdown: glib::WeakRef<gtk::DropDown>,
-    labels: gtk::StringList,
+    tabs: glib::WeakRef<Segments>,
+    labels: Rc<RefCell<Vec<String>>>,
     identifiers: Rc<RefCell<Vec<String>>>,
-    updating: Rc<std::cell::Cell<bool>>,
 }
 
 impl WeakPicker {
     pub(super) fn upgrade(&self) -> Option<OutputPicker> {
         Some(OutputPicker {
-            root: self.root.upgrade()?,
-            dropdown: self.dropdown.upgrade()?,
-            labels: self.labels.clone(),
+            tabs: self.tabs.upgrade()?,
+            labels: Rc::clone(&self.labels),
             identifiers: Rc::clone(&self.identifiers),
-            updating: Rc::clone(&self.updating),
         })
     }
 }

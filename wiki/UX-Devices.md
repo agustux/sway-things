@@ -7,9 +7,11 @@
 
 Settings of input devices (Mouse & Touchpad, Keyboard) apply to all devices of a type or to one device:
 
-- **Device selector:** the sections of one input type start with a _Settings for_ drop-down: _All mice_ (_All
-  touchpads_, …) and each device of the type. Devices that aren't connected but have stored values are listed with "(not
-  connected)", so their values stay reachable. Picking a device points every row of those sections at it.
+- **Device selector:** above the rows of one input type are tabs: _All mice_ (_All touchpads_, …) and each device of the
+  type. If several sections are for the same type, as on Keyboard, the tabs are above all of them. Those that have no
+  room are in the menu _More_, and without a device there are no tabs. Devices that aren't connected but have stored
+  values are listed with "(not connected)", so their values stay reachable. Picking a device points every row of those
+  sections at it.
 - **One device:** a row shows the device's own value, or the value of all devices of the type with the note _Same as all
   mice_. A change stores a value for the device, on this machine by default. Removing a device's own value comes with
   the _Reset_ indicator.

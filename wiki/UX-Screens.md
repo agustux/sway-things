@@ -63,10 +63,10 @@ new mode, a rotation and switching an output off go through the safety net.
 - **Positions are absolute:** a display plugged in later with other displays (another dock) comes back where it stood;
   if it doesn't touch the others then, the warning and _Arrange Side by Side_ help. Arrangements per set of displays
   come with display profiles.
-- **The output's settings:** the _Display_ section starts with _Settings for_: _All displays_ and each output, numbered
-  as on the canvas, with "(off)" or "(not connected)". A click on a tile picks it there, and the other way round; at
-  first the output with the focus is picked. The rows: _Use this display_, _Resolution and refresh rate_ (two choices:
-  the resolution, _Automatic_ and then the output's sizes from the largest down, and beside it the refresh rates of that
+- **The output's settings:** the _Display_ section starts with tabs: _All displays_ and each output, numbered as on the
+  canvas, with "(off)" or "(not connected)". A click on a tile picks it there, and the other way round; at first the
+  output with the focus is picked. The rows: _Use this display_, _Resolution and refresh rate_ (two choices: the
+  resolution, _Automatic_ and then the output's sizes from the largest down, and beside it the refresh rates of that
   size, like _59.951 Hz_, exactly as sway reports them; a new resolution takes its highest rate), _Scale_, _Rotation_
   and _Position_. Where nothing sets the mode, the scale or the position, the row shows what sway chose with the note
   _Chosen by sway_. _All displays_ offers only the scale: a mode, a rotation, a position or switching off is for one

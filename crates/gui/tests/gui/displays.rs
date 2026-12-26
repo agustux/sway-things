@@ -214,7 +214,7 @@ pub(crate) fn check_display_pick() -> Outcome {
         &format!("  the refresh rates are {:?}", offered(rate)),
     )?;
     // The picker back to every output: no tile is pressed.
-    picker.dropdown().set_selected(0);
+    picker.tabs().pick(0);
     settle(&window)?;
     ensure(
         arrangement
