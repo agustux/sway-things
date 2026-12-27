@@ -13,20 +13,23 @@ use sway_things_core::registry::Value;
 use sway_things_core::registry::wallpaper::{COLOR, FILL};
 use sway_things_core::state::State;
 use sway_things_core::sway_outputs::{Output, Rect};
-use sway_things_core::wallpaper::{self, Collection};
+use sway_things_core::wallpaper::{self, Upcoming};
 
-use super::collections::describe;
 use super::colors::solid;
 use super::images::{own_size_into, set_frame_color, thumbnail_into, when_readable};
-use super::{FITS, Kind, Look, Ui, index_of};
-use crate::i18n::{msg, tr, trf};
+use super::{FITS, Look, Ui, index_of};
+use crate::i18n::{msg, msg_plural, ntrf, tr, trf};
 use crate::model::measure::part;
 use crate::widgets::dialog::{is_confirmed, window_of};
+use crate::widgets::setting_row::tilde;
 use sway_things_ui::Disc;
 use sway_things_ui::ask::Weight;
 
 /// The size of a screen whose size isn't known, in pixels.
 const SCREEN: (i32, i32) = (1920, 1080);
+
+/// How often the page looks at when the next picture comes, in seconds.
+const LOOK_AGAIN: u32 = 20;
 
 impl Ui {
     /// The card with the preview, what the edited display shows, the fit and the color.
@@ -52,16 +55,15 @@ impl Ui {
 
         card.append(&self.preview);
 
-        let info = gtk::Box::new(gtk::Orientation::Horizontal, 12);
+        let info = gtk::Box::new(gtk::Orientation::Horizontal, 8);
         let text = gtk::Box::new(gtk::Orientation::Vertical, 2);
         text.set_hexpand(true);
         text.set_valign(gtk::Align::Center);
         text.append(&self.title);
         text.append(&self.detail);
-        text.append(&self.more);
-        text.append(&self.origin);
-        info.append(&self.kind);
+        text.append(&self.until);
         info.append(&text);
+        info.append(&self.previous);
         info.append(&self.next);
         info.append(&self.use_default);
         card.append(&info);
@@ -88,6 +90,12 @@ impl Ui {
         self.same.connect_active_notify(move |switch| {
             if let Some(ui) = weak.upgrade() {
                 ui.switch_same(switch.active());
+            }
+        });
+        let weak = Rc::downgrade(self);
+        self.previous.connect_clicked(move |_| {
+            if let Some(ui) = weak.upgrade() {
+                ui.model.previous_picture(ui.collection_output().as_deref());
             }
         });
         let weak = Rc::downgrade(self);
@@ -214,7 +222,7 @@ impl Ui {
         if let Look::Collection(name, _) = self.look(shows) {
             let label = gtk::Label::new(Some(&name));
             label.set_ellipsize(gtk::pango::EllipsizeMode::End);
-            let icon = gtk::Image::from_icon_name(Kind::Collection.icon());
+            let icon = gtk::Image::from_icon_name("view-grid-symbolic");
             icon.set_accessible_role(gtk::AccessibleRole::Presentation);
             let badge = gtk::Box::new(gtk::Orientation::Horizontal, 4);
             badge.add_css_class("st-wallpaper-badge");
@@ -256,83 +264,57 @@ impl Ui {
         tile
     }
 
-    /// The name and details of what the edited output shows, the fit and the color.
+    /// What the edited output shows and where it comes from, the fit and the color.
     pub(super) fn refresh_current(self: &Rc<Self>, target: Option<&str>) {
         let look = part("wallpaper current look", || self.look(target));
         let color = self.color_value(target);
-        let (kind, title, detail, more) = part("wallpaper current text", || match &look {
+        let home = glib::home_dir();
+        let (title, detail) = part("wallpaper current text", || match &look {
             Look::Picture(image) => {
-                let path = Path::new(image);
-                let name = path
-                    .file_name()
-                    .map_or_else(|| image.clone(), |name| name.to_string_lossy().into_owned());
-                let folder = path
-                    .parent()
-                    .map(|folder| folder.display().to_string())
-                    .unwrap_or_default();
-                let detail = if folder.is_empty() {
-                    tr(msg!("Picture")).to_owned()
-                } else {
-                    // TRANSLATORS: What a display shows: one picture, from {folder}.
-                    trf(msg!("Picture · {folder}"), &[("folder", &folder)])
-                };
-                // A downloaded photo names its photographer.
-                let credit = self
-                    .photos
-                    .credit(&wallpaper::expand(image, Some(&gtk::glib::home_dir())))
-                    .unwrap_or_default();
-                (Kind::Picture, name, detail, credit)
+                let path = wallpaper::expand(image, Some(&home));
+                let folder = path.parent().map(tilde).unwrap_or_default();
+                // TRANSLATORS: Where the picture a display shows is, {folder} like ~/Pictures.
+                let place = trf(msg!("Picture in {folder}"), &[("folder", &folder)]);
+                (self.title_of(&path), self.with_author(&path, place))
             }
             Look::Collection(name, current) => {
-                // A downloaded photo by its title and photographer, else the file's name.
-                let picture = current.as_ref().and_then(|current| {
-                    self.photos.credit(current).or_else(|| {
-                        current
-                            .file_name()
-                            .map(|name| name.to_string_lossy().into_owned())
-                    })
-                });
-                let detail = match picture {
-                    // TRANSLATORS: What a display shows: a collection of pictures, showing
-                    // {picture} now.
-                    Some(picture) => {
-                        trf(msg!("Collection · now {picture}"), &[("picture", &picture)])
-                    }
-                    None => tr(msg!("Collection")).to_owned(),
-                };
-                let more = self
-                    .model
-                    .state()
-                    .map(|state| describe(&Collection::load(&state, name)))
-                    .unwrap_or_default();
-                (Kind::Collection, name.clone(), detail, more)
+                // TRANSLATORS: What a display shows: a picture of the collection {name}.
+                let from = trf(msg!("Collection {name}"), &[("name", name)]);
+                match current {
+                    Some(path) => (self.title_of(path), self.with_author(path, from)),
+                    None => (tr(msg!("No picture")).to_owned(), from),
+                }
             }
             Look::Color => (
-                Kind::Color,
                 tr(msg!("Solid color")).to_owned(),
                 // TRANSLATORS: What a display shows: one color, {color} like #285577.
-                trf(msg!("Color · {color}"), &[("color", &color.to_string())]),
-                String::new(),
+                trf(msg!("Color {color}"), &[("color", &color.to_string())]),
             ),
         });
-        self.kind.set_icon_name(Some(kind.icon()));
-        self.title.set_text(&title);
-        self.detail.set_text(&detail);
-        self.detail.set_visible(!detail.is_empty());
-        self.more.set_text(&more);
-        self.more.set_visible(!more.is_empty());
-        self.next.set_visible(matches!(look, Look::Collection(..)));
+        for (label, text) in [(&self.title, title), (&self.detail, detail)] {
+            label.set_text(&text);
+            label.set_tooltip_text(Some(&text));
+        }
         // The default is shown: say where it comes from; else offer to go back to it.
         let own = part("wallpaper current own keys", || {
             !self.own_keys(target).is_empty()
         });
-        self.origin.set_visible(!own);
-        self.use_default.set_visible(own);
+        self.use_default.set_sensitive(own);
         let origin = part("wallpaper current origin", || self.fallback_origin(target));
-        if own {
-            self.use_default.set_tooltip_text(Some(&origin));
+        self.use_default.set_tooltip_text(Some(&origin));
+        self.shown_picture.replace(self.picture_of(target));
+        if matches!(look, Look::Collection(..)) {
+            self.ask_outlook((!own).then_some(origin));
         } else {
-            self.origin.set_text(&origin);
+            // Nothing asked before counts any more.
+            self.asked.set(self.asked.get().wrapping_add(1));
+            self.show_until(&if own {
+                tr(msg!("Stays until you pick something else")).to_owned()
+            } else {
+                origin
+            });
+            self.previous.set_sensitive(false);
+            self.next.set_sensitive(false);
         }
         part("wallpaper current check picture", || {
             self.check_picture(self.picture_of(target));
@@ -347,6 +329,87 @@ impl Ui {
             self.color.show(color);
         });
         part("wallpaper current frame color", || set_frame_color(color));
+    }
+
+    /// The title of a downloaded photo, else the name of the file.
+    fn title_of(&self, path: &Path) -> String {
+        if let Some(photo) = self.photos.photo_at(path) {
+            return photo.title.clone();
+        }
+        path.file_name().map_or_else(
+            || path.display().to_string(),
+            |name| name.to_string_lossy().into_owned(),
+        )
+    }
+
+    /// `place` after who took the picture at `path`, if that is known.
+    fn with_author(&self, path: &Path, place: String) -> String {
+        match self.photos.author(path) {
+            Some(author) => format!("{author} · {place}"),
+            None => place,
+        }
+    }
+
+    fn show_until(&self, text: &str) {
+        self.until.set_text(text);
+        self.until.set_tooltip_text(Some(text));
+    }
+
+    /// Says when the next picture of the collection comes, after its `origin` if it is the
+    /// default, and whether there are others to go to.
+    fn ask_outlook(self: &Rc<Self>, origin: Option<String>) {
+        let Some(state) = self.model.state() else {
+            return;
+        };
+        let asked = self.asked.get().wrapping_add(1);
+        self.asked.set(asked);
+        let output = self.collection_output();
+        let state = State::clone(&state);
+        let weak = Rc::downgrade(self);
+        glib::spawn_future_local(async move {
+            let outlook = wallpaper::outlook(&state, output.as_deref()).await;
+            let Some(ui) = weak.upgrade().filter(|ui| ui.asked.get() == asked) else {
+                return;
+            };
+            let next = outlook.map(|outlook| coming(outlook.next));
+            let texts: Vec<String> = origin.into_iter().chain(next).collect();
+            ui.show_until(&texts.join(" · "));
+            ui.previous
+                .set_sensitive(outlook.is_some_and(|outlook| outlook.has_previous));
+            ui.next
+                .set_sensitive(outlook.is_some_and(|outlook| outlook.has_next));
+        });
+    }
+
+    /// Looks now and then, while the page is seen, at how long the picture stays, and whether its
+    /// timer changed it.
+    pub(super) fn follow_time(self: &Rc<Self>) {
+        let look = |ui: &Rc<Self>| {
+            let target = ui.target();
+            let target = target.as_deref();
+            if *ui.shown_picture.borrow() != ui.picture_of(target) {
+                ui.refresh();
+            } else if matches!(ui.look(target), Look::Collection(..)) {
+                let is_default = ui.own_keys(target).is_empty();
+                ui.ask_outlook(is_default.then(|| ui.fallback_origin(target)));
+            }
+        };
+        let weak = Rc::downgrade(self);
+        glib::timeout_add_seconds_local(LOOK_AGAIN, move || {
+            let Some(ui) = weak.upgrade() else {
+                return glib::ControlFlow::Break;
+            };
+            if ui.body.is_mapped() {
+                look(&ui);
+            }
+            glib::ControlFlow::Continue
+        });
+        let weak = Rc::downgrade(self);
+        self.body.connect_map(move |_| {
+            if let Some(ui) = weak.upgrade() {
+                look(&ui);
+            }
+        });
     }
 
     /// Says below what the edited output shows if its picture `path` doesn't exist or can't be
@@ -436,18 +499,53 @@ impl Ui {
         });
     }
 
-    /// Shows the next picture of the edited output's collection.
-    pub(super) fn next_picture(self: &Rc<Self>) {
-        let Some(state) = self.model.state() else {
-            return;
-        };
-        let target = self.target();
-        // An output without a collection of its own shows the one of every output.
-        let output = target.filter(|output| wallpaper::shown_on(&state, Some(output)).is_some());
-        // The page shows the new picture when the model says it changed, and a failure as one of
-        // the collection's.
-        self.model.next_picture(output.as_deref());
+    /// Shows the next picture of the edited output's collection. The page shows it when the model
+    /// says it changed, and a failure as one of the collection's.
+    pub(super) fn next_picture(&self) {
+        self.model.next_picture(self.collection_output().as_deref());
     }
+}
+
+/// When the next picture comes.
+fn coming(next: Upcoming) -> String {
+    let left = match next {
+        Upcoming::Never => return tr(msg!("Stays until you pick another picture")).to_owned(),
+        Upcoming::Login => return tr(msg!("Next picture at login")).to_owned(),
+        Upcoming::Tomorrow => return tr(msg!("Next picture tomorrow")).to_owned(),
+        Upcoming::In(left) => left,
+    };
+    // Up to the next whole one: "in 1 minute" until it changes.
+    let minutes = usize::try_from(left.as_secs().div_ceil(60).max(1)).unwrap_or(usize::MAX);
+    if minutes < 2 * 60 {
+        return ntrf(
+            msg_plural!(
+                "Next picture in {count} minute",
+                "Next picture in {count} minutes"
+            ),
+            minutes,
+            &[("count", &minutes)],
+        );
+    }
+    let hours = (minutes + 30) / 60;
+    if hours < 48 {
+        return ntrf(
+            msg_plural!(
+                "Next picture in {count} hour",
+                "Next picture in {count} hours"
+            ),
+            hours,
+            &[("count", &hours)],
+        );
+    }
+    let days = (hours + 12) / 24;
+    ntrf(
+        msg_plural!(
+            "Next picture in {count} day",
+            "Next picture in {count} days"
+        ),
+        days,
+        &[("count", &days)],
+    )
 }
 
 /// Where the tiles of `outputs` go in the preview: at their places in the output layout. Without
@@ -499,4 +597,22 @@ pub(super) fn own_outputs(state: &State) -> Vec<(&'static str, String)> {
         .filter(|entry| entry.setting.key().starts_with("wallpaper."))
         .filter_map(|entry| Some((entry.setting.key(), entry.device?.to_owned())))
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use std::time::Duration;
+
+    use sway_things_core::wallpaper::Upcoming;
+
+    use super::coming;
+
+    #[test]
+    fn the_next_picture_comes_in_round_numbers() {
+        let at = |seconds| coming(Upcoming::In(Duration::from_secs(seconds)));
+        assert_eq!(at(0), "Next picture in 1 minute");
+        assert_eq!(at(11 * 60 + 1), "Next picture in 12 minutes");
+        assert_eq!(at(3 * 3600 - 60), "Next picture in 3 hours");
+        assert_eq!(at(72 * 3600), "Next picture in 3 days");
+    }
 }

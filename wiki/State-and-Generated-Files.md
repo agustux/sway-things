@@ -23,7 +23,8 @@ $XDG_CONFIG_HOME/sway-things/
 $XDG_STATE_HOME/sway-things/
 ├── manifest.toml          # every file we generated, with hash, for "changed outside Sway Things" detection
 ├── ui.toml                # which sections are collapsed and how colors are written (app state, not a setting)
-├── wallpaper/             # links to the current picture of each output's collection: all, output-<id>
+├── wallpaper/             # links to the current picture of each output's collection: all, output-<id>;
+│                          #   before/: the pictures shown before them
 └── history/               # snapshots of the settings files (restore, undo)
     └── 20261110T142355Z/  # both files as they were before a save, named after the UTC time
         ├── settings.toml

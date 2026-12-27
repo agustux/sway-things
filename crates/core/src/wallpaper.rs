@@ -26,19 +26,22 @@
 //! # Ok::<(), Box<dyn std::error::Error>>(())
 //! ```
 
+mod before;
 mod collection;
 mod cycle;
+mod outlook;
 pub mod photos;
 
 pub use collection::{
-    CHANGE, COLLECTION, Change, Collection, EXTENSIONS, INTERVAL, ORDER, Order, PICTURES, expand,
-    home, is_collection_name, is_picture, pictures_in, tilde,
+    CHANGE, COLLECTION, Change, Collection, EXTENSIONS, INTERVAL, KEYS, LEFT_OUT, ORDER, Order,
+    PICTURES, expand, home, is_collection_name, is_picture, pictures_in, tilde,
 };
 pub use cycle::{
-    Cycle, CycleError, Moment, Shown, Timer, choose, current, first_picture, has_timers, is_due,
-    point, prepare, program, reschedule, schedule, shown, shown_on, timers, unit, unschedule,
+    Cycle, CycleError, Moment, Shown, Timer, current, first_picture, has_timers, is_due, point,
+    prepare, program, reschedule, schedule, shown, shown_on, timers, unit, unschedule,
 };
 pub(crate) use cycle::{random, start_command};
+pub use outlook::{Outlook, Upcoming, outlook};
 
 use crate::sway_config::{Directive, SwayConfig};
 

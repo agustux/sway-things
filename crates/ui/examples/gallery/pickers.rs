@@ -13,6 +13,7 @@ use sway_things_ui::color_picker::{self, color_button};
 use sway_things_ui::date::{self, TimeNames, time};
 use sway_things_ui::font_picker::{self, font_button};
 use sway_things_ui::name::{self, emoji_button, name};
+use sway_things_ui::shelf::{self, Shelf};
 use sway_things_ui::tile::{keep_shape, pick, picks_one, tile, titled};
 use sway_things_ui::tip::{chip, empty, tip};
 use sway_things_ui::{
@@ -195,6 +196,35 @@ pub fn tiles() -> gtk::FlowBox {
     tiles
 }
 
+/// More pictures than fit, in a row that goes on sideways, and a few that all fit.
+fn shelves() -> gtk::Box {
+    let both = gtk::Box::new(gtk::Orientation::Vertical, 14);
+    for count in [12, 3] {
+        let tiles = gtk::FlowBox::builder().column_spacing(12).build();
+        for index in 0..count {
+            let picture = tile(&gradient(index), &format!("Picture {}", index + 1));
+            keep_shape(&picture, (168, 105));
+            tiles.append(&picture);
+        }
+        let names = shelf::Names {
+            back: "Back",
+            onward: "More pictures",
+        };
+        let shelf = Shelf::new(&tiles, names);
+        picks_one(
+            &tiles,
+            glib::clone!(
+                #[weak]
+                shelf,
+                move |picture| shelf.bring(picture)
+            ),
+        );
+        pick(&tiles, tiles.child_at_index(0).as_ref());
+        both.append(&shelf);
+    }
+    both
+}
+
 /// A list that scrolls below a head that stays.
 fn pinned() -> gtk::ScrolledWindow {
     // As high as the preview of a bar: a head that takes more than a quarter of what is seen
@@ -372,6 +402,10 @@ pub fn page() -> gtk::Box {
     content.append(&section(
         "Pictures to pick one from",
         &[tiles().upcast_ref(), titled_tiles().upcast_ref()],
+    ));
+    content.append(&section(
+        "A row of pictures that goes on sideways",
+        &[shelves().upcast_ref()],
     ));
     content.append(&section(
         "Stays in view while the rest scrolls",

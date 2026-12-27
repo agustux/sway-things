@@ -12,8 +12,11 @@ use crate::registry::{Registry, Scope, Value};
 use crate::state::State;
 
 pub use crate::registry::wallpaper::{
-    CHANGE, COLLECTION, INTERVAL, ORDER, PICTURES, is_collection_name,
+    CHANGE, COLLECTION, INTERVAL, LEFT_OUT, ORDER, PICTURES, is_collection_name,
 };
+
+/// The settings of a collection.
+pub const KEYS: [&str; 5] = [PICTURES, LEFT_OUT, CHANGE, INTERVAL, ORDER];
 
 /// The file name extensions of pictures, which swaybg reads through gdk-pixbuf.
 pub const EXTENSIONS: &[&str] = &[
@@ -79,6 +82,15 @@ pub enum Change {
     Daily,
     /// After this time.
     Every(Duration),
+    /// Only when the user asks for another one.
+    Never,
+}
+
+impl Change {
+    /// Whether a timer changes the picture during the session.
+    pub fn has_timer(self) -> bool {
+        matches!(self, Self::Daily | Self::Every(_))
+    }
 }
 
 /// Which picture comes next.
@@ -97,6 +109,8 @@ pub struct Collection {
     pub name: String,
     /// The pictures and folders, as stored (`~/` for the home folder).
     pub entries: Vec<String>,
+    /// The pictures that don't take turns, as stored.
+    pub left_out: Vec<String>,
     /// When the picture changes.
     pub change: Change,
     /// Which picture comes next.
@@ -126,7 +140,7 @@ impl Collection {
                     .map(crate::registry::Setting::default_value)
             })
         };
-        let entries = match value(PICTURES) {
+        let list = |key: &str| match value(key) {
             Some(Value::List(entries)) => entries,
             _ => Vec::new(),
         };
@@ -136,6 +150,7 @@ impl Collection {
         };
         let change = match value(CHANGE) {
             Some(Value::Choice(change)) if change == "login" => Change::Login,
+            Some(Value::Choice(change)) if change == "never" => Change::Never,
             Some(Value::Choice(change)) if change == "interval" => {
                 Change::Every(Duration::from_secs(minutes * 60))
             }
@@ -147,19 +162,84 @@ impl Collection {
         };
         Self {
             name: name.to_owned(),
-            entries,
+            entries: list(PICTURES),
+            left_out: list(LEFT_OUT),
             change,
             order,
         }
     }
 
-    /// The pictures of the collection: each picture, and the pictures in each folder, in order
-    /// and without repeats. Entries that are gone or can't be read are left out.
+    /// The pictures of the collection that take turns, in order: [`Collection::all_pictures`]
+    /// without those it leaves out.
     ///
     /// # Blocking
     ///
     /// Reads the folder of the pictures.
     pub fn pictures(&self, home: Option<&Path>) -> Vec<PathBuf> {
+        let mut pictures = self.all_pictures(home);
+        pictures.retain(|picture| !self.leaves_out(picture, home));
+        pictures
+    }
+
+    /// Whether the collection leaves out `picture`.
+    pub fn leaves_out(&self, picture: &Path, home: Option<&Path>) -> bool {
+        let mut left_out = self.left_out.iter();
+        left_out.any(|entry| expand(entry, home) == picture)
+    }
+
+    /// The folders of the collection, as stored.
+    pub fn folders(&self, home: Option<&Path>) -> Vec<String> {
+        let is_folder = |entry: &&String| expand(entry, home).is_dir();
+        self.entries.iter().filter(is_folder).cloned().collect()
+    }
+
+    /// The entries once the picture at `from` of [`Collection::all_pictures`] stands at `to`: every
+    /// picture on its own, in the new order, then the folders, whose later pictures come last.
+    /// Entries that can't be found now, like those of a drive that isn't there, stay as well.
+    ///
+    /// # Blocking
+    ///
+    /// Reads the folder of the pictures.
+    pub fn moved(&self, from: usize, to: usize, home: Option<&Path>) -> Vec<String> {
+        let mut pictures = self.all_pictures(home);
+        if from >= pictures.len() || to >= pictures.len() {
+            return self.entries.clone();
+        }
+        let picture = pictures.remove(from);
+        pictures.insert(to, picture);
+        let mut entries: Vec<String> = pictures.iter().map(|one| tilde(one, home)).collect();
+        let others: Vec<String> = self
+            .entries
+            .iter()
+            .filter(|entry| !pictures.contains(&expand(entry, home)))
+            .cloned()
+            .collect();
+        entries.extend(others);
+        entries
+    }
+
+    /// The entries and the pictures left out once `entry` is no longer in the collection: a
+    /// picture, or a folder with the pictures in it.
+    pub fn without(&self, entry: &str, home: Option<&Path>) -> (Vec<String>, Vec<String>) {
+        let gone = expand(entry, home);
+        let stays = |other: &&String| {
+            let other = expand(other, home);
+            other != gone && other.parent() != Some(&gone)
+        };
+        (
+            self.entries.iter().filter(stays).cloned().collect(),
+            self.left_out.iter().filter(stays).cloned().collect(),
+        )
+    }
+
+    /// The pictures of the collection: each picture, and the pictures in each folder, in order
+    /// and without repeats, also those it leaves out. Entries that are gone or can't be read
+    /// aren't among them.
+    ///
+    /// # Blocking
+    ///
+    /// Reads the folder of the pictures.
+    pub fn all_pictures(&self, home: Option<&Path>) -> Vec<PathBuf> {
         let mut pictures = Vec::new();
         for entry in &self.entries {
             let path = expand(entry, home);
@@ -252,6 +332,7 @@ mod tests {
                 folder.join("a.png").display().to_string(),
                 dir.path().join("gone.png").display().to_string(),
             ],
+            left_out: Vec::new(),
             change: super::Change::Login,
             order: Order::InOrder,
         };
@@ -266,5 +347,79 @@ mod tests {
             ]
         );
         assert!(pictures_in(Path::new("/nonexistent/folder")).is_err());
+    }
+
+    /// A collection of `single.png` and the folder _Nature_ with two pictures, and one entry whose
+    /// drive isn't there.
+    fn with_a_folder(home: &Path) -> Collection {
+        let folder = home.join("Nature");
+        std::fs::create_dir(&folder).unwrap();
+        for path in [
+            folder.join("a.png"),
+            folder.join("b.png"),
+            home.join("single.png"),
+        ] {
+            std::fs::write(path, b"").unwrap();
+        }
+        let entries = ["~/single.png", "/mnt/away/c.png", "~/Nature"];
+        Collection {
+            name: "Nature".to_owned(),
+            entries: entries.map(str::to_owned).to_vec(),
+            left_out: Vec::new(),
+            change: super::Change::Never,
+            order: Order::InOrder,
+        }
+    }
+
+    #[test]
+    fn pictures_that_are_left_out_stay_in_the_collection() {
+        let home = tempfile::tempdir().unwrap();
+        let mut collection = with_a_folder(home.path());
+        let home = Some(home.path());
+        collection.left_out = vec!["~/Nature/a.png".to_owned()];
+        assert_eq!(collection.all_pictures(home).len(), 3);
+        let names: Vec<String> = collection
+            .pictures(home)
+            .iter()
+            .map(|picture| tilde(picture, home))
+            .collect();
+        assert_eq!(names, ["~/single.png", "~/Nature/b.png"]);
+        assert_eq!(collection.folders(home), ["~/Nature"]);
+    }
+
+    #[test]
+    fn a_picture_of_a_folder_moves_before_one_of_its_own() {
+        let home = tempfile::tempdir().unwrap();
+        let mut collection = with_a_folder(home.path());
+        let folder = home.path().join("Nature");
+        let home = Some(home.path());
+        collection.entries = collection.moved(2, 0, home);
+        assert_eq!(
+            collection.entries,
+            [
+                "~/Nature/b.png",
+                "~/single.png",
+                "~/Nature/a.png",
+                "/mnt/away/c.png",
+                "~/Nature"
+            ]
+        );
+        // A picture that comes later is the last one.
+        std::fs::write(folder.join("0.png"), b"").unwrap();
+        let last = collection.all_pictures(home).pop().unwrap();
+        assert_eq!(tilde(&last, home), "~/Nature/0.png");
+        assert_eq!(collection.moved(9, 0, home), collection.entries);
+    }
+
+    #[test]
+    fn a_folder_leaves_with_its_pictures() {
+        let home = tempfile::tempdir().unwrap();
+        let mut collection = with_a_folder(home.path());
+        let home = Some(home.path());
+        collection.entries = collection.moved(2, 0, home);
+        collection.left_out = vec!["~/Nature/a.png".to_owned(), "~/single.png".to_owned()];
+        let (entries, left_out) = collection.without("~/Nature", home);
+        assert_eq!(entries, ["~/single.png", "/mnt/away/c.png"]);
+        assert_eq!(left_out, ["~/single.png"]);
     }
 }

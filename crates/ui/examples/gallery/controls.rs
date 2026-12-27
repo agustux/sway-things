@@ -295,6 +295,9 @@ fn checks() -> gtk::Box {
     some.set_inconsistent(true);
     some.connect_toggled(|some| some.set_inconsistent(false));
     line.append(&some);
+    let alone = Check::alone("Alone");
+    alone.set_tooltip_text(Some("Alone"));
+    line.append(&alone);
     line
 }
 

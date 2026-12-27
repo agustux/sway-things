@@ -5776,7 +5776,9 @@ msgstr ""
 msgid "Into the window that gets the focus"
 msgstr ""
 
-#: crates/core/src/registry/behavior.rs crates/core/src/registry/windows.rs
+#: crates/core/src/registry/behavior.rs crates/core/src/registry/wallpaper.rs
+#: crates/core/src/registry/windows.rs
+#: crates/gui/src/widgets/wallpaper/options.rs
 msgid "Never"
 msgstr ""
 
@@ -7402,7 +7404,7 @@ msgid "Minutes without input"
 msgstr ""
 
 #: crates/core/src/registry/idle.rs crates/core/src/registry/wallpaper.rs
-#: crates/gui/src/widgets/wallpaper/collections.rs
+#: crates/gui/src/widgets/wallpaper/options.rs
 msgid "minutes"
 msgstr ""
 
@@ -7509,7 +7511,7 @@ msgstr ""
 msgid "Middle"
 msgstr ""
 
-#: crates/core/src/registry/input.rs
+#: crates/core/src/registry/input.rs crates/gui/src/widgets/wallpaper/rows.rs
 msgid "Back"
 msgstr ""
 
@@ -7940,6 +7942,7 @@ msgid "pc105"
 msgstr ""
 
 #: crates/core/src/registry/input.rs crates/gui/src/widgets/shortcuts/parts.rs
+#: crates/gui/src/widgets/wallpaper/options.rs
 msgid "Options"
 msgstr ""
 
@@ -8263,7 +8266,6 @@ msgid "Fills the display without a picture, and around one"
 msgstr ""
 
 #: crates/core/src/registry/lock_screen.rs
-#: crates/gui/src/widgets/wallpaper/preview.rs
 msgid "Picture"
 msgstr ""
 
@@ -8273,6 +8275,7 @@ msgid ""
 msgstr ""
 
 #: crates/core/src/registry/lock_screen.rs
+#: crates/gui/src/widgets/wallpaper/preview.rs
 msgid "No picture"
 msgstr ""
 
@@ -10200,12 +10203,12 @@ msgid "table"
 msgstr ""
 
 #: crates/core/src/registry/wallpaper.rs
-#: crates/gui/src/widgets/wallpaper/collections.rs
+#: crates/gui/src/widgets/wallpaper/options.rs
 msgid "At login"
 msgstr ""
 
 #: crates/core/src/registry/wallpaper.rs
-#: crates/gui/src/widgets/wallpaper/collections.rs
+#: crates/gui/src/widgets/wallpaper/options.rs
 msgid "Daily"
 msgstr ""
 
@@ -10214,12 +10217,12 @@ msgid "After the interval"
 msgstr ""
 
 #: crates/core/src/registry/wallpaper.rs
-#: crates/gui/src/widgets/wallpaper/collections.rs
+#: crates/gui/src/widgets/wallpaper/options.rs
 msgid "Shuffle"
 msgstr ""
 
 #: crates/core/src/registry/wallpaper.rs
-#: crates/gui/src/widgets/wallpaper/collections.rs
+#: crates/gui/src/widgets/wallpaper/options.rs
 msgid "In order"
 msgstr ""
 
@@ -10280,7 +10283,6 @@ msgid "fallback"
 msgstr ""
 
 #: crates/core/src/registry/wallpaper.rs
-#: crates/gui/src/widgets/wallpaper/preview.rs
 msgid "Collection"
 msgstr ""
 
@@ -10306,6 +10308,7 @@ msgstr ""
 
 #: crates/core/src/registry/wallpaper.rs
 #: crates/gui/src/widgets/wallpaper/mod.rs
+#: crates/gui/src/widgets/wallpaper/pictures.rs
 msgid "Pictures"
 msgstr ""
 
@@ -10336,12 +10339,20 @@ msgid ""
 msgstr ""
 
 #: crates/core/src/registry/wallpaper.rs
-#: crates/gui/src/widgets/wallpaper/collections.rs
+msgid "Left out"
+msgstr ""
+
+#: crates/core/src/registry/wallpaper.rs
+msgid "Pictures of the collection that don’t take turns"
+msgstr ""
+
+#: crates/core/src/registry/wallpaper.rs
+#: crates/gui/src/widgets/wallpaper/options.rs
 msgid "Change picture"
 msgstr ""
 
 #: crates/core/src/registry/wallpaper.rs
-msgid "When the next picture of the collection shows, and always at login"
+msgid "When the next picture of the collection shows"
 msgstr ""
 
 #: crates/core/src/registry/wallpaper.rs
@@ -10354,7 +10365,7 @@ msgid "interval"
 msgstr ""
 
 #: crates/core/src/registry/wallpaper.rs
-#: crates/gui/src/widgets/wallpaper/collections.rs
+#: crates/gui/src/widgets/wallpaper/options.rs
 msgid "Interval"
 msgstr ""
 
@@ -10363,12 +10374,12 @@ msgid "Minutes until the next picture"
 msgstr ""
 
 #: crates/core/src/registry/wallpaper.rs
-#: crates/gui/src/widgets/wallpaper/collections.rs
+#: crates/gui/src/widgets/wallpaper/options.rs
 msgid "hours"
 msgstr ""
 
 #: crates/core/src/registry/wallpaper.rs
-#: crates/gui/src/widgets/wallpaper/collections.rs
+#: crates/gui/src/widgets/wallpaper/options.rs
 msgid "Order"
 msgstr ""
 
@@ -13324,6 +13335,7 @@ msgid "Move Out of the Group"
 msgstr ""
 
 #: crates/gui/src/widgets/bar/lanes.rs crates/gui/src/widgets/bluetooth/mod.rs
+#: crates/gui/src/widgets/wallpaper/open.rs
 msgid "Rename"
 msgstr ""
 
@@ -14244,7 +14256,7 @@ msgstr ""
 #: crates/gui/src/widgets/bluetooth/rows.rs
 #: crates/gui/src/widgets/environment/variables.rs
 #: crates/gui/src/widgets/network/rows.rs
-#: crates/gui/src/widgets/wallpaper/collections.rs
+#: crates/gui/src/widgets/wallpaper/open.rs
 msgid "More actions"
 msgstr ""
 
@@ -19149,6 +19161,12 @@ msgid "{value} {unit}"
 msgstr ""
 
 #: crates/gui/src/widgets/wallpaper/collections.rs
+msgid ""
+"No collections yet. A collection is a set of pictures and folders whose "
+"pictures take turns."
+msgstr ""
+
+#: crates/gui/src/widgets/wallpaper/collections.rs
 msgid "New Collection…"
 msgstr ""
 
@@ -19165,28 +19183,16 @@ msgid "Create"
 msgstr ""
 
 #: crates/gui/src/widgets/wallpaper/collections.rs
+msgid "No pictures yet. Drop some here, or open “Show All”."
+msgstr ""
+
+#: crates/gui/src/widgets/wallpaper/collections.rs
 msgid "At most 64 characters, on one line"
 msgstr ""
 
 #: crates/gui/src/widgets/wallpaper/collections.rs
 msgid "A collection with this name exists"
 msgstr ""
-
-#: crates/gui/src/widgets/wallpaper/collections.rs
-msgid "Edit Collection"
-msgstr ""
-
-#: crates/gui/src/widgets/wallpaper/collections.rs
-#, rust-format
-msgid "Edit {name}"
-msgstr ""
-
-#: crates/gui/src/widgets/wallpaper/collections.rs
-#, rust-format
-msgid "{count} picture"
-msgid_plural "{count} pictures"
-msgstr[0] ""
-msgstr[1] ""
 
 #: crates/gui/src/widgets/wallpaper/collections.rs
 msgid "Add Pictures"
@@ -19208,44 +19214,12 @@ msgid ""
 msgstr ""
 
 #: crates/gui/src/widgets/wallpaper/collections.rs
-msgid "Also when sway starts"
-msgstr ""
-
-#: crates/gui/src/widgets/wallpaper/collections.rs
-msgid "Add Pictures…"
-msgstr ""
-
-#: crates/gui/src/widgets/wallpaper/collections.rs
-msgid "Add Folder…"
-msgstr ""
-
-#: crates/gui/src/widgets/wallpaper/collections.rs
-msgid "Delete Collection…"
-msgstr ""
-
-#: crates/gui/src/widgets/wallpaper/collections.rs
-msgid "Every…"
-msgstr ""
-
-#: crates/gui/src/widgets/wallpaper/collections.rs
-msgid "days"
-msgstr ""
-
-#: crates/gui/src/widgets/wallpaper/collections.rs
-msgid "Unit"
-msgstr ""
-
-#: crates/gui/src/widgets/wallpaper/collections.rs
-msgid "Pictures of the collection"
-msgstr ""
-
-#: crates/gui/src/widgets/wallpaper/collections.rs
-msgid "Needs systemd. Without it, pictures change only at login."
-msgstr ""
-
-#: crates/gui/src/widgets/wallpaper/collections.rs
-msgid "Once per calendar day, after midnight or at the first login of a day"
-msgstr ""
+#: crates/gui/src/widgets/wallpaper/pictures.rs
+#, rust-format
+msgid "{count} picture"
+msgid_plural "{count} pictures"
+msgstr[0] ""
+msgstr[1] ""
 
 #: crates/gui/src/widgets/wallpaper/collections.rs
 msgid "shuffled"
@@ -19257,6 +19231,10 @@ msgstr ""
 
 #: crates/gui/src/widgets/wallpaper/collections.rs
 msgid "at login"
+msgstr ""
+
+#: crates/gui/src/widgets/wallpaper/collections.rs
+msgid "never changes"
 msgstr ""
 
 #: crates/gui/src/widgets/wallpaper/collections.rs
@@ -19280,28 +19258,6 @@ msgid_plural "every {count} minutes"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/gui/src/widgets/wallpaper/collections.rs
-msgid "All Collections"
-msgstr ""
-
-#: crates/gui/src/widgets/wallpaper/collections.rs
-msgid "Show Sway Things Photos"
-msgstr ""
-
-#: crates/gui/src/widgets/wallpaper/collections.rs
-#, rust-format
-msgid "Show {name}"
-msgstr ""
-
-#: crates/gui/src/widgets/wallpaper/collections.rs
-msgid "Remove from Collection"
-msgstr ""
-
-#: crates/gui/src/widgets/wallpaper/collections.rs
-#, rust-format
-msgid "Remove {name} from the collection"
-msgstr ""
-
 #: crates/gui/src/widgets/wallpaper/colors.rs
 msgid "Other Color…"
 msgstr ""
@@ -19319,17 +19275,15 @@ msgid "Tile"
 msgstr ""
 
 #: crates/gui/src/widgets/wallpaper/mod.rs
+msgid "Previous Picture"
+msgstr ""
+
+#: crates/gui/src/widgets/wallpaper/mod.rs
 msgid "Next Picture"
 msgstr ""
 
 #: crates/gui/src/widgets/wallpaper/mod.rs
 msgid "Use Default"
-msgstr ""
-
-#: crates/gui/src/widgets/wallpaper/mod.rs
-msgid ""
-"No collections yet. A collection is a set of pictures and folders whose "
-"pictures take turns."
 msgstr ""
 
 #: crates/gui/src/widgets/wallpaper/mod.rs
@@ -19354,12 +19308,111 @@ msgid ""
 "which may cover the one set here. To use this page, remove that line."
 msgstr ""
 
+#: crates/gui/src/widgets/wallpaper/open.rs
+msgid "Done"
+msgstr ""
+
+#: crates/gui/src/widgets/wallpaper/open.rs
+msgid "Pictures of the collection"
+msgstr ""
+
+#: crates/gui/src/widgets/wallpaper/open.rs
+#: crates/gui/src/widgets/wallpaper/photos.rs
+msgid "All Collections"
+msgstr ""
+
+#: crates/gui/src/widgets/wallpaper/open.rs
+msgid "Add pictures, or drop them here"
+msgstr ""
+
+#: crates/gui/src/widgets/wallpaper/open.rs
+msgid ""
+"Drag the pictures to sort them. Take the tick of one away to leave it out."
+msgstr ""
+
+#: crates/gui/src/widgets/wallpaper/open.rs
+msgid "Take the tick of a picture away to leave it out"
+msgstr ""
+
+#: crates/gui/src/widgets/wallpaper/open.rs
+msgid "Add Pictures…"
+msgstr ""
+
+#: crates/gui/src/widgets/wallpaper/open.rs
+msgid "Add Folder…"
+msgstr ""
+
+#: crates/gui/src/widgets/wallpaper/open.rs
+msgid "Delete Collection…"
+msgstr ""
+
+#: crates/gui/src/widgets/wallpaper/open.rs
+#, rust-format
+msgid "{name} takes turns"
+msgstr ""
+
+#: crates/gui/src/widgets/wallpaper/open.rs
+msgid "Takes turns"
+msgstr ""
+
+#: crates/gui/src/widgets/wallpaper/open.rs
+msgid "Remove from Collection"
+msgstr ""
+
+#: crates/gui/src/widgets/wallpaper/open.rs
+#, rust-format
+msgid "Remove {name} from the collection"
+msgstr ""
+
+#: crates/gui/src/widgets/wallpaper/options.rs
+msgid "After an interval"
+msgstr ""
+
+#: crates/gui/src/widgets/wallpaper/options.rs
+msgid "days"
+msgstr ""
+
+#: crates/gui/src/widgets/wallpaper/options.rs
+msgid "Unit"
+msgstr ""
+
+#: crates/gui/src/widgets/wallpaper/options.rs
+msgid "Changing it later needs systemd"
+msgstr ""
+
+#: crates/gui/src/widgets/wallpaper/options.rs
+#, rust-format
+msgid "Options of {name}"
+msgstr ""
+
 #: crates/gui/src/widgets/wallpaper/photos.rs
 msgid "Download"
 msgstr ""
 
 #: crates/gui/src/widgets/wallpaper/photos.rs
 msgid "Remove Downloaded Photos…"
+msgstr ""
+
+#: crates/gui/src/widgets/wallpaper/photos.rs
+msgid "Download…"
+msgstr ""
+
+#: crates/gui/src/widgets/wallpaper/photos.rs
+#, rust-format
+msgid "Download {name}"
+msgstr ""
+
+#: crates/gui/src/widgets/wallpaper/photos.rs
+#, rust-format
+msgid "{count} photo · {megabytes} MB"
+msgid_plural "{count} photos · {megabytes} MB"
+msgstr[0] ""
+msgstr[1] ""
+
+#. TRANSLATORS: Who took a wallpaper photo.
+#: crates/gui/src/widgets/wallpaper/photos.rs
+#, rust-format
+msgid "Photo by {photographer}"
 msgstr ""
 
 #. TRANSLATORS: The credit of a wallpaper photo: its title and who took it.
@@ -19370,18 +19423,6 @@ msgstr ""
 
 #: crates/gui/src/widgets/wallpaper/photos.rs
 msgid "Saved in"
-msgstr ""
-
-#: crates/gui/src/widgets/wallpaper/photos.rs
-#, rust-format
-msgid "{count} photo · {megabytes} MB"
-msgid_plural "{count} photos · {megabytes} MB"
-msgstr[0] ""
-msgstr[1] ""
-
-#: crates/gui/src/widgets/wallpaper/photos.rs
-#, rust-format
-msgid "Download {name}"
 msgstr ""
 
 #: crates/gui/src/widgets/wallpaper/photos.rs
@@ -19444,6 +19485,10 @@ msgid "Remove the downloaded photos?"
 msgstr ""
 
 #: crates/gui/src/widgets/wallpaper/pictures.rs
+msgid "All Folders"
+msgstr ""
+
+#: crates/gui/src/widgets/wallpaper/pictures.rs
 msgid "Choose Folder…"
 msgstr ""
 
@@ -19453,17 +19498,20 @@ msgid "Use {folder}"
 msgstr ""
 
 #: crates/gui/src/widgets/wallpaper/pictures.rs
+msgid "Add to Collection"
+msgstr ""
+
+#: crates/gui/src/widgets/wallpaper/pictures.rs
+msgid "New collection"
+msgstr ""
+
+#: crates/gui/src/widgets/wallpaper/pictures.rs
+msgid "New Collection"
+msgstr ""
+
+#: crates/gui/src/widgets/wallpaper/pictures.rs
 #, rust-format
 msgid "{folder} can't be read: {error}"
-msgstr ""
-
-#: crates/gui/src/widgets/wallpaper/pictures.rs
-msgid "All"
-msgstr ""
-
-#: crates/gui/src/widgets/wallpaper/pictures.rs
-#, rust-format
-msgid "No pictures in {folder}"
 msgstr ""
 
 #: crates/gui/src/widgets/wallpaper/pictures.rs
@@ -19483,15 +19531,16 @@ msgstr ""
 msgid "Display {number}, {name}"
 msgstr ""
 
-#. TRANSLATORS: What a display shows: one picture, from {folder}.
+#. TRANSLATORS: Where the picture a display shows is, {folder} like ~/Pictures.
 #: crates/gui/src/widgets/wallpaper/preview.rs
 #, rust-format
-msgid "Picture · {folder}"
+msgid "Picture in {folder}"
 msgstr ""
 
+#. TRANSLATORS: What a display shows: a picture of the collection {name}.
 #: crates/gui/src/widgets/wallpaper/preview.rs
 #, rust-format
-msgid "Collection · now {picture}"
+msgid "Collection {name}"
 msgstr ""
 
 #: crates/gui/src/widgets/wallpaper/preview.rs
@@ -19501,7 +19550,11 @@ msgstr ""
 #. TRANSLATORS: What a display shows: one color, {color} like #285577.
 #: crates/gui/src/widgets/wallpaper/preview.rs
 #, rust-format
-msgid "Color · {color}"
+msgid "Color {color}"
+msgstr ""
+
+#: crates/gui/src/widgets/wallpaper/preview.rs
+msgid "Stays until you pick something else"
 msgstr ""
 
 #: crates/gui/src/widgets/wallpaper/preview.rs
@@ -19529,6 +19582,52 @@ msgstr ""
 
 #: crates/gui/src/widgets/wallpaper/preview.rs
 msgid "Use the Same Wallpaper"
+msgstr ""
+
+#: crates/gui/src/widgets/wallpaper/preview.rs
+msgid "Stays until you pick another picture"
+msgstr ""
+
+#: crates/gui/src/widgets/wallpaper/preview.rs
+msgid "Next picture at login"
+msgstr ""
+
+#: crates/gui/src/widgets/wallpaper/preview.rs
+msgid "Next picture tomorrow"
+msgstr ""
+
+#: crates/gui/src/widgets/wallpaper/preview.rs
+#, rust-format
+msgid "Next picture in {count} minute"
+msgid_plural "Next picture in {count} minutes"
+msgstr[0] ""
+msgstr[1] ""
+
+#: crates/gui/src/widgets/wallpaper/preview.rs
+#, rust-format
+msgid "Next picture in {count} hour"
+msgid_plural "Next picture in {count} hours"
+msgstr[0] ""
+msgstr[1] ""
+
+#: crates/gui/src/widgets/wallpaper/preview.rs
+#, rust-format
+msgid "Next picture in {count} day"
+msgid_plural "Next picture in {count} days"
+msgstr[0] ""
+msgstr[1] ""
+
+#: crates/gui/src/widgets/wallpaper/rows.rs
+msgid "Show All"
+msgstr ""
+
+#: crates/gui/src/widgets/wallpaper/rows.rs
+#, rust-format
+msgid "Show all pictures of {name}"
+msgstr ""
+
+#: crates/gui/src/widgets/wallpaper/rows.rs
+msgid "More pictures"
 msgstr ""
 
 #: crates/gui/src/widgets/welcome.rs

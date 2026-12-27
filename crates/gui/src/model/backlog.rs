@@ -108,7 +108,10 @@ fn is_same_setting(one: &Op, other: &Op) -> bool {
 
 /// Whether `op` asked for twice is to be done twice.
 fn counts_each_time(op: &Op) -> bool {
-    matches!(op, Op::Session(SessionOp::NextPicture(_)))
+    matches!(
+        op,
+        Op::Session(SessionOp::NextPicture(_) | SessionOp::PreviousPicture(_))
+    )
 }
 
 /// Whether what comes after `op` may work with other settings than what came before it.

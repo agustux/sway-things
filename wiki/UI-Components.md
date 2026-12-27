@@ -73,7 +73,8 @@ The page header and footer, setting row, grouped row and slider with its default
 
 A control changes its shape instead of being swapped for another one. All of them jump without animations.
 
-- **Check box** (`Check`): the tick draws itself and runs out the same way.
+- **Check box** (`Check`): the tick draws itself and runs out the same way. `Check::alone` has no text beside it, such
+  as on the corner of a picture.
 - **Radio button** (`Radio`): one of a group, of which exactly one is on. The arrow keys only go from one to the next,
   Space or Enter picks.
 - **Pressed button** (`Toggle`): a picture that stays pressed while it is on, such as _Mute_ beside a volume.
@@ -179,6 +180,9 @@ A control changes its shape instead of being swapped for another one. All of the
   or Space picks. Two pictures are at least 12 px apart. `tile::titled` is a card with a name and a line about it below
   the picture: the ring goes around the picture, the line of the focus around the card. With `tile::keep_shape` a
   picture grows with its place and keeps its shape. `tile::pick` marks one or none, and `tile::is_picked` tells.
+- **A row of pictures** (`Shelf` around the `gtk::FlowBox`): one line that goes on sideways, however many there are. A
+  touchpad, Shift and the wheel, and the arrow keys move it. A button at each end is there only while there is more that
+  way, and goes on by what is seen. `bring` scrolls to a picture.
 - **A filter** (`tip::chip`): its tick opens beside its name.
 - **What stays in view** (`Pinned`): the head of a page, such as a preview, stays at the top while the rest scrolls away
   below it. A head that takes more than a quarter of the page scrolls along. What gets the focus is never left behind

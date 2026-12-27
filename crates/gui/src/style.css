@@ -362,49 +362,71 @@ st-page .st-wallpaper-swatch {
   border: 1px solid var(--st-edge);
 }
 
-/* The mark of a folder on its first picture, a pill like a badge */
-st-page .st-wallpaper-folder {
-  margin: 6px;
-  padding: 4px;
-  border-radius: 999px;
-  background-color: var(--st-overlay);
-  color: var(--st-text);
-}
-
-/* The tile of the Sway Things photos, before they are downloaded */
-st-page .st-wallpaper-offer {
-  background-color: var(--st-control);
-}
-
 /* A picture that can't be read: its icon, dimmed, on the background color */
 st-page .st-wallpaper-unreadable {
   opacity: 0.55;
 }
 
-st-page .st-wallpaper-chips > flowboxchild {
-  padding: 0;
-}
-
-/* The button on the corner of a picture or collection, that removes or opens it: small, dark
-   (osd), so it shows on any picture */
-st-page .st-wallpaper-mark {
-  margin: 6px;
+/* The small buttons on the corners of a picture, dark (osd), so they show on any picture. They
+   are seen while the pointer or the focus is on it. */
+st-page .st-wallpaper-mark,
+st-page .st-wallpaper-mark > button {
   min-width: 24px;
   min-height: 24px;
   padding: 0;
 }
 
-/* The parts of an open collection */
+st-page .st-wallpaper-corner {
+  margin: 6px;
+  opacity: 0;
+  transition: opacity var(--st-state);
+}
+
+st-page checkbutton.st-wallpaper-corner {
+  background-color: var(--st-card);
+  border-radius: 8px;
+  border-spacing: 0;
+  min-height: 0;
+  padding: 5px;
+}
+
+st-page flowboxchild:hover .st-wallpaper-corner,
+st-page flowboxchild:focus-within .st-wallpaper-corner,
+st-page flowboxchild.st-left-out .st-wallpaper-corner,
+st-page menubutton.st-wallpaper-corner:checked {
+  opacity: 1;
+}
+
+/* A picture its collection leaves out */
+st-page flowboxchild.st-left-out picture {
+  opacity: 0.35;
+}
+
+/* Where files can be dropped now */
+st-page .st-wallpaper-shelf:drop(active) {
+  border-radius: var(--st-control-radius);
+  box-shadow: 0 0 0 2px var(--st-ink);
+}
+
+st-page .st-wallpaper-options {
+  padding: 12px;
+}
+
+st-page .st-wallpaper-menu-title {
+  margin: 4px 10px;
+}
+
+st-page .st-wallpaper-name {
+  font-weight: 600;
+}
+
+/* The parts of the panel of the photos */
 st-page .st-wallpaper-row {
   padding: 12px 4px;
 }
 
 st-page .st-wallpaper-row:first-child {
   padding-top: 0;
-}
-
-st-page .st-wallpaper-every {
-  padding-top: 12px;
 }
 
 st-page .st-wallpaper-row:not(:last-child) {

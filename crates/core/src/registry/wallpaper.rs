@@ -45,7 +45,9 @@ pub const COLLECTION: &str = "wallpaper.collection";
 pub const FOLDER: &str = "app.wallpaper_folder";
 /// The pictures and folders of a collection, with `~/` for the home folder.
 pub const PICTURES: &str = "collection.pictures";
-/// When the next picture is shown: `login`, `daily` or `interval`.
+/// The pictures the collection has, but doesn't show, with `~/` for the home folder.
+pub const LEFT_OUT: &str = "collection.left_out";
+/// When the next picture is shown: `login`, `daily`, `interval` or `never`.
 pub const CHANGE: &str = "collection.change";
 /// The minutes between two pictures, for `interval`.
 pub const INTERVAL: &str = "collection.interval";
@@ -64,6 +66,7 @@ const CHANGE_CHOICES: &[Choice] = &[
     Choice::new("login", msg!("At login")),
     Choice::new("daily", msg!("Daily")),
     Choice::new("interval", msg!("After the interval")),
+    Choice::new("never", msg!("Never")),
 ];
 
 const ORDER_CHOICES: &[Choice] = &[
@@ -212,12 +215,17 @@ fn collection_settings() -> Vec<Setting> {
             .keywords(&[msg!("collection"), msg!("pictures"), msg!("folder")])
             .scope(Scope::PerCollection)
             .build(),
+        Setting::list(LEFT_OUT, Page::Wallpaper, &[])
+            .section(msg!("Collections"))
+            .title(msg!("Left out"))
+            .subtitle(msg!("Pictures of the collection that don’t take turns"))
+            .keywords(&[msg!("collection"), msg!("pictures")])
+            .scope(Scope::PerCollection)
+            .build(),
         Setting::choice(CHANGE, Page::Wallpaper, "daily", CHANGE_CHOICES)
             .section(msg!("Collections"))
             .title(msg!("Change picture"))
-            .subtitle(msg!(
-                "When the next picture of the collection shows, and always at login"
-            ))
+            .subtitle(msg!("When the next picture of the collection shows"))
             .keywords(&[msg!("collection"), msg!("daily"), msg!("interval")])
             .scope(Scope::PerCollection)
             .build(),

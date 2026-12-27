@@ -57,9 +57,11 @@ first in the editor. A line that runs `sway-things` itself isn't one.
 ## Wallpaper collections
 
 `crates/core/src/wallpaper/` holds the collections: named sets of pictures and folders (a folder adds the pictures in
-it, read each time) with when the picture changes (`login`, `daily`, `interval` with the minutes) and the order
-(`shuffle` never shows the same picture twice in a row; `in_order`). An output shows one when `wallpaper.collection`
-names it.
+it, read each time) with when the picture changes (`login`, `daily`, `interval` with the minutes, `never`), the order
+(`shuffle` never shows the same picture twice in a row; `in_order`) and the pictures it leaves out
+(`collection.left_out`), which stay in it but don't take turns. Sorting (`Collection::moved`) stores every picture on
+its own before the folders, so a picture that comes later is the last one. An output shows one when
+`wallpaper.collection` names it.
 
 - **The link:** the `bg` line of such an output names a symbolic link in `$XDG_STATE_HOME/sway-things/wallpaper/`
   (`all`, or `output-<identifier>` with the identifier escaped like `systemd-escape` does, since it comes from the
@@ -72,8 +74,12 @@ names it.
 - **Changing:** `wallpaper::next` moves the link on and sends the output's `bg` command again; for every output it sends
   the commands of the outputs with a background of their own after it, since `output *` at runtime replaces theirs.
   `wallpaper::show_picture` does the same for a chosen picture of the collection, or the first picture of one of its
-  folders by name (`first_picture`), read on the blocking pool; the collection goes on from there. The front ends reach
-  them and `wallpaper::login` through the applier's session (`sessions_mut().wallpaper()`, a `wallpaper::Cycle`).
+  folders by name (`first_picture`), read on the blocking pool; the collection goes on from there, at the time it would
+  have. `previous` goes back: in order to the picture before, shuffled to the one shown before, from a list of the last
+  50 in `wallpaper/before/` (`before.rs`). The front ends reach them and `wallpaper::login` through the applier's
+  session (`sessions_mut().wallpaper()`, a `wallpaper::Cycle`).
+- **What comes next:** `wallpaper::outlook` says when the next picture comes (for an interval, from
+  `systemctl --user list-timers`) and whether there is one to go on or back to.
 - **No daemon:** while any output shows a collection, `20-output.conf` ends with one `exec sway-things hook wallpaper`,
   which names no output, so no identifier of a screen reaches the shell that runs the line. For each output with a
   collection, it changes the picture if its time has come (at every login for `login`; for `daily` once the local date,
@@ -111,19 +117,19 @@ This is the one network access of Sway Things ([rule 7](../CONTRIBUTING.md#engin
 - **The CLI:** `sway-things wallpaper download` needs neither the settings nor sway. It says how many photos and
   megabytes it fetches to which folder and asks on the terminal, unless `--yes`; without a terminal it refuses. It names
   each photo that failed and keeps the others.
-- **The page:** until the collection _Sway Things_ exists, the Collections tab ends with its tile, marked for download,
-  with the number and size of the photos. Opened, a download panel takes the place of the collections: how many photos
-  there are and their size from github.com, or how many are on disk, the folder they are saved in, _Download_ and
+- **The page:** until the collection _Sway Things_ exists, the Collections tab ends with a row that offers it, with the
+  number and size of the photos. _Download…_ opens a download panel, which takes the place of the collections: how many
+  photos there are and their size from github.com, or how many are on disk, the folder they are saved in, _Download_ and
   _Remove Downloaded Photos…_ (asks first). Which are on disk is checked off the main context. _Download_ shows the
   progress per photo in the panel, then adds the collection _Sway Things_ with the download folder as its member and
   opens it, unless a collection by that name exists; the folder is read each time, so photos of a later tag join it. The
-  folder stays in the collection _Sway Things_ (`photos::is_fixed`, by its path, with `~/` or without): its tile there
-  has no remove button, while the user's own pictures and folders in it can be removed as in any other. _Remove
+  folder stays in the collection _Sway Things_ (`photos::is_fixed`, by its path, with `~/` or without): it has no button
+  there that takes it out, while the user's own pictures and folders in it can be removed as in any other. _Remove
   Downloaded Photos…_ is the way to take the photos away. Nothing is shown as a wallpaper until the user picks the
   collection. Photos that failed are named in the panel, and _Download_ tries them again. When a later release brings
   photos that aren't on disk, the open collection offers _Download N New Photos_. A downloaded photo shown on a display
-  names its title and photographer in the line below, and so does its tooltip in the grid. Without curl, _Download_ is
-  off and its tooltip says it needs curl.
+  names its title and photographer in the lines below, and so does its tooltip. Without curl, _Download_ is off and its
+  tooltip says it needs curl.
 
 ## Apps and autostart
 

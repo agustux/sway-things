@@ -9,12 +9,15 @@
 //!   on the Displays canvas.
 //!   _Same wallpaper on all displays_ edits the values for every output; switched off, a click on
 //!   a tile picks the display whose values are edited.
-//! - What the edited display shows (a picture, a collection or a color) and where it comes from,
-//!   _Next Picture_ for a collection, _Use Default_, the fit and the background color.
-//! - Three tabs to pick from, each with its button beside the tabs: the pictures of the wallpaper
-//!   folder (`app.wallpaper_folder`, else `~/Pictures`) with its subfolders as chips, after the
-//!   _Default_ tile, and the folder's menu; the settings and pictures of the open collection above
-//!   the collections; and colors.
+//! - What the edited display shows (a picture, a collection or a color), who took it, where it
+//!   comes from and until when it stays; the buttons to the previous and the next picture of a
+//!   collection, _Use Default_, the fit and the background color.
+//! - Three tabs to pick from, each with its button beside the tabs: a row for the wallpaper folder
+//!   (`app.wallpaper_folder`, else `~/Pictures`), which begins with the _Default_ tile, and one for
+//!   each subfolder, with the folder's menu; a row per collection, or the open one; and colors.
+//!
+//! Nothing on the page moves when a picture is picked: every text about it has its line, and what
+//! can't be used is off, not gone.
 //!
 //! The default of a display is what it shows once Sway Things stores no wallpaper for it
 //! ([`Fallback`]): for one display, what all of them show if Sway Things stores that; else the
@@ -27,7 +30,8 @@
 //!
 //! This module holds what the parts share: the state of the page ([`Ui`]) and the small widget
 //! helpers. The parts are `preview`, `stage` (the area its tiles stand in), `pictures`,
-//! `collections`, `colors`, `notices`, and `images`, which reads the pictures off the main thread.
+//! `collections`, `open` (one of them), `options`, `rows`, `colors`, `notices`, and `images`, which
+//! reads the pictures off the main thread.
 
 use std::cell::{Cell, RefCell};
 use std::path::PathBuf;
@@ -38,8 +42,8 @@ use sway_things_core::command::Color;
 use sway_things_core::registry::wallpaper::{COLOR, FILL, IMAGE};
 use sway_things_core::registry::{Registry, Value};
 use sway_things_core::sway_outputs::Output;
-use sway_things_core::wallpaper::{CHANGE, COLLECTION, Collection, INTERVAL, ORDER, PICTURES};
-use sway_things_ui::{Scene, Segments, Switch, Unfold, tile};
+use sway_things_core::wallpaper::{COLLECTION, KEYS};
+use sway_things_ui::{Scene, Segments, Switch, tile};
 
 use crate::i18n::{Msg, msg, tr, trf};
 use crate::model::Model;
@@ -53,9 +57,12 @@ mod collections;
 mod colors;
 mod images;
 mod notices;
+mod open;
+mod options;
 mod photos;
 mod pictures;
 mod preview;
+mod rows;
 mod shown;
 mod stage;
 
@@ -108,9 +115,6 @@ type Listing = Vec<(Option<String>, PathBuf)>;
 /// What the _Default_ tile shows: a picture, the color behind it, and where both come from.
 type Default = (Option<PathBuf>, Color, String);
 
-/// A collection with the pictures in it.
-type Filled = (Collection, Vec<PathBuf>);
-
 /// The Wallpaper page's body.
 pub fn page(model: &Model) -> gtk::Box {
     let ui = Ui::new(model);
@@ -133,14 +137,14 @@ pub fn page(model: &Model) -> gtk::Box {
     });
     let weak = Rc::downgrade(&ui);
     model.connect_failed(move |_, key, _, message| {
-        let ours = [
-            IMAGE, FILL, COLOR, COLLECTION, PICTURES, CHANGE, INTERVAL, ORDER,
-        ];
-        if let (Some(ui), true) = (weak.upgrade(), ours.contains(&key)) {
+        let ours = [IMAGE, FILL, COLOR, COLLECTION];
+        let is_ours = ours.contains(&key) || KEYS.contains(&key);
+        if let (Some(ui), true) = (weak.upgrade(), is_ours) {
             ui.error.set_text(message);
             ui.error.set_visible(true);
         }
     });
+    ui.follow_time();
     // The widgets live as long as the page; the shared parts as long as the widgets.
     body.connect_destroy(move |_| drop(Rc::clone(&ui)));
     body
@@ -193,25 +197,6 @@ enum Fallback {
     Sway,
 }
 
-/// What an output shows, as the page names it with an icon.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Kind {
-    Picture,
-    Collection,
-    Color,
-}
-
-impl Kind {
-    /// The icon of the kind, before the name of what an output shows and on its tile.
-    fn icon(self) -> &'static str {
-        match self {
-            Self::Picture => "image-x-generic-symbolic",
-            Self::Collection => "view-grid-symbolic",
-            Self::Color => "color-select-symbolic",
-        }
-    }
-}
-
 /// The parts of the page and what it shows.
 struct Ui {
     model: Model,
@@ -220,31 +205,24 @@ struct Ui {
     notices: gtk::Box,
     same: Switch,
     preview: stage::Stage,
-    /// What the edited output shows: its kind as an icon, its name, the kind with where it is,
-    /// and for a collection its pictures and when they change.
-    kind: gtk::Image,
+    /// What the edited output shows: its name, who took it with where it comes from, and until
+    /// when it stays. Each is a single line that is always there, so nothing below moves.
     title: gtk::Label,
     detail: gtk::Label,
-    more: gtk::Label,
-    /// Where what the edited output shows comes from, while it is the default.
-    origin: gtk::Label,
+    until: gtk::Label,
     /// Why the edited output's picture can't be shown, if it can't.
     warning: gtk::Label,
+    previous: gtk::Button,
     next: gtk::Button,
     use_default: gtk::Button,
     fits: Segments,
     color: ColorPick,
     folder_button: gtk::MenuButton,
-    chips: gtk::FlowBox,
-    pictures: gtk::FlowBox,
-    pictures_empty: gtk::Label,
-    /// The Collections tab: the collections, or the open one.
+    folders: pictures::Folders,
+    /// The Collections tab: the rows of the collections, or the open one.
     views: Scene,
-    /// All collections.
-    overview: gtk::Box,
-    collections: gtk::FlowBox,
-    collections_empty: gtk::Label,
-    editor: Editor,
+    rows: collections::Rows,
+    editor: open::Open,
     /// The Sway Things wallpaper photos.
     photos: photos::Photos,
     colors: gtk::FlowBox,
@@ -256,35 +234,16 @@ struct Ui {
     open: RefCell<Option<String>>,
     /// The folder whose pictures are listed, and its pictures with their subfolders.
     listed: RefCell<Option<(PathBuf, Listing)>>,
-    /// The subfolder the pictures are filtered by.
-    chip: RefCell<Option<String>>,
     /// What the _Default_ tile shows, and where it comes from.
     shown_default: RefCell<Option<Default>>,
-    /// The pictures of the grid, in order.
-    shown_pictures: RefCell<Vec<PathBuf>>,
-    /// The collections of the grid with their pictures, in order.
-    shown_collections: RefCell<Vec<Filled>>,
+    /// The picture the edited output showed when the page was brought to the model.
+    shown_picture: RefCell<Option<PathBuf>>,
+    /// Counts the questions about what comes next, so only the answer to the last one counts.
+    asked: Cell<u32>,
     /// The picture of the edited output whose readability is checked.
     checked: RefCell<Option<PathBuf>>,
     /// Set while the widgets are brought to the model, so their signals change nothing.
     syncing: Cell<bool>,
-}
-
-/// The settings and pictures of the open collection.
-struct Editor {
-    page: gtk::Box,
-    back: gtk::Button,
-    name: gtk::Label,
-    changes: Segments,
-    /// The row of the interval, while the pictures change after one.
-    every: Unfold,
-    interval: gtk::SpinButton,
-    unit: gtk::DropDown,
-    orders: Segments,
-    count: gtk::Label,
-    members: gtk::FlowBox,
-    /// The collection `members` show, and its entries in order.
-    shown: RefCell<(String, Vec<String>)>,
 }
 
 impl Ui {
@@ -298,19 +257,14 @@ impl Ui {
 
         let same = Switch::new();
         let preview = stage::Stage::default();
-        let kind = gtk::Image::from_icon_name(Kind::Picture.icon());
-        kind.set_valign(gtk::Align::Start);
-        kind.set_accessible_role(gtk::AccessibleRole::Presentation);
-        kind.add_css_class("st-wallpaper-kind");
-        let title = label("st-wallpaper-title");
-        title.add_css_class("heading");
-        let detail = label(style::DIM);
-        let more = label(style::DIM);
-        let origin = label(style::DIM);
+        let title = one_line("st-heading");
+        title.add_css_class("st-wallpaper-title");
+        let detail = one_line(style::DIM);
+        let until = one_line(style::DIM);
         let warning = label("st-wallpaper-warning");
         warning.set_visible(false);
-        let next = gtk::Button::with_label(tr(msg!("Next Picture")));
-        next.set_valign(gtk::Align::Center);
+        let previous = step("go-previous-symbolic", tr(msg!("Previous Picture")));
+        let next = step("go-next-symbolic", tr(msg!("Next Picture")));
         let use_default = gtk::Button::with_label(tr(msg!("Use Default")));
         use_default.set_valign(gtk::Align::Center);
         let fits = segments(tr(msg!("Fit")), &FITS.each_ref().map(|(_, name)| tr(*name)));
@@ -320,58 +274,39 @@ impl Ui {
             .set_tooltip_text(Some(tr(msg!("Background color"))));
 
         let folder_button = gtk::MenuButton::new();
-        let chips = gtk::FlowBox::new();
-        chips.set_selection_mode(gtk::SelectionMode::None);
-        chips.set_column_spacing(6);
-        chips.set_row_spacing(6);
-        chips.set_max_children_per_line(12);
-        chips.add_css_class("st-wallpaper-chips");
-        let pictures = grid(tr(msg!("Pictures")), PER_ROW);
-        let pictures_empty = label(style::DIM);
-        let collections = grid(tr(msg!("Collections")), PER_ROW);
-        let collections_empty = label(style::DIM);
-        collections_empty.set_text(tr(msg!(
-            "No collections yet. A collection is a set of pictures and folders whose pictures \
-             take turns."
-        )));
         let colors = grid(tr(msg!("Colors")), 12);
 
-        let ui = Rc::new(Self {
+        let photos = photos::Photos::new();
+        let ui = Rc::new_cyclic(|ui| Self {
             model: model.clone(),
             body,
             error,
             notices,
             same,
             preview,
-            kind,
             title,
             detail,
-            more,
-            origin,
+            until,
             warning,
+            previous,
             next,
             use_default,
             fits,
             color,
             folder_button,
-            chips,
-            pictures,
-            pictures_empty,
+            folders: pictures::Folders::new(),
             views: Scene::default(),
-            overview: gtk::Box::new(gtk::Orientation::Vertical, 14),
-            collections,
-            collections_empty,
-            editor: Editor::new(),
-            photos: photos::Photos::new(),
+            rows: collections::Rows::new(&photos),
+            editor: open::Open::new(ui),
+            photos,
             colors,
             separate: Cell::new(None),
             selected: RefCell::new(None),
             open: RefCell::new(None),
             listed: RefCell::new(None),
-            chip: RefCell::new(None),
             shown_default: RefCell::new(None),
-            shown_pictures: RefCell::new(Vec::new()),
-            shown_collections: RefCell::new(Vec::new()),
+            shown_picture: RefCell::new(None),
+            asked: Cell::new(0),
             checked: RefCell::new(None),
             syncing: Cell::new(false),
         });
@@ -385,7 +320,7 @@ impl Ui {
             .append(&message::wrap(message::Kind::Error, &self.error));
         self.body.append(&self.notices);
         self.body.append(&self.current_card());
-        self.editor_page();
+        self.open_page();
         self.photos_panel();
         self.body.append(&self.tabs());
     }
@@ -446,15 +381,11 @@ impl Ui {
         self.model.set(key, target.as_deref(), value);
     }
 
-    /// Stores `value` for `key` of the open collection.
-    fn set_open(&self, key: &'static str, value: Value) {
-        if self.syncing.get() {
-            return;
-        }
-        let open = self.open.borrow().clone();
-        if let Some(name) = open {
+    /// Stores `value` for `key` of the collection `name`, unless the control follows the model.
+    fn set_of(&self, name: &str, key: &'static str, value: Value) {
+        if !self.syncing.get() {
             self.error.set_visible(false);
-            self.model.set(key, Some(&name), value);
+            self.model.set(key, Some(name), value);
         }
     }
 
@@ -611,33 +542,27 @@ fn label(class: &str) -> gtk::Label {
     label
 }
 
-/// A title with a dim line below it; the line is left out when empty.
-fn text_block(title: &str, subtitle: &str) -> gtk::Box {
-    let block = gtk::Box::new(gtk::Orientation::Vertical, 2);
-    block.set_hexpand(true);
-    block.set_valign(gtk::Align::Center);
-    let heading = label("heading");
-    heading.set_text(title);
-    block.append(&heading);
-    if !subtitle.is_empty() {
-        let line = label(style::DIM);
-        line.set_text(subtitle);
-        block.append(&line);
-    }
-    block
+/// A text on a single line, whatever its length.
+fn one_line(class: &str) -> gtk::Label {
+    let label = gtk::Label::builder()
+        .xalign(0.0)
+        .ellipsize(gtk::pango::EllipsizeMode::End)
+        .build();
+    label.add_css_class(class);
+    label
 }
 
-/// A line of an open collection: a title, a dim line below it and its control, which goes below
-/// both in a narrow window.
-fn line(title: &str, subtitle: &str, control: &impl IsA<gtk::Widget>) -> gtk::Box {
-    let line = gtk::Box::new(gtk::Orientation::Horizontal, 0);
-    line.set_layout_manager(Some(crate::widgets::RowLayout::default()));
-    line.append(&text_block(title, subtitle));
-    line.append(control);
-    line
+/// The button to the picture before or after, with `icon`, called `name`.
+fn step(icon: &str, name: &str) -> gtk::Button {
+    let button = gtk::Button::from_icon_name(icon);
+    button.add_css_class("image-button");
+    button.set_valign(gtk::Align::Center);
+    button.set_tooltip_text(Some(name));
+    button.update_property(&[gtk::accessible::Property::Label(name)]);
+    button
 }
 
-/// A part of an open collection around `content`, with a line below it.
+/// A part of the panel of the photos around `content`, with a line below it.
 fn row(content: &impl IsA<gtk::Widget>) -> gtk::Box {
     let row = gtk::Box::new(gtk::Orientation::Vertical, 0);
     row.add_css_class("st-wallpaper-row");
