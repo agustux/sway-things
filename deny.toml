@@ -28,13 +28,16 @@ unused-allowed-license = "allow"
 [licenses.private]
 ignore = true
 
-# Unmaintained, not vulnerable: zbus 6 merged these crates into itself, but it needs Rust 1.89 and the MSRV is 1.85,
-# so zbus 5 still depends on them. Drop the ignores once the MSRV allows zbus 6.
+# The first three are unmaintained, not vulnerable: zbus 6 merged these crates into itself, but it needs Rust 1.89 and the
+# MSRV is 1.85, so zbus 5 still depends on them. Drop the ignores once the MSRV allows zbus 6.
 [advisories]
 ignore = [
   { id = "RUSTSEC-2026-0370", reason = "zvariant is unmaintained, merged into zbus 6, which needs Rust 1.89" },
   { id = "RUSTSEC-2026-0371", reason = "zbus_names is unmaintained, merged into zbus 6, which needs Rust 1.89" },
   { id = "RUSTSEC-2026-0372", reason = "zvariant_derive is unmaintained, merged into zbus 6, which needs Rust 1.89" },
+  # A vulnerability: another program on the same computer can cut the app off from D-Bus with one message, but can't
+  # read or change anything. No zbus 5 has the fix.
+  { id = "RUSTSEC-2026-0724", reason = "fixed only in zbus 6.9, which needs Rust 1.89" },
 ]
 
 [bans]
