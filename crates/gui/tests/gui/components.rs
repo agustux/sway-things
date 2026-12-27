@@ -1337,6 +1337,13 @@ fn check_choices() -> Outcome {
     )?;
     let picked = with_class::<gtk::Widget>(&modes, "st-picked");
     ensure(picked.len() == 1, &format!("{} ticks", picked.len()))?;
+    let in_effect = picked.first().and_then(gtk::Widget::parent);
+    ensure(
+        run_until(ARRIVES, || {
+            in_effect.as_ref().is_some_and(gtk::Widget::is_focus)
+        }),
+        "the list doesn't open at the choice in effect",
+    )?;
     button.emit_clicked();
     settle(&window)?;
     field.grab_focus();
