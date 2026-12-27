@@ -505,6 +505,16 @@ impl Model {
                     self.emit_failed(COLLECTION, output.as_deref(), &error.text().translated());
                 }
             }
+            (SessionOp::PreviousPicture(output), _) => {
+                let shown = applier
+                    .sessions_mut()
+                    .wallpaper()
+                    .previous(output.as_deref())
+                    .await;
+                if let Err(error) = shown {
+                    self.emit_failed(COLLECTION, output.as_deref(), &error.text().translated());
+                }
+            }
             (SessionOp::ShowPicture(output, entry), _) => {
                 let shown = applier
                     .sessions_mut()

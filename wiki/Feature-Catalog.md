@@ -256,7 +256,7 @@ filter, ICC profile) · 🟡 custom modes / modelines · 🟡 show which profile
 - [x] 🟢 Image per output or for all outputs (`output * bg`)
 - [x] 🟢 Fill mode: fill / fit / stretch / center / tile
 - [x] 🟢 Solid color background
-- [x] 🟢 Folder browser with thumbnails (`~/Pictures` by default, subfolders as filters)
+- [x] 🟢 Folder browser with thumbnails (`~/Pictures` by default, a row for each subfolder)
 - [x] 🟢 Preview of the displays as laid out, one or all edited at a time, in the same arrangement and look as on the
       Displays page
 - [x] 🟢 "Managed externally" detection when a custom wallpaper script runs (handover)
@@ -264,7 +264,10 @@ filter, ICC profile) · 🟡 custom modes / modelines · 🟡 show which profile
       _Reset Page_
 - [x] 🟢 Warning for a picture that can't be read (no gdk-pixbuf loader for WebP and others)
 - [x] 🟡 Collections: named sets of pictures and folders whose pictures take turns at login, daily (with the local date,
-      at midnight) or after an interval, shuffled or in order (systemd user timer, no daemon)
+      at midnight), after an interval or never, shuffled or in order (systemd user timer, no daemon)
+- [x] 🟢 A row of pictures per collection, a click shows one; back and forth between them; when the next one comes
+- [x] 🟢 A collection renamed, sorted by dragging, with single pictures left out; pictures added from their folder or
+      dropped on it
 - [x] 🟡 The Sway Things wallpaper photos: downloaded on a click (or `sway-things wallpaper download`) from the photo
       repository, checked by SHA-256, as the collection "Sway Things"; new photos of a later release offered in the open
       collection

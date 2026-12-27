@@ -1,9 +1,10 @@
 // SPDX-FileCopyrightText: 2026 Sway Things contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! The Pictures tab: the _Default_ tile, then the pictures of the wallpaper folder, with its
-//! subfolders as chips, and the folder's button to choose another.
+//! The Pictures tab: a row for the wallpaper folder, which begins with the _Default_ tile, one for
+//! each of its subfolders, and the folder's button to choose another.
 
+use std::cell::RefCell;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
@@ -11,16 +12,57 @@ use gtk::prelude::*;
 use gtk::{gio, glib};
 use sway_things_core::registry::wallpaper::{FOLDER, IMAGE};
 use sway_things_core::registry::{Registry, Value};
-use sway_things_core::wallpaper::{self, EXTENSIONS};
-use sway_things_ui::Toggle;
+use sway_things_core::wallpaper::{self, Collection, EXTENSIONS};
 use sway_things_ui::tile::{pick, picks_one};
-use sway_things_ui::tip::chip;
+use sway_things_ui::{Scene, appear};
 
 use super::colors::solid;
 use super::images::frame;
-use super::{Listing, Look, MAX_PICTURES, Ui, index, shaped};
-use crate::i18n::{msg, tr, trf};
+use super::open::back_button;
+use super::rows::{Row, picture_tile, shape_for_row};
+use super::{Listing, Look, MAX_PICTURES, PER_ROW, Ui, grid, index, label, one_line, shaped};
+use crate::i18n::{msg, msg_plural, ntrf, tr, trf};
+use crate::style;
 use crate::widgets::setting_row::tilde;
+
+/// The rows of the folders, or all pictures of the one that is open.
+pub(super) struct Folders {
+    scene: Scene,
+    overview: gtk::Box,
+    list: gtk::Box,
+    /// Why the folder can't be read, or that it has no pictures.
+    problem: gtk::Label,
+    /// The row of each subfolder after that of the folder itself (`None`).
+    pub(super) rows: RefCell<Vec<(Option<String>, Rc<Row>)>>,
+    page: gtk::Box,
+    back: gtk::Button,
+    name: gtk::Label,
+    tiles: gtk::FlowBox,
+    /// The pictures of `tiles`, in order.
+    pictures: RefCell<Vec<PathBuf>>,
+    /// The row whose folder is open.
+    open: RefCell<Option<Rc<Row>>>,
+}
+
+impl Folders {
+    pub(super) fn new() -> Self {
+        let problem = label(style::DIM);
+        problem.set_visible(false);
+        Self {
+            scene: Scene::default(),
+            overview: gtk::Box::new(gtk::Orientation::Vertical, 14),
+            list: gtk::Box::new(gtk::Orientation::Vertical, 22),
+            problem,
+            rows: RefCell::default(),
+            page: gtk::Box::new(gtk::Orientation::Vertical, 14),
+            back: back_button(tr(msg!("All Folders"))),
+            name: one_line("st-heading"),
+            tiles: grid(tr(msg!("Pictures")), PER_ROW),
+            pictures: RefCell::default(),
+            open: RefCell::default(),
+        }
+    }
+}
 
 impl Ui {
     /// The folder's name, with a menu to choose another folder or go back to the pictures
@@ -67,28 +109,155 @@ impl Ui {
         self.folder_button.clone()
     }
 
-    /// The subfolder chips and the pictures of the folder.
-    pub(super) fn pictures_tab(self: &Rc<Self>) -> gtk::Box {
-        let tab = gtk::Box::new(gtk::Orientation::Vertical, 10);
-        tab.append(&self.chips);
-        tab.append(&self.pictures);
-        tab.append(&self.pictures_empty);
+    /// A row for the folder and for each of its subfolders, or all pictures of one.
+    pub(super) fn pictures_tab(self: &Rc<Self>) -> Scene {
+        let folders = &self.folders;
+        folders.overview.append(&folders.list);
+        folders.overview.append(&folders.problem);
+        let head = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+        head.append(&folders.back);
+        head.append(&folders.name);
+        folders.page.append(&head);
+        folders.page.append(&folders.tiles);
         let weak = Rc::downgrade(self);
-        picks_one(&self.pictures, move |child| {
+        picks_one(&folders.tiles, move |child| {
             let Some(ui) = weak.upgrade() else { return };
-            if is_default(child) {
-                ui.use_default();
-                return;
-            }
-            // The pictures come after the default.
-            let picture = index(child)
-                .and_then(|index| index.checked_sub(1))
-                .and_then(|index| ui.shown_pictures.borrow().get(index).cloned());
+            let picture = index(child).and_then(|at| ui.folders.pictures.borrow().get(at).cloned());
             if let Some(picture) = picture {
                 ui.pick_picture(&picture);
             }
         });
-        tab
+        let weak = Rc::downgrade(self);
+        folders.back.connect_clicked(move |_| {
+            if let Some(ui) = weak.upgrade() {
+                ui.close_folder();
+            }
+        });
+        folders.scene.change_to(&folders.overview);
+        folders.scene.clone()
+    }
+
+    /// Shows all pictures of `subfolder`, or of the folder itself.
+    fn open_folder(self: &Rc<Self>, subfolder: Option<&str>) {
+        let folders = &self.folders;
+        // At least as high as the rows, so the page doesn't move under the pointer.
+        let least = folders.scene.height_request().max(folders.scene.height());
+        folders.scene.set_height_request(least);
+        let name = subfolder.map_or_else(|| self.folder_name(), str::to_owned);
+        folders.name.set_text(&name);
+        let pictures = self.pictures_of(subfolder);
+        folders.tiles.remove_all();
+        for picture in &pictures {
+            folders.tiles.append(&self.folder_tile(picture));
+        }
+        folders.pictures.replace(pictures);
+        let rows = folders.rows.borrow();
+        let row = rows.iter().find(|(name, _)| name.as_deref() == subfolder);
+        folders.open.replace(row.map(|(_, row)| Rc::clone(row)));
+        drop(rows);
+        self.select_picture(self.target().as_deref());
+        folders.scene.change_to(&folders.page);
+        folders.back.grab_focus();
+    }
+
+    /// Goes back to the rows, to that of the folder that was open.
+    fn close_folder(&self) {
+        let folders = &self.folders;
+        folders.scene.set_height_request(-1);
+        folders.scene.change_to(&folders.overview);
+        if let Some(row) = folders.open.take() {
+            row.all.grab_focus();
+        }
+    }
+
+    /// The listed pictures of `subfolder`, or those of the folder itself.
+    fn pictures_of(&self, subfolder: Option<&str>) -> Vec<PathBuf> {
+        let listed = self.listed.borrow();
+        listed
+            .iter()
+            .flat_map(|(_, pictures)| pictures.iter())
+            .filter(|(sub, _)| sub.as_deref() == subfolder)
+            .map(|(_, picture)| picture.clone())
+            .collect()
+    }
+
+    /// The tile of `picture`, with the button that adds it to a collection.
+    fn folder_tile(self: &Rc<Self>, picture: &Path) -> gtk::FlowBoxChild {
+        let add = gtk::MenuButton::builder()
+            .icon_name("list-add-symbolic")
+            .halign(gtk::Align::End)
+            .tooltip_text(tr(msg!("Add to Collection")))
+            .build();
+        add.add_css_class("osd");
+        add.add_css_class("st-wallpaper-mark");
+        let weak = Rc::downgrade(self);
+        let path = picture.to_path_buf();
+        // Made once it is needed: there is one for each picture.
+        add.set_create_popup_func(move |button| {
+            if let Some(ui) = weak.upgrade() {
+                button.set_popover(Some(&ui.add_menu(&path)));
+            }
+        });
+        let credit = self.photos.credit(picture);
+        picture_tile(picture, credit.as_deref(), &[add.upcast_ref()])
+    }
+
+    /// The collections to add `picture` to, and a new one.
+    fn add_menu(self: &Rc<Self>, picture: &Path) -> gtk::Popover {
+        let items = gtk::Box::new(gtk::Orientation::Vertical, 0);
+        let title = one_line(style::DIM);
+        title.set_text(tr(msg!("Add to Collection")));
+        title.add_css_class("st-wallpaper-menu-title");
+        items.append(&title);
+        let popover = gtk::Popover::builder()
+            .child(&items)
+            .has_arrow(false)
+            .build();
+        appear(&popover);
+        let collections: Vec<Collection> = self
+            .model
+            .state()
+            .map(|state| {
+                let names = Collection::names(&state);
+                names
+                    .iter()
+                    .map(|name| Collection::load(&state, name))
+                    .collect()
+            })
+            .unwrap_or_default();
+        let home = glib::home_dir();
+        let add = |label: &str, name: String, is_there: bool| {
+            let item = gtk::Button::with_label(label);
+            crate::widgets::menu::style_item(&item);
+            item.set_sensitive(!is_there);
+            let weak = Rc::downgrade(self);
+            let path = picture.to_path_buf();
+            let popover = popover.downgrade();
+            item.connect_clicked(move |_| {
+                if let Some(popover) = popover.upgrade() {
+                    popover.popdown();
+                }
+                if let Some(ui) = weak.upgrade() {
+                    ui.add_to(&name, std::slice::from_ref(&path));
+                }
+            });
+            items.append(&item);
+        };
+        for collection in &collections {
+            let turns = collection.pictures(Some(&home));
+            let is_there = turns.iter().any(|other| other == picture);
+            add(&collection.name, collection.name.clone(), is_there);
+        }
+        let taken = |name: &String| collections.iter().any(|one| one.name == *name);
+        let new = tr(msg!("New collection")).to_owned();
+        let numbered = (2..).map(|number| format!("{new} {number}"));
+        let free = std::iter::once(new.clone())
+            .chain(numbered)
+            .find(|name| !taken(name));
+        if let Some(name) = free {
+            add(tr(msg!("New Collection")), name, false);
+        }
+        popover
     }
 
     /// The folder whose pictures are offered: the preference, else `~/Pictures`.
@@ -105,6 +274,15 @@ impl Ui {
         preference.unwrap_or_else(pictures_folder)
     }
 
+    /// The name of the folder.
+    fn folder_name(&self) -> String {
+        let folder = self.folder();
+        folder.file_name().map_or_else(
+            || folder.display().to_string(),
+            |name| name.to_string_lossy().into_owned(),
+        )
+    }
+
     /// Whether a wallpaper folder of its own is stored, in place of the pictures folder.
     fn has_own_folder(&self) -> bool {
         self.model
@@ -115,11 +293,7 @@ impl Ui {
     /// Lists the folder's pictures again if the folder changed.
     pub(super) fn refresh_folder(self: &Rc<Self>) {
         let folder = self.folder();
-        let name = folder.file_name().map_or_else(
-            || folder.display().to_string(),
-            |name| name.to_string_lossy().into_owned(),
-        );
-        self.folder_button.set_label(&name);
+        self.folder_button.set_label(&self.folder_name());
         self.folder_button.set_tooltip_text(Some(&tilde(&folder)));
         let same = self
             .listed
@@ -130,10 +304,8 @@ impl Ui {
             return;
         }
         self.listed.replace(Some((folder.clone(), Vec::new())));
-        self.chip.replace(None);
-        self.pictures.remove_all();
-        self.chips.remove_all();
-        self.pictures_empty.set_visible(false);
+        self.close_folder();
+        self.folders.problem.set_visible(false);
         let weak = Rc::downgrade(self);
         glib::spawn_future_local(async move {
             let listed = {
@@ -147,103 +319,104 @@ impl Ui {
             match listed {
                 Ok(Ok(pictures)) => {
                     ui.listed.replace(Some((folder, pictures)));
-                    ui.fill_chips();
-                    ui.fill_pictures();
+                    ui.fill_folders();
                 }
                 Ok(Err(error)) => {
-                    ui.pictures_empty.set_text(&trf(
+                    ui.folders.problem.set_text(&trf(
                         msg!("{folder} can't be read: {error}"),
                         &[("folder", &tilde(&folder)), ("error", &error)],
                     ));
-                    ui.pictures_empty.set_visible(true);
+                    ui.folders.problem.set_visible(true);
                 }
                 Err(_) => {}
             }
         });
     }
 
-    /// _All_ and a chip for each subfolder with pictures.
-    pub(super) fn fill_chips(self: &Rc<Self>) {
-        self.chips.remove_all();
-        let subfolders: Vec<String> = {
+    /// A row for the folder, which begins with the default, and one for each subfolder with
+    /// pictures.
+    fn fill_folders(self: &Rc<Self>) {
+        let folders = &self.folders;
+        while let Some(child) = folders.list.first_child() {
+            folders.list.remove(&child);
+        }
+        let subfolders: Vec<Option<String>> = {
             let listed = self.listed.borrow();
-            let mut names: Vec<String> = listed
-                .iter()
-                .flat_map(|(_, pictures)| pictures.iter().filter_map(|(sub, _)| sub.clone()))
-                .collect();
+            let mut names: Vec<Option<String>> = vec![None];
+            for (_, pictures) in listed.iter() {
+                names.extend(pictures.iter().map(|(sub, _)| sub.clone()));
+            }
             names.dedup();
             names
         };
-        self.chips.set_visible(!subfolders.is_empty());
-        let all = chip(tr(msg!("All")));
-        all.set_active(true);
-        self.add_chip(&all, None);
-        for name in subfolders {
-            let chip = chip(&name);
-            chip.set_group(Some(&all));
-            self.add_chip(&chip, Some(name));
-        }
-    }
-
-    /// Adds `chip`, which shows only the pictures of `subfolder`, or all of them.
-    fn add_chip(self: &Rc<Self>, chip: &Toggle, subfolder: Option<String>) {
-        self.chips.append(chip);
-        let weak = Rc::downgrade(self);
-        chip.connect_toggled(move |button| {
-            if let (Some(ui), true) = (weak.upgrade(), button.is_active()) {
-                ui.chip.replace(subfolder.clone());
-                ui.fill_pictures();
-            }
-        });
-    }
-
-    /// The pictures of the folder, or of the chosen subfolder.
-    pub(super) fn fill_pictures(self: &Rc<Self>) {
-        self.pictures.remove_all();
         let target = self.target();
-        self.pictures.append(&self.default_tile(target.as_deref()));
-        let chip = self.chip.borrow().clone();
-        let pictures: Vec<PathBuf> = self
-            .listed
-            .borrow()
-            .iter()
-            .flat_map(|(_, pictures)| pictures.iter())
-            .filter(|(sub, _)| chip.is_none() || *sub == chip)
-            .map(|(_, picture)| picture.clone())
-            .collect();
-        for picture in &pictures {
-            let tile = picture_tile(picture);
-            // A downloaded photo names its title and photographer below the path.
-            if let Some(credit) = self.photos.credit(picture) {
-                tile.set_tooltip_text(Some(&format!("{}\n{credit}", tilde(picture))));
-            }
-            self.pictures.append(&tile);
-        }
-        if pictures.is_empty() {
-            let folder = self.folder();
-            self.pictures_empty.set_text(&trf(
-                msg!("No pictures in {folder}"),
-                &[("folder", &tilde(&folder))],
+        let mut rows = Vec::new();
+        for subfolder in subfolders {
+            let name = subfolder.clone().unwrap_or_else(|| self.folder_name());
+            let row = Rc::new(Row::new(&name, &[]));
+            let pictures = self.pictures_of(subfolder.as_deref());
+            row.about.set_text(&ntrf(
+                msg_plural!("{count} picture", "{count} pictures"),
+                pictures.len(),
+                &[("count", &pictures.len())],
             ));
+            let default = subfolder
+                .is_none()
+                .then(|| self.default_tile(target.as_deref()));
+            row.fill(&pictures, default.as_ref(), |picture| {
+                self.folder_tile(picture)
+            });
+            let weak = Rc::downgrade(self);
+            let of = subfolder.clone();
+            row.all.connect_clicked(move |_| {
+                if let Some(ui) = weak.upgrade() {
+                    ui.open_folder(of.as_deref());
+                }
+            });
+            let (weak, of) = (Rc::downgrade(self), Rc::downgrade(&row));
+            picks_one(&row.tiles, move |child| {
+                let (Some(ui), Some(row)) = (weak.upgrade(), of.upgrade()) else {
+                    return;
+                };
+                if is_default(child) {
+                    ui.use_default();
+                    return;
+                }
+                let before = usize::from(starts_with_default(&row));
+                let picture = index(child)
+                    .and_then(|at| at.checked_sub(before))
+                    .and_then(|at| row.pictures.borrow().get(at).cloned());
+                if let Some(picture) = picture {
+                    ui.pick_picture(&picture);
+                }
+            });
+            folders.list.append(&row.whole);
+            rows.push((subfolder, row));
         }
-        self.pictures_empty.set_visible(pictures.is_empty());
-        self.shown_pictures.replace(pictures);
+        folders.rows.replace(rows);
         self.select_picture(target.as_deref());
     }
 
-    /// Puts the _Default_ tile for `target` first in the grid, in place of the one there.
+    /// Puts the _Default_ tile for `target` first in the row of the folder, in place of the one
+    /// there.
     pub(super) fn refresh_default(&self, target: Option<&str>) {
-        let first = self.pictures.child_at_index(0).filter(is_default);
         let (picture, color) = self.fallback_look(target);
         let shown = (picture, color, self.fallback_origin(target));
         // The tile stays if it says the same, with its focus and its ring.
-        if first.is_some() && self.shown_default.borrow().as_ref() == Some(&shown) {
+        if self.shown_default.borrow().as_ref() == Some(&shown) {
             return;
         }
-        if let Some(first) = first {
-            self.pictures.remove(&first);
+        let rows = self.folders.rows.borrow();
+        let Some((_, row)) = rows.first() else {
+            return;
+        };
+        if let Some(first) = row.tiles.child_at_index(0).filter(is_default) {
+            row.tiles.remove(&first);
         }
-        self.pictures.insert(&self.default_tile(target), 0);
+        let tile = self.default_tile(target);
+        shape_for_row(&tile);
+        row.tiles.insert(&tile, 0);
+        drop(rows);
         self.shown_default.replace(Some(shown));
     }
 
@@ -269,28 +442,30 @@ impl Ui {
         tile
     }
 
-    /// Selects the picture `target` shows in the grid: the default while Sway Things stores no
+    /// Marks the picture `target` shows, wherever it is: the default while Sway Things stores no
     /// wallpaper for it.
     pub(super) fn select_picture(&self, target: Option<&str>) {
-        if self.own_keys(target).is_empty() {
-            let default = self.pictures.child_at_index(0).filter(is_default);
-            pick(&self.pictures, default.as_ref());
-            return;
-        }
+        let is_default = self.own_keys(target).is_empty();
         let current = match self.look(target) {
-            Look::Picture(image) => Some(wallpaper::expand(&image, Some(&glib::home_dir()))),
-            Look::Collection(..) | Look::Color => None,
+            Look::Picture(image) if !is_default => {
+                Some(wallpaper::expand(&image, Some(&glib::home_dir())))
+            }
+            _ => None,
         };
-        let index = current.and_then(|current| {
-            self.shown_pictures
-                .borrow()
-                .iter()
-                .position(|picture| *picture == current)
+        for (_, row) in self.folders.rows.borrow().iter() {
+            let before = usize::from(starts_with_default(row));
+            let at = current.as_deref().and_then(|current| row.position(current));
+            let default = (is_default && before == 1).then_some(0);
+            row.mark(at.map(|at| at + before).or(default));
+        }
+        let at = current.and_then(|current| {
+            let pictures = self.folders.pictures.borrow();
+            pictures.iter().position(|picture| *picture == current)
         });
-        let child = index
-            .and_then(|index| i32::try_from(index + 1).ok())
-            .and_then(|index| self.pictures.child_at_index(index));
-        pick(&self.pictures, child.as_ref());
+        let child = at
+            .and_then(|at| i32::try_from(at).ok())
+            .and_then(|at| self.folders.tiles.child_at_index(at));
+        pick(&self.folders.tiles, child.as_ref());
     }
 
     /// Shows `picture` on the edited output.
@@ -326,15 +501,9 @@ fn is_default(child: &gtk::FlowBoxChild) -> bool {
     child.widget_name() == DEFAULT
 }
 
-/// A picture of the folder in the grid; its path shows on hover.
-pub(super) fn picture_tile(picture: &Path) -> gtk::FlowBoxChild {
-    let name = picture
-        .file_name()
-        .map(|name| name.to_string_lossy().into_owned())
-        .unwrap_or_default();
-    let tile = shaped(&frame(Some(picture)), &name);
-    tile.set_tooltip_text(Some(&tilde(picture)));
-    tile
+/// Whether the pictures of `row` come after the _Default_ tile.
+fn starts_with_default(row: &Row) -> bool {
+    row.tiles.child_at_index(0).as_ref().is_some_and(is_default)
 }
 
 /// The pictures folder of the user (XDG), else `~/Pictures`.
@@ -354,11 +523,12 @@ pub(super) fn picture_filter() -> gtk::FileFilter {
 }
 
 /// The pictures of `folder` and of its subfolders, one level down, each with the name of its
-/// subfolder; at most [`MAX_PICTURES`].
+/// subfolder; at most [`MAX_PICTURES`] of each.
 pub(super) fn list_folder(folder: &Path) -> Result<Listing, String> {
     let mut pictures: Listing = wallpaper::pictures_in(folder)
         .map_err(|error| error.to_string())?
         .into_iter()
+        .take(MAX_PICTURES)
         .map(|picture| (None, picture))
         .collect();
     let mut subfolders: Vec<PathBuf> = std::fs::read_dir(folder)
@@ -378,12 +548,9 @@ pub(super) fn list_folder(folder: &Path) -> Result<Listing, String> {
             .file_name()
             .map(|name| name.to_string_lossy().into_owned());
         let inside = wallpaper::pictures_in(&subfolder).unwrap_or_default();
-        pictures.extend(inside.into_iter().map(|picture| (name.clone(), picture)));
-        if pictures.len() >= MAX_PICTURES {
-            break;
-        }
+        let shown = inside.into_iter().take(MAX_PICTURES);
+        pictures.extend(shown.map(|picture| (name.clone(), picture)));
     }
-    pictures.truncate(MAX_PICTURES);
     Ok(pictures)
 }
 
@@ -394,7 +561,7 @@ mod tests {
     use super::list_folder;
 
     #[test]
-    fn subfolders_become_chips() {
+    fn the_pictures_know_their_subfolder() {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(dir.path().join("b.png"), b"").unwrap();
         std::fs::create_dir(dir.path().join("Holidays")).unwrap();

@@ -205,6 +205,22 @@ The numbered workspaces you reach with `$mod+1` … `$mod+0`, and where they are
   open workspaces are renamed. With the user's own waybar, whose files Sway Things never changes, a format that shows
   the numbers only (`{index}`) gets a note with its file and line and what to put there (`{name}`, or `{index} {name}`).
 
+## Wallpaper
+
+Nothing moves when a picture is picked: every text about it has its line, and a button that has nothing to do is off,
+not gone.
+
+- **What shows now:** below the displays, the name of the picture, who took it with where it comes from, and until when
+  it stays: “Next picture in 12 minutes”, “tomorrow”, “at login”, or until another one is picked. The buttons beside it
+  go back and forth through a collection.
+- **A click on a picture shows it**, wherever it is. The rhythm of its collection stays: the next one comes when it
+  would have come.
+- **Rows:** each folder and each collection is a row of pictures that goes on sideways. “Show All” has all of them, and
+  the way back leads to the same row.
+- **A collection:** its settings are behind _Options_ in its row. In “Show All”, its name can be changed, dragging sorts
+  the pictures while they come in order, and a picture without its tick is left out until it gets the tick back.
+- **Adding:** the + on a picture of a folder puts it into a collection. Files can be dropped on a collection as well.
+
 ## Brightness & Night Light
 
 The page has a live part and a part of settings: the brightness is set at once and nothing of it is stored, like the

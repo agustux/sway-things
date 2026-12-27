@@ -169,6 +169,8 @@ enum SessionOp {
     ReloadBar,
     /// Shows the next picture of the collection of an output, or of every output.
     NextPicture(Option<String>),
+    /// Goes back to the picture before it.
+    PreviousPicture(Option<String>),
     /// Shows a picture of the collection of an output, or of every output, or the first picture
     /// of a folder of it.
     ShowPicture(Option<String>, std::path::PathBuf),
@@ -1081,6 +1083,14 @@ impl Model {
     /// failure is reported for the collection's setting (`failed`).
     pub fn next_picture(&self, output: Option<&str>) {
         self.queue(Op::Session(SessionOp::NextPicture(
+            output.map(str::to_owned),
+        )));
+    }
+
+    /// Goes back to the picture before the current one of the collection of `output` (`None`: every
+    /// output). A failure is reported for the collection's setting (`failed`).
+    pub fn previous_picture(&self, output: Option<&str>) {
+        self.queue(Op::Session(SessionOp::PreviousPicture(
             output.map(str::to_owned),
         )));
     }

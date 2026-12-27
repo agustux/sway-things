@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 //! The Sway Things wallpaper photos on the Collections tab. Until the collection "Sway Things"
-//! exists, the grid ends with its tile, marked for download; opened, the download panel takes
+//! exists, the rows end with one that offers it; opened, the download panel takes
 //! the place of an open collection: how many photos there are and how large, where they are
 //! saved, _Download_ and the progress, and _Remove Downloaded Photos…_ for photos on disk. Once
 //! they are downloaded, the collection opens like any other, and offers _Download
@@ -19,15 +19,14 @@ use sway_things_core::registry::Value;
 use sway_things_core::wallpaper::photos::{self, COLLECTION_NAME, Failure, Index, Photo};
 use sway_things_core::wallpaper::{Collection, PICTURES};
 
-use super::collections::back_button;
-use super::{TILE, Ui, label, row};
+use super::open::back_button;
+use super::{Ui, label, row};
 use crate::i18n::{msg, msg_plural, ntrf, tr, trf};
 use crate::style;
 use crate::widgets::dialog::{is_confirmed, window_of};
 use crate::widgets::setting_row::tilde;
 use sway_things_ui::Meter;
 use sway_things_ui::ask::Weight;
-use sway_things_ui::tile;
 
 /// The parts of the page for the photos.
 pub(super) struct Photos {
@@ -35,6 +34,8 @@ pub(super) struct Photos {
     /// their collection doesn't exist, or while they download.
     pub(super) panel: gtk::Box,
     pub(super) back: gtk::Button,
+    /// Opens the panel, in the row that offers the photos.
+    open: gtk::Button,
     detail: gtk::Label,
     activity: gtk::Box,
     progress: Meter,
@@ -80,10 +81,17 @@ impl Photos {
         let update = gtk::Button::new();
         update.set_valign(gtk::Align::Center);
         update.set_visible(false);
+        let open = gtk::Button::with_label(tr(msg!("Download…")));
+        open.set_valign(gtk::Align::Center);
+        open.update_property(&[gtk::accessible::Property::Label(&trf(
+            msg!("Download {name}"),
+            &[("name", &COLLECTION_NAME)],
+        ))]);
         let source = Index::builtin().ok().zip(photos::folder());
         Self {
             panel,
-            back: back_button(),
+            back: back_button(tr(msg!("All Collections"))),
+            open,
             detail,
             activity,
             progress,
@@ -98,10 +106,50 @@ impl Photos {
         }
     }
 
+    /// The row that offers the photos, while their collection doesn't exist: the name, the count
+    /// and size, and `open`, which opens the panel.
+    pub(super) fn offer(&self) -> Option<gtk::Box> {
+        let (index, _) = self.source.as_ref()?;
+        let count = index.photos.len();
+        let details = ntrf(
+            msg_plural!(
+                "{count} photo · {megabytes} MB",
+                "{count} photos · {megabytes} MB"
+            ),
+            count,
+            &[
+                ("count", &count),
+                ("megabytes", &photos::megabytes(index.bytes())),
+            ],
+        );
+        let title = super::one_line("st-heading");
+        title.set_text(COLLECTION_NAME);
+        let about = super::one_line(style::DIM);
+        about.set_text(&details);
+        let texts = gtk::Box::new(gtk::Orientation::Vertical, 2);
+        texts.set_hexpand(true);
+        texts.append(&title);
+        texts.append(&about);
+        let row = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+        row.append(&texts);
+        row.append(&self.open);
+        Some(row)
+    }
+
     /// The photo of the index that `path` is, once downloaded.
     pub(super) fn photo_at(&self, path: &Path) -> Option<&Photo> {
         let (index, folder) = self.source.as_ref()?;
         index.photo_at(folder, path)
+    }
+
+    /// "Photo by Jane Doe", for a downloaded photo at `path`.
+    pub(super) fn author(&self, path: &Path) -> Option<String> {
+        let photo = self.photo_at(path)?;
+        Some(trf(
+            // TRANSLATORS: Who took a wallpaper photo.
+            msg!("Photo by {photographer}"),
+            &[("photographer", &photo.photographer)],
+        ))
     }
 
     /// "Lake · photo by Jane Doe", for a downloaded photo at `path`.
@@ -178,6 +226,12 @@ impl Ui {
             .build();
 
         let weak = Rc::downgrade(self);
+        photos.open.connect_clicked(move |_| {
+            if let Some(ui) = weak.upgrade() {
+                ui.open_collection(COLLECTION_NAME);
+            }
+        });
+        let weak = Rc::downgrade(self);
         photos.download.connect_clicked(move |_| {
             if let Some(ui) = weak.upgrade() {
                 ui.start_download();
@@ -196,35 +250,6 @@ impl Ui {
             }
         });
         self.check_photos();
-    }
-
-    /// The tile of the photos at the end of the collections, while their collection doesn't
-    /// exist: a download mark, the name, the count and size.
-    pub(super) fn photos_tile(&self) -> Option<gtk::FlowBoxChild> {
-        let (index, _) = self.photos.source.as_ref()?;
-        let cover = gtk::CenterBox::new();
-        cover.add_css_class("st-wallpaper-offer");
-        let mark = gtk::Image::from_icon_name("folder-download-symbolic");
-        mark.set_pixel_size(32);
-        cover.set_center_widget(Some(&mark));
-        let count = index.photos.len();
-        let details = ntrf(
-            msg_plural!(
-                "{count} photo · {megabytes} MB",
-                "{count} photos · {megabytes} MB"
-            ),
-            count,
-            &[
-                ("count", &count),
-                ("megabytes", &photos::megabytes(index.bytes())),
-            ],
-        );
-        let card = tile::titled(&cover, COLLECTION_NAME, &details);
-        tile::keep_shape(&card, TILE);
-        let label = trf(msg!("Download {name}"), &[("name", &COLLECTION_NAME)]);
-        card.set_tooltip_text(Some(&label));
-        card.update_property(&[gtk::accessible::Property::Label(&label)]);
-        Some(card)
     }
 
     /// Whether the download panel shows in place of the editor: the photos are open and their
