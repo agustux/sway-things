@@ -15046,6 +15046,22 @@ msgstr ""
 msgid "Refresh rate"
 msgstr ""
 
+#. TRANSLATORS: The title of the row that picks which number a display has: 1, 2, 3.
+#: crates/gui/src/widgets/displays/number.rs
+#: crates/gui/src/widgets/region/language.rs
+msgid "Number"
+msgstr ""
+
+#: crates/gui/src/widgets/displays/number.rs
+msgid ""
+"Workspaces go to the displays in this order. The display that had the number "
+"gets this one’s."
+msgstr ""
+
+#: crates/gui/src/widgets/displays/number.rs
+msgid "Number of the display"
+msgstr ""
+
 #. TRANSLATORS: A display in the tabs of displays: its number and name.
 #: crates/gui/src/widgets/displays/picker.rs
 #, rust-format
@@ -17948,10 +17964,6 @@ msgstr ""
 
 #: crates/gui/src/widgets/region/language.rs
 msgid "Time"
-msgstr ""
-
-#: crates/gui/src/widgets/region/language.rs
-msgid "Number"
 msgstr ""
 
 #: crates/gui/src/widgets/region/language.rs

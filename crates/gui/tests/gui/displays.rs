@@ -4,7 +4,7 @@
 //! The Displays page and the Workspaces map against a stand-in that reports outputs.
 
 use super::*;
-use sway_things_ui::Places;
+use sway_things_ui::{Places, Segments};
 /// A desk: two monitors side by side, the left one with the focus, and a laptop panel that is
 /// off.
 pub(crate) const DESK_OUTPUTS: &str = r#"[
@@ -74,6 +74,10 @@ pub(crate) fn check_displays() -> Vec<(String, Outcome)> {
             check_display_gap(),
         ),
         ("displays: plugged in".to_owned(), check_display_plugged()),
+        (
+            "displays: a number of one's own, also for the workspaces".to_owned(),
+            check_display_number(),
+        ),
         (
             "displays: a scale is sent once, when the control stays still".to_owned(),
             check_display_scale_waits(),
@@ -504,6 +508,73 @@ pub(crate) fn workspace_places(window: &Window) -> Result<Vec<(String, Vec<Strin
     };
     let names = map.names().into_iter().enumerate();
     Ok(names.map(|(place, name)| (name, on(place))).collect())
+}
+
+/// The right display becomes number 1 and the left one gets its number: in the tabs, on the canvas
+/// and on the map of the workspaces, whose first one goes to the right then.
+pub(crate) fn check_display_number() -> Outcome {
+    let sway = with_outputs(&[DESK_OUTPUTS]);
+    let fixture = displays_fixture(
+        &sway,
+        "version = 1\n\n[workspaces]\nplacement = \"round_robin\"\ncount = 4\n",
+    )?;
+    let window = open(&fixture, Page::Displays)?;
+    let (arrangement, picker) = displays(&window)?;
+    let number = |id: &str| picker.number(id);
+    let content = window
+        .content()
+        .ok_or_else(|| "  no content pane".to_owned())?;
+    let says = |numbers: &Segments, index: usize, text: &str| {
+        let option = numbers.option(index);
+        option.is_some_and(|option| {
+            let labels = all::<gtk::Label>(&option);
+            labels.iter().any(|label| label.text() == text)
+        })
+    };
+    let numbers = all::<Segments>(&content)
+        .into_iter()
+        .find(|numbers| says(numbers, 0, "1") && says(numbers, 2, "3"))
+        .ok_or_else(|| "  no row for the number".to_owned())?;
+    ensure(
+        numbers.is_mapped() && numbers.picked() == Some(0),
+        &format!("  the left display is number {:?}", numbers.picked()),
+    )?;
+    // The left display is picked, as it has the focus: it becomes number 2.
+    numbers.pick(1);
+    wait_for_model(&fixture.model)?;
+    let swapped = run_until(Duration::from_secs(5), || {
+        (number(LEFT), number(RIGHT), number(PANEL)) == (Some(2), Some(1), Some(3))
+    });
+    ensure(swapped, "  the numbers aren't swapped")?;
+    ensure(
+        picker.selected().as_deref() == Some(LEFT) && numbers.picked() == Some(1),
+        "  another display is picked now",
+    )?;
+    let shown = arrangement.canvas().numbered();
+    ensure(
+        shown
+            .iter()
+            .any(|(name, number, ..)| name == "DP-5" && *number == 1),
+        &format!("  the tiles say {shown:?}"),
+    )?;
+    window.destroy();
+    let window = open(&fixture, Page::Workspaces)?;
+    let numbers = |list: &[&str]| list.iter().map(|n| (*n).to_owned()).collect::<Vec<_>>();
+    let map = workspace_places(&window)?;
+    ensure(
+        map == [
+            ("1  Samsung".to_owned(), numbers(&["1", "3"])),
+            ("2  Samsung".to_owned(), numbers(&["2", "4"])),
+        ],
+        &format!("  the map shows {map:?}"),
+    )?;
+    let placement = fixture.model.displays().placement().unwrap_or_default();
+    ensure(
+        placement.get("1").map(String::as_str) == Some(RIGHT),
+        &format!("  the workspaces go to {placement:?}"),
+    )?;
+    window.destroy();
+    Ok(())
 }
 
 /// Round robin on the two desk displays (the panel is off): the odd numbers on the left, the

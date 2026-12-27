@@ -198,6 +198,7 @@ kanshi, static `output` lines in our include (no profiles).
 - [x] 🟢 Never without a display: while Sway Things stores anything for a display, a hook at every start and reload of
       sway switches one on if none is
 - [x] 🟢 Identify displays (numbers flashed on each screen)
+- [x] 🟢 A number of one's own for each display, which the workspaces go by
 - [x] 🟡 Mirror one output onto another (`wl-mirror`), with a scaling mode, remembered per combination
 - [x] 🟡 A picture that went comes back by itself, without a daemon: when the app opens and when displays come and go,
       in kanshi's hooks and at each start and reload of sway; `sway-things hook mirror` for a key binding
