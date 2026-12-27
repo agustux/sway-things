@@ -32,6 +32,9 @@ pub(super) enum DisplaysOp {
     /// Puts a workspace on a display, by its name in the settings, in the fixed placement for
     /// the displays connected now, and places them.
     FixPlacement { workspace: String, display: String },
+    /// Makes a display number `number` of those connected now; the one that had it gets the
+    /// number of this one.
+    SetNumber { display: String, number: usize },
     /// While kanshi sets up the displays: has the stored values of the displays follow the
     /// combination connected now ([`outputs::Session::follow_combination`](sway_things_core::outputs::Session::follow_combination)).
     FollowCombination,
@@ -70,10 +73,32 @@ impl DisplaysController {
         Some(workspaces::place(
             workspaces::Rule::of(&core.state),
             &core.outputs,
+            &workspaces::sequence(&core.state, profiles, &core.outputs),
             &mirrors,
             workspaces::count(&core.state),
             &workspaces::fixed(profiles, &core.outputs),
         ))
+    }
+
+    /// The displays by their numbers, the first one being 1: as the user chose them for the
+    /// combination connected now, else from left to right
+    /// ([`workspaces::numbered`]). Empty before the settings are loaded.
+    pub fn numbered(&self) -> Vec<Output> {
+        let core = self.model.imp().core.borrow();
+        let Some(core) = core.as_ref() else {
+            return Vec::new();
+        };
+        let order = workspaces::order(core.profiles.as_ref(), &core.outputs);
+        let displays = workspaces::numbered(&core.outputs, &order);
+        displays.into_iter().cloned().collect()
+    }
+
+    /// Makes the display `display` (by its name in the settings) number `number`.
+    pub fn set_number(&self, display: &str, number: usize) {
+        self.model.queue(Op::Displays(DisplaysOp::SetNumber {
+            display: display.to_owned(),
+            number,
+        }));
     }
 
     /// The display each display of the connected combination mirrors, by name. `None` without
@@ -253,6 +278,19 @@ impl Model {
                 if let Err(error) = applier.sessions_mut().displays().follow_combination().await {
                     self.emit_problem(&trf(
                         msg!("The settings of the displays weren\u{2019}t updated: {error}"),
+                        &[("error", &error.text().translated())],
+                    ));
+                }
+            }
+            DisplaysOp::SetNumber { display, number } => {
+                let changed = applier
+                    .sessions_mut()
+                    .displays()
+                    .set_number(&display, number)
+                    .await;
+                if let Err(error) = changed {
+                    self.emit_problem(&trf(
+                        msg!("The number of the display wasn\u{2019}t changed: {error}"),
                         &[("error", &error.text().translated())],
                     ));
                 }

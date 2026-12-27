@@ -10,9 +10,11 @@ use std::time::Duration;
 use gtk::prelude::*;
 use gtk::{gdk, glib, graphene};
 use sway_things_ui::choices::{previews, side_by_side, width_of};
+use sway_things_ui::places::Thing;
 use sway_things_ui::reorder::drag_picture;
 use sway_things_ui::{
-    Checklist, Pages, Reorder, Room, Segments, Slider, Switch, TurnButton, choices, fades_in,
+    Checklist, Pages, Places, Reorder, Room, Segments, Slider, Switch, TurnButton, choices,
+    fades_in,
 };
 
 use super::item::{card, label, row, section};
@@ -396,10 +398,42 @@ fn comes_and_goes() -> gtk::Box {
     ])
 }
 
+/// Which workspace is on which display.
+fn workspaces(displays: &[&str]) -> gtk::Box {
+    let things: Vec<Thing> = (1..=10)
+        .map(|number| Thing {
+            id: number.to_string(),
+            text: number.to_string(),
+            detail: match number {
+                1 if displays.len() > 2 => "web".to_owned(),
+                5 if displays.len() > 2 => "mail".to_owned(),
+                _ => String::new(),
+            },
+            label: format!("Workspace {number}"),
+            place: (number - 1) % displays.len(),
+        })
+        .collect();
+    let places = Places::new();
+    places.set_hint("Click to send it to the next display, or drag it");
+    let names: Vec<String> = displays.iter().map(|&name| name.to_owned()).collect();
+    places.show(&names, &things);
+    let whole = card(&[]);
+    whole.add_css_class("sample-places");
+    whole.append(&places);
+    whole
+}
+
 /// The sections of the page of the controls.
-pub fn sections() -> [gtk::Box; 7] {
+pub fn sections() -> [gtk::Box; 8] {
     [
         section("Again, and back", &[turns().upcast_ref()]),
+        section(
+            "Workspaces on displays",
+            &[
+                workspaces(&["Samsung", "Built-in"]).upcast_ref(),
+                workspaces(&["Samsung", "Dell", "Built-in"]).upcast_ref(),
+            ],
+        ),
         section("Rows in an order", &[layouts().upcast_ref()]),
         section("From one list to another", &[between().upcast_ref()]),
         section(

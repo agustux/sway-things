@@ -37,6 +37,7 @@
 //! - [`TurnButton`]: a button to do something again or to take it back, whose arrow turns.
 //! - [`Reorder`]: rows that are dragged to another place. [`Room`]: the place for one that comes from
 //!   another list.
+//! - [`Disc`]: a short number on a disc, such as that of a display.
 //! - [`Checklist`]: some of several, in an order of one's own.
 //! - [`Busy`]: the ring of such a wait alone, beside a text.
 //! - [`tokens`] and [`style`]: the colors and sizes of the look, and its stylesheet.
@@ -56,6 +57,7 @@ pub mod color_picker;
 pub mod copy_button;
 pub mod date;
 mod detent;
+mod disc;
 mod drain;
 pub mod field;
 mod folding;
@@ -74,6 +76,7 @@ mod outline;
 pub mod pages;
 pub mod password;
 mod pinned;
+pub mod places;
 mod radio;
 pub mod reorder;
 mod reveal;
@@ -110,6 +113,7 @@ pub use choices::choices;
 pub use code::Code;
 pub use color_picker::ColorPicker;
 pub use date::DatePicker;
+pub use disc::Disc;
 pub use drain::Drain;
 pub use field::Field;
 pub use folding::Folding;
@@ -121,6 +125,7 @@ pub use meter::Meter;
 pub use pages::Pages;
 pub use password::Password;
 pub use pinned::Pinned;
+pub use places::Places;
 pub use radio::Radio;
 pub use reorder::Reorder;
 pub use reveal::reveal;

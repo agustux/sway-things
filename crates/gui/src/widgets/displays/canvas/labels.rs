@@ -9,7 +9,7 @@ use sway_things_core::sway_outputs::{Output, Rect};
 use super::GRIP;
 use super::geometry::percent;
 use crate::i18n::{msg, tr, trf};
-use sway_things_ui::Toggle;
+use sway_things_ui::{Disc, Toggle};
 
 /// The name a tile shows, short and readable: _Built-in_ for a laptop's panel, else the brand of
 /// the make ([`Output::brand`]), else the model, else the connector. The number on the tile tells
@@ -35,18 +35,12 @@ pub(super) fn set_tile_labels(
     rect: Rect,
     off: bool,
 ) {
-    let Some(content) = button.child().and_downcast::<gtk::Box>() else {
+    let Some((shown_number, name, shown_details)) = tile_labels(button) else {
         return;
     };
-    let labels: Vec<gtk::Label> =
-        std::iter::successors(content.first_child(), WidgetExt::next_sibling)
-            .filter_map(|child| child.downcast::<gtk::Label>().ok())
-            .collect();
-    if let [shown_number, name, shown_details] = labels.as_slice() {
-        shown_number.set_text(number);
-        name.set_text(short);
-        shown_details.set_text(details);
-    }
+    shown_number.set_text(number);
+    name.set_text(short);
+    shown_details.set_text(details);
     if off {
         button.add_css_class("st-off");
     } else {
@@ -110,7 +104,7 @@ pub(super) fn fit_labels(
     let size = |label: &gtk::Label| label.create_pango_layout(Some(&label.text())).pixel_size();
     // The tile's padding and border across and down (style.css), and the space between lines.
     let (frame, gap) = (6, 2);
-    let (_, number_height) = size(&number);
+    let number_height = number.measure(gtk::Orientation::Vertical, -1).0;
     let (name_width, name_height) = size(&name);
     // A name that doesn't fit on one line wraps at its spaces; one without spaces would be cut.
     let wraps = name.text().contains(' ') && name_width <= 2 * room;
@@ -148,10 +142,11 @@ pub(super) fn fit_labels(
     }
 }
 
-/// The number, name and details labels of a tile.
-pub(super) fn tile_labels(button: &Toggle) -> Option<(gtk::Label, gtk::Label, gtk::Label)> {
-    let content = button.child().and_downcast::<gtk::Box>()?;
-    let mut labels = std::iter::successors(content.first_child(), WidgetExt::next_sibling)
-        .filter_map(|child| child.downcast::<gtk::Label>().ok());
-    Some((labels.next()?, labels.next()?, labels.next()?))
+/// The number, name and details of a tile.
+pub(super) fn tile_labels(button: &Toggle) -> Option<(Disc, gtk::Label, gtk::Label)> {
+    let number = button.child()?.first_child()?;
+    let name = number.next_sibling()?;
+    let details = name.next_sibling()?;
+    let (name, details) = (name.downcast().ok()?, details.downcast().ok()?);
+    Some((number.downcast().ok()?, name, details))
 }

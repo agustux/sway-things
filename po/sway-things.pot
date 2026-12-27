@@ -10822,7 +10822,7 @@ msgid "Off (sway decides)"
 msgstr ""
 
 #: crates/core/src/registry/workspaces.rs
-msgid "Round robin, left to right"
+msgid "Round robin"
 msgstr ""
 
 #: crates/core/src/registry/workspaces.rs
@@ -10830,11 +10830,23 @@ msgid "A block per display"
 msgstr ""
 
 #: crates/core/src/registry/workspaces.rs
-msgid "All on one display (the laptop's, or the leftmost)"
+msgid "All on one display (the laptop's, or number 1)"
 msgstr ""
 
 #: crates/core/src/registry/workspaces.rs
 msgid "Fixed, as you arrange them"
+msgstr ""
+
+#: crates/core/src/registry/workspaces.rs
+msgid "Left to right"
+msgstr ""
+
+#: crates/core/src/registry/workspaces.rs
+msgid "Right to left"
+msgstr ""
+
+#: crates/core/src/registry/workspaces.rs
+msgid "By number"
 msgstr ""
 
 #: crates/core/src/registry/workspaces.rs crates/gui/src/widgets/page_view.rs
@@ -10866,6 +10878,24 @@ msgstr ""
 
 #: crates/core/src/registry/workspaces.rs
 msgid "round robin"
+msgstr ""
+
+#: crates/core/src/registry/workspaces.rs
+msgid "Order of the displays"
+msgstr ""
+
+#: crates/core/src/registry/workspaces.rs
+msgid ""
+"Where workspace 1 goes, and which display is next. You choose the numbers on "
+"the Displays page."
+msgstr ""
+
+#: crates/core/src/registry/workspaces.rs
+msgid "display number"
+msgstr ""
+
+#: crates/core/src/registry/workspaces.rs
+msgid "first display"
 msgstr ""
 
 #: crates/core/src/registry/workspaces.rs
@@ -12287,6 +12317,11 @@ msgstr ""
 #: crates/gui/src/model/displays.rs
 #, rust-format
 msgid "The settings of the displays weren’t updated: {error}"
+msgstr ""
+
+#: crates/gui/src/model/displays.rs
+#, rust-format
+msgid "The number of the display wasn’t changed: {error}"
 msgstr ""
 
 #: crates/gui/src/model/displays.rs
@@ -15039,6 +15074,22 @@ msgstr ""
 
 #: crates/gui/src/widgets/displays/mod.rs
 msgid "Refresh rate"
+msgstr ""
+
+#. TRANSLATORS: The title of the row that picks which number a display has: 1, 2, 3.
+#: crates/gui/src/widgets/displays/number.rs
+#: crates/gui/src/widgets/region/language.rs
+msgid "Number"
+msgstr ""
+
+#: crates/gui/src/widgets/displays/number.rs
+msgid ""
+"The display that had the number gets this one’s. Workspaces can go by the "
+"numbers too."
+msgstr ""
+
+#: crates/gui/src/widgets/displays/number.rs
+msgid "Number of the display"
 msgstr ""
 
 #. TRANSLATORS: A display in the tabs of displays: its number and name.
@@ -17946,10 +17997,6 @@ msgid "Time"
 msgstr ""
 
 #: crates/gui/src/widgets/region/language.rs
-msgid "Number"
-msgstr ""
-
-#: crates/gui/src/widgets/region/language.rs
 msgid "Money"
 msgstr ""
 
@@ -19660,13 +19707,11 @@ msgid "Put an emoji in front of the name"
 msgstr ""
 
 #: crates/gui/src/widgets/workspaces.rs
-msgid "The displays show here while Sway Things runs in a sway session"
+msgid "Click to send it to the next display, or drag it"
 msgstr ""
 
 #: crates/gui/src/widgets/workspaces.rs
-msgid ""
-"With one display, every workspace is on it. Connect another one to arrange "
-"them."
+msgid "The displays show here while Sway Things runs in a sway session"
 msgstr ""
 
 #: crates/gui/src/widgets/workspaces.rs
@@ -19677,7 +19722,9 @@ msgid ""
 msgstr ""
 
 #: crates/gui/src/widgets/workspaces.rs
-msgid "Click to send it to the next display, or drag it"
+msgid ""
+"With one display, every workspace is on it. Connect another one to arrange "
+"them."
 msgstr ""
 
 #: crates/gui/src/widgets/workspaces.rs

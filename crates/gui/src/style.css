@@ -315,21 +315,9 @@ st-page .st-wallpaper-screen {
   border-radius: 4px;
 }
 
-/* The number of a display on its tile, on the Displays and the Wallpaper page: a pill */
-st-page .st-wallpaper-number {
+/* The number of a display on its picture */
+st-page .st-wallpaper-screen st-disc {
   margin: 6px;
-}
-
-st-page .st-wallpaper-number,
-st-display-canvas .st-display-number {
-  min-width: 18px;
-  min-height: 18px;
-  padding: 0 3px;
-  border-radius: 999px;
-  font-size: 0.8em;
-  font-weight: bold;
-  background-color: var(--st-overlay);
-  color: var(--st-text);
 }
 
 /* The name on a picture: of the collection on a display tile, or Default; opaque, so the
@@ -551,12 +539,6 @@ st-display-canvas > .st-display-grip:hover {
 /* The map of the Workspaces page, below the placement rows */
 .st-workspace-map {
   margin-top: 12px;
-}
-
-/* A display's card on the Workspaces page, with the numbers of its workspaces */
-.st-workspace-card > flowbox > flowboxchild > button {
-  min-width: 24px;
-  padding: 4px 10px;
 }
 
 /* The guide lines while a display is dragged: the accent, like a selection */

@@ -747,12 +747,7 @@ impl Session {
         workspace: &str,
         display: &str,
     ) -> Result<bool, DisplaysError> {
-        self.reread_profiles();
-        // No displays remembered yet: the file is made now. One that can't be read stays as it is.
-        let path = live.state.paths().displays();
-        if self.profiles.is_none() && !path.exists() {
-            self.profiles = Some(Profiles::empty(path));
-        }
+        self.open_profiles(live);
         let (Some(client), Some(profiles)) = (live.client.as_deref_mut(), self.profiles.as_mut())
         else {
             return Err(DisplaysError::NoSession {
@@ -771,37 +766,19 @@ impl Session {
                 crate::outputs::workspaces::Rule::RoundRobin
             },
             &outputs,
+            &crate::outputs::workspaces::sequence(live.state, Some(profiles), &outputs),
             &mirrors,
             crate::outputs::workspaces::count(live.state),
             &crate::outputs::workspaces::fixed(Some(profiles), &outputs),
         );
         placement.insert(workspace.to_owned(), display.to_owned());
-        // Only the placement where a profile of the user's own sets the displays up, so that it
-        // stays what sets them up; else the displays as they are, so that a profile of ours
-        // brings the placement back with them.
-        let theirs = self
-            .kanshi_files
-            .as_ref()
-            .is_some_and(|files| files.sets_up(&outputs));
-        let Some(mut profile) = Profile::stored(&outputs, live.state).map(|profile| {
-            if theirs {
-                profile.placement_only()
-            } else {
-                profile
-            }
-        }) else {
+        let theirs = self.is_theirs(&outputs);
+        let changed = self.change_profile(live, &outputs, theirs, |profile| {
+            profile.set_workspaces(placement);
+        })?;
+        if !changed {
             return Ok(false);
-        };
-        let names: Vec<&str> = profile.combination();
-        if let Some(known) = profiles.of(&names) {
-            profile = known.clone();
         }
-        profile.set_workspaces(placement);
-        profiles.remember(profile);
-        let path = profiles.path().to_owned();
-        profiles
-            .save()
-            .map_err(|source| DisplaysError::Write { path, source })?;
         // The rule becomes fixed, which places them; or it was, and a reload settles the
         // workspaces that aren't open (sway only appends to their displays).
         let fixed = Value::Choice("fixed".to_owned());
@@ -815,6 +792,103 @@ impl Session {
         } else {
             Ok(true)
         }
+    }
+
+    /// Makes the display `name` number `number` of those connected now, and gives its number to the
+    /// one that had this one; remembered for the combination, saved at once. Workspaces
+    /// that are placed by the numbers follow. Says whether anything changed.
+    ///
+    /// # Errors
+    ///
+    /// [`DisplaysError::NoSession`] without a session or profiles, a write error of `displays.toml`,
+    /// and the errors of the IPC.
+    pub async fn set_number(
+        &mut self,
+        live: &mut Live<'_>,
+        name: &str,
+        number: usize,
+    ) -> Result<bool, DisplaysError> {
+        use crate::outputs::workspaces::{Order, Rule, numbered, order, renumbered};
+        self.open_profiles(live);
+        let (Some(client), Some(profiles)) = (live.client.as_deref_mut(), self.profiles.as_ref())
+        else {
+            return Err(DisplaysError::NoSession { key: ENABLED });
+        };
+        let outputs = Outputs::new(&client.outputs().await.map_err(DisplaysError::Ipc)?);
+        let now: Vec<String> = numbered(&outputs, &order(Some(profiles), &outputs))
+            .into_iter()
+            .filter(|output| output.is_connected())
+            .map(|output| output.identifier().to_owned())
+            .collect();
+        let Some(order) = renumbered(&now, name, number) else {
+            return Ok(false);
+        };
+        let theirs = self.is_theirs(&outputs);
+        let changed = self.change_profile(live, &outputs, theirs, |profile| {
+            profile.set_order(order);
+        })?;
+        if changed && Rule::of(live.state).places() && Order::of(live.state) == Order::Number {
+            self.write_profiles_for_kanshi(live).await;
+            self.place_now(live).await?;
+            // sway only appends to the displays of a workspace: a reload settles those that aren't
+            // open.
+            let rule = live.state.get(workspaces::PLACEMENT, None).cloned();
+            if let Some(setting) = live.state.registry().get(workspaces::PLACEMENT) {
+                live.wait_for_reload(setting, None, rule);
+            }
+        }
+        Ok(changed)
+    }
+
+    /// Reads what is remembered of the displays again. Without a file yet, one is made with the
+    /// next change; one that can't be read stays as it is.
+    fn open_profiles(&mut self, live: &Live<'_>) {
+        self.reread_profiles();
+        let path = live.state.paths().displays();
+        if self.profiles.is_none() && !path.exists() {
+            self.profiles = Some(Profiles::empty(path));
+        }
+    }
+
+    /// Whether a profile of the user's own for kanshi sets `outputs` up.
+    fn is_theirs(&self, outputs: &Outputs) -> bool {
+        self.kanshi_files
+            .as_ref()
+            .is_some_and(|files| files.sets_up(outputs))
+    }
+
+    /// Lets `change` change what is remembered for the combination of `outputs`, and saves it. One
+    /// seen for the first time is remembered as its displays are set up, so that a profile of ours
+    /// brings the change back with them, but without them if a profile of the user's own sets them
+    /// up (`theirs`), so that it stays what does. Says whether there is such a combination.
+    fn change_profile(
+        &mut self,
+        live: &Live<'_>,
+        outputs: &Outputs,
+        theirs: bool,
+        change: impl FnOnce(&mut Profile),
+    ) -> Result<bool, DisplaysError> {
+        let Some(profiles) = self.profiles.as_mut() else {
+            return Ok(false);
+        };
+        let Some(stored) = Profile::stored(outputs, live.state) else {
+            return Ok(false);
+        };
+        let known = profiles.of(&stored.combination()).cloned();
+        let mut profile = known.unwrap_or_else(|| {
+            if theirs {
+                stored.placement_only()
+            } else {
+                stored
+            }
+        });
+        change(&mut profile);
+        profiles.remember(profile);
+        let path = profiles.path().to_owned();
+        profiles
+            .save()
+            .map_err(|source| DisplaysError::Write { path, source })?;
+        Ok(true)
     }
 
     /// Writes kanshi's profiles again, after the placement of the workspaces changed: they run
@@ -963,6 +1037,15 @@ impl<'a> DisplaySync<'a> {
         self.session.heal_mirrors(&mut self.live).await
     }
 
+    /// Makes the display `name` number `number`: [`Session::set_number`].
+    ///
+    /// # Errors
+    ///
+    /// Those of [`Session::set_number`].
+    pub async fn set_number(&mut self, name: &str, number: usize) -> Result<bool, DisplaysError> {
+        self.session.set_number(&mut self.live, name, number).await
+    }
+
     /// [`Session::place_now`].
     ///
     /// # Errors
@@ -1028,6 +1111,51 @@ mod tests {
         assert_eq!(sway.commands(), [] as [&str; 0]);
         // The same combination again: nothing more changes.
         assert!(!follow(&mut session, &mut state));
+    }
+
+    /// Two displays, the first one a little further left.
+    const TWO: &str = r#"[
+      {"name": "DP-1", "active": true, "primary": false, "make": "A", "model": "B",
+       "serial": "1", "modes": [], "rect": {"x": 0, "y": 0, "width": 2560, "height": 1440}},
+      {"name": "eDP-1", "active": true, "primary": false, "make": "A", "model": "B",
+       "serial": "2", "modes": [], "rect": {"x": 320, "y": 1440, "width": 1920, "height": 1080}}
+    ]"#;
+
+    #[test]
+    fn a_number_is_swapped_and_remembered_for_the_combination() {
+        let dir = tempfile::tempdir().unwrap();
+        fs::write(dir.path().join("settings.toml"), "version = 1\n").unwrap();
+        let paths = Paths::new(dir.path(), dir.path(), "host").unwrap();
+        let mut state = State::load(Registry::builtin(), paths);
+        let mut session = Session::default();
+        let sway = with_outputs(&[TWO]);
+        let mut client = sway.connect();
+        let mut waiting = Waiting::default();
+        let mut set = |name: &str, number| {
+            let mut live = Live {
+                client: Some(&mut client),
+                state: &mut state,
+                waiting: &mut waiting,
+                pending: None,
+                generated: dir.path(),
+            };
+            block_on(session.set_number(&mut live, name, number)).unwrap()
+        };
+        assert!(set("A B 2", 1));
+        assert!(!set("A B 2", 1), "it is that number already");
+        assert!(!set("A B 2", 3), "there is no such number");
+        assert!(!set("C D 9", 1), "it isn't connected");
+        let mut stored = Profiles::load(&dir.path().join("displays.toml")).unwrap();
+        let names = ["A B 1", "A B 2"];
+        let order = stored.of(&names).unwrap().order().to_vec();
+        assert_eq!(order, ["A B 2", "A B 1"]);
+        // What is remembered of the displays later leaves the numbers as they are.
+        let outputs = crate::sway_outputs::Outputs::from_reply(TWO);
+        stored.remember(crate::outputs::profiles::Profile::capture(&outputs).unwrap());
+        assert_eq!(stored.of(&names).unwrap().order(), order);
+        stored.forget(&names);
+        assert_eq!(stored.of(&names).unwrap().order(), order);
+        assert!(stored.arranged(&names).is_none());
     }
 
     #[test]

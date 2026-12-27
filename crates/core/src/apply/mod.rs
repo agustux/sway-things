@@ -900,7 +900,8 @@ impl<V: Validate> Applier<V> {
                 if self.state.is_dirty() {
                     self.unsaved_since = Some(Instant::now());
                 }
-                if [workspaces::PLACEMENT, workspaces::COUNT].contains(&setting.key()) {
+                let places = [workspaces::PLACEMENT, workspaces::ORDER, workspaces::COUNT];
+                if places.contains(&setting.key()) {
                     self.sessions.placement_changed(&mut live!(self)).await;
                 }
                 let not_copied = self.copy_to_gsettings(setting);

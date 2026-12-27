@@ -10,7 +10,7 @@
 //! combination in `displays.toml` ([`super::profiles::Profile::workspaces`]).
 //!
 //! [`place`] gives each workspace its display, and [`with_fallbacks`] the other displays after it,
-//! from left to right: [`commands`] sends `workspace N output A B C`, so a workspace whose display
+//! by their numbers ([`numbered`]): [`commands`] sends `workspace N output A B C`, so a workspace whose display
 //! goes away moves to the next one, and comes back when its display returns (sway moves a
 //! workspace to an output higher on its list once that is there). sway's `workspace N output`
 //! only adds to a list that is never cleared over IPC, so a workspace that is open already is
@@ -33,11 +33,11 @@ use crate::sway_outputs::{Output, Outputs};
 pub enum Rule {
     /// Where sway puts them: on the display with the focus. Nothing is placed.
     Sway,
-    /// Round the displays from left to right: 1 on the first, 2 on the second, …
+    /// Round the displays in their [`Order`]: 1 on the first, 2 on the second, …
     RoundRobin,
-    /// A block of workspaces per display, from left to right: 1 to 5 on the first, …
+    /// A block of workspaces per display, in their [`Order`]: 1 to 5 on the first, …
     Blocks,
-    /// All on the built-in display, or on the leftmost one without a built-in display.
+    /// All on the built-in display, or on number 1 without a built-in display.
     OneDisplay,
     /// As the user arranged them for the combination connected, remembered per combination.
     /// A combination without one is placed round robin.
@@ -81,6 +81,54 @@ impl Rule {
     }
 }
 
+/// In which order the displays take workspaces (`workspaces.order`).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum Order {
+    /// From left to right, then from top to bottom.
+    #[default]
+    LeftToRight,
+    /// From right to left, then from top to bottom.
+    RightToLeft,
+    /// By the numbers of the displays ([`numbered`]).
+    Number,
+}
+
+impl Order {
+    /// The order the workspaces are placed in by the settings in `state`. The display that takes
+    /// all of them without a built-in one is number 1, whatever the order is.
+    pub fn of(state: &State) -> Self {
+        if Rule::of(state) == Rule::OneDisplay {
+            return Self::Number;
+        }
+        match state.get(keys::ORDER, None) {
+            Some(Value::Choice(id)) if id == "right_to_left" => Self::RightToLeft,
+            Some(Value::Choice(id)) if id == "number" => Self::Number,
+            _ => Self::LeftToRight,
+        }
+    }
+
+    /// What the file for kanshi says of it.
+    fn text(self) -> &'static str {
+        match self {
+            Self::LeftToRight => "left to right",
+            Self::RightToLeft => "right to left",
+            Self::Number => "by display number",
+        }
+    }
+
+    /// Where a display comes among the others: one with the number `number` whose top left corner
+    /// is at `place`. The least comes first.
+    pub(super) fn rank(self, number: Option<usize>, place: Option<(i32, i32)>) -> impl Ord {
+        let number = number.filter(|_| self == Self::Number);
+        // Those without a place come last.
+        let place = place.map(|(x, y)| {
+            let x = i64::from(x);
+            (if self == Self::RightToLeft { -x } else { x }, y)
+        });
+        (number.unwrap_or(usize::MAX), place.is_none(), place)
+    }
+}
+
 /// How many workspaces are placed, as stored in `state`.
 pub fn count(state: &State) -> usize {
     match state.get(keys::COUNT, None) {
@@ -96,37 +144,79 @@ pub fn names(count: usize) -> Vec<String> {
     (1..=count).map(|number| number.to_string()).collect()
 }
 
-/// The connected displays of `outputs` that are on, from left to right (then top to bottom).
-pub fn left_to_right(outputs: &Outputs) -> Vec<&Output> {
-    let mut displays: Vec<&Output> = outputs
-        .iter()
-        .filter(|output| output.is_connected() && output.is_enabled())
-        .collect();
-    displays.sort_by_key(|output| output.rect().map(|rect| (rect.x, rect.y)));
+/// Every display of `outputs` by its number, the first one being 1: as `order` (their names in the
+/// settings) says, then those it doesn't name. Without a choice of the user's these are the ones
+/// that are on, from left to right (then top to bottom), then the ones that are off, then the ones
+/// that aren't connected.
+pub fn numbered<'a>(outputs: &'a Outputs, order: &[String]) -> Vec<&'a Output> {
+    let mut displays: Vec<&Output> = outputs.iter().collect();
+    displays.sort_by_key(|output| {
+        let chosen = order.iter().position(|name| name == output.identifier());
+        let is_on = output.is_connected() && output.is_enabled();
+        (
+            !output.is_connected(),
+            chosen.unwrap_or(usize::MAX),
+            !is_on,
+            output.rect().filter(|_| is_on).map(|rect| (rect.x, rect.y)),
+        )
+    });
     displays
 }
 
-/// The displays workspaces go on: those of [`left_to_right`] except the ones in `mirrors` (by
-/// name), which show another display and take no workspaces.
-pub fn targets<'a>(outputs: &'a Outputs, mirrors: &[String]) -> Vec<&'a Output> {
-    left_to_right(outputs)
+/// The names of the displays connected now that are on, in the order they take workspaces in by the
+/// settings in `state` ([`Order`]), with the numbers from `profiles`: the `order` of the functions
+/// that place them.
+pub fn sequence(
+    state: &State,
+    profiles: Option<&super::profiles::Profiles>,
+    outputs: &Outputs,
+) -> Vec<String> {
+    let by = Order::of(state);
+    let chosen = order(profiles, outputs);
+    let mut displays: Vec<&Output> = numbered(outputs, &chosen);
+    displays.retain(|output| output.is_connected() && output.is_enabled());
+    displays.sort_by_key(|output| {
+        let number = chosen.iter().position(|name| name == output.identifier());
+        by.rank(number, output.rect().map(|rect| (rect.x, rect.y)))
+    });
+    let names = displays.iter().map(|output| output.identifier().to_owned());
+    names.collect()
+}
+
+/// The displays workspaces go on, in `order` (by name, [`sequence`]): the connected ones that are
+/// on, except the ones in `mirrors` (by name), which show another display and take no workspaces.
+pub fn targets<'a>(outputs: &'a Outputs, order: &[String], mirrors: &[String]) -> Vec<&'a Output> {
+    numbered(outputs, order)
         .into_iter()
+        .filter(|output| output.is_connected() && output.is_enabled())
         .filter(|output| !mirrors.iter().any(|name| name == output.identifier()))
         .collect()
 }
 
+/// `order` with the display `name` as number `number`, counting from 1: the display that had the
+/// number gets the one `name` had. `None` if nothing changes, or if there is no such number or
+/// display.
+pub fn renumbered(order: &[String], name: &str, number: usize) -> Option<Vec<String>> {
+    let from = order.iter().position(|other| other == name)?;
+    let to = number.checked_sub(1).filter(|to| *to < order.len())?;
+    let mut order = order.to_vec();
+    order.swap(from, to);
+    (from != to).then_some(order)
+}
+
 /// The display of each of the first `count` workspaces by `rule`, on the displays of `outputs`
-/// that aren't in `mirrors`, with `fixed` the user's placement for this combination. Nothing for
-/// [`Rule::Sway`] or without a display. A fixed placement that names a display that isn't one of
-/// them, or misses a workspace, has it placed round robin.
+/// that aren't in `mirrors`, in `order` ([`sequence`]), with `fixed` the user's placement for this
+/// combination. Nothing for [`Rule::Sway`] or without a display. A fixed placement that names a
+/// display that isn't one of them, or misses a workspace, has it placed round robin.
 pub fn place(
     rule: Rule,
     outputs: &Outputs,
+    order: &[String],
     mirrors: &[String],
     count: usize,
     fixed: &BTreeMap<String, String>,
 ) -> BTreeMap<String, String> {
-    let displays = targets(outputs, mirrors);
+    let displays = targets(outputs, order, mirrors);
     let built_in = displays
         .iter()
         .position(|output| output.is_built_in())
@@ -135,9 +225,9 @@ pub fn place(
     place_on(rule, &names, built_in, count, fixed)
 }
 
-/// [`place`] on the displays `displays` (by their names in the settings, from left to right),
-/// with the one at `built_in` as the laptop's own. This is the placement itself, also for
-/// displays that aren't connected: what kanshi's file says of a remembered combination.
+/// [`place`] on the displays `displays` (by their names in the settings and in their order), with
+/// the one at `built_in` as the laptop's own. This is the placement itself, also for displays that
+/// aren't connected: what kanshi's file says of a remembered combination.
 pub fn place_on(
     rule: Rule,
     displays: &[&str],
@@ -168,25 +258,28 @@ pub fn place_on(
     placement
 }
 
-/// What places the workspaces: the rule and how many, while one places them.
+/// What places the workspaces: the rule, the order and how many, while one places them.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Placing {
     /// The rule.
     pub rule: Rule,
+    /// In which order the displays take workspaces.
+    pub order: Order,
     /// How many workspaces are placed.
     pub count: usize,
 }
 
 impl Placing {
-    /// What the file for kanshi says of it: "Workspaces 1 to 10: round robin, left to right";
-    /// `None` while sway places them.
+    /// What the file for kanshi says of it: "Workspaces 1 to 10: a block per display, left to
+    /// right"; `None` while sway places them.
     pub fn heading(self) -> Option<String> {
+        let order = self.order.text();
         let how = match self.rule {
             Rule::Sway => return None,
-            Rule::RoundRobin => "round robin, left to right",
-            Rule::Blocks => "a block per display",
-            Rule::OneDisplay => "all on one display",
-            Rule::Fixed => "fixed, as arranged on the Workspaces page",
+            Rule::RoundRobin => format!("round robin, {order}"),
+            Rule::Blocks => format!("a block per display, {order}"),
+            Rule::OneDisplay => "all on one display".to_owned(),
+            Rule::Fixed => "fixed, as arranged on the Workspaces page".to_owned(),
         };
         Some(format!("Workspaces 1 to {}: {how}", self.count))
     }
@@ -196,19 +289,21 @@ impl Placing {
         let rule = Rule::of(state);
         rule.places().then(|| Self {
             rule,
+            order: Order::of(state),
             count: count(state),
         })
     }
 }
 
 /// `placement` with the other displays of `outputs` that aren't in `mirrors` after each
-/// workspace's own, from left to right: where it goes while its own display is gone.
+/// workspace's own, in `order` ([`sequence`]): where it goes while its own display is gone.
 pub fn with_fallbacks(
     placement: &BTreeMap<String, String>,
     outputs: &Outputs,
+    order: &[String],
     mirrors: &[String],
 ) -> BTreeMap<String, Vec<String>> {
-    let displays = targets(outputs, mirrors);
+    let displays = targets(outputs, order, mirrors);
     placement
         .iter()
         .map(|(name, display)| {
@@ -358,6 +453,20 @@ pub fn mirrored(profiles: Option<&super::profiles::Profiles>, outputs: &Outputs)
         .unwrap_or_default()
 }
 
+/// The displays of the connected combination in `profiles` in the order of the numbers the user
+/// chose for them, by name; empty if none were chosen.
+pub fn order(profiles: Option<&super::profiles::Profiles>, outputs: &Outputs) -> Vec<String> {
+    let names: Vec<&str> = outputs
+        .iter()
+        .filter(|output| output.is_connected())
+        .map(Output::identifier)
+        .collect();
+    profiles
+        .and_then(|profiles| profiles.of(&names))
+        .map(|profile| profile.order().to_vec())
+        .unwrap_or_default()
+}
+
 /// The fixed placement remembered for the connected combination in `profiles`, if any.
 pub fn fixed(
     profiles: Option<&super::profiles::Profiles>,
@@ -410,7 +519,7 @@ pub(crate) async fn apply(
     // sway gave a display that lost its workspace the next free number, which may be another
     // display's: seen only now, so in a second message.
     let open = client.workspaces().await?;
-    let shown = targets(&outputs, &mirrors);
+    let shown = targets(&outputs, &sequence(state, profiles, &outputs), &mirrors);
     let own = showing_own(&lists, &shown, &outputs, &open, count(state)).unwrap_or_default();
     client.run_together(&own).await?;
     Ok(named + commands.len() + own.len())
@@ -420,15 +529,17 @@ pub(crate) async fn apply(
 /// most wanted first, each workspace by its full name.
 fn wanted(state: &State, profiles: Option<&super::profiles::Profiles>, outputs: &Outputs) -> Lists {
     let mirrors = mirrored(profiles, outputs);
+    let order = sequence(state, profiles, outputs);
     let placement = place(
         Rule::of(state),
         outputs,
+        &order,
         &mirrors,
         count(state),
         &fixed(profiles, outputs),
     );
     by_full_name(
-        with_fallbacks(&placement, outputs, &mirrors),
+        with_fallbacks(&placement, outputs, &order, &mirrors),
         &super::names::names(state),
     )
 }
@@ -537,7 +648,7 @@ const STILL: std::time::Duration = std::time::Duration::from_millis(700);
 /// How long [`settled`] waits at most.
 const PATIENCE: std::time::Duration = std::time::Duration::from_secs(4);
 
-/// The commands that have each display of `shown` (those that take workspaces, left to right)
+/// The commands that have each display of `shown` (those that take workspaces, by their numbers)
 /// show a workspace of its own by `placement`: a display that shows an empty workspace placed on
 /// another one (sway makes the next free number for a display whose workspace moved away, and
 /// for one that comes on) switches to the lowest one placed on it, so the number of another
@@ -683,26 +794,26 @@ mod tests {
     fn rules_round_the_displays_fill_them_in_blocks_or_use_the_built_in_one() {
         let two = outputs(THREE, 2);
         let none = BTreeMap::new();
-        let round = place(Rule::RoundRobin, &two, &[], 10, &none);
+        let round = place(Rule::RoundRobin, &two, &[], &[], 10, &none);
         assert_eq!(round.len(), 10);
         assert_eq!((round["1"].as_str(), round["2"].as_str()), (LAPTOP, WIDE));
         assert_eq!(round["3"], LAPTOP);
-        let blocks = place(Rule::Blocks, &two, &[], 10, &none);
+        let blocks = place(Rule::Blocks, &two, &[], &[], 10, &none);
         assert_eq!((blocks["5"].as_str(), blocks["6"].as_str()), (LAPTOP, WIDE));
         assert_eq!(blocks["10"], WIDE);
         // Three displays and seven workspaces: blocks of three, the last one shorter.
-        let blocks = place(Rule::Blocks, &outputs(THREE, 3), &[], 7, &none);
+        let blocks = place(Rule::Blocks, &outputs(THREE, 3), &[], &[], 7, &none);
         assert_eq!(
             ["1", "3", "4", "6", "7"].map(|name| blocks[name].as_str()),
             [LAPTOP, LAPTOP, WIDE, WIDE, THIRD]
         );
-        let one = place(Rule::OneDisplay, &two, &[], 12, &none);
+        let one = place(Rule::OneDisplay, &two, &[], &[], 12, &none);
         assert_eq!(one.len(), 12);
         assert!(one.values().all(|display| display == LAPTOP));
         // sway's own placement places nothing.
-        assert!(place(Rule::Sway, &two, &[], 10, &none).is_empty());
+        assert!(place(Rule::Sway, &two, &[], &[], 10, &none).is_empty());
         // A display that mirrors another takes none.
-        let mirrored = place(Rule::RoundRobin, &two, &[WIDE.to_owned()], 4, &none);
+        let mirrored = place(Rule::RoundRobin, &two, &[], &[WIDE.to_owned()], 4, &none);
         assert!(mirrored.values().all(|display| display == LAPTOP));
     }
 
@@ -717,20 +828,77 @@ mod tests {
     #[test]
     fn one_display_without_a_built_in_one_is_the_leftmost_and_short_counts_fit() {
         let none = BTreeMap::new();
-        let one = place(Rule::OneDisplay, &outputs(DESK, 2), &[], 3, &none);
+        let one = place(Rule::OneDisplay, &outputs(DESK, 2), &[], &[], 3, &none);
         assert!(one.values().all(|display| display == "S T 2"), "{one:?}");
         // Fewer workspaces than displays: one each, from the left.
-        let blocks = place(Rule::Blocks, &outputs(THREE, 3), &[], 2, &none);
+        let blocks = place(Rule::Blocks, &outputs(THREE, 3), &[], &[], 2, &none);
         assert_eq!((blocks["1"].as_str(), blocks["2"].as_str()), (LAPTOP, WIDE));
         // The panel shows another display: the leftmost of the others.
         let one = place(
             Rule::OneDisplay,
             &outputs(THREE, 2),
+            &[],
             &[LAPTOP.to_owned()],
             2,
             &none,
         );
         assert!(one.values().all(|display| display == WIDE));
+    }
+
+    #[test]
+    fn the_numbers_the_user_chose_decide_the_order_and_new_displays_come_last() {
+        let three = outputs(THREE, 3);
+        let names = |order: &[String]| {
+            let displays = super::numbered(&three, order);
+            let names = displays.iter().map(|output| output.identifier().to_owned());
+            names.collect::<Vec<_>>()
+        };
+        let order = names(&[]);
+        assert_eq!(order, [LAPTOP, WIDE, THIRD]);
+        // The one that had the number takes the other's.
+        let order = super::renumbered(&order, THIRD, 1).unwrap();
+        assert_eq!(order, [THIRD, WIDE, LAPTOP]);
+        assert_eq!(super::renumbered(&order, THIRD, 1), None);
+        assert_eq!(super::renumbered(&order, THIRD, 0), None);
+        assert_eq!(super::renumbered(&order, THIRD, 4), None);
+        assert_eq!(names(&order), order);
+        let round = place(Rule::RoundRobin, &three, &order, &[], 3, &BTreeMap::new());
+        assert_eq!(
+            ["1", "2", "3"].map(|name| round[name].as_str()),
+            [THIRD, WIDE, LAPTOP]
+        );
+        let lists = with_fallbacks(&round, &three, &order, &[]);
+        assert_eq!(lists["2"], [WIDE, THIRD, LAPTOP]);
+        assert_eq!(names(&[WIDE.to_owned()]), [WIDE, LAPTOP, THIRD]);
+    }
+
+    #[test]
+    fn the_displays_take_workspaces_from_either_side_or_by_number() {
+        use crate::outputs::profiles::{Profile, Profiles};
+        let three = outputs(THREE, 3);
+        let mut profile = Profile::capture(&three).unwrap();
+        profile.set_order([WIDE, THIRD, LAPTOP].map(str::to_owned).to_vec());
+        let mut profiles = Profiles::empty(std::path::Path::new("/nonexistent/displays.toml"));
+        profiles.remember(profile);
+        let sequence = |settings: &str| {
+            let dir = tempfile::tempdir().unwrap();
+            let text = format!("version = 1\n\n[workspaces]\n{settings}\n");
+            std::fs::write(dir.path().join("settings.toml"), text).unwrap();
+            let paths = crate::paths::Paths::new(dir.path(), dir.path(), "host").unwrap();
+            let state = crate::state::State::load(crate::registry::Registry::builtin(), paths);
+            super::sequence(&state, Some(&profiles), &three)
+        };
+        let round = "placement = \"round_robin\"\n";
+        assert_eq!(sequence(round), [LAPTOP, WIDE, THIRD]);
+        let order = |id: &str| sequence(&format!("{round}order = \"{id}\""));
+        assert_eq!(order("left_to_right"), [LAPTOP, WIDE, THIRD]);
+        assert_eq!(order("right_to_left"), [THIRD, WIDE, LAPTOP]);
+        assert_eq!(order("number"), [WIDE, THIRD, LAPTOP]);
+        // All on one goes to number 1 without a built-in display.
+        assert_eq!(
+            sequence("placement = \"one_display\"\norder = \"right_to_left\""),
+            [WIDE, THIRD, LAPTOP]
+        );
     }
 
     #[test]
@@ -744,7 +912,7 @@ mod tests {
         ]
         .into_iter()
         .collect();
-        let placed = place(Rule::Fixed, &two, &[], 4, &fixed);
+        let placed = place(Rule::Fixed, &two, &[], &[], 4, &fixed);
         assert_eq!(
             ["1", "2", "3", "4"].map(|name| placed[name].as_str()),
             [WIDE, WIDE, LAPTOP, WIDE]
@@ -756,12 +924,12 @@ mod tests {
         let three = outputs(THREE, 3);
         let placement: BTreeMap<String, String> =
             [("2".to_owned(), THIRD.to_owned())].into_iter().collect();
-        let lists = with_fallbacks(&placement, &three, &[]);
+        let lists = with_fallbacks(&placement, &three, &[], &[]);
         assert_eq!(lists["2"], [THIRD, LAPTOP, WIDE]);
         let sent = rendered(&placing(&lists, &three, &[]).unwrap());
         assert_eq!(sent, [r#"workspace "2" output "HDMI-A-1" "eDP-1" "DP-1""#]);
         // A display that mirrors another isn't one to fall back to.
-        let lists = with_fallbacks(&placement, &three, &[WIDE.to_owned()]);
+        let lists = with_fallbacks(&placement, &three, &[], &[WIDE.to_owned()]);
         assert_eq!(lists["2"], [THIRD, LAPTOP]);
     }
 
@@ -812,7 +980,7 @@ mod tests {
         .into_iter()
         .collect();
         let names = [(1, "web".to_owned())].into_iter().collect();
-        let lists = super::by_full_name(with_fallbacks(&placement, &three, &[]), &names);
+        let lists = super::by_full_name(with_fallbacks(&placement, &three, &[], &[]), &names);
         let sent = rendered(&placing(&lists, &three, &[]).unwrap());
         assert_eq!(
             sent,
@@ -887,9 +1055,9 @@ mod tests {
     #[test]
     fn a_display_left_with_another_ones_empty_workspace_shows_its_own() {
         let outputs = Outputs::new(&serde_json::from_str::<Vec<_>>(THREE).unwrap());
-        let shown = super::targets(&outputs, &[]);
-        let placement = place(Rule::RoundRobin, &outputs, &[], 6, &BTreeMap::new());
-        let lists = with_fallbacks(&placement, &outputs, &[]);
+        let shown = super::targets(&outputs, &[], &[]);
+        let placement = place(Rule::RoundRobin, &outputs, &[], &[], 6, &BTreeMap::new());
+        let lists = with_fallbacks(&placement, &outputs, &[], &[]);
         let sent = |open: &[(&str, &str, bool, bool, &str)]| -> Vec<String> {
             super::showing_own(&lists, &shown, &outputs, &opened(open), 6)
                 .unwrap()
@@ -922,8 +1090,8 @@ mod tests {
             none
         );
         // All on one display: the others show the numbers after the placed ones.
-        let placement = place(Rule::OneDisplay, &outputs, &[], 6, &BTreeMap::new());
-        let lists = with_fallbacks(&placement, &outputs, &[]);
+        let placement = place(Rule::OneDisplay, &outputs, &[], &[], 6, &BTreeMap::new());
+        let lists = with_fallbacks(&placement, &outputs, &[], &[]);
         let sent: Vec<String> = super::showing_own(
             &lists,
             &shown,

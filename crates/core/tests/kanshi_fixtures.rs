@@ -21,13 +21,14 @@ use std::path::{Path, PathBuf};
 use common::Result;
 use sway_things_core::outputs::kanshi_config::{self, Item, UserProfile};
 use sway_things_core::outputs::profiles::{Profiles, kanshi_config_with};
-use sway_things_core::outputs::workspaces::{Placing, Rule};
+use sway_things_core::outputs::workspaces::{Order, Placing, Rule};
 
 /// Where the copies say they come from.
 const FROM: &str = "~/.config/kanshi/config";
 
 const ROUND_ROBIN: Placing = Placing {
     rule: Rule::RoundRobin,
+    order: Order::LeftToRight,
     count: 10,
 };
 

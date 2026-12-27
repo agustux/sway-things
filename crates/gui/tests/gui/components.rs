@@ -21,13 +21,14 @@ use sway_things_ui::loupe::{self, Loupe, Picture, Screen};
 use sway_things_ui::message::{Kind, Placement};
 use sway_things_ui::name;
 use sway_things_ui::number::{Names, number};
+use sway_things_ui::places::Thing;
 use sway_things_ui::sidebar::Group;
 use sway_things_ui::style::{ROOT, Sheet};
 use sway_things_ui::tile;
 use sway_things_ui::tokens::Wishes;
 use sway_things_ui::{
     Check, Checklist, Code, ColorPicker, DatePicker, Field, Folding, FontPicker, Glide, Glyph,
-    Message, Meter, Pages, Password, Pinned, Radio, Reorder, Room, Scene, Search, Segments,
+    Message, Meter, Pages, Password, Pinned, Places, Radio, Reorder, Room, Scene, Search, Segments,
     Shortcut, Sidebar, Slider, Swap, TurnButton, Unfold, WaitButton, choices, copy_button, glyph,
     reveal, tabs,
 };
@@ -1739,6 +1740,58 @@ fn check_checklist() -> Outcome {
     Ok(())
 }
 
+/// A click sends a thing to the next place and tells it. Showing what is set tells nobody, and lets
+/// the buttons be.
+fn check_places() -> Outcome {
+    let names = ["Left", "Right"].map(str::to_owned);
+    let thing = |id: &str, place| Thing {
+        id: id.to_owned(),
+        text: id.to_owned(),
+        detail: String::new(),
+        label: format!("Workspace {id}"),
+        place,
+    };
+    let places = Places::new();
+    let told: Rc<RefCell<Vec<(String, usize)>>> = Rc::default();
+    let moves = Rc::clone(&told);
+    places.connect_moved(move |id, place| moves.borrow_mut().push((id.to_owned(), place)));
+    places.show(&names, &[thing("1", 0), thing("2", 1), thing("3", 0)]);
+    let window = shown(&places)?;
+    let rests = || run_until(ARRIVES, || !places.is_moving());
+    let one = places.button(0).ok_or("  no button")?;
+    let left = || {
+        one.compute_bounds(&places)
+            .map(|area| area.x())
+            .unwrap_or_default()
+    };
+    let before = left();
+    one.emit_clicked();
+    ensure(places.is_moving(), "  it doesn't glide")?;
+    ensure(
+        rests() && left() > before + 50.0,
+        &format!("  it goes from {before} to {}", left()),
+    )?;
+    one.emit_clicked();
+    let is_back = rests() && (left() - before).abs() < 1.0;
+    ensure(is_back, "  it isn't back after the last place")?;
+    let clicks = [("1".to_owned(), 1), ("1".to_owned(), 0)];
+    ensure(
+        *told.borrow() == clicks,
+        &format!("  the clicks tell {:?}", told.borrow()),
+    )?;
+    places.show(&names, &[thing("1", 1), thing("2", 1), thing("3", 0)]);
+    ensure(
+        rests() && left() > before + 50.0 && told.borrow().len() == 2,
+        "  showing what is set doesn't move it, or tells it",
+    )?;
+    ensure(
+        places.button(0).as_ref() == Some(&one),
+        "  the button is another one",
+    )?;
+    window.destroy();
+    Ok(())
+}
+
 /// An option comes and goes with its room, and is gone at the end.
 fn check_offer() -> Outcome {
     let steps = Segments::new(&["Off", "Auto", "1"]);
@@ -2511,6 +2564,10 @@ pub(crate) fn check_components() -> Vec<(String, Outcome)> {
         (
             "components: some of several, in an order".to_owned(),
             animated(check_checklist),
+        ),
+        (
+            "components: numbers that go to another display".to_owned(),
+            animated(check_places),
         ),
         (
             "components: an option that comes and goes".to_owned(),

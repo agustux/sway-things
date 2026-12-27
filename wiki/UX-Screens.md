@@ -45,6 +45,11 @@ new mode, a rotation and switching an output off go through the safety net.
   moves in steps of 5 %, from 50 to 300 %. While it is dragged, the other tiles already stand where the new size puts
   them; released, the scale is stored, and once sway reports the new size the layout flows along as for a scale set in
   the row.
+- **Numbers:** without a choice, the displays are numbered from left to right, then those that are off. _Number_ among
+  the settings of a display, with two or more connected, gives it another one, and the display that had it gets its
+  number. The tiles, the tabs, _Identify_ and the Workspaces page show these numbers, and the workspaces go by them with
+  _Order of the displays: By number_. They are remembered per combination of displays, like the arrangement, also where
+  a kanshi profile of the user's own sets the displays up.
 - **While a risky change waits** (a new mode, a rotation, a display switched off), another value of the same setting for
   the same display takes its place (still with the safety net, even if it is the value from before), and Revert still
   goes back to what was before the first. _Automatic_ meanwhile puts back what was before and is stored for the next
@@ -63,8 +68,8 @@ new mode, a rotation and switching an output off go through the safety net.
 - **Positions are absolute:** a display plugged in later with other displays (another dock) comes back where it stood;
   if it doesn't touch the others then, the warning and _Arrange Side by Side_ help. Arrangements per set of displays
   come with display profiles.
-- **The output's settings:** the _Display_ section starts with tabs: _All displays_ and each output, numbered as on the
-  canvas, with "(off)" or "(not connected)". A click on a tile picks it there, and the other way round; at first the
+- **The output's settings:** the _Display_ section starts with tabs: _All displays_ and each output, by its number as on
+  the canvas, with "(off)" or "(not connected)". A click on a tile picks it there, and the other way round; at first the
   output with the focus is picked. The rows: _Use this display_, _Resolution and refresh rate_ (two choices: the
   resolution, _Automatic_ and then the output's sizes from the largest down, and beside it the refresh rates of that
   size, like _59.951 Hz_, exactly as sway reports them; a new resolution takes its highest rate), _Scale_, _Rotation_
@@ -149,9 +154,9 @@ The numbered workspaces you reach with `$mod+1` … `$mod+0`, and where they are
 - **Place workspaces:** a choice for the whole page.
   - _Off (sway decides)_, the default: sway's own behavior, a new workspace on the display with the focus. Nothing is
     placed, and the map is hidden.
-  - _Round robin, left to right_: 1 on the first display, 2 on the second, … (1 3 5 · 2 4 6 with two).
+  - _Round robin_: 1 on the first display, 2 on the second, … (1 3 5 · 2 4 6 with two).
   - _A block per display_: 1–5 on the first of two displays, 6–10 on the second.
-  - _All on one display (the laptop's, or the leftmost)_.
+  - _All on one display (the laptop's, or number 1)_.
   - _Fixed, as you arrange them_: remembered for each combination of displays; one seen for the first time starts round
     robin.
 
@@ -161,15 +166,18 @@ The numbered workspaces you reach with `$mod+1` … `$mod+0`, and where they are
   displays it was told for each workspace until it reloads, and a number that still led onto the picture would hide it),
   so no number leads onto the picture and every number is back on its display when the picture ends. After placing,
   every display shows one of its own workspaces, so the number of another display's workspace never leads there.
+- **Order of the displays:** which one is first for _Round robin_ and _A block per display_: _Left to right_ (the
+  default), _Right to left_, or _By number_, the numbers chosen on the Displays page. With another rule the row is
+  greyed out and says why.
 - **Workspaces placed:** how many, from 1 (default 10, up to 20), in a number field with buttons for less and more.
   sway's own keys reach 1 to 10; the Keys section below reaches 11 to 20.
-- **The map:** below the rows, a card per display from left to right (two displays of one brand with their connector)
-  with the numbers it holds. A click on a number sends it to the next display, dragging puts it on another card, which
-  shows it faintly at its place among the numbers; either makes the placement _Fixed_, starting from what the rule gave.
-  With one display there is nothing to arrange, and the map says so.
+- **The map:** below the rows, a screen per display in the order of their numbers, each with its number, its name and
+  the workspaces it holds. A click on a number sends it to the next display, dragging puts it on another one, which
+  lights up. The number glides there and the others make room; either makes the placement _Fixed_, starting from what
+  the rule gave. With one display there is nothing to arrange, and the map says so.
 - **Applied:** open workspaces move at once. sway only adds to the displays it knows for a workspace, so the ones that
   aren't open follow with the next reload: the change waits for it like other settings, with the reload banner.
-- **When displays come and go:** every workspace gets the other displays after its own, from left to right
+- **When displays come and go:** every workspace gets the other displays after its own, by their numbers
   (`workspace 3 output DP-1 eDP-1`). Unplugging a display moves its workspaces to the next one; plugging it back in
   moves them back. With kanshi, each combination places the workspaces again as the rule says; every start and reload of
   sway does too. Without kanshi, a combination seen for the first time is placed at the next start or reload.

@@ -198,6 +198,7 @@ kanshi, static `output` lines in our include (no profiles).
 - [x] 🟢 Never without a display: while Sway Things stores anything for a display, a hook at every start and reload of
       sway switches one on if none is
 - [x] 🟢 Identify displays (numbers flashed on each screen)
+- [x] 🟢 A number of one's own for each display, which the workspaces go by
 - [x] 🟡 Mirror one output onto another (`wl-mirror`), with a scaling mode, remembered per combination
 - [x] 🟡 A picture that went comes back by itself, without a daemon: when the app opens and when displays come and go,
       in kanshi's hooks and at each start and reload of sway; `sway-things hook mirror` for a key binding
@@ -231,8 +232,9 @@ filter, ICC profile) · 🟡 custom modes / modelines · 🟡 show which profile
 
 ### Workspaces
 
-- [x] 🟡 Placement on the displays by a rule worked out for the displays connected: sway's own, round robin from left to
-      right, a block per display, all on the built-in display
+- [x] 🟡 Placement on the displays by a rule worked out for the displays connected: sway's own, round robin, a block per
+      display, all on the built-in display
+- [x] 🟢 The order of the displays for it: left to right, right to left, or by the numbers one gave them
 - [x] 🟡 Fixed placement remembered per combination of displays: a map of the displays with the workspace numbers; click
       a number to send it to the next display, drag it to another
 - [x] 🟢 Fallback displays: each workspace lists the other displays after its own, so it moves away when its display is

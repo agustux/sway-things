@@ -19,6 +19,7 @@ mod identify;
 mod kanshi_note;
 pub mod lid;
 mod mirroring;
+mod number;
 mod picker;
 
 use self::kanshi_note::{Note, kanshi_says};
@@ -40,6 +41,7 @@ use sway_things_ui::Pages;
 pub use canvas::Canvas;
 pub(crate) use canvas::{View, extent, measure, short_label};
 pub use mirroring::Mirroring;
+use number::NumberRow;
 
 use super::SettingRow;
 use crate::i18n::{Msg, msg, tr, tr_rich, trf};
@@ -427,17 +429,12 @@ fn refresh_label(mode: Mode) -> String {
 pub fn follow(model: &Model, arrangement: &Arrangement, rows: &[SettingRow]) -> OutputPicker {
     let picker = OutputPicker::new();
     let mirroring = Mirroring::new(model);
-    let (rows, pages) = insert_picker(&picker, rows, &mirroring);
-    let (rows, weak_numbers) = (Rc::new(rows), picker.downgrade());
-    let show_mirroring = Rc::new(
-        move |model: &Model, outputs: &Outputs, identifier: Option<&str>| {
-            let picker = weak_numbers.upgrade();
-            let number = |id: &str| picker.as_ref().and_then(|picker| picker.number(id));
-            mirroring.update(model, outputs, identifier, &number);
-        },
-    );
+    let numbers = NumberRow::new(model);
+    let (rows, pages) = insert_picker(&picker, rows, &numbers, &mirroring);
+    let rows = Rc::new(rows);
+    let show_own = Rc::new(own_rows(numbers, mirroring, picker.downgrade()));
     let point_rows = Rc::new({
-        let (rows, show_mirroring) = (Rc::clone(&rows), Rc::clone(&show_mirroring));
+        let (rows, show_own) = (Rc::clone(&rows), Rc::clone(&show_own));
         let turn_to = turning(pages, picker.downgrade());
         move |model: &Model, identifier: Option<&str>| {
             turn_to(identifier, &|| {
@@ -448,7 +445,7 @@ pub fn follow(model: &Model, arrangement: &Arrangement, rows: &[SettingRow]) -> 
                     offer_modes(&row, output);
                 }
                 show_rows_for(&rows, model, identifier, output);
-                show_mirroring(model, &outputs, identifier);
+                show_own(model, identifier);
             });
         }
     });
@@ -489,7 +486,7 @@ pub fn follow(model: &Model, arrangement: &Arrangement, rows: &[SettingRow]) -> 
             return;
         };
         let before = picker.selected();
-        picker.update(&outputs);
+        picker.update(&model.displays().numbered());
         let gone = before.is_some() && picker.selected().is_none();
         let mut chosen = picker.selected();
         if (!started.get() || gone) && model.outputs_known() {
@@ -511,7 +508,7 @@ pub fn follow(model: &Model, arrangement: &Arrangement, rows: &[SettingRow]) -> 
                 }
             }
             show_rows_for(&rows, model, chosen.as_deref(), output);
-            show_mirroring(model, &outputs, chosen.as_deref());
+            show_own(model, chosen.as_deref());
         } else {
             point_rows(model, chosen.as_deref());
         }
@@ -530,6 +527,21 @@ pub fn follow(model: &Model, arrangement: &Arrangement, rows: &[SettingRow]) -> 
         }
     ));
     picker
+}
+
+/// Shows the rows that are no settings, of the number of a display and of what it shows, for another
+/// output.
+fn own_rows(
+    numbers: NumberRow,
+    mirroring: Mirroring,
+    picker: picker::WeakPicker,
+) -> impl Fn(&Model, Option<&str>) {
+    move |model, identifier| {
+        let picker = picker.upgrade();
+        let number = |id: &str| picker.as_ref().and_then(|picker| picker.number(id));
+        numbers.update(model, identifier);
+        mirroring.update(model, identifier, &number);
+    }
 }
 
 /// Changes what `pages` says to another output, as to another tab of `picker`.
@@ -554,6 +566,7 @@ fn turning(
 fn insert_picker(
     picker: &OutputPicker,
     rows: &[SettingRow],
+    numbers: &NumberRow,
     mirroring: &Mirroring,
 ) -> (Vec<glib::WeakRef<SettingRow>>, glib::WeakRef<Pages>) {
     let rows: Vec<&SettingRow> = rows
@@ -567,7 +580,8 @@ fn insert_picker(
         .and_downcast::<gtk::ListBox>();
     let pages = glib::WeakRef::new();
     if let Some(list) = list {
-        // What the display shows, after its settings.
+        // Its number and what it shows, after its settings.
+        list.append(numbers.item());
         list.append(mirroring.item());
         if let Some(section) = list.parent().and_downcast::<gtk::Box>() {
             pages.set(Some(&below_tabs(&section, picker.tabs())));

@@ -4,6 +4,7 @@
 //! The Displays page and the Workspaces map against a stand-in that reports outputs.
 
 use super::*;
+use sway_things_ui::{Disc, Places, Segments};
 /// A desk: two monitors side by side, the left one with the focus, and a laptop panel that is
 /// off.
 pub(crate) const DESK_OUTPUTS: &str = r#"[
@@ -73,6 +74,14 @@ pub(crate) fn check_displays() -> Vec<(String, Outcome)> {
             check_display_gap(),
         ),
         ("displays: plugged in".to_owned(), check_display_plugged()),
+        (
+            "displays: the numbers are in the middle of their discs".to_owned(),
+            check_display_discs(),
+        ),
+        (
+            "displays: a number of one's own, also for the workspaces".to_owned(),
+            check_display_number(),
+        ),
         (
             "displays: a scale is sent once, when the control stays still".to_owned(),
             check_display_scale_waits(),
@@ -487,27 +496,146 @@ pub(crate) fn check_display_identify() -> Outcome {
     Ok(())
 }
 
-/// The numbers on each card of the Workspaces page's map, by the card's title.
-pub(crate) fn workspace_cards(window: &Window) -> Result<Vec<(String, Vec<String>)>, String> {
+/// The numbers on each display of the Workspaces page's map, by the display's name.
+pub(crate) fn workspace_places(window: &Window) -> Result<Vec<(String, Vec<String>)>, String> {
     let content = window
         .content()
         .ok_or_else(|| "  no content pane".to_owned())?;
-    Ok(all::<gtk::Box>(&content)
-        .into_iter()
-        .filter(|card| card.has_css_class("st-workspace-card") && card.is_visible())
-        .map(|card| {
-            let title = card
-                .first_child()
-                .and_downcast::<gtk::Label>()
-                .map(|label| label.text().to_string())
-                .unwrap_or_default();
-            let numbers = all::<gtk::Button>(card.upcast_ref())
-                .into_iter()
-                .filter_map(|button| button.label().map(|label| label.to_string()))
-                .collect();
-            (title, numbers)
+    let maps = all::<Places>(&content);
+    let Some(map) = maps.iter().find(|map| map.is_mapped()) else {
+        return Ok(Vec::new());
+    };
+    let things = map.things();
+    let on = |place: usize| {
+        let here = things.iter().filter(|thing| thing.place == place);
+        here.map(|thing| thing.text.clone()).collect()
+    };
+    let names = map.names().into_iter().enumerate();
+    Ok(names.map(|(place, name)| (name, on(place))).collect())
+}
+
+/// How far what is seen in `line` is from its middle, in pixels. One that is only partly covered
+/// counts as a part.
+fn beside_the_middle(line: &[Option<u8>]) -> Option<f64> {
+    let ink = |at: usize| f64::from(line.get(at).copied().flatten().unwrap_or(0));
+    let most = (0..line.len()).map(ink).fold(0.0, f64::max);
+    let mut seen = (0..line.len()).filter(|&at| ink(at) > most * 0.1);
+    let first = seen.next()?;
+    let last = seen.next_back().unwrap_or(first);
+    let before = f64::from(u32::try_from(first).ok()?) + 1.0 - ink(first) / most;
+    let after = f64::from(u32::try_from(line.len() - last).ok()?) - ink(last) / most;
+    Some((before - after) / 2.0)
+}
+
+/// What is seen of the number on a tile is in the middle of its disc, as far as whole pixels allow.
+pub(crate) fn check_display_discs() -> Outcome {
+    let sway = with_outputs(&[DESK_OUTPUTS]);
+    let fixture = displays_fixture(&sway, "version = 1\n")?;
+    let window = open(&fixture, Page::Displays)?;
+    let (arrangement, _) = displays(&window)?;
+    let discs = all::<Disc>(arrangement.canvas().upcast_ref());
+    ensure(discs.len() == 3, &format!("  {} discs", discs.len()))?;
+    for disc in &discs {
+        let pixels = pixels_of(&window, disc.upcast_ref())?;
+        // With its padding.
+        let around = disc.compute_bounds(disc).ok_or("  no bounds")?;
+        #[expect(
+            clippy::cast_possible_truncation,
+            clippy::cast_sign_loss,
+            reason = "the width of a small part"
+        )]
+        let wide = around.width() as usize;
+        let high = pixels.len() / 4 / wide.max(1);
+        let at = |x: usize, y: usize| &pixels[(y * wide + x) * 4..][..3];
+        // The disc itself, right of its left edge.
+        let around = at(2, high / 2);
+        // How much of the number is on a pixel.
+        let ink = |x: usize, y: usize| {
+            let both = at(x, y).iter().zip(around);
+            both.map(|(one, other)| one.abs_diff(*other)).max()
+        };
+        // Without the corners, where the tile shows.
+        let columns = (4..wide - 4).map(|x| (4..high - 4).filter_map(|y| ink(x, y)).max());
+        let rows = (3..high - 3).map(|y| (6..wide - 6).filter_map(|x| ink(x, y)).max());
+        for line in [columns.collect::<Vec<_>>(), rows.collect()] {
+            let beside =
+                beside_the_middle(&line).ok_or_else(|| format!("  {} isn't seen", disc.text()))?;
+            // Half a pixel is what whole pixels cost.
+            ensure(
+                beside.abs() <= 0.75,
+                &format!("  {} is {beside:.2} px beside the middle", disc.text()),
+            )?;
+        }
+    }
+    window.destroy();
+    Ok(())
+}
+
+/// The right display becomes number 1 and the left one gets its number: in the tabs, on the canvas
+/// and on the map of the workspaces, whose first one goes to the right then.
+pub(crate) fn check_display_number() -> Outcome {
+    let sway = with_outputs(&[DESK_OUTPUTS]);
+    let fixture = displays_fixture(
+        &sway,
+        "version = 1\n\n[workspaces]\nplacement = \"round_robin\"\norder = \"number\"\ncount = 4\n",
+    )?;
+    let window = open(&fixture, Page::Displays)?;
+    let (arrangement, picker) = displays(&window)?;
+    let number = |id: &str| picker.number(id);
+    let content = window
+        .content()
+        .ok_or_else(|| "  no content pane".to_owned())?;
+    let says = |numbers: &Segments, index: usize, text: &str| {
+        let option = numbers.option(index);
+        option.is_some_and(|option| {
+            let labels = all::<gtk::Label>(&option);
+            labels.iter().any(|label| label.text() == text)
         })
-        .collect())
+    };
+    let numbers = all::<Segments>(&content)
+        .into_iter()
+        .find(|numbers| says(numbers, 0, "1") && says(numbers, 2, "3"))
+        .ok_or_else(|| "  no row for the number".to_owned())?;
+    ensure(
+        numbers.is_mapped() && numbers.picked() == Some(0),
+        &format!("  the left display is number {:?}", numbers.picked()),
+    )?;
+    // The left display is picked, as it has the focus: it becomes number 2.
+    numbers.pick(1);
+    wait_for_model(&fixture.model)?;
+    let swapped = run_until(Duration::from_secs(5), || {
+        (number(LEFT), number(RIGHT), number(PANEL)) == (Some(2), Some(1), Some(3))
+    });
+    ensure(swapped, "  the numbers aren't swapped")?;
+    ensure(
+        picker.selected().as_deref() == Some(LEFT) && numbers.picked() == Some(1),
+        "  another display is picked now",
+    )?;
+    let shown = arrangement.canvas().numbered();
+    ensure(
+        shown
+            .iter()
+            .any(|(name, number, ..)| name == "DP-5" && *number == 1),
+        &format!("  the tiles say {shown:?}"),
+    )?;
+    window.destroy();
+    let window = open(&fixture, Page::Workspaces)?;
+    let numbers = |list: &[&str]| list.iter().map(|n| (*n).to_owned()).collect::<Vec<_>>();
+    let map = workspace_places(&window)?;
+    ensure(
+        map == [
+            ("1  Samsung".to_owned(), numbers(&["1", "3"])),
+            ("2  Samsung".to_owned(), numbers(&["2", "4"])),
+        ],
+        &format!("  the map shows {map:?}"),
+    )?;
+    let placement = fixture.model.displays().placement().unwrap_or_default();
+    ensure(
+        placement.get("1").map(String::as_str) == Some(RIGHT),
+        &format!("  the workspaces go to {placement:?}"),
+    )?;
+    window.destroy();
+    Ok(())
 }
 
 /// Round robin on the two desk displays (the panel is off): the odd numbers on the left, the
@@ -521,25 +649,17 @@ pub(crate) fn check_workspace_map() -> Outcome {
     )?;
     let window = open(&fixture, Page::Workspaces)?;
     let numbers = |list: &[&str]| list.iter().map(|n| (*n).to_owned()).collect::<Vec<_>>();
-    let cards = workspace_cards(&window)?;
+    let cards = workspace_places(&window)?;
     ensure(
         cards
             == [
-                ("Samsung \u{b7} DP-4".to_owned(), numbers(&["1", "3", "5"])),
-                ("Samsung \u{b7} DP-5".to_owned(), numbers(&["2", "4", "6"])),
+                ("1  Samsung".to_owned(), numbers(&["1", "3", "5"])),
+                ("2  Samsung".to_owned(), numbers(&["2", "4", "6"])),
             ],
         &format!("  the cards are {cards:?}"),
     )?;
-    let one = all::<gtk::Button>(window.upcast_ref())
-        .into_iter()
-        .find(|button| {
-            button.label().as_deref() == Some("1")
-                && button
-                    .ancestor(gtk::Box::static_type())
-                    .is_some_and(|parent| parent.is_visible())
-                && button.ancestor(gtk::FlowBox::static_type()).is_some()
-        })
-        .ok_or_else(|| "  no button 1".to_owned())?;
+    let map = widget::<Places>(&window)?;
+    let one = map.button(0).ok_or_else(|| "  no button 1".to_owned())?;
     one.grab_focus();
     one.emit_clicked();
     wait_for_model(&fixture.model)?;
@@ -552,30 +672,25 @@ pub(crate) fn check_workspace_map() -> Outcome {
         &format!("  the placement is {placement:?}"),
     )?;
     let cards = run_until(Duration::from_secs(5), || {
-        workspace_cards(&window).is_ok_and(|cards| {
+        workspace_places(&window).is_ok_and(|cards| {
             cards
                 .get(1)
                 .is_some_and(|(_, numbers)| numbers.contains(&"1".to_owned()))
         })
     });
     ensure(cards, "  1 didn't move to the right")?;
-    // The number keeps the focus on its new card.
+    // The same number is there, so it keeps the focus.
     let focus = gtk::prelude::GtkWindowExt::focus(&window);
     ensure(
-        focus
-            .as_ref()
-            .and_then(|focus| focus.downcast_ref::<gtk::Button>())
-            .is_some_and(|button| {
-                button.label().as_deref() == Some("1") && *button != one && button.root().is_some()
-            }),
-        &format!("  the focus is on {focus:?}, not on 1 on its new card"),
+        focus.as_ref() == Some(one.upcast_ref()),
+        &format!("  the focus is on {focus:?}, not on 1"),
     )?;
     window.destroy();
 
     let fixture = displays_fixture(&sway, "version = 1\n")?;
     let window = open(&fixture, Page::Workspaces)?;
     ensure(
-        workspace_cards(&window)?.is_empty(),
+        workspace_places(&window)?.is_empty(),
         "  a map shows while sway places the workspaces",
     )?;
     window.destroy();
@@ -620,15 +735,12 @@ pub(crate) fn check_workspace_names() -> Outcome {
         name == Some(Value::Text("\u{1f310} web".to_owned())),
         &format!("  the name is {name:?}"),
     )?;
+    let map = widget::<Places>(&window)?;
     let shown = run_until(Duration::from_secs(5), || {
-        all::<gtk::Button>(content.upcast_ref())
-            .into_iter()
-            .filter(|button| button.widget_name() == "1")
-            .any(|button| {
-                all::<gtk::Label>(button.upcast_ref())
-                    .iter()
-                    .any(|label| label.text() == "\u{1f310} web")
-            })
+        let things = map.things();
+        things
+            .iter()
+            .any(|thing| thing.id == "1" && thing.detail == "\u{1f310} web")
     });
     ensure(shown, "  the map doesn't show the name under 1")?;
     window.destroy();

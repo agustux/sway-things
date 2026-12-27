@@ -86,6 +86,8 @@ A control changes its shape instead of being swapped for another one. All of the
 - **Sidebar** (`Glide`): the same for the picked row of a list.
 - **Number** (`number`): a field with _less_ and _more_ side by side at its end. They go on while they are held and stop
   at the limits. The arrow keys and scrolling work as in GTK's field, so Tab stops only there.
+- **A short number** (`Disc`): what is seen of it is in the middle of the disc, whatever the font. The number of a
+  display has it on every page.
 - **Amount and progress** (`Meter`): the text travels on a tag from one edge at 0 to the other at 100.
 - **Password** (`Password`): dots that pop in, glide along with the text and are counted at the end. Toward an edge they
   get smaller, step by step with how many more are behind it. The text stays in GTK's own entry with its protected
@@ -131,7 +133,10 @@ A control changes its shape instead of being swapped for another one. All of the
   Rows of a `ListBox` get the same look with the class `st-movable`.
 - **Some of several, in an order** (`Checklist`): what is picked stands first and can be moved, the others wait below in
   the order they are offered. A click on a check box lets the row glide to the end of what is picked, or back.
-- **Buttons on a card** that has the color of a button itself (class `st-inset`): they have the color of a page's cards.
+- **What is on which display** (`Places`): a screen for each display with small things on it, such as the numbers of
+  workspaces. A click sends one to the next display, and it can be dragged to another one, which lights up. It glides
+  there, and the others make room. All things are as big as the biggest one, and the screens go below each other where
+  there is no room beside each other. The app says what is where with `show`, and hears of a move with `connect_moved`.
 - **Slider** (`Slider`): the handle is a tag with the value on it, as on a bar, with the same room beside every value. A
   double click on the tag, Enter or the first digit makes it a field for any value. `set_mark` marks the default. The
   mark holds a handle that is dragged over it for 9 px, gets longer, and a ripple in the shape of the handle leaves it.
@@ -291,8 +296,8 @@ A row of a framed list for a device, an app, a variable or a shortcut, with the 
 
 `list::card`: a filled surface with the look's border and corners, 16 px inside (`Card::Regular`), or 10 px and a 4 %
 tint (`Card::Compact`) for small cards in a grid or a lane that hold things to drag or arrange. The title is GTK's
-`.heading`. Regular: the current wallpaper, the bar programs. Compact: the workspace cards, the bar groups, the scan
-preview.
+`.heading`. Regular: the current wallpaper, the bar programs, the map of the workspaces. Compact: the bar groups, the
+scan preview.
 
 ### Display stage
 

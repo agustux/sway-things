@@ -726,3 +726,40 @@ window.st-dialog {
   background-color: var(--st-hover);
   color: var(--st-text);
 }
+
+/* What is on which display (src/places.rs): the screens are darker than a card, or gray on a white
+   one, so what lies on them is a shade stronger than a button. */
+
+.st-ui st-places button.st-thing {
+  background-color: var(--st-hover);
+  font-weight: 600;
+  min-height: 24px;
+  min-width: 24px;
+  padding: 5px 9px;
+}
+
+.st-ui st-places button.st-thing:hover {
+  background-color: var(--st-pressed);
+}
+
+.st-ui st-places button.st-thing:active {
+  background-color: var(--st-selected);
+}
+
+.st-ui st-places button.st-thing.st-carried {
+  background-color: var(--st-pressed);
+  box-shadow: 0 4px 14px rgb(0 0 0 / 35%);
+}
+
+/* A display: a frame around a dark screen */
+.st-ui st-places > .st-place {
+  background-color: var(--st-window);
+  border: 3px solid var(--st-hover);
+  border-radius: var(--st-control-radius);
+  transition: background-color var(--st-state), border-color var(--st-state);
+}
+
+.st-ui st-places > .st-place.st-over {
+  background-color: var(--st-selected);
+  border-color: var(--st-ink);
+}

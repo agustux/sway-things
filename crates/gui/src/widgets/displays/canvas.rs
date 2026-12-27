@@ -43,8 +43,8 @@ use sway_things_core::view::Source;
 
 use crate::i18n::{msg, tr};
 use crate::model::Model;
-use sway_things_ui::Toggle;
 use sway_things_ui::motion::{Spring, Ticker};
+use sway_things_ui::{Disc, Toggle};
 
 /// How close, in pixels on the screen, an edge has to come to snap.
 const SNAP_DISTANCE: f64 = 12.0;
@@ -709,8 +709,7 @@ impl Canvas {
     }
 
     fn tile_button(&self, identifier: &str) -> Toggle {
-        let number = gtk::Label::new(None);
-        number.add_css_class("st-display-number");
+        let number = Disc::default();
         number.set_halign(gtk::Align::Center);
         let name = gtk::Label::new(None);
         name.set_ellipsize(gtk::pango::EllipsizeMode::End);
