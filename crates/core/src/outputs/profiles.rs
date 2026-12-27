@@ -317,11 +317,8 @@ impl Profile {
             .map(|(name, setup)| (name.as_str(), setup.position))
             .collect();
         displays.sort_by_key(|(name, position)| {
-            let chosen = self.order.iter().position(|other| other == name);
-            (
-                chosen.unwrap_or(usize::MAX),
-                position.unwrap_or((i32::MAX, i32::MAX)),
-            )
+            let number = self.order.iter().position(|other| other == name);
+            placing.order.rank(number, *position)
         });
         let names: Vec<&str> = displays.iter().map(|(name, _)| *name).collect();
         let Some(heading) = placing.heading() else {
@@ -1211,6 +1208,7 @@ mod tests {
     const PLACING: Option<crate::outputs::workspaces::Placing> =
         Some(crate::outputs::workspaces::Placing {
             rule: crate::outputs::workspaces::Rule::RoundRobin,
+            order: crate::outputs::workspaces::Order::LeftToRight,
             count: 10,
         });
     use crate::sway_outputs::Outputs;
@@ -1360,16 +1358,22 @@ mod tests {
 
     #[test]
     fn the_file_for_kanshi_says_where_the_workspaces_go() {
-        use crate::outputs::workspaces::{Placing, Rule};
+        use crate::outputs::workspaces::{Order, Placing, Rule};
         let mut profile = Profile::capture(&outputs(DOCK)).unwrap();
         let panel = profile.outputs.get_mut("eDP-1").unwrap();
         panel.enabled = true;
         panel.position = Some((1707, 0));
-        let lines = |profile: &Profile, rule| profile.placement_lines(Placing { rule, count: 5 });
+        let lines = |profile: &Profile, rule| {
+            profile.placement_lines(Placing {
+                rule,
+                order: Order::LeftToRight,
+                count: 5,
+            })
+        };
         assert_eq!(
             lines(&profile, Rule::RoundRobin),
             [
-                "Workspaces 1 to 5: round robin, by display number",
+                "Workspaces 1 to 5: round robin, left to right",
                 "  1 3 5 on \"Dell U27 ABC\"",
                 "  2 4 on \"eDP-1\"",
             ]
@@ -1403,7 +1407,7 @@ mod tests {
         let text = kanshi_config(&profiles, PLACING);
         assert!(
             text.contains(
-                "    # Workspaces 1 to 10: round robin, by display number\n    \
+                "    # Workspaces 1 to 10: round robin, left to right\n    \
                  #   1 2 3 4 5 6 7 8 9 10 on \"Dell U27 ABC\"\n    \
                  exec sway-things hook workspaces\n"
             ),
@@ -1465,7 +1469,7 @@ mod tests {
         assert!(
             text.contains(&format!(
                 "profile {} {{\n    output eDP-1 enable\n    output \"Dell U27 ABC\" enable position \
-                 1920,0\n    # Workspaces 1 to 10: round robin, by display number\n    exec sway-things \
+                 1920,0\n    # Workspaces 1 to 10: round robin, left to right\n    exec sway-things \
                  hook workspaces\n}}\n",
                 theirs[0].copy_name()
             )),
@@ -1613,7 +1617,7 @@ mod tests {
             text.contains(&format!(
                 "profile {name} {{\n    output \"Dell U27 ABC\" enable mode 2560x1440@59.951Hz \
              position 0,0 scale 1.5 transform normal\n    output \"eDP-1\" disable\n    \
-             # Workspaces 1 to 10: round robin, by display number\n    \
+             # Workspaces 1 to 10: round robin, left to right\n    \
              #   1 2 3 4 5 6 7 8 9 10 on \"Dell U27 ABC\"\n    \
              exec sway-things hook workspaces\n}}\n"
             )),
@@ -1632,7 +1636,7 @@ mod tests {
             );
             format!(
                 "profile {} {{\n    output \"{display}\" enable\n    \
-                 # Workspaces 1 to 10: round robin, by display number\n    \
+                 # Workspaces 1 to 10: round robin, left to right\n    \
                  #   1 2 3 4 5 6 7 8 9 10 on \"{display}\"\n    \
                  exec sway-things hook workspaces\n}}\n",
                 profile.name()

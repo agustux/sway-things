@@ -47,9 +47,9 @@ new mode, a rotation and switching an output off go through the safety net.
   the row.
 - **Numbers:** without a choice, the displays are numbered from left to right, then those that are off. _Number_ among
   the settings of a display, with two or more connected, gives it another one, and the display that had it gets its
-  number. The tiles, the tabs, _Identify_ and the Workspaces page show these numbers, and the workspaces go by them.
-  They are remembered per combination of displays, like the arrangement, also where a kanshi profile of the user's own
-  sets the displays up.
+  number. The tiles, the tabs, _Identify_ and the Workspaces page show these numbers, and the workspaces go by them with
+  _Order of the displays: By number_. They are remembered per combination of displays, like the arrangement, also where
+  a kanshi profile of the user's own sets the displays up.
 - **While a risky change waits** (a new mode, a rotation, a display switched off), another value of the same setting for
   the same display takes its place (still with the safety net, even if it is the value from before), and Revert still
   goes back to what was before the first. _Automatic_ meanwhile puts back what was before and is stored for the next
@@ -154,8 +154,8 @@ The numbered workspaces you reach with `$mod+1` … `$mod+0`, and where they are
 - **Place workspaces:** a choice for the whole page.
   - _Off (sway decides)_, the default: sway's own behavior, a new workspace on the display with the focus. Nothing is
     placed, and the map is hidden.
-  - _Round robin, by display number_: 1 on display 1, 2 on display 2, … (1 3 5 · 2 4 6 with two).
-  - _A block per display_: 1–5 on display 1 of two, 6–10 on display 2.
+  - _Round robin_: 1 on the first display, 2 on the second, … (1 3 5 · 2 4 6 with two).
+  - _A block per display_: 1–5 on the first of two displays, 6–10 on the second.
   - _All on one display (the laptop's, or number 1)_.
   - _Fixed, as you arrange them_: remembered for each combination of displays; one seen for the first time starts round
     robin.
@@ -166,6 +166,9 @@ The numbered workspaces you reach with `$mod+1` … `$mod+0`, and where they are
   displays it was told for each workspace until it reloads, and a number that still led onto the picture would hide it),
   so no number leads onto the picture and every number is back on its display when the picture ends. After placing,
   every display shows one of its own workspaces, so the number of another display's workspace never leads there.
+- **Order of the displays:** which one is first for _Round robin_ and _A block per display_: _Left to right_ (the
+  default), _Right to left_, or _By number_, the numbers chosen on the Displays page. With another rule the row is
+  greyed out and says why.
 - **Workspaces placed:** how many, from 1 (default 10, up to 20), in a number field with buttons for less and more.
   sway's own keys reach 1 to 10; the Keys section below reaches 11 to 20.
 - **The map:** below the rows, a screen per display in the order of their numbers, each with its number, its name and

@@ -516,7 +516,7 @@ pub(crate) fn check_display_number() -> Outcome {
     let sway = with_outputs(&[DESK_OUTPUTS]);
     let fixture = displays_fixture(
         &sway,
-        "version = 1\n\n[workspaces]\nplacement = \"round_robin\"\ncount = 4\n",
+        "version = 1\n\n[workspaces]\nplacement = \"round_robin\"\norder = \"number\"\ncount = 4\n",
     )?;
     let window = open(&fixture, Page::Displays)?;
     let (arrangement, picker) = displays(&window)?;

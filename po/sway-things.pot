@@ -10822,7 +10822,7 @@ msgid "Off (sway decides)"
 msgstr ""
 
 #: crates/core/src/registry/workspaces.rs
-msgid "Round robin, by display number"
+msgid "Round robin"
 msgstr ""
 
 #: crates/core/src/registry/workspaces.rs
@@ -10835,6 +10835,18 @@ msgstr ""
 
 #: crates/core/src/registry/workspaces.rs
 msgid "Fixed, as you arrange them"
+msgstr ""
+
+#: crates/core/src/registry/workspaces.rs
+msgid "Left to right"
+msgstr ""
+
+#: crates/core/src/registry/workspaces.rs
+msgid "Right to left"
+msgstr ""
+
+#: crates/core/src/registry/workspaces.rs
+msgid "By number"
 msgstr ""
 
 #: crates/core/src/registry/workspaces.rs crates/gui/src/widgets/page_view.rs
@@ -10866,6 +10878,24 @@ msgstr ""
 
 #: crates/core/src/registry/workspaces.rs
 msgid "round robin"
+msgstr ""
+
+#: crates/core/src/registry/workspaces.rs
+msgid "Order of the displays"
+msgstr ""
+
+#: crates/core/src/registry/workspaces.rs
+msgid ""
+"Where workspace 1 goes, and which display is next. You choose the numbers on "
+"the Displays page."
+msgstr ""
+
+#: crates/core/src/registry/workspaces.rs
+msgid "display number"
+msgstr ""
+
+#: crates/core/src/registry/workspaces.rs
+msgid "first display"
 msgstr ""
 
 #: crates/core/src/registry/workspaces.rs
@@ -15054,8 +15084,8 @@ msgstr ""
 
 #: crates/gui/src/widgets/displays/number.rs
 msgid ""
-"Workspaces go to the displays in this order. The display that had the number "
-"gets this one’s."
+"The display that had the number gets this one’s. Workspaces can go by the "
+"numbers too."
 msgstr ""
 
 #: crates/gui/src/widgets/displays/number.rs

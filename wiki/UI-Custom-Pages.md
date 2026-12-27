@@ -266,10 +266,10 @@
   text changed, at real size, scaled down by a CSS `transform` and cut to the card), below the text color its contrast,
   below the status command the files (`files.rs`). Module and file names, the user's config lines, Waybar's options and
   a command's output are only ever set as plain label text.
-- **Workspaces page** (`crates/gui/src/widgets/workspaces.rs`): below the rows of `workspaces.count` and
-  `workspaces.placement`, a map (`Places`) with a screen per display that takes workspaces, holding the numbers the
-  placement rule gives it (`DisplaysController::placement`). A click on a number sends it to the next display, a drag
-  onto another one puts it there; either makes the placement fixed for this combination
+- **Workspaces page** (`crates/gui/src/widgets/workspaces.rs`): below the rows of `workspaces.placement`,
+  `workspaces.order` and `workspaces.count`, a map (`Places`) with a screen per display that takes workspaces, holding
+  the numbers the placement rule gives it (`DisplaysController::placement`). A click on a number sends it to the next
+  display, a drag onto another one puts it there; either makes the placement fixed for this combination
   (`DisplaysController::fix_placement`), see [Outputs](Outputs.md#workspace-placement). While a change is stored, the
   map isn't updated, or the number would glide back for a moment. While sway places the workspaces itself, the map is
   hidden. Below each switch of the Keys section (`workspace_keys.rs`): the clashes of its `RowKind::Fixed` rows in

@@ -232,8 +232,9 @@ filter, ICC profile) · 🟡 custom modes / modelines · 🟡 show which profile
 
 ### Workspaces
 
-- [x] 🟡 Placement on the displays by a rule worked out for the displays connected: sway's own, round robin from left to
-      right, a block per display, all on the built-in display
+- [x] 🟡 Placement on the displays by a rule worked out for the displays connected: sway's own, round robin, a block per
+      display, all on the built-in display
+- [x] 🟢 The order of the displays for it: left to right, right to left, or by the numbers one gave them
 - [x] 🟡 Fixed placement remembered per combination of displays: a map of the displays with the workspace numbers; click
       a number to send it to the next display, drag it to another
 - [x] 🟢 Fallback displays: each workspace lists the other displays after its own, so it moves away when its display is

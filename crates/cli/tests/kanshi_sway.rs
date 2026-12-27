@@ -253,12 +253,32 @@ fn installed(program: &str) -> bool {
         .is_some_and(|path| std::env::split_paths(&path).any(|dir| dir.join(program).is_file()))
 }
 
+/// What is remembered of the two displays once HEADLESS-2 is number 1.
+const NUMBERED: &str = r#"version = 1
+
+[[profile]]
+placement_only = true
+order = ["HEADLESS-2", "HEADLESS-1"]
+
+[profile.output.HEADLESS-1]
+enabled = true
+position = "0,0"
+
+[profile.output.HEADLESS-2]
+enabled = true
+position = "1920,0"
+"#;
+
 /// Waits until the workspaces stand round robin from left to right on the two displays: the odd
-/// ones on HEADLESS-1, the even ones on HEADLESS-2. Workspaces 3 and 4 are opened to see where
-/// sway puts them, then left again.
+/// ones on HEADLESS-1, the even ones on HEADLESS-2.
 fn assert_round_robin(sway: &Sway, when: &str) -> Result<()> {
-    let placed =
-        wait_for(|| (sway.workspace_output(1).as_deref() == Some("HEADLESS-1")).then_some(()));
+    assert_taking_turns(sway, ["HEADLESS-1", "HEADLESS-2"], when)
+}
+
+/// Waits until the odd workspaces stand on `odd` and the even ones on `even`. Workspaces 3 and 4
+/// are opened to see where sway puts them, then left again.
+fn assert_taking_turns(sway: &Sway, [odd, even]: [&str; 2], when: &str) -> Result<()> {
+    let placed = wait_for(|| (sway.workspace_output(1).as_deref() == Some(odd)).then_some(()));
     assert!(
         placed.is_some(),
         "{when}: workspace 1 is on {:?}\n{}",
@@ -267,7 +287,7 @@ fn assert_round_robin(sway: &Sway, when: &str) -> Result<()> {
     );
     // The user's own lines would move them a moment after kanshi applied the profile.
     std::thread::sleep(Duration::from_secs(2));
-    for (number, display) in [(1, "HEADLESS-1"), (3, "HEADLESS-1"), (4, "HEADLESS-2")] {
+    for (number, display) in [(1, odd), (3, odd), (4, even)] {
         sway.msg(&["workspace", &number.to_string()])?;
         assert_eq!(
             sway.workspace_output(number).as_deref(),
@@ -375,6 +395,23 @@ fn the_workspaces_are_placed_while_the_users_own_kanshi_profile_sets_up_the_disp
         sway.log()
     );
     assert_round_robin(&sway, "after the user's profile changed")?;
+
+    // The user gave the right display number 1, and the workspaces go by the numbers: also after
+    // a reload.
+    let displays = config_home.join("sway-things/displays.toml");
+    assert!(
+        !displays.exists(),
+        "nothing was set up on the Displays page"
+    );
+    fs::write(&displays, NUMBERED)?;
+    let set = sway.sway_things(&["set", "workspaces.order", "number"])?;
+    assert_eq!(set.status.code(), Some(0), "{set:?}");
+    let by_number = ["HEADLESS-2", "HEADLESS-1"];
+    assert_taking_turns(&sway, by_number, "by number")?;
+    let reloaded = sway.msg(&["reload"])?;
+    assert!(reloaded.status.success(), "{reloaded:?}");
+    std::thread::sleep(Duration::from_secs(2));
+    assert_taking_turns(&sway, by_number, "by number, after a reload of sway")?;
     Ok(())
 }
 

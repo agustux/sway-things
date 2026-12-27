@@ -31,7 +31,8 @@ virtual DRM node): apply over IPC, read back, validate generated files (incl. `9
   a headless sway of its own with two displays and a real kanshi): `set workspaces.placement` copies the profile into
   the file of ours without its `exec swaymsg workspace` lines, kanshi applies the user's display setup, the workspaces
   stand round robin, also after a `reload` and after the user changed their profile (through `kanshictl`, or `SIGHUP` on
-  Debian, which has none); not on SwayFX, which can't apply a display setup without a render node
+  Debian, which has none), and the other way round by the numbers of the displays, also after a `reload`; not on SwayFX,
+  which can't apply a display setup without a render node
 - The workspaces at a login whose sway config starts kanshi again a moment after sway
   (`crates/cli/tests/kanshi_sway.rs`, sway started with two headless displays and a remembered profile that puts them
   the other way round than sway does): kanshi starts only once the hook found both displays on in sway's order,

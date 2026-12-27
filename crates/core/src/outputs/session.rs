@@ -766,7 +766,7 @@ impl Session {
                 crate::outputs::workspaces::Rule::RoundRobin
             },
             &outputs,
-            &crate::outputs::workspaces::order(Some(profiles), &outputs),
+            &crate::outputs::workspaces::sequence(live.state, Some(profiles), &outputs),
             &mirrors,
             crate::outputs::workspaces::count(live.state),
             &crate::outputs::workspaces::fixed(Some(profiles), &outputs),
@@ -795,8 +795,8 @@ impl Session {
     }
 
     /// Makes the display `name` number `number` of those connected now, and gives its number to the
-    /// one that had this one; remembered for the combination, saved at once. While a rule places
-    /// the workspaces, they follow. Says whether anything changed.
+    /// one that had this one; remembered for the combination, saved at once. Workspaces
+    /// that are placed by the numbers follow. Says whether anything changed.
     ///
     /// # Errors
     ///
@@ -808,7 +808,7 @@ impl Session {
         name: &str,
         number: usize,
     ) -> Result<bool, DisplaysError> {
-        use crate::outputs::workspaces::{Rule, numbered, order, renumbered};
+        use crate::outputs::workspaces::{Order, Rule, numbered, order, renumbered};
         self.open_profiles(live);
         let (Some(client), Some(profiles)) = (live.client.as_deref_mut(), self.profiles.as_ref())
         else {
@@ -827,7 +827,7 @@ impl Session {
         let changed = self.change_profile(live, &outputs, theirs, |profile| {
             profile.set_order(order);
         })?;
-        if changed && Rule::of(live.state).places() {
+        if changed && Rule::of(live.state).places() && Order::of(live.state) == Order::Number {
             self.write_profiles_for_kanshi(live).await;
             self.place_now(live).await?;
             // sway only appends to the displays of a workspace: a reload settles those that aren't

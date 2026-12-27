@@ -73,7 +73,7 @@ impl DisplaysController {
         Some(workspaces::place(
             workspaces::Rule::of(&core.state),
             &core.outputs,
-            &workspaces::order(profiles, &core.outputs),
+            &workspaces::sequence(&core.state, profiles, &core.outputs),
             &mirrors,
             workspaces::count(&core.state),
             &workspaces::fixed(profiles, &core.outputs),

@@ -36,8 +36,8 @@ impl NumberRow {
         title.set_xalign(0.0);
         title.add_css_class("st-row-title");
         let subtitle = gtk::Label::new(Some(tr(msg!(
-            "Workspaces go to the displays in this order. The display that had the number gets \
-             this one\u{2019}s."
+            "The display that had the number gets this one\u{2019}s. Workspaces can go by the \
+             numbers too."
         ))));
         crate::widgets::text::wrap(&subtitle);
         subtitle.add_css_class(crate::style::DIM);

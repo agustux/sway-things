@@ -4,7 +4,7 @@
 //! Settings of the Workspaces page: how the numbered workspaces are placed on the displays, how
 //! many are placed, and their names.
 //!
-//! Neither has a sway directive of its own: the placement depends on the displays connected, so
+//! None of them has a sway directive of its own: the placement depends on the displays connected, so
 //! `sway-things hook workspaces` sends it when sway starts or reloads and whenever kanshi applies
 //! a profile, and the page sends it at once ([`crate::outputs::workspaces`]). A fixed placement
 //! is remembered per combination of displays in `displays.toml`.
@@ -22,6 +22,8 @@ use crate::msg;
 
 /// The key of the placement rule.
 pub const PLACEMENT: &str = "workspaces.placement";
+/// The key of the order in which the displays take workspaces.
+pub const ORDER: &str = "workspaces.order";
 /// The key of the number of workspaces placed.
 pub const COUNT: &str = "workspaces.count";
 /// The key of a workspace's name, per workspace by its number.
@@ -56,13 +58,20 @@ pub fn check_name(text: &str) -> Result<(), ValueError> {
 /// How the workspaces are placed, by the id of the choice.
 pub const PLACEMENTS: &[Choice] = &[
     Choice::new("sway", msg!("Off (sway decides)")),
-    Choice::new("round_robin", msg!("Round robin, by display number")),
+    Choice::new("round_robin", msg!("Round robin")),
     Choice::new("blocks", msg!("A block per display")),
     Choice::new(
         "one_display",
         msg!("All on one display (the laptop's, or number 1)"),
     ),
     Choice::new("fixed", msg!("Fixed, as you arrange them")),
+];
+
+/// Which display comes first, by the id of the choice.
+pub const ORDERS: &[Choice] = &[
+    Choice::new("left_to_right", msg!("Left to right")),
+    Choice::new("right_to_left", msg!("Right to left")),
+    Choice::new("number", msg!("By number")),
 ];
 
 /// The most workspaces that are placed.
@@ -88,6 +97,22 @@ pub(super) fn settings() -> Vec<Setting> {
                 msg!("pin"),
                 msg!("round robin"),
             ])
+            .build(),
+        Setting::choice(ORDER, Page::Workspaces, "left_to_right", ORDERS)
+            .section(msg!("Placement"))
+            .title(msg!("Order of the displays"))
+            .subtitle(msg!(
+                "Where workspace 1 goes, and which display is next. You choose the numbers on the \
+                 Displays page."
+            ))
+            .apply(Apply::Reload)
+            .keywords(&[
+                msg!("round robin"),
+                msg!("monitor"),
+                msg!("display number"),
+                msg!("first display"),
+            ])
+            .depends_on(PLACEMENT, When::OneOf(&["round_robin", "blocks"]))
             .build(),
         Setting::integer(COUNT, Page::Workspaces, 10, 1, MAX_COUNT)
             .section(msg!("Placement"))
