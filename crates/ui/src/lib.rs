@@ -15,8 +15,7 @@
 //! - [`Check`], [`Radio`], [`Segments`] and [`Meter`]: choices, and how far a task is.
 //! - [`Toggle`]: a button that stays pressed.
 //! - [`Password`]: a password whose dots can be counted.
-//! - [`tabs`](tabs()) and [`Glide`]: tabs and the list of a sidebar, whose highlight glides.
-//!   [`Pages`] are what is below the tabs.
+//! - [`tabs`](tabs()): tabs whose line glides. [`Pages`] are what is below them.
 //! - [`Slider`], [`copy_button`] and [`appear`](appear()): a handle with the value on it, a tick once
 //!   something was copied, and menus and dialogs that fade in.
 //! - [`Glyph`]: icons that change their shape with their state.
@@ -63,7 +62,6 @@ pub mod field;
 mod folding;
 mod follow;
 pub mod font_picker;
-mod glide;
 pub mod glyph;
 mod hsv;
 pub mod loupe;
@@ -119,7 +117,6 @@ pub use drain::Drain;
 pub use field::Field;
 pub use folding::Folding;
 pub use font_picker::FontPicker;
-pub use glide::Glide;
 pub use glyph::Glyph;
 pub use message::Message;
 pub use meter::Meter;

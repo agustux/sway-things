@@ -84,7 +84,6 @@ A control changes its shape instead of being swapped for another one. All of the
   along until all of it shows, with the tabs and their heading always in view. `Pages::renew` does the same for a page
   whose rows stay but say something else, such as for another device. `Segments::tabs` are tabs that come and go
   (`set_names`), and `set_more` puts those that have no room into a menu at the end; the picked one is always there.
-- **Sidebar** (`Glide`): the same for the picked row of a list.
 - **Number** (`number`): a field with _less_ and _more_ side by side at its end. They go on while they are held and stop
   at the limits. The arrow keys and scrolling work as in GTK's field, so Tab stops only there.
 - **A short number** (`Disc`): what is seen of it is in the middle of the disc, whatever the font. The number of a
@@ -107,7 +106,7 @@ A control changes its shape instead of being swapped for another one. All of the
   of each group stays. A click on one spreads the column out into the whole list, over the page: the icon keeps its
   place as the heading of its group, unless the pages below it wouldn't fit. The glass does the same and becomes the
   search field. A page, a second click, a click beside the list or Escape goes back to the icons.
-- **A list to go through** (`Glide`, `Sidebar`): the arrow keys only move the focus. Enter or a click opens a page.
+- **A list to go through** (`Sidebar`): the arrow keys only move the focus. Enter or a click opens a page.
 - **The page beside it** (`Scene`): the new page shows through a picture of the old one until only it is left. It has
   its place from the start, so a click finds it there, and the next page can come at any time. The sidebar keeps its
   list only while the page has the room it needs (`set_page_needs`). `Tab` goes to the marked page and then on to the
