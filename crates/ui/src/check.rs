@@ -5,6 +5,7 @@
 //! it runs out the same way it came, so the line never turns back.
 
 use gtk::glib;
+use gtk::prelude::*;
 use gtk::subclass::prelude::*;
 
 mod tick {
@@ -257,6 +258,15 @@ impl Check {
     pub fn new(label: &str) -> Self {
         let check: Self = glib::Object::new();
         check.imp().label.set_text(label);
+        check
+    }
+
+    /// A check box alone, such as on the corner of a picture. Screen readers call it `name`.
+    pub fn alone(name: &str) -> Self {
+        let check: Self = glib::Object::new();
+        check.imp().label.set_visible(false);
+        check.reset_relation(gtk::AccessibleRelation::LabelledBy);
+        check.update_property(&[gtk::accessible::Property::Label(name)]);
         check
     }
 }

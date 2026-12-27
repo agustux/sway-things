@@ -73,7 +73,8 @@ The page header and footer, setting row, grouped row and slider with its default
 
 A control changes its shape instead of being swapped for another one. All of them jump without animations.
 
-- **Check box** (`Check`): the tick draws itself and runs out the same way.
+- **Check box** (`Check`): the tick draws itself and runs out the same way. `Check::alone` has no text beside it, such
+  as on the corner of a picture.
 - **Radio button** (`Radio`): one of a group, of which exactly one is on. The arrow keys only go from one to the next,
   Space or Enter picks.
 - **Pressed button** (`Toggle`): a picture that stays pressed while it is on, such as _Mute_ beside a volume.
