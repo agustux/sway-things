@@ -87,8 +87,11 @@ pub fn fake_vpn_plugin(dir: &std::path::Path, dialog: FakeDialog) -> Result<(), 
     std::fs::set_permissions(&file, std::fs::Permissions::from_mode(0o644))?;
     let answer = match dialog {
         FakeDialog::Missing => return Ok(()),
+        // The agent stops reading after the first empty line, which must not end the dialog before
+        // it got its QUIT: bash writes line by line.
         FakeDialog::Window => {
-            "printf 'password\\nhunter2\\n\\n\\n'\n\
+            "trap '' PIPE\n\
+                               printf 'password\\nhunter2\\n\\n\\n'\n\
                                while IFS= read -r quit && [ -z \"$quit\" ]; do :; done\n\
                                printf '%s\\n' \"$quit\" > \"$dir/quit.txt\""
         }
