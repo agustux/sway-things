@@ -25,6 +25,9 @@
 //! enabled = false
 //! ```
 //!
+//! `order = ["eDP-1", "Dell Inc. DELL U2723QE ABC"]` says which display is number 1, 2, … once the
+//! user chose that.
+//!
 //! A display is named as in the settings (make, model and serial, or the connector for one
 //! without a serial; [`Output::identifier`]). A combination is the set of those names.
 
@@ -197,7 +200,9 @@ pub struct Profile {
     outputs: BTreeMap<String, Setup>,
     /// Which workspace goes on which display, by name ([`super::workspaces`]); empty for none.
     workspaces: BTreeMap<String, String>,
-    /// Whether only the placement of the workspaces was set here for the combination, not the
+    /// The displays in the order of the numbers the user chose for them, by name; empty for none.
+    order: Vec<String>,
+    /// Whether only the numbers or the placement of the workspaces were set here, not the
     /// displays: kanshi gets no profile of ours for it then, and what sets the displays up (a
     /// profile of the user's own) stays. The displays are kept only to know the combination.
     placement_only: bool,
@@ -236,6 +241,7 @@ impl Profile {
         (any_on).then_some(Self {
             outputs: connected,
             workspaces: BTreeMap::new(),
+            order: Vec::new(),
             placement_only: false,
         })
     }
@@ -253,6 +259,7 @@ impl Profile {
         any_on.then_some(Self {
             outputs: connected,
             workspaces: BTreeMap::new(),
+            order: Vec::new(),
             placement_only: false,
         })
     }
@@ -274,6 +281,7 @@ impl Profile {
         any_on.then_some(Self {
             outputs,
             workspaces: BTreeMap::new(),
+            order: Vec::new(),
             placement_only: false,
         })
     }
@@ -296,7 +304,7 @@ impl Profile {
     }
 
     /// What the file for kanshi says of where the workspaces of this combination go by
-    /// `placing`: a line per display that takes workspaces, from left to right, with its
+    /// `placing`: a line per display that takes workspaces, by their numbers, with its
     /// numbers. The laptop's own display can't be told from a remembered combination, so "all
     /// on one display" is said in words. A display whose name has a line break has no line.
     pub fn placement_lines(&self, placing: Placing) -> Vec<String> {
@@ -308,14 +316,20 @@ impl Profile {
             .filter(|(name, setup)| setup.enabled && !self.mirror_runs(name))
             .map(|(name, setup)| (name.as_str(), setup.position))
             .collect();
-        displays.sort_by_key(|(_, position)| position.unwrap_or((i32::MAX, i32::MAX)));
+        displays.sort_by_key(|(name, position)| {
+            let chosen = self.order.iter().position(|other| other == name);
+            (
+                chosen.unwrap_or(usize::MAX),
+                position.unwrap_or((i32::MAX, i32::MAX)),
+            )
+        });
         let names: Vec<&str> = displays.iter().map(|(name, _)| *name).collect();
         let Some(heading) = placing.heading() else {
             return Vec::new();
         };
         let mut lines = vec![heading];
         if placing.rule == Rule::OneDisplay {
-            lines.push("  all on the laptop's own display, or the leftmost one".to_owned());
+            lines.push("  all on the laptop's own display, or number 1".to_owned());
             return lines;
         }
         let placement = place_on(placing.rule, &names, 0, placing.count, &self.workspaces);
@@ -333,6 +347,16 @@ impl Profile {
             lines.push(format!("  {} on \"{name}\"", numbers.join(" ")));
         }
         lines
+    }
+
+    /// The displays in the order of the numbers the user chose for them; empty for none.
+    pub fn order(&self) -> &[String] {
+        &self.order
+    }
+
+    /// The order of the numbers of its displays.
+    pub fn set_order(&mut self, order: Vec<String>) {
+        self.order = order;
     }
 
     /// The placement of the workspaces of this combination.
@@ -515,6 +539,7 @@ impl Profile {
         Self {
             outputs,
             workspaces: self.workspaces.clone(),
+            order: self.order.clone(),
             placement_only: false,
         }
     }
@@ -578,6 +603,13 @@ impl Profiles {
                 .flat_map(Table::iter)
                 .filter_map(|(name, item)| Some((name.to_owned(), item.as_str()?.to_owned())))
                 .collect();
+            let order = table
+                .get("order")
+                .and_then(Item::as_array)
+                .into_iter()
+                .flatten()
+                .filter_map(|name| name.as_str().map(str::to_owned))
+                .collect();
             let placement_only = table
                 .get("placement_only")
                 .and_then(Item::as_bool)
@@ -586,6 +618,7 @@ impl Profiles {
                 profiles.push(Profile {
                     outputs,
                     workspaces,
+                    order,
                     placement_only,
                 });
             }
@@ -639,6 +672,9 @@ impl Profiles {
         if profile.workspaces.is_empty() {
             profile.workspaces.clone_from(&known.workspaces);
         }
+        if profile.order.is_empty() {
+            profile.order.clone_from(&known.order);
+        }
         // Only a placement: the displays stay as they were set up here, if they were.
         if profile.placement_only && !known.placement_only {
             profile.outputs.clone_from(&known.outputs);
@@ -660,7 +696,7 @@ impl Profiles {
     }
 
     /// Forgets how the displays of the combination `names` were set up here, with their
-    /// pictures; a placement of its workspaces stays, so the Workspaces page keeps it. Says
+    /// pictures; the numbers and a placement of its workspaces stay, so the pages keep them. Says
     /// whether anything was forgotten.
     pub fn forget(&mut self, names: &[&str]) -> bool {
         let mut sorted: Vec<&str> = names.to_vec();
@@ -673,7 +709,7 @@ impl Profiles {
             return false;
         };
         let profile = self.list.remove(at);
-        if !profile.workspaces.is_empty() {
+        if !profile.workspaces.is_empty() || !profile.order.is_empty() {
             if profile.placement_only {
                 self.list.insert(at, profile);
                 return false;
@@ -750,6 +786,10 @@ impl Profiles {
             let mut table = Table::new();
             if profile.placement_only {
                 table.insert("placement_only", value(true));
+            }
+            if !profile.order.is_empty() {
+                let order: toml_edit::Array = profile.order.iter().map(String::as_str).collect();
+                table.insert("order", value(order));
             }
             table.insert("output", Item::Table(outputs));
             if !profile.workspaces.is_empty() {
@@ -1085,6 +1125,7 @@ pub fn kanshi_config_for(
             ))
             .collect(),
             workspaces: BTreeMap::new(),
+            order: Vec::new(),
             placement_only: false,
         };
         // The mirrors of another combination end here too.
@@ -1328,7 +1369,7 @@ mod tests {
         assert_eq!(
             lines(&profile, Rule::RoundRobin),
             [
-                "Workspaces 1 to 5: round robin, left to right",
+                "Workspaces 1 to 5: round robin, by display number",
                 "  1 3 5 on \"Dell U27 ABC\"",
                 "  2 4 on \"eDP-1\"",
             ]
@@ -1362,7 +1403,7 @@ mod tests {
         let text = kanshi_config(&profiles, PLACING);
         assert!(
             text.contains(
-                "    # Workspaces 1 to 10: round robin, left to right\n    \
+                "    # Workspaces 1 to 10: round robin, by display number\n    \
                  #   1 2 3 4 5 6 7 8 9 10 on \"Dell U27 ABC\"\n    \
                  exec sway-things hook workspaces\n"
             ),
@@ -1424,7 +1465,7 @@ mod tests {
         assert!(
             text.contains(&format!(
                 "profile {} {{\n    output eDP-1 enable\n    output \"Dell U27 ABC\" enable position \
-                 1920,0\n    # Workspaces 1 to 10: round robin, left to right\n    exec sway-things \
+                 1920,0\n    # Workspaces 1 to 10: round robin, by display number\n    exec sway-things \
                  hook workspaces\n}}\n",
                 theirs[0].copy_name()
             )),
@@ -1572,7 +1613,7 @@ mod tests {
             text.contains(&format!(
                 "profile {name} {{\n    output \"Dell U27 ABC\" enable mode 2560x1440@59.951Hz \
              position 0,0 scale 1.5 transform normal\n    output \"eDP-1\" disable\n    \
-             # Workspaces 1 to 10: round robin, left to right\n    \
+             # Workspaces 1 to 10: round robin, by display number\n    \
              #   1 2 3 4 5 6 7 8 9 10 on \"Dell U27 ABC\"\n    \
              exec sway-things hook workspaces\n}}\n"
             )),
@@ -1591,7 +1632,7 @@ mod tests {
             );
             format!(
                 "profile {} {{\n    output \"{display}\" enable\n    \
-                 # Workspaces 1 to 10: round robin, left to right\n    \
+                 # Workspaces 1 to 10: round robin, by display number\n    \
                  #   1 2 3 4 5 6 7 8 9 10 on \"{display}\"\n    \
                  exec sway-things hook workspaces\n}}\n",
                 profile.name()

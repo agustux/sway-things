@@ -171,10 +171,12 @@ for every machine.
 (`Rule`: sway's own, round robin, blocks, the built-in display, or fixed). Both settings are on the Workspaces page and
 have no sway directive, since the placement depends on the displays connected. `place` gives each workspace its display
 (by its name in the settings), leaving out displays that show another one's picture; a fixed placement is remembered per
-combination in `displays.toml` (`[[profile]] workspaces`), and what it misses is placed round robin. `with_fallbacks`
-adds the other displays from left to right, and `placing` declares `workspace N output A B C` with the connected ones,
-so a workspace whose display goes away moves to the next one and back when it returns. With one display on, nothing is
-declared: sway would keep that display first when others join. It also moves an open workspace that stands elsewhere
+combination in `displays.toml` (`[[profile]] workspaces`), and what it misses is placed round robin. All rules and the
+fallbacks go by the numbers of the displays (`workspaces::numbered`): the order the user chose for the combination
+(`[[profile]] order`, changed by `Session::set_number`, which swaps two), else from left to right. `with_fallbacks` adds
+the other displays, and `placing` declares `workspace N output A B C` with the connected ones, so a workspace whose
+display goes away moves to the next one and back when it returns. With one display on, nothing is declared: sway would
+keep that display first when others join. It also moves an open workspace that stands elsewhere
 (`workspace --no-auto-back-and-forth N`, `move workspace to output A`), since sway's declaration only appends to a list
 that is never cleared, then gives the focus back. `apply` does all that for the session; it runs from
 `sway-things hook workspaces`, which every kanshi profile runs while a rule places (kanshi's file is written again when

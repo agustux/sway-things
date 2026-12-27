@@ -9,8 +9,6 @@ use std::rc::Rc;
 
 use gtk::prelude::*;
 use sway_things_core::outputs::mirror::{self, Mirror, Scaling};
-use sway_things_core::outputs::workspaces::left_to_right;
-use sway_things_core::sway_outputs::Outputs;
 
 use super::canvas::short_label;
 use crate::i18n::{msg, tr, trf};
@@ -138,17 +136,17 @@ impl Mirroring {
         &self.item
     }
 
-    /// Shows the row for the display `target` of `outputs` (hidden for every display at once,
+    /// Shows the row for the display `target` (hidden for every display at once,
     /// for a display that is off and with a single display), as `model` remembers it; `number`
     /// gives a display's number as on the canvas.
     pub fn update(
         &self,
         model: &Model,
-        outputs: &Outputs,
         target: Option<&str>,
         number: &dyn Fn(&str) -> Option<usize>,
     ) {
-        let on = left_to_right(outputs);
+        let mut on = model.displays().numbered();
+        on.retain(|output| output.is_connected() && output.is_enabled());
         let target = target.filter(|target| on.iter().any(|output| output.identifier() == *target));
         self.item.set_visible(target.is_some() && on.len() > 1);
         let Some(target) = target else {

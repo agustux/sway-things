@@ -10822,7 +10822,7 @@ msgid "Off (sway decides)"
 msgstr ""
 
 #: crates/core/src/registry/workspaces.rs
-msgid "Round robin, left to right"
+msgid "Round robin, by display number"
 msgstr ""
 
 #: crates/core/src/registry/workspaces.rs
@@ -10830,7 +10830,7 @@ msgid "A block per display"
 msgstr ""
 
 #: crates/core/src/registry/workspaces.rs
-msgid "All on one display (the laptop's, or the leftmost)"
+msgid "All on one display (the laptop's, or number 1)"
 msgstr ""
 
 #: crates/core/src/registry/workspaces.rs
@@ -12287,6 +12287,11 @@ msgstr ""
 #: crates/gui/src/model/displays.rs
 #, rust-format
 msgid "The settings of the displays weren’t updated: {error}"
+msgstr ""
+
+#: crates/gui/src/model/displays.rs
+#, rust-format
+msgid "The number of the display wasn’t changed: {error}"
 msgstr ""
 
 #: crates/gui/src/model/displays.rs

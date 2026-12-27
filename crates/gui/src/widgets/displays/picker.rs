@@ -8,7 +8,7 @@ use std::rc::Rc;
 
 use gtk::glib;
 use gtk::prelude::*;
-use sway_things_core::sway_outputs::{Output, Outputs};
+use sway_things_core::sway_outputs::Output;
 use sway_things_ui::Segments;
 
 use super::ALL_DISPLAYS;
@@ -110,7 +110,7 @@ impl OutputPicker {
     }
 
     /// The number of the output `identifier`, as the canvas and the picker show it: its place
-    /// among the connected outputs, counting from 1.
+    /// in the order of the numbers, counting from 1.
     pub fn number(&self, identifier: &str) -> Option<usize> {
         self.identifiers
             .borrow()
@@ -119,8 +119,8 @@ impl OutputPicker {
             .map(|index| index + 1)
     }
 
-    /// Lists the outputs of `outputs`; the output picked stays picked while it is listed.
-    pub(super) fn update(&self, outputs: &Outputs) {
+    /// Lists `outputs`, which are in the order of their numbers; the output picked stays picked while it is listed.
+    pub(super) fn update(&self, outputs: &[Output]) {
         let picked = self.selected();
         let lid_off = sway_things_core::outputs::lid::noted_in_session();
         let entries: Vec<(String, String)> = outputs

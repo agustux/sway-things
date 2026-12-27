@@ -521,8 +521,8 @@ pub(crate) fn check_workspace_map() -> Outcome {
     ensure(
         cards
             == [
-                ("Samsung \u{b7} DP-4".to_owned(), numbers(&["1", "3", "5"])),
-                ("Samsung \u{b7} DP-5".to_owned(), numbers(&["2", "4", "6"])),
+                ("1  Samsung".to_owned(), numbers(&["1", "3", "5"])),
+                ("2  Samsung".to_owned(), numbers(&["2", "4", "6"])),
             ],
         &format!("  the cards are {cards:?}"),
     )?;

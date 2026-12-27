@@ -56,11 +56,11 @@ pub fn check_name(text: &str) -> Result<(), ValueError> {
 /// How the workspaces are placed, by the id of the choice.
 pub const PLACEMENTS: &[Choice] = &[
     Choice::new("sway", msg!("Off (sway decides)")),
-    Choice::new("round_robin", msg!("Round robin, left to right")),
+    Choice::new("round_robin", msg!("Round robin, by display number")),
     Choice::new("blocks", msg!("A block per display")),
     Choice::new(
         "one_display",
-        msg!("All on one display (the laptop's, or the leftmost)"),
+        msg!("All on one display (the laptop's, or number 1)"),
     ),
     Choice::new("fixed", msg!("Fixed, as you arrange them")),
 ];

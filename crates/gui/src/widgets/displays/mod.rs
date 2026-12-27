@@ -430,10 +430,10 @@ pub fn follow(model: &Model, arrangement: &Arrangement, rows: &[SettingRow]) -> 
     let (rows, pages) = insert_picker(&picker, rows, &mirroring);
     let (rows, weak_numbers) = (Rc::new(rows), picker.downgrade());
     let show_mirroring = Rc::new(
-        move |model: &Model, outputs: &Outputs, identifier: Option<&str>| {
+        move |model: &Model, _: &Outputs, identifier: Option<&str>| {
             let picker = weak_numbers.upgrade();
             let number = |id: &str| picker.as_ref().and_then(|picker| picker.number(id));
-            mirroring.update(model, outputs, identifier, &number);
+            mirroring.update(model, identifier, &number);
         },
     );
     let point_rows = Rc::new({
@@ -489,7 +489,7 @@ pub fn follow(model: &Model, arrangement: &Arrangement, rows: &[SettingRow]) -> 
             return;
         };
         let before = picker.selected();
-        picker.update(&outputs);
+        picker.update(&model.displays().numbered());
         let gone = before.is_some() && picker.selected().is_none();
         let mut chosen = picker.selected();
         if (!started.get() || gone) && model.outputs_known() {

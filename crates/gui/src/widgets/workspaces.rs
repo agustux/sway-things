@@ -4,7 +4,7 @@
 //! The map of the Workspaces page: which workspace goes on which display, for the displays
 //! connected now.
 //!
-//! A screen per display that takes workspaces ([`Places`]), from left to right, holds the numbers
+//! A screen per display that takes workspaces ([`Places`]), in the order of their numbers, holds the numbers
 //! the placement rule gives it ([`DisplaysController::placement`]). A click on a number sends it to
 //! the next display; dragging it onto another one puts it there. Either makes the placement
 //! fixed for this combination of displays ([`DisplaysController::fix_placement`]), starting from
@@ -22,7 +22,6 @@ use std::rc::Rc;
 use gtk::glib;
 use gtk::prelude::*;
 use sway_things_core::outputs::names;
-use sway_things_core::outputs::workspaces::targets;
 use sway_things_ui::Places;
 use sway_things_ui::places::Thing;
 
@@ -160,28 +159,19 @@ impl WorkspaceMap {
     }
 }
 
-/// The displays that take workspaces, from left to right: the name in the settings and the one to
-/// show. Two displays of a brand are told apart by their connectors.
+/// The displays that take workspaces, by their numbers: the name in the settings, and the number and
+/// name to show.
 fn displays(model: &Model) -> Vec<(String, String)> {
-    let outputs = model.outputs().unwrap_or_default();
-    let mirrors: Vec<String> = model
-        .displays()
-        .mirrors()
-        .unwrap_or_default()
-        .into_keys()
-        .collect();
-    let shown = targets(&outputs, &mirrors);
-    let labels: Vec<String> = shown.iter().map(|output| short_label(output)).collect();
+    let mirrors = model.displays().mirrors().unwrap_or_default();
+    let shown = model.displays().numbered().into_iter().zip(1..);
     shown
-        .iter()
-        .zip(&labels)
-        .map(|(output, label)| {
-            let twins = labels.iter().filter(|other| *other == label).count() > 1;
-            let label = if twins {
-                format!("{label} \u{b7} {}", output.name())
-            } else {
-                label.clone()
-            };
+        .filter(|(output, _)| {
+            output.is_connected()
+                && output.is_enabled()
+                && !mirrors.contains_key(output.identifier())
+        })
+        .map(|(output, number)| {
+            let label = format!("{number}  {}", short_label(&output));
             (output.identifier().to_owned(), label)
         })
         .collect()
