@@ -7,7 +7,7 @@
 use std::time::{Duration, SystemTime};
 
 use super::collection::{Change, home};
-use super::cycle::{has_timers, picture_before, shown_on, unit};
+use super::cycle::{current, has_timers, picture_before, shown_on, unit};
 use crate::state::State;
 
 /// When the next picture of a collection comes.
@@ -42,8 +42,12 @@ pub async fn outlook(state: &State, output: Option<&str>) -> Option<Outlook> {
     let (has_next, has_previous) = {
         let (state, output) = (state.clone(), output.map(ToOwned::to_owned));
         blocking::unblock(move || {
+            let current = current(&state.paths().wallpaper_link(output.as_deref()));
+            let turns = collection.pictures(home().as_deref());
             (
-                collection.pictures(home().as_deref()).len() > 1,
+                turns
+                    .iter()
+                    .any(|picture| Some(picture) != current.as_ref()),
                 picture_before(&state, output.as_deref()).is_some(),
             )
         })
@@ -93,6 +97,43 @@ mod tests {
     use std::time::{Duration, SystemTime};
 
     use super::next_run;
+
+    #[test]
+    fn there_is_a_next_picture_if_another_one_takes_turns() {
+        use crate::registry::{Registry, Value};
+        use crate::state::State;
+        use crate::wallpaper::cycle::point;
+        use crate::wallpaper::{CHANGE, COLLECTION, LEFT_OUT, PICTURES};
+
+        let dir = tempfile::tempdir().unwrap();
+        let picture = |name: &str| dir.path().join(name);
+        let list = |names: &[&str]| {
+            let paths = names.iter().map(|name| picture(name).display().to_string());
+            Value::List(paths.collect())
+        };
+        for name in ["a.png", "b.png"] {
+            std::fs::write(picture(name), b"").unwrap();
+        }
+        let paths = crate::paths::Paths::new(dir.path(), dir.path(), "host").unwrap();
+        let mut state = State::load(Registry::builtin(), paths);
+        let mut set = |key: &str, of: Option<&str>, value: Value| {
+            state.set(key, of, value, None).unwrap();
+        };
+        set(COLLECTION, None, Value::Text("Work".to_owned()));
+        set(PICTURES, Some("Work"), list(&["a.png", "b.png"]));
+        set(LEFT_OUT, Some("Work"), list(&["a.png"]));
+        set(CHANGE, Some("Work"), Value::Choice("never".to_owned()));
+        let has_next = |state: &State| {
+            let outlook = async_io::block_on(super::outlook(state, None));
+            outlook.unwrap().has_next
+        };
+        let link = state.paths().wallpaper_link(None);
+        // The one that shows was left out, so the only other one is ahead.
+        point(&link, &picture("a.png")).unwrap();
+        assert!(has_next(&state));
+        point(&link, &picture("b.png")).unwrap();
+        assert!(!has_next(&state));
+    }
 
     #[test]
     fn systemd_says_when_a_timer_runs_next() {
