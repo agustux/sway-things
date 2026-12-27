@@ -36,6 +36,7 @@
 //! [`DeviceWatch`] reads them again on each `input` event of sway, and the devices that only have
 //! stored values are listed too. Without a session only those are known.
 
+mod backlog;
 mod bar;
 mod changed;
 mod displays;
@@ -231,7 +232,6 @@ impl Core {
 
 mod imp {
     use std::cell::{Cell, RefCell};
-    use std::collections::VecDeque;
     use std::sync::OnceLock;
 
     use gtk::glib;
@@ -243,7 +243,7 @@ mod imp {
     pub struct Model {
         pub(super) core: RefCell<Option<super::Core>>,
         pub(super) error: RefCell<Option<String>>,
-        pub(super) queue: RefCell<VecDeque<super::Op>>,
+        pub(super) queue: RefCell<super::backlog::Backlog>,
         pub(super) busy: Cell<bool>,
         /// What changed since the model last said `changed`, while that waits to be said.
         pub(super) gathered: RefCell<Option<super::Changed>>,
@@ -900,7 +900,7 @@ impl Model {
         self.imp()
             .queue
             .borrow_mut()
-            .retain(|op| *op != Op::Displays(DisplaysOp::FollowCombination));
+            .drop_waiting(|op| *op == Op::Displays(DisplaysOp::FollowCombination));
         self.queue(Op::Displays(DisplaysOp::FollowCombination));
     }
 
@@ -940,20 +940,12 @@ impl Model {
     /// The items of the list setting `key` stored now (for the whole session), or that a change
     /// in progress stores: what a page that edits the list item by item starts from.
     pub fn list(&self, key: &'static str) -> Vec<String> {
-        let queued = self
-            .imp()
-            .queue
-            .borrow()
-            .iter()
-            .rev()
-            .find_map(|op| match op {
-                Op::Set {
-                    key: queued,
-                    device: None,
-                    value: Value::List(items),
-                } if *queued == key => Some(items.clone()),
-                _ => None,
-            });
+        self.list_of(key, None)
+    }
+
+    /// The items of the list setting `key` of `device`, like [`list`](Self::list).
+    pub fn list_of(&self, key: &'static str, device: Option<&str>) -> Vec<String> {
+        let queued = self.imp().queue.borrow().list(key, device);
         if let Some(items) = queued {
             return items;
         }
@@ -961,7 +953,7 @@ impl Model {
             .core
             .borrow()
             .as_ref()
-            .and_then(|core| match core.state.get(key, None) {
+            .and_then(|core| match core.state.get(key, device) {
                 Some(Value::List(items)) => Some(items.clone()),
                 _ => None,
             })
@@ -1075,7 +1067,7 @@ impl Model {
 
     /// Whether a change of `key` for `device` is queued.
     pub fn is_pending(&self, key: &str, device: Option<&str>) -> bool {
-        self.imp().queue.borrow().iter().any(|op| match op {
+        self.imp().queue.borrow().waiting().any(|op| match op {
             Op::Set {
                 key: queued_key,
                 device: queued_device,
@@ -1110,24 +1102,7 @@ impl Model {
             device: device.map(str::to_owned),
             value,
         };
-        {
-            let mut queue = self.imp().queue.borrow_mut();
-            let same = queue.iter_mut().find(|queued| match (queued, &op) {
-                (
-                    Op::Set {
-                        key: queued_key,
-                        device: queued_device,
-                        ..
-                    },
-                    Op::Set { key, device, .. },
-                ) => queued_key == key && queued_device == device,
-                _ => false,
-            });
-            match same {
-                Some(queued) => *queued = op,
-                None => queue.push_back(op),
-            }
-        }
+        self.imp().queue.borrow_mut().change(op);
         self.run_queue();
     }
 
