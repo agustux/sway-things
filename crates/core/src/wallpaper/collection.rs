@@ -193,38 +193,31 @@ impl Collection {
         self.entries.iter().filter(is_folder).cloned().collect()
     }
 
-    /// The entries once the picture at `from` of [`Collection::all_pictures`] stands at `to`: every
-    /// picture on its own, in the new order, then the folders, whose later pictures come last.
-    /// Entries that can't be found now, like those of a drive that isn't there, stay as well.
+    /// The entries once the pictures stand in the order of `shown`: every picture on its own, then
+    /// the folders, whose later pictures come last. A picture of `shown` that is no longer in the
+    /// collection is left out. Entries that can't be found now, like those of a drive that isn't
+    /// there, stay as well.
     ///
     /// # Blocking
     ///
     /// Reads the folder of the pictures.
-    pub fn moved(&self, from: usize, to: usize, home: Option<&Path>) -> Vec<String> {
-        let mut pictures = self.all_pictures(home);
-        if from >= pictures.len() || to >= pictures.len() {
-            return self.entries.clone();
-        }
-        let picture = pictures.remove(from);
-        pictures.insert(to, picture);
-        let mut entries: Vec<String> = pictures.iter().map(|one| tilde(one, home)).collect();
-        let others: Vec<String> = self
-            .entries
-            .iter()
-            .filter(|entry| !pictures.contains(&expand(entry, home)))
-            .cloned()
-            .collect();
-        entries.extend(others);
-        entries
+    pub fn sorted_as(&self, shown: &[PathBuf], home: Option<&Path>) -> Vec<String> {
+        let there = self.all_pictures(home);
+        let shown: Vec<&PathBuf> = shown.iter().filter(|one| there.contains(one)).collect();
+        let is_shown = |entry: &&String| shown.contains(&&expand(entry, home));
+        let others = self.entries.iter().filter(|entry| !is_shown(entry));
+        let pictures = shown.iter().map(|one| tilde(one, home));
+        pictures.chain(others.cloned()).collect()
     }
 
     /// The entries and the pictures left out once `entry` is no longer in the collection: a
-    /// picture, or a folder with the pictures in it.
+    /// picture, or a folder with the pictures in it. A folder in that folder is an entry of its
+    /// own and stays.
     pub fn without(&self, entry: &str, home: Option<&Path>) -> (Vec<String>, Vec<String>) {
         let gone = expand(entry, home);
         let stays = |other: &&String| {
             let other = expand(other, home);
-            other != gone && other.parent() != Some(&gone)
+            other != gone && (other.parent() != Some(&gone) || other.is_dir())
         };
         (
             self.entries.iter().filter(stays).cloned().collect(),
@@ -423,7 +416,9 @@ mod tests {
         let mut collection = with_a_folder(home.path());
         let folder = home.path().join("Nature");
         let home = Some(home.path());
-        collection.entries = collection.moved(2, 0, home);
+        let mut shown = collection.all_pictures(home);
+        shown.rotate_right(1);
+        collection.entries = collection.sorted_as(&shown, home);
         assert_eq!(
             collection.entries,
             [
@@ -438,7 +433,31 @@ mod tests {
         std::fs::write(folder.join("0.png"), b"").unwrap();
         let last = collection.all_pictures(home).pop().unwrap();
         assert_eq!(tilde(&last, home), "~/Nature/0.png");
-        assert_eq!(collection.moved(9, 0, home), collection.entries);
+        // It isn't on the screen yet, and one that is there no more is still on it.
+        std::fs::remove_file(folder.join("a.png")).unwrap();
+        assert_eq!(
+            collection.sorted_as(&shown, home),
+            [
+                "~/Nature/b.png",
+                "~/single.png",
+                "~/Nature/a.png",
+                "/mnt/away/c.png",
+                "~/Nature"
+            ]
+        );
+    }
+
+    #[test]
+    fn a_folder_in_the_folder_that_leaves_stays() {
+        let home = tempfile::tempdir().unwrap();
+        let mut collection = with_a_folder(home.path());
+        std::fs::create_dir(home.path().join("Nature/Lakes")).unwrap();
+        collection.entries.push("~/Nature/Lakes".to_owned());
+        let (entries, _) = collection.without("~/Nature", Some(home.path()));
+        assert_eq!(
+            entries,
+            ["~/single.png", "/mnt/away/c.png", "~/Nature/Lakes"]
+        );
     }
 
     #[test]
@@ -487,7 +506,9 @@ mod tests {
         let home = tempfile::tempdir().unwrap();
         let mut collection = with_a_folder(home.path());
         let home = Some(home.path());
-        collection.entries = collection.moved(2, 0, home);
+        let mut shown = collection.all_pictures(home);
+        shown.rotate_right(1);
+        collection.entries = collection.sorted_as(&shown, home);
         collection.left_out = vec!["~/Nature/a.png".to_owned(), "~/single.png".to_owned()];
         let (entries, left_out) = collection.without("~/Nature", home);
         assert_eq!(entries, ["~/single.png", "/mnt/away/c.png"]);

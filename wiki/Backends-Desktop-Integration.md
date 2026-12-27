@@ -59,8 +59,9 @@ first in the editor. A line that runs `sway-things` itself isn't one.
 `crates/core/src/wallpaper/` holds the collections: named sets of pictures and folders (a folder adds the pictures in
 it, read each time) with when the picture changes (`login`, `daily`, `interval` with the minutes, `never`), the order
 (`shuffle` never shows the same picture twice in a row; `in_order`) and the pictures it leaves out
-(`collection.left_out`), which stay in it but don't take turns. Sorting (`Collection::moved`) stores every picture on
-its own before the folders, so a picture that comes later is the last one. An output shows one when
+(`collection.left_out`), which stay in it but don't take turns. Sorting (`Collection::sorted_as`) stores every picture
+on its own before the folders, so a picture that comes later is the last one. A folder that is removed
+(`Collection::without`) takes its pictures along, but not a folder in it that was added too. An output shows one when
 `wallpaper.collection` names it.
 
 - **The link:** the `bg` line of such an output names a symbolic link in `$XDG_STATE_HOME/sway-things/wallpaper/`

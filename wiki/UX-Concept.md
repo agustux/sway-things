@@ -213,8 +213,9 @@ Space and the headings separate the groups. The headings take no focus in a wide
 ## Notes with Undo
 
 A click that changed or removed several things at once, or something no single control brings back, shows a note over
-the bottom of the page: a page was reset, a palette or a look was applied, an item of the bar was removed. It says what
-happened, stays ten seconds and offers _Undo_. `Ctrl+Z` does the same, except while a text is typed.
+the bottom of the page: a page was reset, a palette or a look was applied, an item of the bar or a folder of a
+collection was removed. It says what happened, stays ten seconds and offers _Undo_. `Ctrl+Z` does the same, except while
+a text is typed.
 
 Keeping and undoing never meet. The banner asks only about a change that could take away the screen, the keyboard, the
 pointer or the bar, and nothing is saved until it is answered. What a note is about is saved already. When a risky
