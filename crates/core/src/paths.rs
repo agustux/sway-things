@@ -159,6 +159,16 @@ impl Paths {
         })
     }
 
+    /// The pictures `output`, or every output, showed before the current one of its collection, for
+    /// the way back.
+    pub(crate) fn wallpaper_before(&self, output: Option<&str>) -> PathBuf {
+        let link = self.wallpaper_link(output);
+        // In a folder of its own, so it can't be the link of an output.
+        self.wallpaper
+            .join("before")
+            .join(link.file_name().unwrap_or_default())
+    }
+
     /// The link of [`Paths::wallpaper_link`] as a `bg` line names it: with `~/` for the home
     /// folder, so the line doesn't change with the user name. `None` while the link points at no
     /// picture: a `bg` line can't name it then.

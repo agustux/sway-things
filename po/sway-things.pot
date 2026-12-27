@@ -5776,7 +5776,8 @@ msgstr ""
 msgid "Into the window that gets the focus"
 msgstr ""
 
-#: crates/core/src/registry/behavior.rs crates/core/src/registry/windows.rs
+#: crates/core/src/registry/behavior.rs crates/core/src/registry/wallpaper.rs
+#: crates/core/src/registry/windows.rs
 msgid "Never"
 msgstr ""
 
@@ -10336,12 +10337,20 @@ msgid ""
 msgstr ""
 
 #: crates/core/src/registry/wallpaper.rs
+msgid "Left out"
+msgstr ""
+
+#: crates/core/src/registry/wallpaper.rs
+msgid "Pictures of the collection that don’t take turns"
+msgstr ""
+
+#: crates/core/src/registry/wallpaper.rs
 #: crates/gui/src/widgets/wallpaper/collections.rs
 msgid "Change picture"
 msgstr ""
 
 #: crates/core/src/registry/wallpaper.rs
-msgid "When the next picture of the collection shows, and always at login"
+msgid "When the next picture of the collection shows"
 msgstr ""
 
 #: crates/core/src/registry/wallpaper.rs
@@ -19257,6 +19266,10 @@ msgstr ""
 
 #: crates/gui/src/widgets/wallpaper/collections.rs
 msgid "at login"
+msgstr ""
+
+#: crates/gui/src/widgets/wallpaper/collections.rs
+msgid "never changes"
 msgstr ""
 
 #: crates/gui/src/widgets/wallpaper/collections.rs

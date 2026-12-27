@@ -29,6 +29,7 @@ use jiff::Timestamp;
 use jiff::civil::Date;
 use jiff::tz::TimeZone;
 
+use super::before;
 use super::collection::{COLLECTION, Change, Collection, Order, home, is_picture, pictures_in};
 use crate::command::{SwayCmd, Target};
 use crate::i18n::Text;
@@ -64,30 +65,49 @@ fn changed_at(link: &Path) -> Option<SystemTime> {
     std::fs::symlink_metadata(link).ok()?.modified().ok()
 }
 
-/// The picture after `current` in `pictures`. `random` picks it for [`Order::Shuffle`]: never
-/// the current one, unless it is the only one.
-pub fn choose<'a>(
-    pictures: &'a [PathBuf],
+/// The picture after `current` (`onward`) or before it in the order of `all`, among the `turns` that
+/// aren't left out. Without `current`, the first of them.
+fn in_order<'a>(
+    all: &[PathBuf],
+    turns: &'a [PathBuf],
+    current: Option<&Path>,
+    onward: bool,
+) -> Option<&'a PathBuf> {
+    let at = |picture: &Path| all.iter().position(|other| other == picture);
+    let Some(current) = current.and_then(at) else {
+        return turns.first();
+    };
+    if onward {
+        turns
+            .iter()
+            .find(|turn| at(turn).is_some_and(|at| at > current))
+            .or_else(|| turns.first())
+    } else {
+        turns
+            .iter()
+            .rfind(|turn| at(turn).is_some_and(|at| at < current))
+            .or_else(|| turns.last())
+    }
+}
+
+/// The picture after `current` among `turns`, the pictures of `all` that aren't left out. `random`
+/// picks it for [`Order::Shuffle`]: never the current one, unless it is the only one.
+fn choose<'a>(
+    all: &[PathBuf],
+    turns: &'a [PathBuf],
     current: Option<&Path>,
     order: Order,
     random: u64,
 ) -> Option<&'a PathBuf> {
-    let position =
-        current.and_then(|current| pictures.iter().position(|picture| picture == current));
     match order {
-        Order::InOrder => match position {
-            Some(position) => pictures.get((position + 1) % pictures.len()),
-            None => pictures.first(),
-        },
+        Order::InOrder => in_order(all, turns, current, true),
         Order::Shuffle => {
-            let others: Vec<&PathBuf> = pictures
+            let others: Vec<&PathBuf> = turns
                 .iter()
-                .enumerate()
-                .filter(|(index, _)| Some(*index) != position)
-                .map(|(_, picture)| picture)
+                .filter(|picture| Some(picture.as_path()) != current)
                 .collect();
             if others.is_empty() {
-                return pictures.first();
+                return turns.first();
             }
             let index = usize::try_from(random % others.len() as u64).unwrap_or(0);
             others.get(index).copied()
@@ -152,7 +172,7 @@ pub fn is_due(
         (Moment::Now, _) | (Moment::Login, Change::Login) | (Moment::Timer, Change::Every(_)) => {
             true
         }
-        (Moment::Timer, Change::Login) => false,
+        (Moment::Timer, Change::Login) | (Moment::Login | Moment::Timer, Change::Never) => false,
         (Moment::Login | Moment::Timer, Change::Daily) => {
             match changed.map(|changed| (date(changed, zone), date(now, zone))) {
                 Some((Some(changed), Some(today))) => changed != today,
@@ -219,12 +239,14 @@ pub fn prepare(state: &State) -> io::Result<()> {
     let mut result = Ok(());
     for shown in shown(state) {
         let link = state.paths().wallpaper_link(shown.output.as_deref());
-        let pictures = Collection::pictures(&shown.collection, home.as_deref());
-        let current = current(&link).filter(|current| pictures.contains(current));
+        let all = Collection::all_pictures(&shown.collection, home.as_deref());
+        // One that is left out stays until its time is over.
+        let current = current(&link).filter(|current| all.contains(current));
         if current.is_some() {
             continue;
         }
-        if let Some(picture) = choose(&pictures, None, shown.collection.order, random()) {
+        let turns = Collection::pictures(&shown.collection, home.as_deref());
+        if let Some(picture) = choose(&all, &turns, None, shown.collection.order, random()) {
             if let Err(error) = point(&link, picture) {
                 if result.is_ok() {
                     result = Err(error);
@@ -252,10 +274,9 @@ pub(crate) async fn next(
     let shown = shown_on(state, output).ok_or(CycleError::NoCollection)?;
     let link = state.paths().wallpaper_link(output);
     let current = current(&link);
-    let pictures = shown.collection.pictures(home().as_deref());
-    let still_there = current
-        .as_ref()
-        .filter(|current| pictures.contains(current));
+    let all = shown.collection.all_pictures(home().as_deref());
+    let turns = shown.collection.pictures(home().as_deref());
+    let still_there = current.as_ref().filter(|current| all.contains(current));
     if still_there.is_some()
         && !is_due(
             shown.collection.change,
@@ -268,7 +289,8 @@ pub(crate) async fn next(
         return Ok(None);
     }
     let Some(picture) = choose(
-        &pictures,
+        &all,
+        &turns,
         current.as_deref(),
         shown.collection.order,
         random(),
@@ -277,6 +299,55 @@ pub(crate) async fn next(
     };
     let picture = picture.clone();
     point(&link, &picture).map_err(CycleError::Io)?;
+    before::remember(state.paths().wallpaper_before(output), current).await;
+    if let Some(client) = client {
+        show(client, state, output).await?;
+    }
+    Ok(Some(picture))
+}
+
+/// The picture `output` (`None`: every output) goes back to: the one it showed before, or for a
+/// collection in order the one before in that order.
+pub(super) fn picture_before(state: &State, output: Option<&str>) -> Option<PathBuf> {
+    let collection = shown_on(state, output)?.collection;
+    let current = current(&state.paths().wallpaper_link(output));
+    let all = collection.all_pictures(home().as_deref());
+    match collection.order {
+        Order::InOrder => {
+            let turns = collection.pictures(home().as_deref());
+            in_order(&all, &turns, current.as_deref(), false)
+                .filter(|picture| Some(picture.as_path()) != current.as_deref())
+                .cloned()
+        }
+        Order::Shuffle => before::last(&state.paths().wallpaper_before(output), |picture| {
+            all.iter().any(|other| other == picture) && Some(picture) != current.as_deref()
+        }),
+    }
+}
+
+/// Goes back to the picture before the current one of the collection of `output` (`None`: every
+/// output). Returns the picture, or `None` if there is none before.
+///
+/// # Errors
+///
+/// Those of [`next`].
+pub(crate) async fn previous(
+    client: Option<&mut Client>,
+    state: &State,
+    output: Option<&str>,
+) -> Result<Option<PathBuf>, CycleError> {
+    if shown_on(state, output).is_none() {
+        return Err(CycleError::NoCollection);
+    }
+    let before = {
+        let (state, output) = (state.clone(), output.map(ToOwned::to_owned));
+        blocking::unblock(move || picture_before(&state, output.as_deref())).await
+    };
+    let Some(picture) = before else {
+        return Ok(None);
+    };
+    point(&state.paths().wallpaper_link(output), &picture).map_err(CycleError::Io)?;
+    before::forget_from(state.paths().wallpaper_before(output), picture.clone()).await;
     if let Some(client) = client {
         show(client, state, output).await?;
     }
@@ -302,14 +373,17 @@ pub(crate) async fn show_picture(
     let shown = shown_on(state, output).ok_or(CycleError::NoCollection)?;
     let entry = entry.to_path_buf();
     let picture = blocking::unblock(move || {
-        let pictures = shown.collection.pictures(home().as_deref());
+        let pictures = shown.collection.all_pictures(home().as_deref());
         first_picture(&entry)
             .filter(|picture| pictures.contains(picture))
             .ok_or_else(|| entry.is_dir())
     })
     .await
     .map_err(CycleError::NoPicture)?;
-    point(&state.paths().wallpaper_link(output), &picture).map_err(CycleError::Io)?;
+    let link = state.paths().wallpaper_link(output);
+    let shown_before = current(&link).filter(|before| *before != picture);
+    point(&link, &picture).map_err(CycleError::Io)?;
+    before::remember(state.paths().wallpaper_before(output), shown_before).await;
     if let Some(client) = client {
         show(client, state, output).await?;
     }
@@ -368,6 +442,15 @@ impl<'a> Cycle<'a> {
         .await
     }
 
+    /// Goes back to the picture before the current one of `output`'s collection ([`previous`]).
+    ///
+    /// # Errors
+    ///
+    /// Those of [`previous`].
+    pub async fn previous(&mut self, output: Option<&str>) -> Result<Option<PathBuf>, CycleError> {
+        previous(self.live.client.as_deref_mut(), self.live.state, output).await
+    }
+
     /// Shows `entry` of the collection of `output` (`None`: every output) now
     /// ([`show_picture`]); without a session the link moves, and sway shows the picture when it
     /// starts.
@@ -415,8 +498,8 @@ pub(crate) async fn login(
             failed.push(error);
             continue;
         }
-        // Timers are transient: none runs yet at login, and one that changes at login needs none.
-        if let Some(program) = program.filter(|_| shown.collection.change != Change::Login) {
+        // Timers are transient: none runs yet at login, and not every collection needs one.
+        if let Some(program) = program.filter(|_| shown.collection.change.has_timer()) {
             if let Err(error) = schedule(output, shown.collection.change, program).await {
                 failed.push(error);
             }
@@ -513,7 +596,7 @@ async fn stop_timers(pattern: &str) {
 }
 
 /// Starts the timer that changes the picture of `output` (`None`: every output) for `change`, in
-/// place of the one that runs. A collection that changes at login only needs none. The timer is
+/// place of the one that runs. A collection that changes at login or never needs none. The timer is
 /// transient: systemd forgets it when the user's session ends, and no unit file is written.
 ///
 /// # Errors
@@ -526,7 +609,7 @@ pub async fn schedule(
 ) -> Result<(), CycleError> {
     unschedule(output).await;
     let when = match change {
-        Change::Login => return Ok(()),
+        Change::Login | Change::Never => return Ok(()),
         // At the start of every hour of the local time: the first one of a new date changes the
         // picture, also after a suspend or a change of the time zone.
         Change::Daily => vec!["--on-calendar=hourly".to_owned()],
@@ -592,7 +675,7 @@ pub struct Timer {
 pub fn timers(state: &State) -> Vec<Timer> {
     shown(state)
         .into_iter()
-        .filter(|shown| shown.collection.change != Change::Login)
+        .filter(|shown| shown.collection.change.has_timer())
         .map(|shown| Timer {
             output: shown.output,
             change: shown.collection.change,
@@ -674,7 +757,7 @@ mod tests {
     use jiff::Timestamp;
     use jiff::tz::{Offset, TimeZone};
 
-    use super::{Moment, choose, current, escape, is_due, point, start_command, unit};
+    use super::{Moment, choose, current, escape, in_order, is_due, point, start_command, unit};
     use crate::command::Target;
     use crate::paths::Paths;
     use crate::wallpaper::{Change, Order};
@@ -712,27 +795,51 @@ mod tests {
     fn in_order_goes_round() {
         let pictures = pictures();
         let next = |current: &str| {
-            choose(&pictures, Some(current.as_ref()), Order::InOrder, 0)
-                .unwrap()
-                .clone()
+            choose(
+                &pictures,
+                &pictures,
+                Some(current.as_ref()),
+                Order::InOrder,
+                0,
+            )
+            .unwrap()
+            .clone()
         };
         assert_eq!(next("/p/a.png"), pictures[1]);
         assert_eq!(next("/p/c.png"), pictures[0]);
         assert_eq!(next("/elsewhere.png"), pictures[0]);
-        assert_eq!(choose(&[], None, Order::InOrder, 0), None);
+        assert_eq!(choose(&[], &[], None, Order::InOrder, 0), None);
+    }
+
+    #[test]
+    fn in_order_goes_on_from_a_picture_that_is_left_out() {
+        let all = pictures();
+        let turns = [all[0].clone(), all[2].clone()];
+        let from =
+            |current: &str, onward| in_order(&all, &turns, Some(current.as_ref()), onward).unwrap();
+        assert_eq!(from("/p/b.png", true), &all[2]);
+        assert_eq!(from("/p/b.png", false), &all[0]);
+        assert_eq!(from("/p/a.png", true), &all[2]);
+        assert_eq!(from("/p/a.png", false), &all[2]);
     }
 
     #[test]
     fn shuffle_never_repeats_the_current_picture() {
         let pictures = pictures();
         for random in 0..20 {
-            let next = choose(&pictures, Some("/p/b.png".as_ref()), Order::Shuffle, random);
+            let next = choose(
+                &pictures,
+                &pictures,
+                Some("/p/b.png".as_ref()),
+                Order::Shuffle,
+                random,
+            );
             assert_ne!(next, Some(&pictures[1]));
             assert!(next.is_some());
         }
         let one = &pictures[..1];
         assert_eq!(
-            choose(one, Some("/p/a.png".as_ref()), Order::Shuffle, 7),
+            choose(one, one, Some("/p/a.png".as_ref()), Order::Shuffle, 7),
             Some(&pictures[0])
         );
     }
@@ -754,6 +861,10 @@ mod tests {
         assert!(is_due(hour, ago(7200), now, Moment::Login, &utc));
         assert!(is_due(hour, ago(600), now, Moment::Timer, &utc));
         assert!(is_due(hour, None, now, Moment::Login, &utc));
+        for moment in [Moment::Login, Moment::Timer] {
+            assert!(!is_due(Change::Never, ago(1 << 30), now, moment, &utc));
+        }
+        assert!(is_due(Change::Never, ago(1), now, Moment::Now, &utc));
     }
 
     #[test]
@@ -954,6 +1065,23 @@ mod tests {
         let shown = block_on(show_picture(None, &state, None, &lake)).unwrap();
         assert_eq!(shown, lake);
         assert_eq!(current(&link), Some(lake.clone()));
+
+        // Back in that order, from the first one to the last.
+        let before = block_on(super::previous(None, &state, None)).unwrap();
+        assert_eq!(before, Some(folder.join("b.png")));
+        // Shuffled, back to what was shown before, one after the other.
+        let mut state = state;
+        let shuffle = crate::registry::Value::Choice("shuffle".to_owned());
+        state
+            .set(crate::wallpaper::ORDER, Some("Nature"), shuffle, None)
+            .unwrap();
+        block_on(show_picture(None, &state, None, &lake)).unwrap();
+        for expected in [folder.join("b.png"), folder.join("a.png")] {
+            let before = block_on(super::previous(None, &state, None)).unwrap();
+            assert_eq!(before, Some(expected));
+        }
+        assert_eq!(block_on(super::previous(None, &state, None)).unwrap(), None);
+        block_on(show_picture(None, &state, None, &lake)).unwrap();
 
         // A folder without pictures, a picture that is gone, or one of another collection.
         assert!(matches!(

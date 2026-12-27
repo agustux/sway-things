@@ -634,6 +634,7 @@ impl Editor {
             Change::Login => 0,
             Change::Daily => 1,
             Change::Every(_) => 2,
+            Change::Never => 3,
         };
         self.changes.show(Some(active));
         for index in 0..=2 {
@@ -655,7 +656,7 @@ impl Editor {
         }
         let minutes = match collection.change {
             Change::Every(period) => period.as_secs() / 60,
-            Change::Login | Change::Daily => 30,
+            Change::Login | Change::Daily | Change::Never => 30,
         };
         let (value, unit) = if minutes % (24 * 60) == 0 {
             (minutes / (24 * 60), 2)
@@ -742,6 +743,7 @@ pub(super) fn describe(collection: &Collection) -> String {
 pub(super) fn when(change: Change) -> String {
     match change {
         Change::Login => tr(msg!("at login")).to_owned(),
+        Change::Never => tr(msg!("never changes")).to_owned(),
         Change::Daily => tr(msg!("daily")).to_owned(),
         Change::Every(period) => {
             let minutes = usize::try_from(period.as_secs() / 60).unwrap_or(1);
