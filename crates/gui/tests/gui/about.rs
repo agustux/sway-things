@@ -142,6 +142,29 @@ pub(crate) fn check_system_details() -> Outcome {
     let body = dialog
         .child()
         .ok_or_else(|| "  the dialog has no content".to_owned())?;
+    let bar = dialog
+        .titlebar()
+        .ok_or_else(|| "  the dialog has no header bar".to_owned())?;
+    let controls = all::<gtk::WindowControls>(&bar);
+    let close: Vec<gtk::Button> = controls
+        .iter()
+        .flat_map(|controls| all::<gtk::Button>(controls.upcast_ref()))
+        .collect();
+    ensure(!close.is_empty(), "  the dialog has no close button")?;
+    for button in &close {
+        run_until(Duration::from_secs(5), || {
+            button
+                .compute_bounds(button)
+                .is_some_and(|bounds| bounds.width() > 0.0)
+        });
+        let size = button
+            .compute_bounds(button)
+            .map(|bounds| (bounds.width(), bounds.height()));
+        ensure(
+            size.is_some_and(|(width, height)| width > 0.0 && (width - height).abs() < 0.5),
+            &format!("  the close button isn't round: {size:?}"),
+        )?;
+    }
     let copy = button_labeled(&body, "Copy System Details")
         .ok_or_else(|| "  no Copy System Details in the dialog".to_owned())?;
     ensure(
