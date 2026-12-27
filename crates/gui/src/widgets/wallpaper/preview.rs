@@ -160,14 +160,13 @@ impl Ui {
         self.preview.set_tiles(tiles);
     }
 
-    /// The number of the output `identifier`, as the Displays page shows it: its place among
-    /// the outputs, counting from 1.
+    /// The number of the output `identifier`, as the Displays page shows it.
     fn number(&self, identifier: &str) -> Option<usize> {
-        self.model
-            .outputs()?
+        let displays = self.model.displays().numbered();
+        let at = displays
             .iter()
-            .position(|output| output.identifier() == identifier)
-            .map(|index| index + 1)
+            .position(|output| output.identifier() == identifier);
+        at.map(|index| index + 1)
     }
 
     /// The tile of `output` (`None`: every output) with the wallpaper of `shows` and `number`.
