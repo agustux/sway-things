@@ -10,7 +10,7 @@ Every setting is **defined once** in `crates/core/src/registry/`. Everything els
 | Derived from the registry | From |
 | --- | --- |
 | GUI rows (toggle, slider, dropdown, color, entry) | the value type; auto-built for standard settings, on the setting's page |
-| Search index | title, subtitle, keywords and synonyms, group title, and the sway directive; pages by title and description |
+| Search index | title, subtitle, keywords and synonyms, group title, and the sway directive; pages by title, description and keywords |
 | CLI keys | the key: `sway-things set input.touchpad.tap true` |
 | TOML schema and validation | the key is the path in `settings.toml`; the value type has the range or the choices |
 | Defaults and "Reset to default" | the default of the value type |

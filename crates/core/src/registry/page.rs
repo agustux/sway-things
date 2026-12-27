@@ -290,9 +290,36 @@ impl Page {
         }
     }
 
-    /// More words a search finds the page by: for pages without settings, what they are about.
+    /// More words a search finds the page by: what it is about, in the words people look for.
     pub const fn keywords(self) -> &'static [Msg] {
         match self {
+            Self::MouseTouchpad => &[msg!("mouse"), msg!("trackpad"), msg!("pointer")],
+            Self::Displays => &[
+                msg!("monitor"),
+                msg!("screen"),
+                msg!("resolution"),
+                msg!("refresh rate"),
+                msg!("projector"),
+            ],
+            Self::Sound => &[
+                msg!("volume"),
+                msg!("audio"),
+                msg!("speaker"),
+                msg!("headphones"),
+                msg!("microphone"),
+            ],
+            Self::Network => &[
+                msg!("internet"),
+                msg!("wifi"),
+                msg!("wlan"),
+                msg!("ethernet"),
+            ],
+            Self::Bluetooth => &[msg!("headset"), msg!("pair")],
+            Self::Wallpaper => &[msg!("background"), msg!("picture"), msg!("photo")],
+            Self::AppsLookFeel => &[msg!("dark mode"), msg!("theme"), msg!("font")],
+            Self::Bar => &[msg!("panel"), msg!("taskbar"), msg!("waybar")],
+            Self::KeyboardShortcuts => &[msg!("hotkey"), msg!("key binding"), msg!("keybinding")],
+            Self::ScreenshotsClipboard => &[msg!("screenshot"), msg!("screen recording")],
             Self::PrintersScanners => &[
                 msg!("printer"),
                 msg!("print"),

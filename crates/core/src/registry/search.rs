@@ -4,7 +4,7 @@
 //! Search over the pages and settings of the registry.
 //!
 //! A setting is found by its title, subtitle, keywords (which hold its synonyms) and its sway
-//! directive, a page by its title and description. Texts are matched case-insensitively, in the
+//! directive, a page by its title, description and keywords. Texts are matched case-insensitively, in the
 //! translation and in English. Every word of the query has to be found, in any of the texts.
 //!
 //! ```
@@ -128,14 +128,17 @@ impl<'a> SearchIndex<'a> {
     ///
     /// Every word of the query has to be in one of the texts. Hits where every word was found at
     /// the start of a word come first ("tap" in "Tap to click" before "metaphor"), then they rank
-    /// by the weakest [`Field`] a word was found in (a title before a keyword). Equal hits keep
-    /// the order of the pages and then the settings in the registry.
+    /// by the weakest [`Field`] a word was found in (a title before a keyword). A page with the
+    /// query as a keyword of its own ranks like one with it in the title: "volume" is the Sound
+    /// page before a row about the volume keys. Equal hits keep the order of the pages and then
+    /// the settings in the registry.
     pub fn search(&self, query: &str) -> Vec<Hit<'a>> {
         let query = query.to_lowercase();
         let words: Vec<&str> = query.split_whitespace().collect();
         if words.is_empty() {
             return Vec::new();
         }
+        let whole = words.join(" ");
         let mut hits: Vec<(Rank, Hit<'a>)> = self
             .entries
             .iter()
@@ -144,8 +147,10 @@ impl<'a> SearchIndex<'a> {
                     .iter()
                     .map(|word| best_match(&entry.texts, word))
                     .try_fold(Rank::BEST, |worst, rank| Some(worst.max(rank?)))?;
+                let names_page = entry.link.setting().is_none()
+                    && entry.texts.iter().any(|(_, text)| *text == whole);
                 Some((
-                    rank,
+                    if names_page { Rank::BEST } else { rank },
                     Hit {
                         link: entry.link,
                         field: rank.field,
@@ -389,6 +394,33 @@ mod tests {
         assert_eq!(hits.len(), 1);
         assert_eq!(hits[0].page(), Page::Network);
         assert_eq!(hits[0].field(), Field::Subtitle);
+    }
+
+    #[test]
+    fn a_common_word_opens_its_page() {
+        let index = SearchIndex::new(Registry::builtin(), Msg::msgid);
+        for (word, page) in [
+            ("monitor", Page::Displays),
+            ("screen", Page::Displays),
+            ("resolution", Page::Displays),
+            ("display", Page::Displays),
+            ("volume", Page::Sound),
+            ("microphone", Page::Sound),
+            ("mouse", Page::MouseTouchpad),
+            ("wifi", Page::Network),
+            ("background", Page::Wallpaper),
+            ("dark mode", Page::AppsLookFeel),
+            ("Waybar", Page::Bar),
+            ("battery", Page::PowerBattery),
+        ] {
+            let hits = index.search(word);
+            let first = hits.first().unwrap();
+            assert_eq!(first.page(), page, "{word}");
+            assert!(first.setting().is_none(), "{word}: {first:?}");
+        }
+        // The settings about it follow.
+        let hits = index.search("volume");
+        assert!(hits.iter().any(|hit| hit.setting().is_some()));
     }
 
     #[test]
