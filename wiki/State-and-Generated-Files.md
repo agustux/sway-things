@@ -22,7 +22,7 @@ $XDG_CONFIG_HOME/sway-things/
 
 $XDG_STATE_HOME/sway-things/
 ├── manifest.toml          # every file we generated, with hash, for "changed outside Sway Things" detection
-├── ui.toml                # which sections of which pages are collapsed (app state, not a setting)
+├── ui.toml                # which sections are collapsed and how colors are written (app state, not a setting)
 ├── wallpaper/             # links to the current picture of each output's collection: all, output-<id>
 └── history/               # snapshots of the settings files (restore, undo)
     └── 20261110T142355Z/  # both files as they were before a save, named after the UTC time
@@ -133,7 +133,8 @@ position = "1920,0"
   the host overlay, and dotfiles diffs stay clean. The app writes it atomically on each collapse or expand while
   `app.remember_collapsed_sections` is on, also while read-only, off the main context and one write at a time (a change
   during a write is written after it, the newest wins); a missing or broken file means every section is expanded, and
-  unknown page or section ids are ignored (`ui_state::UiState`).
+  unknown page or section ids are ignored (`ui_state::UiState`). `color_format` (`hex`, `rgb` or `hsl`) is how the color
+  picker wrote colors last. It is remembered whether or not the sections are.
 
 ### File watcher
 

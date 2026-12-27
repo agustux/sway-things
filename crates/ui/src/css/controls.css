@@ -133,6 +133,12 @@
   background-color: var(--st-fill);
   border-radius: calc(var(--st-control-radius) - 3px);
   margin: 3px;
+  transition: opacity var(--st-state);
+}
+
+/* What is set is none of them. */
+.st-ui st-segments.none > .st-highlight {
+  opacity: 0;
 }
 
 .st-ui st-segments > button,
@@ -155,6 +161,12 @@
   color: var(--st-on-fill);
 }
 
+/* What is set can be read, also if it can't be picked. */
+.st-ui st-segments:not(:disabled) > button:checked:disabled {
+  color: var(--st-on-fill);
+  opacity: 1;
+}
+
 /* Tabs: the same with a line below them (src/tabs.rs) */
 
 .st-ui st-segments.st-tabs {
@@ -165,9 +177,8 @@
 }
 
 .st-ui st-segments.st-tabs > .st-highlight {
-  background-color: transparent;
+  background-color: var(--st-ink);
   border-radius: 0;
-  box-shadow: inset 0 -3px 0 var(--st-ink);
   margin: 0;
 }
 
@@ -177,6 +188,17 @@
 
 .st-ui st-segments.st-tabs > button:checked {
   color: var(--st-text);
+}
+
+/* The tabs that have no room are in a menu at the end. */
+.st-ui st-segments.st-tabs > menubutton > button {
+  background-color: transparent;
+  border-color: transparent;
+  padding: 5px 10px 7px;
+}
+
+.st-ui st-segments.st-tabs > menubutton > button:hover {
+  background-color: var(--st-hover);
 }
 
 /* The sidebar, whose highlight glides (src/glide.rs) */
@@ -205,7 +227,7 @@
 .st-ui st-slider > scale > trough > slider {
   margin: -9px -7px;
   min-height: 24px;
-  min-width: 46px;
+  min-width: 30px;
 }
 
 .st-ui st-slider > .st-tag {
@@ -213,6 +235,15 @@
   font-feature-settings: "tnum";
   font-size: 0.88em;
   font-weight: 600;
+}
+
+/* It fades as a whole, or the mark would show through the handle. */
+.st-ui st-slider:disabled {
+  opacity: 0.45;
+}
+
+.st-ui st-slider > scale:disabled {
+  opacity: 1;
 }
 
 /* The field in the tag, while a value is typed */
@@ -357,7 +388,8 @@
   border-radius: 999px;
   color: var(--st-ring-text);
   font-feature-settings: "tnum";
-  font-size: 0.92em;
+  /* As on a slider. GTK cuts off the top of some digits in other sizes, such as 0.92em. */
+  font-size: 0.88em;
   font-weight: 600;
   padding: 0 9px;
 }

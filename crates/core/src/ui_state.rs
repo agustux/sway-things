@@ -1,13 +1,15 @@
 // SPDX-FileCopyrightText: 2026 Sway Things contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! State of the app's window that isn't a setting: which sections of which pages are collapsed.
+//! State of the app's window that isn't a setting: which sections of which pages are collapsed, and
+//! how the color picker writes a color.
 //!
 //! It is stored per machine in `ui.toml` in the state directory (`$XDG_STATE_HOME/sway-things`),
 //! never in the settings files, so a dotfiles repository with those files stays free of it:
 //!
 //! ```toml
 //! version = 1
+//! color_format = "rgb"
 //!
 //! [collapsed]
 //! mouse-touchpad = ["mouse", "test-area"]
@@ -46,12 +48,14 @@ pub fn section_id(title: &str) -> String {
     id
 }
 
-/// The collapsed sections, by page.
+/// The collapsed sections, by page, and the format of colors.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct UiState {
     path: PathBuf,
     /// By page id, so the file lists the pages in a stable order.
     collapsed: BTreeMap<&'static str, BTreeSet<String>>,
+    /// The id of the format colors are written in, once the user picked one.
+    color_format: Option<String>,
 }
 
 impl UiState {
@@ -60,6 +64,7 @@ impl UiState {
         Self {
             path: path.to_owned(),
             collapsed: BTreeMap::new(),
+            color_format: None,
         }
     }
 
@@ -76,6 +81,10 @@ impl UiState {
         if document.get("version").and_then(Item::as_integer) != Some(VERSION) {
             return state;
         }
+        state.color_format = document
+            .get("color_format")
+            .and_then(Item::as_str)
+            .map(str::to_owned);
         let Some(collapsed) = document.get("collapsed").and_then(Item::as_table) else {
             return state;
         };
@@ -98,6 +107,23 @@ impl UiState {
     /// Where the state is saved.
     pub fn path(&self) -> &Path {
         &self.path
+    }
+
+    /// The same with every section expanded.
+    #[must_use]
+    pub fn without_collapsed(mut self) -> Self {
+        self.collapsed.clear();
+        self
+    }
+
+    /// The id of the format colors are written in, if the user picked one.
+    pub fn color_format(&self) -> Option<&str> {
+        self.color_format.as_deref()
+    }
+
+    /// Remembers `format`, an id, as the format colors are written in.
+    pub fn set_color_format(&mut self, format: &str) {
+        self.color_format = Some(format.to_owned());
     }
 
     /// Whether the section `section` (a [`section_id`]) of `page` is collapsed.
@@ -131,6 +157,9 @@ impl UiState {
     pub fn text(&self) -> String {
         let mut document = DocumentMut::new();
         document.insert("version", value(VERSION));
+        if let Some(format) = &self.color_format {
+            document.insert("color_format", value(format));
+        }
         let mut collapsed = Table::new();
         for (page, sections) in &self.collapsed {
             let sections: Array = sections.iter().map(String::as_str).collect();
@@ -169,6 +198,25 @@ mod tests {
         assert_eq!(section_id("Mouse"), "mouse");
         assert_eq!(section_id("Sway Things"), "sway-things");
         assert_eq!(section_id("  Odd -- spacing "), "odd-spacing");
+    }
+
+    #[test]
+    fn the_color_format_is_saved_and_loaded_with_and_without_sections() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("ui.toml");
+        let mut state = UiState::load(&path);
+        assert_eq!(state.color_format(), None);
+        state.set_color_format("rgb");
+        state.set_collapsed(Page::Windows, "gaps", true);
+        state.save().unwrap();
+        assert_eq!(
+            fs::read_to_string(&path).unwrap(),
+            "version = 1\ncolor_format = \"rgb\"\n\n[collapsed]\nwindows = [\"gaps\"]\n"
+        );
+        assert_eq!(UiState::load(&path), state);
+        let state = state.without_collapsed();
+        assert!(!state.is_collapsed(Page::Windows, "gaps"));
+        assert_eq!(state.color_format(), Some("rgb"));
     }
 
     #[test]

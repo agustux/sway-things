@@ -354,16 +354,19 @@
   outline-offset: -2px;
 }
 
-.st-ui dropdown > popover.menu .st-choice {
+.st-ui dropdown > popover.menu .st-choice,
+.st-ui listview.st-choices .st-choice {
   border-spacing: 12px;
 }
 
-.st-ui dropdown > popover.menu .st-choice > image {
+.st-ui dropdown > popover.menu .st-choice > image,
+.st-ui listview.st-choices .st-choice > image {
   color: var(--st-ink);
   opacity: 0;
 }
 
-.st-ui dropdown > popover.menu .st-choice.st-picked > image {
+.st-ui dropdown > popover.menu .st-choice.st-picked > image,
+.st-ui listview.st-choices .st-choice.st-picked > image {
   opacity: 1;
 }
 
