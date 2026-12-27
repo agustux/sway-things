@@ -55,9 +55,9 @@ and a 404 page, in English (the imprint in German), and it serves the install sc
   (`ASTRO_TELEMETRY_DISABLED`).
 - **Packages.** `website/package.json` pins exact versions, `package-lock.json` is committed, and Dependabot groups
   their updates. An `overrides` entry lifts a transitive package to its patched version while the ranges of the packages
-  that pull it in still exclude it: css-what 8.1.0, which svgo 4.1.0 doesn't allow yet. It goes once they allow the fix.
-  `scripts/check-npm-licenses.sh` checks the licenses of the website's and the check tools' packages against the allow
-  list of `deny.toml`.
+  that pull it in still exclude it: css-what 8.1.0 and domutils 4.1.2, which svgo 4.1.0 and its css-select don't allow
+  yet. Each goes once they allow the fix. `scripts/check-npm-licenses.sh` checks the licenses of the website's and the
+  check tools' packages against the allow list of `deny.toml`.
 - **Checks** (CI job _Check Website_): `scripts/check-website.sh` runs the tests of `src/` (`node --test`) with floors
   for their coverage, builds the site and fails on invalid HTML (html-validate), a broken relative link or anchor
   (lychee), or a served install script that isn't `scripts/install-from-obs.sh`; `scripts/check-website-performance.sh`
