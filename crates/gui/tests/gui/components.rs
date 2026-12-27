@@ -22,6 +22,7 @@ use sway_things_ui::message::{Kind, Placement};
 use sway_things_ui::name;
 use sway_things_ui::number::{Names, number};
 use sway_things_ui::places::Thing;
+use sway_things_ui::shelf;
 use sway_things_ui::sidebar::Group;
 use sway_things_ui::style::{ROOT, Sheet};
 use sway_things_ui::tile;
@@ -29,8 +30,8 @@ use sway_things_ui::tokens::Wishes;
 use sway_things_ui::{
     Check, Checklist, Code, ColorPicker, DatePicker, Field, Folding, FontPicker, Glide, Glyph,
     Message, Meter, Pages, Password, Pinned, Places, Radio, Reorder, Room, Scene, Search, Segments,
-    Shortcut, Sidebar, Slider, Swap, TurnButton, Unfold, WaitButton, choices, copy_button, glyph,
-    reveal, tabs,
+    Shelf, Shortcut, Sidebar, Slider, Swap, TurnButton, Unfold, WaitButton, choices, copy_button,
+    glyph, reveal, tabs,
 };
 
 /// Long enough for every movement to end.
@@ -1148,6 +1149,70 @@ fn check_tiles() -> Outcome {
     ensure(
         picked.borrow().last() == Some(&3),
         "Space doesn't pick a picture",
+    )?;
+    window.destroy();
+    Ok(())
+}
+
+/// A row of pictures shows its buttons only where there is more, and goes on by what is seen.
+fn check_shelf() -> Outcome {
+    let row = |count: i32| {
+        let tiles = gtk::FlowBox::new();
+        for index in 0..count {
+            let picture = tile::tile(&gtk::Label::new(Some("Picture")), &index.to_string());
+            tile::keep_shape(&picture, (100, 60));
+            tiles.append(&picture);
+        }
+        let names = shelf::Names {
+            back: "Back",
+            onward: "More pictures",
+        };
+        let shelf = Shelf::new(&tiles, names);
+        shelf.set_size_request(350, -1);
+        (tiles, shelf)
+    };
+    let there = |shelf: &Shelf| -> Vec<bool> {
+        with_class::<gtk::Button>(shelf, "st-shelf-button")
+            .iter()
+            .map(|button| button.has_css_class("st-there"))
+            .collect()
+    };
+    let (_, few) = row(2);
+    let window = shown(&few)?;
+    ensure(there(&few) == [false, false], "buttons without more to see")?;
+    window.destroy();
+
+    let (tiles, shelf) = row(12);
+    let window = shown(&shelf)?;
+    ensure(there(&shelf) == [false, true], "no way on at the start")?;
+    let height = shelf.height();
+    ensure(height < 150, "the pictures take more than one line")?;
+    let buttons = with_class::<gtk::Button>(&shelf, "st-shelf-button");
+    let [_, onward] = &buttons[..] else {
+        return Err("  the row has no two buttons".to_owned());
+    };
+    onward.emit_clicked();
+    ensure(
+        run_until(ARRIVES, || !shelf.is_moving()),
+        "the row never stops",
+    )?;
+    ensure(there(&shelf) == [true, true], "no way back in the middle")?;
+    let last = tiles.child_at_index(11).ok_or("  a picture is missing")?;
+    shelf.bring(&last);
+    ensure(
+        run_until(ARRIVES, || !shelf.is_moving()),
+        "the row never reaches its end",
+    )?;
+    ensure(there(&shelf) == [true, false], "a way on at the end")?;
+    let is_seen = || {
+        let edge = shelf.compute_bounds(&shelf);
+        let place = last.compute_bounds(&shelf);
+        edge.zip(place)
+            .is_some_and(|(edge, place)| place.x() + place.width() <= edge.x() + edge.width())
+    };
+    ensure(
+        run_until(ARRIVES, is_seen),
+        "the last picture isn't seen as a whole",
     )?;
     window.destroy();
     Ok(())
@@ -2515,6 +2580,10 @@ pub(crate) fn check_components() -> Vec<(String, Outcome)> {
         (
             "components: pictures to pick one from".to_owned(),
             check_tiles(),
+        ),
+        (
+            "components: a row of pictures that goes on sideways".to_owned(),
+            check_shelf(),
         ),
         (
             "components: a head that stays while the rest scrolls".to_owned(),

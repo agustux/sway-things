@@ -726,6 +726,59 @@ tooltip.background > box > .st-tip.st-appear {
   color: var(--st-text);
 }
 
+/* A row of pictures that goes on sideways (src/shelf.rs) */
+
+/* The outline of a picture with the focus reaches out of the row, whose pictures line up with what
+ * is around it. */
+.st-ui st-shelf {
+  margin: 0 -6px;
+  min-width: 48px;
+}
+
+.st-ui st-shelf flowbox.st-shelf-row {
+  padding: 6px;
+}
+
+.st-ui st-shelf .st-shelf-edge {
+  min-width: 48px;
+  opacity: 0;
+  transition: opacity var(--st-state);
+}
+
+.st-ui st-shelf .st-shelf-edge.st-start:dir(ltr),
+.st-ui st-shelf .st-shelf-edge.st-end:dir(rtl) {
+  background-image: linear-gradient(
+    to right,
+    var(--st-shelf, var(--st-card)),
+    alpha(var(--st-shelf, var(--st-card)), 0)
+  );
+}
+
+.st-ui st-shelf .st-shelf-edge.st-end:dir(ltr),
+.st-ui st-shelf .st-shelf-edge.st-start:dir(rtl) {
+  background-image: linear-gradient(
+    to left,
+    var(--st-shelf, var(--st-card)),
+    alpha(var(--st-shelf, var(--st-card)), 0)
+  );
+}
+
+.st-ui st-shelf button.st-shelf-button {
+  border-radius: 999px;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.35);
+  margin: 0 10px;
+  min-height: 32px;
+  min-width: 32px;
+  opacity: 0;
+  padding: 0;
+  transition: background-color var(--st-state), opacity var(--st-state);
+}
+
+.st-ui st-shelf .st-there,
+.st-ui st-shelf button.st-shelf-button.st-there {
+  opacity: 1;
+}
+
 /* GTK's emoji chooser */
 
 .st-ui popover.emoji-picker > contents {
