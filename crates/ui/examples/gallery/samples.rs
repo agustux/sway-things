@@ -71,7 +71,7 @@ fn parts(name: &str) -> Vec<(&'static str, gtk::Widget)> {
             ("This display", controls::fields().upcast()),
         ],
         "Wallpaper" | "Windows" | "Apps Look & Feel" => vec![
-            ("Collections", pickers::titled_tiles().upcast()),
+            ("Collections", pickers::shelves().upcast()),
             ("Pictures", pickers::tiles().upcast()),
             (
                 "Shown as",

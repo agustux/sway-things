@@ -413,23 +413,6 @@ tooltip.background > box > .st-tip.st-appear {
   outline-offset: -2px;
 }
 
-/* A filter (src/tip.rs) */
-
-.st-ui button.st-chip {
-  border-radius: 999px;
-  min-height: 20px;
-  padding: 3px 14px;
-}
-
-.st-ui button.st-chip:checked {
-  background-color: var(--st-selected);
-  border-color: transparent;
-}
-
-.st-ui button.st-chip st-tick {
-  margin-right: 4px;
-}
-
 /* Where there is nothing yet */
 
 .st-ui .st-empty {
@@ -704,17 +687,6 @@ tooltip.background > box > .st-tip.st-appear {
 .st-ui flowbox > flowboxchild:focus:focus-visible {
   outline: 2px solid var(--st-ink);
   outline-offset: 3px;
-}
-
-/* With a name below the picture: a card, whose corners are parallel to those of the picture */
-.st-ui flowbox > flowboxchild.st-titled {
-  background-color: var(--st-card);
-  border-radius: 20px;
-  padding: 8px 8px 10px;
-}
-
-.st-ui flowbox > flowboxchild.st-titled label {
-  margin: 0 4px;
 }
 
 /* The ring of the one that is picked (src/tile.rs) */

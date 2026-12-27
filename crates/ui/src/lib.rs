@@ -32,7 +32,7 @@
 //! - [`Scene`]: one page after the other, each of which fades in. [`Pinned`] keeps the head of a page
 //!   in view while the rest scrolls.
 //! - [`Sidebar`]: the pages of the app beside the one that is shown, as icons in a narrow window.
-//! - [`tip`] and [`ask`]: tooltips, keys, filters, empty places, and questions in their own window.
+//! - [`tip`] and [`ask`]: tooltips, keys, empty places, and questions in their own window.
 //! - [`TurnButton`]: a button to do something again or to take it back, whose arrow turns.
 //! - [`Reorder`]: rows that are dragged to another place. [`Room`]: the place for one that comes from
 //!   another list.

@@ -3,11 +3,10 @@
 
 //! Tooltips with our look, which can say the shortcut too, and keys as they look on a keyboard.
 
+use gtk::pango;
 use gtk::prelude::*;
-use gtk::{glib, pango};
 
-use crate::motion;
-use crate::{Toggle, appear};
+use crate::appear;
 
 /// How wide a text gets before it wraps, in characters.
 const WIDE: i32 = 44;
@@ -59,33 +58,6 @@ pub fn keys(names: &[&str]) -> gtk::Box {
         keys.append(&key);
     }
     keys
-}
-
-/// A filter that is on or off, whose tick opens beside its name. In CSS it is `button.st-chip`.
-pub fn chip(name: &str) -> Toggle {
-    let tick = crate::check::Tick::default();
-    tick.add_css_class("st-copied");
-    let opens = gtk::Revealer::builder()
-        .child(&tick)
-        .transition_type(gtk::RevealerTransitionType::SlideRight)
-        .build();
-    let content = gtk::Box::new(gtk::Orientation::Horizontal, 0);
-    content.append(&opens);
-    content.append(&gtk::Label::new(Some(name)));
-    let chip = Toggle::new(name, &content);
-    chip.add_css_class("st-chip");
-    chip.connect_toggled(glib::clone!(
-        #[weak]
-        opens,
-        #[weak]
-        tick,
-        move |chip| {
-            opens.set_transition_duration(motion::milliseconds(motion::STATE));
-            opens.set_reveal_child(chip.is_active());
-            tick.draw(chip.is_active());
-        }
-    ));
-    chip
 }
 
 /// What stands where there is nothing yet: a large icon, what is missing and what to do about it.
