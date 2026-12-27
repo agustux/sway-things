@@ -27,6 +27,15 @@ pub const CURL: Tool = Tool { program: "curl" };
 /// curl's exit code when the server answers with an HTTP error, under `--fail`.
 const HTTP_ERROR: i32 = 22;
 
+/// How many seconds curl waits for the server to answer.
+const CONNECT_SECONDS: &str = "30";
+
+/// A download slower than this many bytes per second, for [`SLOW_SECONDS`], is given up.
+const SLOWEST_BYTES: &str = "1000";
+
+/// How many seconds a download may be slower than [`SLOWEST_BYTES`].
+const SLOW_SECONDS: &str = "30";
+
 /// The folder the photos are downloaded to: `sway-things/wallpapers` in `XDG_DATA_HOME`
 /// (`~/.local/share`). `None` if neither it nor `HOME` is an absolute path.
 pub fn folder() -> Option<PathBuf> {
@@ -102,6 +111,13 @@ pub fn download(index: &Index, photo: &Photo, folder: &Path, curl: &Path) -> Res
             "--proto",
             "=https",
             "--tlsv1.2",
+            // A connection that hangs ends, however large the photo is.
+            "--connect-timeout",
+            CONNECT_SECONDS,
+            "--speed-limit",
+            SLOWEST_BYTES,
+            "--speed-time",
+            SLOW_SECONDS,
             "--max-filesize",
         ])
         .arg(photo.bytes.to_string())
@@ -298,6 +314,13 @@ mod tests {
         );
         assert!(args.contains(&"=https"));
         assert!(!args.contains(&"--location"));
+        for limit in [
+            ["--connect-timeout", "30"],
+            ["--speed-limit", "1000"],
+            ["--speed-time", "30"],
+        ] {
+            assert!(args.windows(2).any(|pair| pair == limit), "{limit:?}");
+        }
     }
 
     #[test]
