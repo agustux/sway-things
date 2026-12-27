@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-23 20:23+0100\n"
+"POT-Creation-Date: 2026-12-27 18:37+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -4589,7 +4589,7 @@ msgstr ""
 
 #: crates/core/src/registry/app.rs crates/core/src/registry/bar.rs
 #: crates/core/src/registry/lock_screen.rs crates/core/src/registry/look.rs
-#: crates/core/src/registry/notifications.rs
+#: crates/core/src/registry/notifications.rs crates/core/src/registry/page.rs
 #: crates/core/src/registry/windows.rs
 msgid "theme"
 msgstr ""
@@ -4715,7 +4715,7 @@ msgid "over-amplification"
 msgstr ""
 
 #: crates/core/src/registry/app.rs crates/core/src/registry/notifications.rs
-#: crates/core/src/registry/shortcuts.rs
+#: crates/core/src/registry/page.rs crates/core/src/registry/shortcuts.rs
 msgid "volume"
 msgstr ""
 
@@ -4751,7 +4751,7 @@ msgid ""
 "you press “Search”"
 msgstr ""
 
-#: crates/core/src/registry/app.rs
+#: crates/core/src/registry/app.rs crates/core/src/registry/page.rs
 msgid "wifi"
 msgstr ""
 
@@ -4876,7 +4876,7 @@ msgid "videos"
 msgstr ""
 
 #: crates/core/src/registry/apps.rs crates/core/src/registry/capture.rs
-#: crates/core/src/registry/shortcuts.rs
+#: crates/core/src/registry/page.rs crates/core/src/registry/shortcuts.rs
 msgid "audio"
 msgstr ""
 
@@ -5269,7 +5269,7 @@ msgid ""
 "stay as they are. swaybar is set up in Sway Things' sway include."
 msgstr ""
 
-#: crates/core/src/registry/bar.rs
+#: crates/core/src/registry/bar.rs crates/core/src/registry/page.rs
 msgid "waybar"
 msgstr ""
 
@@ -5278,6 +5278,7 @@ msgid "swaybar"
 msgstr ""
 
 #: crates/core/src/registry/bar.rs crates/core/src/registry/notifications.rs
+#: crates/core/src/registry/page.rs
 msgid "panel"
 msgstr ""
 
@@ -5285,7 +5286,7 @@ msgstr ""
 msgid "status bar"
 msgstr ""
 
-#: crates/core/src/registry/bar.rs
+#: crates/core/src/registry/bar.rs crates/core/src/registry/page.rs
 msgid "taskbar"
 msgstr ""
 
@@ -5631,13 +5632,15 @@ msgstr ""
 
 #: crates/core/src/registry/bar.rs crates/core/src/registry/capture.rs
 #: crates/core/src/registry/cursor.rs crates/core/src/registry/notifications.rs
-#: crates/core/src/registry/output.rs crates/core/src/registry/workspaces.rs
+#: crates/core/src/registry/output.rs crates/core/src/registry/page.rs
+#: crates/core/src/registry/workspaces.rs
 msgid "monitor"
 msgstr ""
 
 #: crates/core/src/registry/bar.rs crates/core/src/registry/capture.rs
 #: crates/core/src/registry/notifications.rs crates/core/src/registry/output.rs
-#: crates/core/src/registry/shortcuts.rs crates/core/src/registry/workspaces.rs
+#: crates/core/src/registry/page.rs crates/core/src/registry/shortcuts.rs
+#: crates/core/src/registry/workspaces.rs
 msgid "screen"
 msgstr ""
 
@@ -6011,7 +6014,7 @@ msgstr ""
 
 #. TRANSLATORS: A kind of input device in the system details: a mouse or a trackpoint.
 #: crates/core/src/registry/behavior.rs crates/core/src/registry/cursor.rs
-#: crates/core/src/system/hardware.rs
+#: crates/core/src/registry/page.rs crates/core/src/system/hardware.rs
 msgid "pointer"
 msgstr ""
 
@@ -6338,6 +6341,7 @@ msgid "Take screenshots with the keys below, with grim and slurp"
 msgstr ""
 
 #: crates/core/src/registry/capture.rs crates/core/src/registry/lock_screen.rs
+#: crates/core/src/registry/page.rs
 msgid "screenshot"
 msgstr ""
 
@@ -6592,7 +6596,7 @@ msgstr ""
 msgid "What the default sound input hears"
 msgstr ""
 
-#: crates/core/src/registry/capture.rs
+#: crates/core/src/registry/capture.rs crates/core/src/registry/page.rs
 msgid "microphone"
 msgstr ""
 
@@ -7574,7 +7578,7 @@ msgstr ""
 msgid "Off ignores the mouse until it is turned on again"
 msgstr ""
 
-#: crates/core/src/registry/input.rs
+#: crates/core/src/registry/input.rs crates/core/src/registry/page.rs
 msgid "mouse"
 msgstr ""
 
@@ -7604,7 +7608,7 @@ msgstr ""
 msgid "touchpad"
 msgstr ""
 
-#: crates/core/src/registry/input.rs
+#: crates/core/src/registry/input.rs crates/core/src/registry/page.rs
 msgid "trackpad"
 msgstr ""
 
@@ -8182,7 +8186,7 @@ msgstr ""
 msgid "What shows behind the ring while the screen is locked"
 msgstr ""
 
-#: crates/core/src/registry/lock_screen.rs
+#: crates/core/src/registry/lock_screen.rs crates/core/src/registry/page.rs
 #: crates/core/src/registry/wallpaper.rs
 msgid "background"
 msgstr ""
@@ -8448,7 +8452,7 @@ msgstr ""
 msgid "Light or dark, for the apps that follow it"
 msgstr ""
 
-#: crates/core/src/registry/look.rs
+#: crates/core/src/registry/look.rs crates/core/src/registry/page.rs
 msgid "dark mode"
 msgstr ""
 
@@ -8552,7 +8556,7 @@ msgstr ""
 msgid "Menus, buttons and labels"
 msgstr ""
 
-#: crates/core/src/registry/look.rs
+#: crates/core/src/registry/look.rs crates/core/src/registry/page.rs
 msgid "font"
 msgstr ""
 
@@ -9205,11 +9209,11 @@ msgstr ""
 msgid "Unless set, the display's preferred mode"
 msgstr ""
 
-#: crates/core/src/registry/output.rs
+#: crates/core/src/registry/output.rs crates/core/src/registry/page.rs
 msgid "resolution"
 msgstr ""
 
-#: crates/core/src/registry/output.rs
+#: crates/core/src/registry/output.rs crates/core/src/registry/page.rs
 msgid "refresh rate"
 msgstr ""
 
@@ -9501,6 +9505,62 @@ msgstr ""
 
 #: crates/core/src/registry/page.rs
 msgid "Versions, config check, history and Sway Things preferences"
+msgstr ""
+
+#: crates/core/src/registry/page.rs
+msgid "projector"
+msgstr ""
+
+#: crates/core/src/registry/page.rs crates/core/src/registry/shortcuts.rs
+msgid "speaker"
+msgstr ""
+
+#: crates/core/src/registry/page.rs
+msgid "headphones"
+msgstr ""
+
+#: crates/core/src/registry/page.rs
+msgid "internet"
+msgstr ""
+
+#: crates/core/src/registry/page.rs
+msgid "wlan"
+msgstr ""
+
+#: crates/core/src/registry/page.rs
+msgid "ethernet"
+msgstr ""
+
+#: crates/core/src/registry/page.rs
+msgid "headset"
+msgstr ""
+
+#: crates/core/src/registry/page.rs
+msgid "pair"
+msgstr ""
+
+#: crates/core/src/registry/page.rs
+msgid "picture"
+msgstr ""
+
+#: crates/core/src/registry/page.rs
+msgid "photo"
+msgstr ""
+
+#: crates/core/src/registry/page.rs crates/core/src/registry/shortcuts.rs
+msgid "hotkey"
+msgstr ""
+
+#: crates/core/src/registry/page.rs crates/core/src/registry/shortcuts.rs
+msgid "key binding"
+msgstr ""
+
+#: crates/core/src/registry/page.rs
+msgid "keybinding"
+msgstr ""
+
+#: crates/core/src/registry/page.rs
+msgid "screen recording"
 msgstr ""
 
 #: crates/core/src/registry/page.rs
@@ -9843,14 +9903,6 @@ msgid ""
 msgstr ""
 
 #: crates/core/src/registry/shortcuts.rs
-msgid "key binding"
-msgstr ""
-
-#: crates/core/src/registry/shortcuts.rs
-msgid "hotkey"
-msgstr ""
-
-#: crates/core/src/registry/shortcuts.rs
 msgid "keyboard shortcut"
 msgstr ""
 
@@ -9862,10 +9914,6 @@ msgstr ""
 
 #: crates/core/src/registry/shortcuts.rs
 msgid "mute"
-msgstr ""
-
-#: crates/core/src/registry/shortcuts.rs
-msgid "speaker"
 msgstr ""
 
 #: crates/core/src/registry/shortcuts.rs
