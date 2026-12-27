@@ -282,12 +282,7 @@ impl Model {
 
 impl Model {
     pub(super) fn queue(&self, op: Op) {
-        {
-            let mut queue = self.imp().queue.borrow_mut();
-            if !queue.contains(&op) {
-                queue.push_back(op);
-            }
-        }
+        self.imp().queue.borrow_mut().add(op);
         self.run_queue();
     }
 
@@ -302,7 +297,7 @@ impl Model {
             self,
             async move {
                 loop {
-                    let op = model.imp().queue.borrow_mut().pop_front();
+                    let op = model.imp().queue.borrow_mut().next();
                     let Some(op) = op else { break };
                     model.run(op).await;
                 }
@@ -564,6 +559,7 @@ impl Model {
                 self.revert_at(countdown);
             }
         }
+        self.imp().queue.borrow_mut().done();
         let mut change = Changed::All;
         let mut to_follow = std::collections::BTreeSet::new();
         if let Some(core) = self.imp().core.borrow_mut().as_mut() {

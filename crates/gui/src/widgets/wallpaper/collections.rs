@@ -320,10 +320,7 @@ impl Ui {
         let Some(name) = self.open.borrow().clone() else {
             return;
         };
-        let Some(state) = self.model.state() else {
-            return;
-        };
-        let mut entries = Collection::load(&state, &name).entries;
+        let mut entries = self.model.list_of(PICTURES, Some(&name));
         for path in paths {
             let entry = tilde(&path);
             if !entries.contains(&entry) {
@@ -338,10 +335,7 @@ impl Ui {
         let Some(name) = self.open.borrow().clone() else {
             return;
         };
-        let Some(state) = self.model.state() else {
-            return;
-        };
-        let mut entries = Collection::load(&state, &name).entries;
+        let mut entries = self.model.list_of(PICTURES, Some(&name));
         entries.retain(|other| other != entry);
         self.model.set(PICTURES, Some(&name), Value::List(entries));
     }

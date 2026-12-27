@@ -92,6 +92,10 @@ pub(crate) const STORED_BINDINGS: &str = "version = 1\n\n[shortcuts]\nbindings =
 pub(crate) fn check_shortcuts() -> Vec<(String, Outcome)> {
     vec![
         (
+            "shortcuts: a change made while sway answers the one before it keeps both".to_owned(),
+            check_quick_changes(),
+        ),
+        (
             "shortcuts: every binding is listed and searchable".to_owned(),
             check_shortcut_list(),
         ),
@@ -134,6 +138,31 @@ pub(crate) fn check_shortcuts() -> Vec<(String, Outcome)> {
             check_shortcut_modes(),
         ),
     ]
+}
+
+/// The second change starts from the bindings as the first one makes them, also while that one
+/// runs and no longer waits.
+fn check_quick_changes() -> Outcome {
+    let sway = laptop();
+    let fixture = live_fixture(&sway, "version = 1\n")?;
+    let model = &fixture.model;
+    wait_for_model(model)?;
+    let bindings = "shortcuts.bindings";
+    let add = |item: &str| {
+        let mut items = model.binding_items();
+        items.push(item.to_owned());
+        model.set(bindings, None, Value::List(items));
+    };
+    let both = ["bindsym Mod4+F7 exec foot", "bindsym Mod4+F8 exec mako"];
+    add(both[0]);
+    while model.is_pending(bindings, None) {
+        glib::MainContext::default().iteration(true);
+    }
+    ensure(model.is_busy(), "  the first change is done already")?;
+    add(both[1]);
+    wait_for_model(model)?;
+    let items = model.binding_items();
+    ensure(items == both, &format!("  the bindings are {items:?}"))
 }
 
 /// A model with the stored bindings and the config of bindings, with the include line and one

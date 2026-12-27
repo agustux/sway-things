@@ -198,7 +198,7 @@ impl Model {
             self.imp()
                 .queue
                 .borrow_mut()
-                .retain(|op| !matches!(op, Op::Persist));
+                .drop_waiting(|op| matches!(op, Op::Persist));
         }
     }
 

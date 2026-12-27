@@ -80,34 +80,36 @@
   (`Applier::socket`; the model holds no sway client), and lists the devices with stored values after every change
   (`Devices::set_stored`); without one only those are listed, and `devices_known` is false. Rows read from a copy of the
   state, so they never wait for a change in progress. A change is queued and sent one at a time; a setting that changes
-  again before its turn sends only its newest value (a slider being dragged). The queue holds `Op`s: the changes of
-  settings and the safety net's Keep and Revert directly, the operations of the displays as `Op::Displays(DisplaysOp)`
-  (a mirror, the fixed placement, following kanshi's combination, moving along with a trial, healing a picture) and
-  those of the session as `Op::Session(SessionOp)` (loading the settings files, reloading sway, overwriting a generated
-  file, a command, the bar); the queue hands each group to its own function, which reaches the core's stateful parts
-  through `Applier::sessions_mut`. After each operation the keys whose stored value changed are gathered, and once the
-  settings stood still for 0.8 s, `Op::AfterChange` runs their follow-ups (`Applier::after_change`; once for every
-  setting when the model loads, not in tests); the model hands each `Done` to the pages with `followed`
-  (`Model::connect_followed`: the night light's problem, the wallpaper timers' error). The pages that show the displays
-  (Displays, Workspaces, the pictures of Wallpaper) reach the displays' part through a `DisplaysController`
-  (`Model::displays`, a handle on the model): what is read of the displays besides their settings (the pictures, the
-  placement of the workspaces, whether they were arranged here, what the model saw of kanshi and who sets up the
-  displays) and the operations that queue a `DisplaysOp`. A row asks the model itself only whether kanshi sets up its
-  setting (`Model::kanshi_sets_up`). The files are saved `SAVE_DELAY` after the last change. The model reports `changed`
-  (rows read again; a row with a newer value on its way keeps it), `failed` (per setting) and `problem` (shown in a
-  banner above the page: a generated file sway rejected or that was changed outside). What changed is gathered
-  (`model/changed.rs`) and said once the main loop is idle, before the next frame, so a burst of changes costs one
-  re-read: the stored settings that differ after an operation (value or file), or everything when anything else changed
-  (the user's config, the devices and outputs, the change that waits, the changes that wait for a reload, the remembered
-  displays, a look at kanshi; `Model::emit_changed`). A `SettingRow` or `GroupRow` follows `changed` with
-  `Model::connect_changed_reading` and reads again only when one of the settings its view reads changed
-  (`SettingView::reads`, plus whether the lines of the sway config are shown); every other subscriber
-  (`Model::connect_changed`) on each `changed`. In a debug build with `SWAY_THINGS_MEASURE_CHANGED` set, each `changed`
-  writes to stderr how many callbacks it ran and how long they took (`sway-things-gui: changed: N callbacks, M µs`),
-  then up to five of its slowest callbacks with the place they subscribed
-  (`sway-things-gui: changed: callback <file>:<line>:<column>, M µs`, from `#[track_caller]` on both `connect_changed`
-  functions and on the helpers that subscribe for a part, `widgets::rows::follow` and the Bar page's `follow` and
-  `follow_present`; `model/measure.rs`). A page times steps of its own work with `measure::part`
+  again before its turn sends only its newest value (a slider being dragged), unless a reset or another operation that
+  changes settings waits in between (`model/backlog.rs`). An edit of a list starts from `Model::list` (`list_of` for one
+  device or collection), which already has what runs and waits, so quick edits don't undo each other; never from
+  `Model::state`. The queue holds `Op`s: the changes of settings and the safety net's Keep and Revert directly, the
+  operations of the displays as `Op::Displays(DisplaysOp)` (a mirror, the fixed placement, following kanshi's
+  combination, moving along with a trial, healing a picture) and those of the session as `Op::Session(SessionOp)`
+  (loading the settings files, reloading sway, overwriting a generated file, a command, the bar); the queue hands each
+  group to its own function, which reaches the core's stateful parts through `Applier::sessions_mut`. After each
+  operation the keys whose stored value changed are gathered, and once the settings stood still for 0.8 s,
+  `Op::AfterChange` runs their follow-ups (`Applier::after_change`; once for every setting when the model loads, not in
+  tests); the model hands each `Done` to the pages with `followed` (`Model::connect_followed`: the night light's
+  problem, the wallpaper timers' error). The pages that show the displays (Displays, Workspaces, the pictures of
+  Wallpaper) reach the displays' part through a `DisplaysController` (`Model::displays`, a handle on the model): what is
+  read of the displays besides their settings (the pictures, the placement of the workspaces, whether they were arranged
+  here, what the model saw of kanshi and who sets up the displays) and the operations that queue a `DisplaysOp`. A row
+  asks the model itself only whether kanshi sets up its setting (`Model::kanshi_sets_up`). The files are saved
+  `SAVE_DELAY` after the last change. The model reports `changed` (rows read again; a row with a newer value on its way
+  keeps it), `failed` (per setting) and `problem` (shown in a banner above the page: a generated file sway rejected or
+  that was changed outside). What changed is gathered (`model/changed.rs`) and said once the main loop is idle, before
+  the next frame, so a burst of changes costs one re-read: the stored settings that differ after an operation (value or
+  file), or everything when anything else changed (the user's config, the devices and outputs, the change that waits,
+  the changes that wait for a reload, the remembered displays, a look at kanshi; `Model::emit_changed`). A `SettingRow`
+  or `GroupRow` follows `changed` with `Model::connect_changed_reading` and reads again only when one of the settings
+  its view reads changed (`SettingView::reads`, plus whether the lines of the sway config are shown); every other
+  subscriber (`Model::connect_changed`) on each `changed`. In a debug build with `SWAY_THINGS_MEASURE_CHANGED` set, each
+  `changed` writes to stderr how many callbacks it ran and how long they took
+  (`sway-things-gui: changed: N callbacks, M µs`), then up to five of its slowest callbacks with the place they
+  subscribed (`sway-things-gui: changed: callback <file>:<line>:<column>, M µs`, from `#[track_caller]` on both
+  `connect_changed` functions and on the helpers that subscribe for a part, `widgets::rows::follow` and the Bar page's
+  `follow` and `follow_present`; `model/measure.rs`). A page times steps of its own work with `measure::part`
   (`sway-things-gui: changed: part <name>, M µs`, inside an emission before its lines); the Wallpaper page does so for
   the stages of its refresh and of the line of what the edited output shows, the Bar page for the stylesheets, the
   current look and the small bars of the looks and for the stylesheets and the items of the preview, and `theme.rs` for
