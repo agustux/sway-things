@@ -13,7 +13,7 @@ use sway_things_ui::glyph::Shape;
 use sway_things_ui::number::{Names, number};
 use sway_things_ui::{
     Check, Folding, Glyph, Meter, Password, Radio, Segments, Switch, Toggle, appear, choices,
-    fades_in, open_inward, tabs, tabs_and_pages,
+    open_inward, tabs, tabs_and_pages,
 };
 
 use super::arrange;
@@ -38,36 +38,6 @@ fn sizes() -> Segments {
         large.set_tooltip_text(Some("Doesn't fit the screen"));
     }
     sizes
-}
-
-/// A value with its way back to the default beside the title, once it isn't the default.
-fn way_back() -> gtk::Box {
-    let line = gtk::Box::new(gtk::Orientation::Horizontal, 8);
-    let title = label("Natural scrolling", "st-name");
-    let reset = gtk::Button::from_icon_name("edit-undo-symbolic");
-    reset.add_css_class("flat");
-    reset.set_tooltip_text(Some("Reset to default"));
-    reset.set_visible(false);
-    fades_in(&reset);
-    let switch = Switch::new();
-    switch.set_valign(gtk::Align::Center);
-    switch.update_property(&[gtk::accessible::Property::Label("Natural scrolling")]);
-    switch.connect_active_notify(glib::clone!(
-        #[weak]
-        reset,
-        move |switch| reset.set_visible(switch.active())
-    ));
-    reset.connect_clicked(glib::clone!(
-        #[weak]
-        switch,
-        move |_| switch.set_active(false)
-    ));
-    // As tall as the button, so the line keeps its height.
-    line.set_size_request(-1, 36);
-    line.append(&switch);
-    line.append(&title);
-    line.append(&reset);
-    line
 }
 
 /// Buttons that stay pressed.
@@ -121,7 +91,7 @@ fn menu() -> gtk::MenuButton {
 }
 
 /// Made-up settings of three devices, each with a different number of rows.
-fn device_tabs() -> gtk::Box {
+pub fn device_tabs() -> gtk::Box {
     let pages = [
         (
             "All devices",
@@ -193,17 +163,13 @@ fn changing(name: &str, shape: Shape, levels: &'static [f64]) -> gtk::Button {
     button.update_property(&[gtk::accessible::Property::Label(name)]);
     let step = Cell::new(0);
     button.connect_clicked(move |_| {
-        if shape == Shape::Reset {
-            glyph.turn();
-            return;
-        }
         step.set((step.get() + 1) % levels.len().max(1));
         glyph.set_level(levels.get(step.get()).copied().unwrap_or_default());
     });
     button
 }
 
-fn icons() -> gtk::Box {
+pub fn icons() -> gtk::Box {
     let rows = [
         (
             "Mute",
@@ -216,6 +182,12 @@ fn icons() -> gtk::Box {
             "Silent, half, loud",
             Shape::Speaker,
             &[0.0, 0.5, 1.0],
+        ),
+        (
+            "Microphone",
+            "Struck out, silent, half, loud",
+            Shape::Microphone,
+            &[-1.0, 0.0, 0.5, 1.0],
         ),
         (
             "Wi-Fi strength",
@@ -247,7 +219,6 @@ fn icons() -> gtk::Box {
             Shape::Plus,
             &[0.0, 1.0],
         ),
-        ("Reset", "Turns back once", Shape::Reset, &[0.0]),
     ]
     .map(|(name, hint, shape, levels)| row(name, hint, "", &changing(name, shape, levels)));
     card(&rows)
@@ -379,7 +350,7 @@ fn speak(meter: &Meter) {
     });
 }
 
-fn bars() -> gtk::Box {
+pub fn bars() -> gtk::Box {
     let [photos, black, cyan] = [(); 3].map(|()| {
         let meter = Meter::new();
         meter.set_width_request(260);
@@ -406,7 +377,7 @@ fn bars() -> gtk::Box {
 }
 
 /// What is picked, typed or dragged.
-fn fields() -> gtk::Box {
+pub fn fields() -> gtk::Box {
     let modes = gtk::DropDown::from_strings(&["Adaptive", "Flat", "As the device says"]);
     choices(&modes);
     let gap = gtk::SpinButton::with_range(0.0, 60.0, 1.0);
@@ -499,10 +470,6 @@ pub fn page() -> gtk::Box {
         ),
     );
     content.append(&section("Details that unfold", &[details.upcast_ref()]));
-    content.append(&section(
-        "The way back to the default",
-        &[way_back().upcast_ref()],
-    ));
     content.append(&section("Icons that change", &[icons().upcast_ref()]));
     content.append(&section(
         "Tabs",

@@ -3,6 +3,8 @@
 
 //! The indicators of a row, the resets and the accent.
 
+use std::fmt::Write as _;
+
 use super::*;
 /// The checks of the indicators of the rows and of the page reset.
 pub(crate) fn check_indicators() -> Vec<(String, Outcome)> {
@@ -27,6 +29,10 @@ pub(crate) fn check_indicators() -> Vec<(String, Outcome)> {
             "indicators: a reset goes back to the user's config".to_owned(),
             check_reset_to_config(),
         ),
+        (
+            "indicators: a reset doesn't scroll the page".to_owned(),
+            check_reset_stays(),
+        ),
         ("indicators: reset a page".to_owned(), check_page_reset()),
     ]
 }
@@ -38,6 +44,54 @@ pub(crate) fn setting(key: &str) -> Result<&'static sway_things_core::registry::
     Registry::builtin()
         .get(key)
         .ok_or_else(|| format!("  no setting {key}"))
+}
+
+/// The button of a reset goes away with a click on it. The focus stays in its row then, so the page
+/// stays where it is.
+fn check_reset_stays() -> Outcome {
+    let sway = laptop();
+    let fixture = live_fixture(&sway, "version = 1\n")?;
+    let mut problems = String::new();
+    for page in [Page::Keyboard, Page::Windows] {
+        let window = open(&fixture, page)?;
+        let view = page_view(&window).ok_or("  no page")?;
+        let scroller = all::<gtk::ScrolledWindow>(view.upcast_ref());
+        let scroller = scroller.first().ok_or("  the page doesn't scroll")?;
+        let viewport = scroller.child().and_downcast::<gtk::Viewport>();
+        let viewport = viewport.ok_or("  no viewport")?;
+        for row in rows(view.upcast_ref()) {
+            let Some(setting) = row.setting().filter(|_| row.is_mapped()) else {
+                continue;
+            };
+            let other = match setting.default_value() {
+                Value::Bool(is_on) => Value::Bool(!is_on),
+                Value::Integer(number) => Value::Integer(number + 1),
+                _ => continue,
+            };
+            fixture.model.set(setting.key(), None, other);
+            wait_for_model(&fixture.model)?;
+            let Some(reset) = row.reset_button() else {
+                continue;
+            };
+            viewport.scroll_to(&row, None);
+            settle(&window)?;
+            reset.grab_focus();
+            let before = scroller.vadjustment().value();
+            reset.emit_clicked();
+            wait_for_model(&fixture.model)?;
+            settle(&window)?;
+            let moved = scroller.vadjustment().value() - before;
+            let focus = focus(&window);
+            let stays = focus.as_ref().is_some_and(|focus| focus.is_ancestor(&row));
+            if moved.abs() > 0.5 || !stays {
+                let focus = focus.map(|focus| focus.type_().name());
+                writeln!(problems, "  {}: by {moved}, focus {focus:?}", setting.key())
+                    .map_err(|error| error.to_string())?;
+            }
+        }
+        window.destroy();
+    }
+    ensure(problems.is_empty(), &problems)
 }
 
 /// A stored value has a reset button and a "This machine only" toggle; the toggle moves it to

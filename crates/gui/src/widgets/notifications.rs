@@ -27,7 +27,7 @@ use sway_things_core::push;
 use sway_things_core::registry::Value;
 use sway_things_core::registry::notifications::{self as keys, swaync as swaync_keys};
 use sway_things_core::sway_config::bindings::Action;
-use sway_things_ui::Check;
+use sway_things_ui::Checklist;
 
 use super::SettingRow;
 use super::list::{list_row, section_list};
@@ -712,8 +712,8 @@ fn note(
     message::framed(kind, &message::blocks(&parts), buttons).upcast()
 }
 
-/// The widgets the page shows below `row`: for swaync's widgets and buttons, a list to switch
-/// each on or off and move it.
+/// The widgets the page shows below `row`: for swaync's widgets and buttons, a list to pick
+/// some and order them.
 pub fn below(model: &Model, row: &SettingRow) -> Vec<gtk::Widget> {
     let Some(setting) = row.setting() else {
         return Vec::new();
@@ -726,129 +726,32 @@ pub fn below(model: &Model, row: &SettingRow) -> Vec<gtk::Widget> {
     vec![checklist(model, row, offered)]
 }
 
-/// A list of items to switch on or off and order: those of the row's value first, in its
-/// order, then the others offered. It follows the model.
+/// A list of the items `offered`, of which those of the row's value are picked, in its order. It
+/// follows the model.
 fn checklist(model: &Model, row: &SettingRow, offered: &'static [&'static str]) -> gtk::Widget {
-    let list = gtk::Box::new(gtk::Orientation::Vertical, 0);
-    list.add_css_class("st-checklist");
-    let fill = glib::clone!(
+    let named = |item: &str| (item.to_owned(), item_label(item));
+    let list = Checklist::new(&offered.iter().map(|item| named(item)).collect::<Vec<_>>());
+    list.connect_changed(glib::clone!(
+        #[weak]
+        row,
+        move |picked| row.change(Value::List(picked))
+    ));
+    let show = glib::clone!(
         #[weak]
         row,
         #[weak]
         list,
         move || {
-            let chosen: Vec<String> = match row.value() {
-                Some(Value::List(items)) => items,
-                _ => Vec::new(),
-            };
-            let mut items: Vec<(String, bool)> =
-                chosen.iter().map(|item| (item.clone(), true)).collect();
-            for item in offered {
-                if !chosen.iter().any(|chosen| chosen == item) {
-                    items.push(((*item).to_owned(), false));
-                }
-            }
-            // Where the focus is: the item and which of its controls.
-            let focused = list.focus_child().and_then(|line| {
-                let index = line.widget_name().parse::<usize>().ok()?;
-                let focus = line.focus_child()?;
-                let mut control = 0;
-                let mut child = line.first_child();
-                while let Some(widget) = child {
-                    if widget == focus {
-                        return Some((index, control));
-                    }
-                    control += 1;
-                    child = widget.next_sibling();
-                }
-                None
-            });
-            while let Some(child) = list.first_child() {
-                list.remove(&child);
-            }
-            for (index, (item, on)) in items.iter().enumerate() {
-                let line = item_row(&row, &items, index, item, *on);
-                line.set_widget_name(&index.to_string());
-                list.append(&line);
-            }
-            // The focus stays where it was, so the keyboard can go on.
-            if let Some((index, control)) = focused {
-                let mut line = list.first_child();
-                for _ in 0..index {
-                    line = line.and_then(|line| line.next_sibling());
-                }
-                let mut widget = line.and_then(|line| line.first_child());
-                for _ in 0..control {
-                    widget = widget.and_then(|widget| widget.next_sibling());
-                }
-                if let Some(widget) = widget {
-                    widget.grab_focus();
-                }
+            if let Some(Value::List(items)) = row.value() {
+                list.show(&items.iter().map(|item| named(item)).collect::<Vec<_>>());
+            } else {
+                list.show(&[]);
             }
         }
     );
-    fill();
-    model.connect_changed(move |_| fill());
+    show();
+    model.connect_changed(move |_| show());
     list.upcast()
-}
-
-/// One item of a checklist: a check button with its name, and buttons to move it.
-fn item_row(
-    row: &SettingRow,
-    items: &[(String, bool)],
-    index: usize,
-    item: &str,
-    on: bool,
-) -> gtk::Box {
-    let line = gtk::Box::new(gtk::Orientation::Horizontal, 6);
-    line.add_css_class("st-checklist-item");
-    let check = Check::new(&item_label(item));
-    check.set_active(on);
-    check.set_hexpand(true);
-    line.append(&check);
-    let send = {
-        let row = row.clone();
-        move |items: Vec<(String, bool)>| {
-            let value = items
-                .into_iter()
-                .filter(|(_, on)| *on)
-                .map(|(item, _)| item)
-                .collect();
-            row.change(Value::List(value));
-        }
-    };
-    let toggled = items.to_vec();
-    let send_toggle = send.clone();
-    check.connect_toggled(move |check| {
-        let mut items = toggled.clone();
-        items[index].1 = check.is_active();
-        send_toggle(items);
-    });
-    for (icon, label, step) in [
-        ("go-up-symbolic", msg!("Move up"), -1_isize),
-        ("go-down-symbolic", msg!("Move down"), 1),
-    ] {
-        let button = gtk::Button::from_icon_name(icon);
-        button.add_css_class("flat");
-        let name = format!("{} {}", tr(label), item_label(item));
-        button.set_tooltip_text(Some(&name));
-        button.update_property(&[gtk::accessible::Property::Label(&name)]);
-        let target = index
-            .checked_add_signed(step)
-            .filter(|target| *target < items.len());
-        button.set_sensitive(on && target.is_some_and(|target| items[target].1));
-        let moved = items.to_vec();
-        let send = send.clone();
-        button.connect_clicked(move |_| {
-            if let Some(target) = target {
-                let mut items = moved.clone();
-                items.swap(index, target);
-                send(items);
-            }
-        });
-        line.append(&button);
-    }
-    line
 }
 
 /// The name to show for a widget or button of swaync's panel.

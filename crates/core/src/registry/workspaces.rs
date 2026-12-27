@@ -96,7 +96,7 @@ pub(super) fn settings() -> Vec<Setting> {
                 "Workspaces 1 to this number. $mod+1 to $mod+0 reach 1 to 10."
             ))
             .apply(Apply::Reload)
-            .slider(1.0, 20.0, 1.0)
+            .number_field()
             .keywords(&[msg!("number of workspaces"), msg!("how many")])
             .depends_on(PLACEMENT, When::NoneOf(&["sway"]))
             .build(),

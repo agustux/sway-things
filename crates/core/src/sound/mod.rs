@@ -74,6 +74,17 @@ impl Snapshot {
         self.inputs.iter().find(|device| device.name == name)
     }
 
+    /// Whether `input` is the microphone of a Bluetooth headset that plays music: it is silent until
+    /// an app records from it, which switches the headset to the quality of a call.
+    pub fn is_asleep(&self, input: &Device) -> bool {
+        let card = input.card.and_then(|index| {
+            let mut cards = self.cards.iter();
+            cards.find(|card| card.index == index)
+        });
+        let profile = card.and_then(|card| card.active_profile.as_deref());
+        input.wakes_headset && !profile.is_some_and(|profile| profile.starts_with(CALL_PROFILES))
+    }
+
     /// The output with the server's `index`.
     pub fn output_by_index(&self, index: u32) -> Option<&Device> {
         self.outputs.iter().find(|device| device.index == index)
@@ -199,7 +210,13 @@ pub struct Device {
     pub card: Option<u32>,
     /// The icon the driver names (`device.icon_name`), if any.
     pub icon: Option<String>,
+    /// Whether it stands for the microphone of a Bluetooth headset, which `WirePlumber` switches to
+    /// a call profile once an app records from it (`bluez5.loopback`).
+    pub wakes_headset: bool,
 }
+
+/// How the names of the profiles start in which a Bluetooth headset has a microphone.
+const CALL_PROFILES: &str = "headset-";
 
 impl Device {
     /// The ports worth offering: those not known to be unplugged, and the one in use.
@@ -418,6 +435,30 @@ mod tests {
             ..device
         };
         assert_eq!(unplugged.usable_ports().count(), 3);
+    }
+
+    #[test]
+    fn the_microphone_of_a_headset_sleeps_while_it_plays_music() {
+        let snapshot = |profile: &str| Snapshot {
+            cards: vec![Card {
+                index: 7,
+                active_profile: Some(profile.to_owned()),
+                ..Card::default()
+            }],
+            ..Snapshot::default()
+        };
+        let headset = Device {
+            card: Some(7),
+            wakes_headset: true,
+            ..Device::default()
+        };
+        assert!(snapshot("a2dp-sink").is_asleep(&headset));
+        assert!(!snapshot("headset-head-unit-msbc").is_asleep(&headset));
+        let built_in = Device {
+            wakes_headset: false,
+            ..headset
+        };
+        assert!(!snapshot("a2dp-sink").is_asleep(&built_in));
     }
 
     #[test]

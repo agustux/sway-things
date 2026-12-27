@@ -30,9 +30,14 @@
 //!   emoji to change, and pictures to pick one from.
 //! - [`reveal`](reveal()): scrolls to a row that was searched, and lets it stand out.
 //! - [`Code`]: the text of a file or a command, with its parts in color.
-//! - [`Scene`]: one page after the other, each of which fades in.
+//! - [`Scene`]: one page after the other, each of which fades in. [`Pinned`] keeps the head of a page
+//!   in view while the rest scrolls.
 //! - [`Sidebar`]: the pages of the app beside the one that is shown, as icons in a narrow window.
 //! - [`tip`] and [`ask`]: tooltips, keys, filters, empty places, and questions in their own window.
+//! - [`TurnButton`]: a button to do something again or to take it back, whose arrow turns.
+//! - [`Reorder`]: rows that are dragged to another place. [`Room`]: the place for one that comes from
+//!   another list.
+//! - [`Checklist`]: some of several, in an order of one's own.
 //! - [`Busy`]: the ring of such a wait alone, beside a text.
 //! - [`tokens`] and [`style`]: the colors and sizes of the look, and its stylesheet.
 
@@ -42,6 +47,7 @@ mod appear;
 pub mod ask;
 mod busy;
 mod check;
+mod checklist;
 pub mod choices;
 pub mod code;
 pub mod color_code;
@@ -67,10 +73,13 @@ pub mod number;
 mod outline;
 pub mod pages;
 pub mod password;
+mod pinned;
 mod radio;
+pub mod reorder;
 mod reveal;
 mod ring;
-mod scene;
+mod room;
+pub mod scene;
 pub mod search;
 mod segments;
 pub mod shortcut;
@@ -88,6 +97,7 @@ pub mod tip;
 mod toggle;
 pub mod tokens;
 mod track;
+pub mod turn;
 mod unfold;
 pub mod wait;
 mod wait_button;
@@ -95,6 +105,7 @@ mod wait_button;
 pub use appear::{appear, fades_in, open_inward};
 pub use busy::Busy;
 pub use check::Check;
+pub use checklist::Checklist;
 pub use choices::choices;
 pub use code::Code;
 pub use color_picker::ColorPicker;
@@ -109,8 +120,11 @@ pub use message::Message;
 pub use meter::Meter;
 pub use pages::Pages;
 pub use password::Password;
+pub use pinned::Pinned;
 pub use radio::Radio;
+pub use reorder::Reorder;
 pub use reveal::reveal;
+pub use room::Room;
 pub use scene::Scene;
 pub use search::Search;
 pub use segments::Segments;
@@ -122,5 +136,6 @@ pub use swatch::Swatch;
 pub use switch::Switch;
 pub use tabs::{tabs, tabs_and_pages};
 pub use toggle::Toggle;
+pub use turn::TurnButton;
 pub use unfold::Unfold;
 pub use wait_button::WaitButton;

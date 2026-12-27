@@ -13,10 +13,10 @@ use sway_things_ui::color_picker::{self, color_button};
 use sway_things_ui::date::{self, TimeNames, time};
 use sway_things_ui::font_picker::{self, font_button};
 use sway_things_ui::name::{self, emoji_button, name};
-use sway_things_ui::tile::{pick, picks_one, tile};
+use sway_things_ui::tile::{keep_shape, pick, picks_one, tile, titled};
 use sway_things_ui::tip::{chip, empty, tip};
 use sway_things_ui::{
-    Code, ColorPicker, DatePicker, Field, FontPicker, Search, Shortcut, copy_button, number,
+    Code, ColorPicker, DatePicker, Field, FontPicker, Pinned, Search, Shortcut, copy_button, number,
 };
 
 use crate::item::{card, content, label, row, section};
@@ -80,7 +80,7 @@ fn fonts(font: &str, monospace: bool) -> gtk::MenuButton {
 }
 
 /// A shortcut that takes the keys pressed after a click.
-fn shortcut() -> Shortcut {
+pub fn shortcut() -> Shortcut {
     let button = Shortcut::new("Shortcut", &["Super", "Shift", "F"]);
     button.connect_clicked(|button| {
         if !button.listens() {
@@ -145,7 +145,39 @@ fn chips() -> gtk::Box {
 }
 
 /// Gradients in the place of pictures.
-fn tiles() -> gtk::FlowBox {
+fn gradient(index: i32) -> gtk::Box {
+    let picture = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+    picture.add_css_class("picture");
+    picture.add_css_class(&format!("picture-{index}"));
+    picture
+}
+
+/// Pictures with their name, which keep their shape.
+pub fn titled_tiles() -> gtk::FlowBox {
+    let tiles = gtk::FlowBox::builder()
+        .min_children_per_line(3)
+        .max_children_per_line(3)
+        .homogeneous(true)
+        .build();
+    let names = [
+        ("Nature", "12 pictures"),
+        ("Evening", "4 pictures"),
+        (
+            "A collection with a name that is too long for its place",
+            "1 picture",
+        ),
+    ];
+    for (index, (name, detail)) in (2..).zip(names) {
+        let tile = titled(&gradient(index), name, detail);
+        keep_shape(&tile, (160, 100));
+        tiles.append(&tile);
+    }
+    picks_one(&tiles, |_| ());
+    tiles
+}
+
+/// Pictures alone.
+pub fn tiles() -> gtk::FlowBox {
     let tiles = gtk::FlowBox::builder()
         .column_spacing(14)
         .row_spacing(14)
@@ -154,16 +186,36 @@ fn tiles() -> gtk::FlowBox {
         .homogeneous(true)
         .build();
     for index in 0..8 {
-        let picture = gtk::Box::new(gtk::Orientation::Horizontal, 0);
-        picture.add_css_class("picture");
-        picture.add_css_class(&format!("picture-{index}"));
-        tiles.append(&tile(&picture, &format!("Picture {}", index + 1)));
+        tiles.append(&tile(&gradient(index), &format!("Picture {}", index + 1)));
     }
     picks_one(&tiles, |_| ());
     if let Some(tile) = tiles.child_at_index(1) {
-        pick(&tiles, &tile);
+        pick(&tiles, Some(&tile));
     }
     tiles
+}
+
+/// A list that scrolls below a head that stays.
+fn pinned() -> gtk::ScrolledWindow {
+    // As high as the preview of a bar: a head that takes more than a quarter of what is seen
+    // scrolls along.
+    let head = gtk::CenterBox::new();
+    head.add_css_class("sample-bar");
+    head.set_start_widget(Some(&gtk::Label::new(Some("1   2   3"))));
+    head.set_center_widget(Some(&gtk::Label::new(Some("Fri 14:05"))));
+    head.set_end_widget(Some(&gtk::Label::new(Some("72 %"))));
+    let rest = gtk::Box::new(gtk::Orientation::Vertical, 10);
+    rest.set_margin_top(10);
+    for index in 1..16 {
+        let line = gtk::Button::with_label(&format!("Row {index}"));
+        rest.append(&line);
+    }
+    let area = gtk::ScrolledWindow::builder()
+        .child(&Pinned::new(&head, &rest))
+        .height_request(340)
+        .build();
+    area.set_policy(gtk::PolicyType::Never, gtk::PolicyType::Automatic);
+    area
 }
 
 /// A name to change.
@@ -190,7 +242,7 @@ fn file(name: &str, language: Language, text: &str) -> Code {
     code
 }
 
-fn files() -> gtk::Box {
+pub fn files() -> gtk::Box {
     let files = [
         ("~/.config/sway/config", Language::Sway, SWAY),
         (
@@ -213,7 +265,7 @@ fn files() -> gtk::Box {
 }
 
 /// A list that is empty until its button is clicked, and again.
-fn nothing_yet() -> gtk::Box {
+pub fn nothing_yet() -> gtk::Box {
     let empty = empty(
         "bluetooth-symbolic",
         "No devices yet",
@@ -319,7 +371,11 @@ pub fn page() -> gtk::Box {
     content.append(&section("Small parts", &[small.upcast_ref()]));
     content.append(&section(
         "Pictures to pick one from",
-        &[tiles().upcast_ref()],
+        &[tiles().upcast_ref(), titled_tiles().upcast_ref()],
+    ));
+    content.append(&section(
+        "Stays in view while the rest scrolls",
+        &[pinned().upcast_ref()],
     ));
     content.append(&section("Text of a file", &[files().upcast_ref()]));
     content.append(&section("Nothing here yet", &[nothing_yet().upcast_ref()]));

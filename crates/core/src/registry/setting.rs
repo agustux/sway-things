@@ -19,7 +19,9 @@ use crate::version::{SwayFxVersion, SwayVersion};
 
 /// The row the settings of one directive with several values are shown under: the five colors of
 /// `client.focused` are five settings, grouped as "Focused window". Every member names the same
-/// group; see [`Registry::group`](super::Registry::group).
+/// group; see [`Registry::group`](super::Registry::group). Settings without a directive that are
+/// read together, such as the margins of the bar, can share a row too; each is still stored and
+/// reset on its own.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct SettingGroup {
     id: &'static str,
@@ -240,6 +242,7 @@ pub struct Setting {
     section: Msg,
     group: Option<SettingGroup>,
     slider: Option<Slider>,
+    number_control: NumberControl,
     scope: Scope,
     apply: Apply,
     requirements: Requirements,
@@ -257,6 +260,15 @@ pub struct Setting {
     one_at_a_time: bool,
     font: Option<Font>,
     sets_up_display: bool,
+}
+
+/// What a number setting is changed with ([`Setting::number_control`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum NumberControl {
+    /// A slider, unless its range is too fine for one.
+    Slider,
+    /// A field with buttons for less and more.
+    Field,
 }
 
 /// What kind of font a text setting holds ([`Setting::font`]).
@@ -280,6 +292,7 @@ impl Setting {
             section: Msg::new(""),
             group: None,
             slider: None,
+            number_control: NumberControl::Slider,
             scope: Scope::Global,
             apply: Apply::Live,
             requirements: Requirements {
@@ -459,6 +472,12 @@ impl Setting {
         self.group
     }
 
+    /// What tells the setting from others with the same title: the title of its group, or else its
+    /// section.
+    pub fn place(&self) -> Msg {
+        self.group.map_or(self.section, |group| group.title)
+    }
+
     /// The slider of a number setting: the range given with [`SettingBuilder::slider`], or else
     /// the setting's whole range, in steps of 1 for whole numbers and of a hundredth of the range
     /// for decimals. `None` for other value types.
@@ -481,6 +500,11 @@ impl Setting {
             })),
             _ => None,
         }
+    }
+
+    /// What a number setting is changed with.
+    pub fn number_control(&self) -> NumberControl {
+        self.number_control
     }
 
     /// What the setting applies to.
@@ -679,6 +703,13 @@ impl SettingBuilder {
     /// setting accepts (which stay valid, e.g. typed into the row's number field).
     pub fn slider(mut self, min: f64, max: f64, step: f64) -> Self {
         self.0.slider = Some(Slider { min, max, step });
+        self
+    }
+
+    /// Gives a number setting a field with buttons for less and more instead of a slider, as each
+    /// step changes what the page shows below it.
+    pub fn number_field(mut self) -> Self {
+        self.0.number_control = NumberControl::Field;
         self
     }
 

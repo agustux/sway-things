@@ -7,6 +7,8 @@ use gtk::glib;
 use gtk::prelude::*;
 use gtk::subclass::prelude::*;
 
+use crate::motion;
+
 /// What an icon shows, and what its level means.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Shape {
@@ -17,6 +19,8 @@ pub enum Shape {
     Chevron,
     /// A loudspeaker: struck out at -1, without a wave at 0 and with both at 1.
     Speaker,
+    /// A microphone: struck out at -1, empty at 0 and full at 1.
+    Microphone,
     /// The strength of a Wi-Fi, from 0 to 1.
     Signal,
     /// Recording: a dot to start it at 0, a square to stop it at 1.
@@ -25,6 +29,8 @@ pub enum Shape {
     Battery,
     /// The arrow of a reset. Each whole number is a turn: see [`Glyph::turn`].
     Reset,
+    /// The arrow of what is done again. Each whole number is a turn, as for [`Shape::Reset`].
+    Reload,
     /// A plus to add at 0, a cross to close at 1.
     Plus,
     /// A magnifying glass at 0, the cross that clears the search at 1.
@@ -37,6 +43,7 @@ pub enum Shape {
 mod imp {
     use std::cell::Cell;
     use std::f32::consts::{FRAC_PI_4, PI, TAU};
+    use std::time::Duration;
 
     use gtk::prelude::*;
     use gtk::subclass::prelude::*;
@@ -51,10 +58,14 @@ mod imp {
     const LINE: f32 = 1.6;
     /// How strong the parts of a signal are that are missing.
     const FAINT: f32 = 0.28;
+    /// How long a turn takes while it goes on turning.
+    const TURN: Duration = Duration::from_millis(900);
 
     pub struct Glyph {
         pub shape: Cell<Shape>,
         pub level: Cell<Spring>,
+        /// Whether it turns until it is told to stop.
+        pub spins: Cell<bool>,
         pub ticker: Ticker,
     }
 
@@ -63,6 +74,7 @@ mod imp {
             Self {
                 shape: Cell::default(),
                 level: Cell::new(Spring::new(0.0, motion::MOVE)),
+                spins: Cell::default(),
                 ticker: Ticker::default(),
             }
         }
@@ -109,10 +121,12 @@ mod imp {
                 Shape::Eye => pen.eye(level.clamp(0.0, 1.0)),
                 Shape::Chevron => pen.chevron(level, mirrored),
                 Shape::Speaker => pen.speaker(level.clamp(-1.0, 1.0)),
+                Shape::Microphone => pen.microphone(level.clamp(-1.0, 1.0)),
                 Shape::Signal => pen.signal(level.clamp(0.0, 1.0)),
                 Shape::Record => pen.record(level.clamp(0.0, 1.0)),
                 Shape::Battery => pen.battery(level.clamp(0.0, 1.0)),
-                Shape::Reset => pen.reset(level),
+                Shape::Reset => pen.arrow(level, true),
+                Shape::Reload => pen.arrow(level, false),
                 Shape::Plus => pen.plus(level),
                 Shape::Search => pen.search(level.clamp(0.0, 1.0)),
                 Shape::Pen => pen.pen(level.clamp(-2.0, 1.0)),
@@ -143,13 +157,21 @@ mod imp {
                 self.jump();
                 return;
             }
-            self.ticker.run(&*glyph, |glyph, passed| {
+            self.run();
+        }
+
+        pub fn run(&self) {
+            self.ticker.run(&*self.obj(), |glyph, passed| {
                 let imp = glyph.imp();
                 let mut level = imp.level.get();
-                level.step(passed);
+                if imp.spins.get() {
+                    level.jump(level.value() + passed.as_secs_f64() / TURN.as_secs_f64());
+                } else {
+                    level.step(passed);
+                }
                 imp.level.set(level);
                 glyph.queue_draw();
-                if level.at_rest() {
+                if level.at_rest() && !imp.spins.get() {
                     glib::ControlFlow::Break
                 } else {
                     glib::ControlFlow::Continue
@@ -284,6 +306,32 @@ mod imp {
             }
         }
 
+        /// It fills up from below, and a line strikes it out from the upper left.
+        fn microphone(&self, level: f32) {
+            let whole = graphene::Rect::new(5.8, 1.4, 4.4, 8.2);
+            let capsule = || {
+                let path = gsk::PathBuilder::new();
+                path.add_rounded_rect(&gsk::RoundedRect::from_rect(whole, 2.2));
+                path
+            };
+            self.stroke(&capsule(), &self.color);
+            let high = whole.height() * level.max(0.0);
+            if high > 0.05 {
+                let top = whole.y() + whole.height() - high;
+                self.snapshot
+                    .push_clip(&graphene::Rect::new(whole.x(), top, whole.width(), high));
+                self.fill(&capsule());
+                self.snapshot.pop();
+            }
+            self.arc((8.0, 7.2), 5.2, 0.0, PI, &self.color);
+            self.line(&[(8.0, 12.4), (8.0, 14.6)]);
+            let struck = (-level).max(0.0);
+            if struck > 0.02 {
+                let end = 1.8 + 12.4 * struck;
+                self.line(&[(1.8, 1.8), (end, end)]);
+            }
+        }
+
         fn signal(&self, level: f32) {
             let parts = level * 4.0;
             let strength = |index: f32| FAINT + (1.0 - FAINT) * (parts - index).clamp(0.0, 1.0);
@@ -396,9 +444,15 @@ mod imp {
             self.stroke(&path, &self.color);
         }
 
-        fn reset(&self, turns: f32) {
+        /// An arrow that goes around, `back` against the clock.
+        fn arrow(&self, turns: f32, back: bool) {
+            self.snapshot.save();
+            if !back {
+                self.snapshot.translate(&at(GRID, 0.0));
+                self.snapshot.scale(-1.0, 1.0);
+            }
             self.turned(-360.0 * turns.fract(), || {
-                // Open at the upper left, where the arrow is.
+                // Open at the upper left, where the head is.
                 self.arc(
                     (8.0, 8.0),
                     5.4,
@@ -408,6 +462,7 @@ mod imp {
                 );
                 self.line(&[(4.2, 0.9), (4.0, 4.4), (7.5, 4.7)]);
             });
+            self.snapshot.restore();
         }
 
         fn plus(&self, closes: f32) {
@@ -455,9 +510,28 @@ impl Glyph {
         self.imp().level.get().target()
     }
 
+    /// Draws another shape from now on.
+    pub fn set_shape(&self, shape: Shape) {
+        self.imp().shape.set(shape);
+        self.queue_draw();
+    }
+
     /// Turns it around once.
     pub fn turn(&self) {
-        self.set_level(self.level() + 1.0);
+        self.set_level(self.level().round() + 1.0);
+    }
+
+    /// Turns it on and on, or lets it finish the turn it is in. Without animations it rests.
+    pub fn set_spins(&self, spins: bool) {
+        let imp = self.imp();
+        if imp.spins.replace(spins) == spins {
+            return;
+        }
+        if !spins {
+            self.set_level(imp.level.get().value().ceil());
+        } else if motion::enabled(self) {
+            imp.run();
+        }
     }
 
     /// Whether it changes now.

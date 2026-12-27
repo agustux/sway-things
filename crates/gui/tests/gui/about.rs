@@ -139,18 +139,15 @@ pub(crate) fn check_system_details() -> Outcome {
     });
     let dialog = dialog.ok_or_else(|| "  System Details… opened no dialog".to_owned())?;
     ensure(dialog.is_modal(), "  the System Details dialog isn't modal")?;
-    let titlebar = dialog
-        .titlebar()
-        .ok_or_else(|| "  the dialog has no header bar".to_owned())?;
-    let copy = button_labeled(&titlebar, "Copy System Details")
-        .ok_or_else(|| "  no Copy System Details in the dialog's header bar".to_owned())?;
+    let body = dialog
+        .child()
+        .ok_or_else(|| "  the dialog has no content".to_owned())?;
+    let copy = button_labeled(&body, "Copy System Details")
+        .ok_or_else(|| "  no Copy System Details in the dialog".to_owned())?;
     ensure(
         run_until(Duration::from_secs(5), || copy.is_sensitive()),
         "  the system details weren't read within 5 s",
     )?;
-    let body = dialog
-        .child()
-        .ok_or_else(|| "  the dialog has no content".to_owned())?;
     let texts = labels(&body);
     for expected in DETAILS_TEXTS {
         ensure(

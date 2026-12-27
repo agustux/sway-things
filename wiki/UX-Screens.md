@@ -29,13 +29,13 @@ new mode, a rotation and switching an output off go through the safety net.
   rest of the drag. With its center near the edge two outputs share, an accent bar marks that edge instead (only where
   the tile fits in): dropped there, it goes in between, and the outputs behind it in that row, with whatever stands on
   them, make room; taken from that same row, it is a reorder, and what stands below doesn't move. While the bar shows,
-  the other tiles slide aside to where the drop puts them, and back once it goes; they move only when the bar comes,
-  goes or moves to another edge, never with each motion of the pointer, and the bar holds a little beyond its zone, so
+  the other tiles move aside to where the drop puts them, and back once it goes; they move only when the bar comes, goes
+  or moves to another edge, never with each motion of the pointer, and the bar holds a little beyond its zone, so
   nothing flickers. Dropped on another output or apart from all of them, it moves to the nearest place next to an edge,
   sharing at least a quarter of it, so the pointer can always cross. Moved away from where it stood (not just nudged),
   the gap it leaves closes: what stood behind it in its row (or column) moves up, it stays next to the output it was
-  dropped at, and other gaps stay as they are. After a drop the tiles slide to their places (unless animations are off).
-  The whole layout then starts at 0,0 and every output that is on gets its position stored, so it comes back as
+  dropped at, and other gaps stay as they are. After a drop the tiles spring to their places (unless animations are
+  off). The whole layout then starts at 0,0 and every output that is on gets its position stored, so it comes back as
   arranged. Ctrl+Z goes back to the arrangement before.
 - **Identify:** _Identify_ next to the hint shows each display's number and make and model big in the middle of that
   display for three seconds, and outlines the tiles meanwhile, so it is clear which tile is which screen. A display
@@ -63,10 +63,10 @@ new mode, a rotation and switching an output off go through the safety net.
 - **Positions are absolute:** a display plugged in later with other displays (another dock) comes back where it stood;
   if it doesn't touch the others then, the warning and _Arrange Side by Side_ help. Arrangements per set of displays
   come with display profiles.
-- **The output's settings:** the _Display_ section starts with _Settings for_: _All displays_ and each output, numbered
-  as on the canvas, with "(off)" or "(not connected)". A click on a tile picks it there, and the other way round; at
-  first the output with the focus is picked. The rows: _Use this display_, _Resolution and refresh rate_ (two choices:
-  the resolution, _Automatic_ and then the output's sizes from the largest down, and beside it the refresh rates of that
+- **The output's settings:** the _Display_ section starts with tabs: _All displays_ and each output, numbered as on the
+  canvas, with "(off)" or "(not connected)". A click on a tile picks it there, and the other way round; at first the
+  output with the focus is picked. The rows: _Use this display_, _Resolution and refresh rate_ (two choices: the
+  resolution, _Automatic_ and then the output's sizes from the largest down, and beside it the refresh rates of that
   size, like _59.951 Hz_, exactly as sway reports them; a new resolution takes its highest rate), _Scale_, _Rotation_
   and _Position_. Where nothing sets the mode, the scale or the position, the row shows what sway chose with the note
   _Chosen by sway_. _All displays_ offers only the scale: a mode, a rotation, a position or switching off is for one
@@ -161,12 +161,12 @@ The numbered workspaces you reach with `$mod+1` … `$mod+0`, and where they are
   displays it was told for each workspace until it reloads, and a number that still led onto the picture would hide it),
   so no number leads onto the picture and every number is back on its display when the picture ends. After placing,
   every display shows one of its own workspaces, so the number of another display's workspace never leads there.
-- **Workspaces placed:** how many, from 1 (default 10, up to 20). sway's own keys reach 1 to 10; the Keys section below
-  reaches 11 to 20.
+- **Workspaces placed:** how many, from 1 (default 10, up to 20), in a number field with buttons for less and more.
+  sway's own keys reach 1 to 10; the Keys section below reaches 11 to 20.
 - **The map:** below the rows, a card per display from left to right (two displays of one brand with their connector)
-  with the numbers it holds. A click on a number sends it to the next display, dragging puts it on another card; either
-  makes the placement _Fixed_, starting from what the rule gave. With one display there is nothing to arrange, and the
-  map says so.
+  with the numbers it holds. A click on a number sends it to the next display, dragging puts it on another card, which
+  shows it faintly at its place among the numbers; either makes the placement _Fixed_, starting from what the rule gave.
+  With one display there is nothing to arrange, and the map says so.
 - **Applied:** open workspaces move at once. sway only adds to the displays it knows for a workspace, so the ones that
   aren't open follow with the next reload: the change waits for it like other settings, with the reload banner.
 - **When displays come and go:** every workspace gets the other displays after its own, from left to right
@@ -238,7 +238,7 @@ Day temperature      ─────────────────●  [ 6
   command for the distribution's package manager and _Copy_), no access to `/dev/i2c-*` (the command that adds the user
   to the `i2c` group), the `i2c-dev` module missing (the command that loads it). Without a backlight and without
   monitors: "Nothing here can be dimmed".
-- **Night light:** the switch, then _Tool_ only while both wlsunset and gammastep are installed (wlsunset is the
+- **Night Light:** the switch, then _Tool_ only while both wlsunset and gammastep are installed (wlsunset is the
   default; the other one runs if the chosen one is missing), _Schedule_ (_Sunset to sunrise_, _Fixed times_, _Always
   on_), and only the rows of the schedule chosen: _Location_ (_From the time zone_, with the zone and its place below,
   or _Entered by hand_ with latitude and longitude as number fields), _From_ and _To_ (`HH:MM`), the night temperature,

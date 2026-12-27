@@ -6,7 +6,7 @@
 
 use gtk::glib;
 use gtk::prelude::*;
-use sway_things_core::registry::{Font, Kind, Registry, Setting, Value};
+use sway_things_core::registry::{Font, Kind, NumberControl, Registry, Setting, Value};
 use sway_things_ui::{Slider, Switch};
 
 use super::{Control, DIRECTIVES_KEY, SLIDER_MINIMUM_WIDTH};
@@ -44,14 +44,16 @@ pub(super) fn control(setting: &'static Setting) -> Option<Control> {
         Kind::Text { .. } => {
             let entry = gtk::Entry::new();
             entry.set_width_chars(20);
-            if let Some(placeholder) = setting.placeholder() {
-                let placeholder = tr(placeholder);
-                entry.set_placeholder_text(Some(placeholder));
-                // The hint fits in full where there is room; on a narrow row the entry shrinks to
-                // 20 characters and cuts it off.
-                let width = i32::try_from(placeholder.chars().count()).unwrap_or(i32::MAX);
-                entry.set_max_width_chars(width.max(20));
-            }
+            let placeholder = setting.placeholder().map(tr);
+            entry.set_placeholder_text(placeholder);
+            // The hint and the default fit in full where there is room; on a narrow row the entry
+            // shrinks to 20 characters and cuts them off.
+            let default = setting.default_value().to_string();
+            let longest = [placeholder.unwrap_or_default(), &default]
+                .map(|text| text.chars().count())
+                .into_iter()
+                .fold(20, usize::max);
+            entry.set_max_width_chars(i32::try_from(longest).unwrap_or(i32::MAX));
             entry.set_valign(gtk::Align::Center);
             let field = crate::widgets::fields::framed(&entry);
             Control::Text { entry, field }
@@ -68,7 +70,8 @@ pub(super) const COMMIT_DELAY: std::time::Duration = std::time::Duration::from_m
 const MOST_STEPS: f64 = 10_000.0;
 
 /// A slider over the slider range, with the setting's default marked, in which every value the
-/// setting accepts can be typed. A range too fine for a slider gets a number field.
+/// setting accepts can be typed. A range too fine for a slider gets a number field, and so does a
+/// setting that [asks for one](Setting::number_control).
 pub(super) fn number_control(
     setting: &Setting,
     (min, max): (f64, f64),
@@ -76,7 +79,8 @@ pub(super) fn number_control(
 ) -> Option<Control> {
     let range = setting.slider()?;
     let places = digits(range.step, whole);
-    if (range.max - range.min) / range.step > MOST_STEPS {
+    let is_too_fine = (range.max - range.min) / range.step > MOST_STEPS;
+    if is_too_fine || setting.number_control() == NumberControl::Field {
         let spin = gtk::SpinButton::with_range(min, max, range.step);
         spin.set_digits(places);
         spin.set_width_chars(7);

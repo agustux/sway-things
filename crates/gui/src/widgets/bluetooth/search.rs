@@ -17,7 +17,7 @@ impl BluetoothPage {
     /// tests.
     pub fn is_searching(&self) -> bool {
         let imp = self.imp();
-        imp.busy.is_mapped() || search_button::is_busy(&imp.search)
+        imp.busy.is_mapped() || imp.search.works()
     }
 
     /// Whether the page looks for devices only after _Search_ (`true`) or also the whole time
@@ -35,12 +35,12 @@ impl BluetoothPage {
 
     /// The _Search_ button next to "Other devices"; for tests.
     pub fn search_button(&self) -> &gtk::Button {
-        &self.imp().search
+        self.imp().search.upcast_ref()
     }
 
     /// What the _Search_ button reads: `Search` or `Stop`; for tests.
     pub fn search_text(&self) -> String {
-        search_button::text(&self.imp().search)
+        self.imp().search.text().to_string()
     }
 
     /// _Search_ (manual mode only) starts a discovery for [`SEARCH_FOR`]; _Stop_ ends it.

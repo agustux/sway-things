@@ -701,9 +701,20 @@ tooltip.background > box > .st-tip.st-appear {
   transform: scale(0.98);
 }
 
-.st-ui flowbox > flowboxchild:focus-visible {
+.st-ui flowbox > flowboxchild:focus:focus-visible {
   outline: 2px solid var(--st-ink);
   outline-offset: 3px;
+}
+
+/* With a name below the picture: a card, whose corners are parallel to those of the picture */
+.st-ui flowbox > flowboxchild.st-titled {
+  background-color: var(--st-card);
+  border-radius: 20px;
+  padding: 8px 8px 10px;
+}
+
+.st-ui flowbox > flowboxchild.st-titled label {
+  margin: 0 4px;
 }
 
 /* The ring of the one that is picked (src/tile.rs) */

@@ -36,7 +36,7 @@ use sway_things_core::network::{
     ActiveConnection, AgentEvent, Connection, Device, Error, Network, NetworkManager, SavedNetwork,
     Snapshot,
 };
-use sway_things_ui::{Switch, WaitButton};
+use sway_things_ui::{Glyph, Switch, WaitButton};
 
 use super::{Placeholder, search_button};
 use crate::i18n::{Rich, msg, tr, tr_rich, trf};
@@ -106,7 +106,9 @@ impl Work {
 #[derive(Debug, Clone)]
 struct NetRow {
     row: gtk::ListBoxRow,
-    icon: gtk::Image,
+    /// How strong a Wi-Fi is, on the tile in front of the name.
+    signal: Glyph,
+    tile: gtk::Box,
     name: gtk::Label,
     status: gtk::Label,
     button: WaitButton,
@@ -172,7 +174,7 @@ mod imp {
         pub searching: gtk::Box,
         pub searching_label: gtk::Label,
         /// _Search_, or _Stop_ while a scan asked for with it runs.
-        pub search: gtk::Button,
+        pub search: sway_things_ui::TurnButton,
         /// Whether the page asks for scans only after _Search_.
         pub manual: Cell<bool>,
         /// The scan asked for with _Search_, until NetworkManager has the new list.
@@ -506,7 +508,7 @@ impl NetworkPage {
     /// tests.
     pub fn is_searching(&self) -> bool {
         let imp = self.imp();
-        imp.busy.is_mapped() || search_button::is_busy(&imp.search)
+        imp.busy.is_mapped() || imp.search.works()
     }
 
     /// The row named `name`.

@@ -18,13 +18,13 @@
   subtitle while `app.show_directives` is on (off by default; every row follows a switch at once), where a value from
   the user's config comes from, an error under the title when a change failed, and the control for its value type: a
   switch (on/off), a slider over the setting's slider range with the value on its handle, in which every value the
-  setting accepts can be typed (whole and decimal numbers; a range with more than 10 000 steps gets a number field), a
-  drop-down (choice), a color button (color) and an entry, applied on Enter or when it loses the focus (text). A text
-  setting with known values (`SettingRow::with_choices`, the keyboard models) gets a drop-down with search instead,
-  which shows a value typed by hand at its end. A list gets a row without a control, and its page shows its own widget
-  below the row, which follows the row's device (`connect_device_changed`) and changes the value through it
-  (`SettingRow::change`), so refusals show at the row. A locked setting is insensitive, with the reason as tooltip and
-  accessible description.
+  setting accepts can be typed (whole and decimal numbers; a range with more than 10 000 steps gets a number field, and
+  so does a setting with `number_field()`), a drop-down (choice), a color button (color) and an entry, applied on Enter
+  or when it loses the focus (text). A text setting with known values (`SettingRow::with_choices`, the keyboard models)
+  gets a drop-down with search instead, which shows a value typed by hand at its end. A list gets a row without a
+  control, and its page shows its own widget below the row, which follows the row's device (`connect_device_changed`)
+  and changes the value through it (`SettingRow::change`), so refusals show at the row. A locked setting is insensitive,
+  with the reason as tooltip and accessible description.
 - **Pages from the registry:** `PageView::for_settings(model, page)` builds a page from the registry: a title and a card
   of rows per section, and the generated files the page writes to at the bottom. Every page with settings is built this
   way; custom pages can mix these rows with their own widgets.
@@ -149,7 +149,7 @@
 - **Components:** every building block is a widget in `crates/gui/src/widgets/`, a GObject subclass written in Rust (no
   `.ui` files) with its own CSS node name (`st-page`, `st-page-header`, …). The shell is made of them: `Sidebar`
   (`st-shell`) fills the library's `Sidebar` with the pages of `Page::ALL`, the search and what is beside them: the
-  banners and the library's `Scene`, which shows one page and lets the next one fade in. Below `NARROW_WIDTH` in
+  banners and the library's `Scene`, which shows one page and fades into the next one. Below `NARROW_WIDTH` in
   `window.rs`, or the width both need, the library's sidebar leaves only its icons. Per page there is a `PageView`
   (header, body, scrolled, at most 760 px wide through `Clamp`); a page without settings that isn't built yet shows a
   `Placeholder`.

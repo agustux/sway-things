@@ -202,12 +202,27 @@ impl StandIn {
     ///
     /// If the server refuses.
     pub fn add_input(&self, name: &str, description: &str) -> Result<(), Error> {
+        self.input(name, &format!("device.description={description}"))
+    }
+
+    /// Adds the input `name`, which looks like the microphone of a Bluetooth headset that plays
+    /// music.
+    ///
+    /// # Errors
+    ///
+    /// If the server refuses it or it doesn't show up.
+    pub fn add_headset_input(&self, name: &str, description: &str) -> Result<(), Error> {
+        let properties = format!("device.description={description} bluez5.loopback=true");
+        self.input(name, &properties)
+    }
+
+    fn input(&self, name: &str, properties: &str) -> Result<(), Error> {
         self.pactl(&[
             "load-module",
             "module-null-sink",
             "media.class=Audio/Source/Virtual",
             &format!("sink_name={name}"),
-            &format!("sink_properties=device.description={description}"),
+            &format!("sink_properties=\"{properties}\""),
         ])?;
         Self::wait_until(|| self.pactl(&["list", "short", "sources"]), name)
     }

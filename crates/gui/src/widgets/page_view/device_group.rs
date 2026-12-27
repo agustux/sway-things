@@ -3,15 +3,17 @@
 
 //! A run of sections of per-device settings of one input type, with the selector for the device
 //! their rows are for, and the hint in their place while no device of the type is there.
+use std::cell::Cell;
+
 use gtk::glib;
 use gtk::prelude::*;
 use sway_things_core::command::input::InputType;
 use sway_things_core::view::Source;
+use sway_things_ui::Pages;
 
 use crate::model::Model;
 use crate::style;
-use crate::widgets::device_selector::none_connected;
-use crate::widgets::list::list_row;
+use crate::widgets::device_selector::{below_tabs, none_connected};
 use crate::widgets::{DeviceSelector, GroupRow, SettingRow};
 
 /// A run of sections of per-device settings of one input type, with the selector for the device
@@ -31,11 +33,9 @@ pub(super) struct DeviceGroup {
 }
 
 impl DeviceGroup {
-    /// A group of type `kind` that starts with the section `whole` with `list`. The selector
-    /// becomes the first row of the list.
+    /// A group of type `kind` that starts with the section `whole` with `list`.
     pub(super) fn new(kind: InputType, whole: gtk::Widget, list: &gtk::ListBox) -> Self {
         let selector = DeviceSelector::new(kind);
-        list.append(&list_row(&selector));
         let hint = gtk::Label::new(Some(none_connected(kind)));
         crate::widgets::text::wrap(&hint);
         hint.add_css_class("st-section-hint");
@@ -52,9 +52,30 @@ impl DeviceGroup {
         }
     }
 
+    /// Puts the selector above what it is for: in the section below its title, or above all sections
+    /// if there are several. `body` is the page.
+    fn place(&self, body: &gtk::Box) -> Option<Pages> {
+        let (first, list) = self.sections.first()?;
+        if self.sections.len() == 1 {
+            let inside = list.parent().and_downcast::<gtk::Box>()?;
+            return Some(below_tabs(&inside, &self.selector));
+        }
+        let before = first.prev_sibling();
+        let whole = gtk::Box::new(gtk::Orientation::Vertical, 0);
+        for (section, _) in &self.sections {
+            body.remove(section);
+            whole.append(section);
+        }
+        body.insert_child_after(&whole, before.as_ref());
+        Some(below_tabs(&whole, &self.selector))
+    }
+
     /// Points the rows at the device picked, and keeps the device list and what is shown current
     /// with `model`.
-    pub(super) fn follow(self, model: &Model) {
+    pub(super) fn follow(self, model: &Model, body: &gtk::Box) {
+        let pages = self.place(body);
+        let pages = pages.map(|pages| pages.downgrade()).unwrap_or_default();
+        let before = Cell::new(self.selector.index());
         let rows: Vec<glib::WeakRef<SettingRow>> =
             self.rows.iter().map(ObjectExt::downgrade).collect();
         let group_rows: Vec<glib::WeakRef<GroupRow>> =
@@ -62,12 +83,20 @@ impl DeviceGroup {
         self.selector.connect_device_changed(glib::clone!(
             #[strong]
             rows,
-            move |_, device| {
-                for row in rows.iter().filter_map(glib::WeakRef::upgrade) {
-                    row.set_device(device);
-                }
-                for group in group_rows.iter().filter_map(glib::WeakRef::upgrade) {
-                    group.refresh();
+            move |selector, device| {
+                let change = || {
+                    for row in rows.iter().filter_map(glib::WeakRef::upgrade) {
+                        row.set_device(device);
+                    }
+                    for group in group_rows.iter().filter_map(glib::WeakRef::upgrade) {
+                        group.refresh();
+                    }
+                };
+                let index = selector.index();
+                let forward = index > before.replace(index);
+                match pages.upgrade() {
+                    Some(pages) => pages.renew(forward, change),
+                    None => change(),
                 }
             }
         ));
@@ -103,6 +132,8 @@ impl DeviceGroup {
                         list.set_visible(shown);
                     }
                 }
+                // Nothing to pick from without a device.
+                selector.set_visible(shown && selector.labels().len() > 1);
                 hint.set_visible(!shown);
             }
         );

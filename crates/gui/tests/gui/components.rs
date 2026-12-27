@@ -26,9 +26,10 @@ use sway_things_ui::style::{ROOT, Sheet};
 use sway_things_ui::tile;
 use sway_things_ui::tokens::Wishes;
 use sway_things_ui::{
-    Check, Code, ColorPicker, DatePicker, Field, Folding, FontPicker, Glide, Glyph, Message, Meter,
-    Pages, Password, Radio, Scene, Search, Segments, Shortcut, Sidebar, Slider, Swap, Unfold,
-    WaitButton, choices, copy_button, glyph, reveal, tabs,
+    Check, Checklist, Code, ColorPicker, DatePicker, Field, Folding, FontPicker, Glide, Glyph,
+    Message, Meter, Pages, Password, Pinned, Radio, Reorder, Room, Scene, Search, Segments,
+    Shortcut, Sidebar, Slider, Swap, TurnButton, Unfold, WaitButton, choices, copy_button, glyph,
+    reveal, tabs,
 };
 
 /// Long enough for every movement to end.
@@ -1049,6 +1050,72 @@ fn check_small_parts() -> Outcome {
     Ok(())
 }
 
+/// The head of a page stays while the rest scrolls below it, unless it is too high, and what gets
+/// the focus isn't left behind it.
+fn check_pinned() -> Outcome {
+    let head = gtk::Button::with_label("Head");
+    head.set_height_request(60);
+    let rest = gtk::Box::new(gtk::Orientation::Vertical, 0);
+    let rows: Vec<gtk::Button> = (0..20)
+        .map(|index| {
+            let row = gtk::Button::with_label(&index.to_string());
+            row.set_height_request(50);
+            rest.append(&row);
+            row
+        })
+        .collect();
+    let above = gtk::Label::new(Some("Title"));
+    above.set_height_request(100);
+    let page = gtk::Box::new(gtk::Orientation::Vertical, 0);
+    page.append(&above);
+    let pinned = Pinned::new(&head, &rest);
+    page.append(&pinned);
+    let area = gtk::ScrolledWindow::builder()
+        .child(&page)
+        .width_request(300)
+        .height_request(400)
+        .build();
+    let window = shown(&area)?;
+    let top = |widget: &gtk::Button| widget.compute_bounds(&area).map_or(-1.0, |place| place.y());
+    ensure(
+        !pinned.is_away() && (top(&head) - 100.0).abs() < 1.0,
+        &format!(
+            "  the head is at {} at first, away: {}",
+            top(&head),
+            pinned.is_away()
+        ),
+    )?;
+    ensure(
+        (top(&rows[0]) - 160.0).abs() < 1.0,
+        "  the rest isn't below the head",
+    )?;
+    area.vadjustment().set_value(500.0);
+    let stays = run_until(Duration::from_secs(5), || pinned.is_away());
+    ensure(
+        stays && (0.0..20.0).contains(&top(&head)),
+        &format!("  scrolled, the head is at {}", top(&head)),
+    )?;
+    ensure(
+        (top(&rows[0]) + 340.0).abs() < 1.0,
+        "  the rest doesn't scroll as far as the page",
+    )?;
+    // The page would scroll it to its edge, behind the head.
+    rows[4].grab_focus();
+    let out = run_until(Duration::from_secs(5), || top(&rows[4]) >= 60.0);
+    ensure(
+        out,
+        &format!(
+            "  what has the focus is at {}, behind the head",
+            top(&rows[4])
+        ),
+    )?;
+    head.set_height_request(300);
+    let along = run_until(Duration::from_secs(5), || !pinned.is_away());
+    ensure(along, "  a head that takes most of the page stays")?;
+    window.destroy();
+    Ok(())
+}
+
 /// Tab and the arrow keys only go to a picture. Enter, Space and a click pick it.
 fn check_tiles() -> Outcome {
     let tiles = gtk::FlowBox::builder().min_children_per_line(4).build();
@@ -1464,6 +1531,7 @@ fn check_scene() -> Outcome {
         ensure(scene.is_moving(), "the second page doesn't come in")?;
         ensure(pages[0].parent().is_none(), "the first page stays")?;
         ensure(pages[1].grab_focus(), "it can't have the focus yet")?;
+        ensure(scene.shows_before(), "the first page is gone at once")?;
         scene.change_to(&pages[0]);
         ensure(
             scene.page().as_ref() == Some(pages[0].upcast_ref()) && pages[1].parent().is_none(),
@@ -1473,6 +1541,7 @@ fn check_scene() -> Outcome {
         settle(&window)?;
         ensure(place(&pages[0]) == Some(0.0), "it isn't at its place")?;
         ensure(run_until(ARRIVES, || !scene.is_moving()), "it never rests")?;
+        ensure(!scene.shows_before(), "the page before still shows")?;
         scene.change_to(&pages[0]);
         ensure(!scene.is_moving(), "the page that shows comes in again")?;
         window.destroy();
@@ -1576,6 +1645,100 @@ fn check_radio() -> Outcome {
     Ok(())
 }
 
+/// A row moves with the keys and tells it once it is there. Moved there and back, it says nothing.
+fn check_reorder() -> Outcome {
+    let list = Reorder::default();
+    let rows = ["One", "Two", "Three"].map(|name| {
+        let row = gtk::Box::new(gtk::Orientation::Horizontal, 6);
+        let handle = gtk::Label::new(Some(name));
+        row.append(&handle);
+        list.append(&row, &handle);
+        row.upcast::<gtk::Widget>()
+    });
+    let moves: Rc<RefCell<Vec<(usize, usize)>>> = Rc::default();
+    let told = Rc::clone(&moves);
+    list.connect_moved(move |from, to| told.borrow_mut().push((from, to)));
+    let window = shown(&list)?;
+    let rests = || run_until(ARRIVES, || !list.is_moving());
+    list.step(0, true);
+    list.step(1, true);
+    ensure(rests(), "  the rows never rest")?;
+    let [one, two, three] = &rows;
+    ensure(
+        list.rows() == [two.clone(), three.clone(), one.clone()],
+        "  the row isn't at the end",
+    )?;
+    ensure(
+        *moves.borrow() == [(0, 2)],
+        &format!("  it tells {:?}", moves.borrow()),
+    )?;
+    let top = |row: &gtk::Widget| row.compute_bounds(&list).map_or(-1.0, |area| area.y());
+    ensure(
+        top(two) < top(three) && top(three) < top(one),
+        "  the rows aren't drawn in their order",
+    )?;
+    list.step(2, true);
+    list.step(0, false);
+    list.step(0, true);
+    list.step(1, false);
+    ensure(rests(), "  the rows never rest again")?;
+    ensure(
+        moves.borrow().len() == 1,
+        &format!("  a row that came back tells {:?}", moves.borrow()),
+    )?;
+    window.destroy();
+    Ok(())
+}
+
+/// What is checked goes to the end of what is picked, and back to its place once it isn't. Only
+/// picked rows move, and showing what is set tells nobody.
+fn check_checklist() -> Outcome {
+    let named = |id: &str| (id.to_owned(), format!("The {id}"));
+    let offered = ["title", "clock", "volume", "player"].map(named);
+    let list = Checklist::new(&offered);
+    let told: Rc<RefCell<Vec<Vec<String>>>> = Rc::default();
+    let changes = Rc::clone(&told);
+    list.connect_changed(move |picked| changes.borrow_mut().push(picked));
+    let window = shown(&list)?;
+    list.show(&["volume", "own", "title"].map(named));
+    let rests = || run_until(ARRIVES, || !list.list().is_moving());
+    ensure(rests(), "  the rows never rest")?;
+    ensure(
+        list.picked() == ["volume", "own", "title"] && told.borrow().is_empty(),
+        &format!("  it shows {:?}, tells {:?}", list.picked(), told.borrow()),
+    )?;
+    let check = |id: &str| list.check(id).ok_or(format!("  no check box of {id}"));
+    check("player")?.set_active(true);
+    check("volume")?.set_active(false);
+    ensure(rests(), "  the rows never rest after a click")?;
+    ensure(
+        *told.borrow()
+            == [
+                vec!["volume", "own", "title", "player"],
+                vec!["own", "title", "player"],
+            ],
+        &format!("  the clicks tell {:?}", told.borrow()),
+    )?;
+    let top = |id: &str| {
+        let area = check(id).ok()?.compute_bounds(&list)?;
+        Some(area.y())
+    };
+    ensure(
+        top("player") < top("clock") && top("clock") < top("volume"),
+        "  one that isn't picked isn't back at its place",
+    )?;
+    // The last picked one can't go below the others.
+    list.list().step(2, true);
+    list.list().step(0, true);
+    ensure(rests(), "  the rows never rest after a step")?;
+    ensure(
+        list.picked() == ["title", "own", "player"] && told.borrow().len() == 3,
+        &format!("  a step leads to {:?}", list.picked()),
+    )?;
+    window.destroy();
+    Ok(())
+}
+
 /// An option comes and goes with its room, and is gone at the end.
 fn check_offer() -> Outcome {
     let steps = Segments::new(&["Off", "Auto", "1"]);
@@ -1605,6 +1768,58 @@ fn check_offer() -> Outcome {
     ensure(
         !auto.is_visible() && long() == without,
         "  it is still there",
+    )?;
+    window.destroy();
+    Ok(())
+}
+
+/// The other rows make room for one that is dragged, in one list at a time. After a drop, it stays
+/// until the list of the row is filled again.
+fn check_room() -> Outcome {
+    let lists = [gtk::ListBox::new(), gtk::ListBox::new()];
+    let both = gtk::Box::new(gtk::Orientation::Horizontal, 6);
+    for list in &lists {
+        for name in ["One", "Two"] {
+            list.append(&gtk::Label::new(Some(name)));
+        }
+        list.set_valign(gtk::Align::Start);
+        both.append(list);
+    }
+    let window = shown(&both)?;
+    let [from, to] = &lists;
+    let row = from.row_at_index(0).ok_or("  no row")?;
+    let high = to.height();
+    let is_high = |list: &gtk::ListBox, rows: i32| {
+        run_until(ARRIVES, || (list.height() * 2 - high * rows).abs() <= 1)
+    };
+    let room = Room::default();
+    room.open(to, Some(1));
+    ensure(room.place().is_none(), "  there is room without a drag")?;
+    room.take(&row);
+    ensure(!row.is_visible(), "  the row is still in its list")?;
+    ensure(is_high(from, 2), "  there is no room where it was")?;
+    room.open(to, Some(1));
+    let next = to.row_at_index(2);
+    ensure(
+        room.place() == Some((to.clone(), next)),
+        "  the room isn't before the second row",
+    )?;
+    ensure(is_high(to, 3), "  the others make no room")?;
+    ensure(is_high(from, 1), "  the room where it was stays")?;
+    let rows = || to.observe_children().n_items();
+    ensure(rows() == 3, "  there is more than one room")?;
+    room.open(to, Some(1));
+    ensure(rows() == 3, "  it opens a second time")?;
+    room.close();
+    ensure(is_high(to, 2), "  the room stays once the pointer left")?;
+    room.open(to, None);
+    room.hold();
+    room.over();
+    ensure(!row.is_visible(), "  the old order shows after the drop")?;
+    from.remove_all();
+    ensure(
+        run_until(ARRIVES, || room.place().is_none() && rows() == 2),
+        "  the room stays although the list was filled again",
     )?;
     window.destroy();
     Ok(())
@@ -1662,6 +1877,42 @@ fn check_renewed_page() -> Outcome {
     ensure(
         run_until(ARRIVES, || !pages.is_moving() && pages.height() > before),
         "  it never has its new height",
+    )?;
+    window.destroy();
+    Ok(())
+}
+
+/// The button finishes its turn before it goes, and turns as long as the work goes on.
+fn check_turn() -> Outcome {
+    let button = TurnButton::back();
+    let line = gtk::Box::new(gtk::Orientation::Horizontal, 6);
+    line.append(&button);
+    line.append(&gtk::Label::new(Some("Beside")));
+    let window = shown(&line)?;
+    ensure(!button.gets_focus_on_click(), "  a click takes the focus")?;
+    button.emit_clicked();
+    button.set_there(false);
+    ensure(!button.is_there(), "  it says that it is there")?;
+    ensure(button.is_visible(), "  it goes before it has turned")?;
+    ensure(
+        run_until(ARRIVES, || !button.is_visible()),
+        "  it never goes",
+    )?;
+    button.set_there(true);
+    ensure(button.is_there(), "  it doesn't come back")?;
+    button.set_text("Search");
+    ensure(button.text() == "Search", "  it has no text")?;
+    let glyphs = with_type::<Glyph>(&button);
+    let glyph = glyphs.first().ok_or("  no arrow")?;
+    button.set_works(true);
+    ensure(
+        !run_until(Duration::from_millis(1200), || !glyph.is_moving()),
+        "  the arrow stops during the work",
+    )?;
+    button.set_works(false);
+    ensure(
+        run_until(ARRIVES, || !glyph.is_moving()),
+        "  the arrow never stops",
     )?;
     window.destroy();
     Ok(())
@@ -2213,6 +2464,10 @@ pub(crate) fn check_components() -> Vec<(String, Outcome)> {
             check_tiles(),
         ),
         (
+            "components: a head that stays while the rest scrolls".to_owned(),
+            check_pinned(),
+        ),
+        (
             "components: a value typed into a slider".to_owned(),
             check_typed_value(),
         ),
@@ -2246,6 +2501,18 @@ pub(crate) fn check_components() -> Vec<(String, Outcome)> {
         ("components: a font".to_owned(), check_font()),
         ("components: radio buttons".to_owned(), check_radio()),
         (
+            "components: rows change their places".to_owned(),
+            animated(check_reorder),
+        ),
+        (
+            "components: room for a row from another list".to_owned(),
+            animated(check_room),
+        ),
+        (
+            "components: some of several, in an order".to_owned(),
+            animated(check_checklist),
+        ),
+        (
             "components: an option that comes and goes".to_owned(),
             animated(check_offer),
         ),
@@ -2256,6 +2523,10 @@ pub(crate) fn check_components() -> Vec<(String, Outcome)> {
         (
             "components: a page that says something else".to_owned(),
             animated(check_renewed_page),
+        ),
+        (
+            "components: an arrow that turns".to_owned(),
+            animated(check_turn),
         ),
         (
             "components: the format of colors".to_owned(),

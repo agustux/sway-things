@@ -218,6 +218,8 @@ fn app_row(model: &Model, id: &str) -> Option<gtk::ListBoxRow> {
     row.set_heading(&name, id);
     row.set_control_name(&trf(msg!("Opacity of {app}"), &[("app", &name)]));
     let remove = gtk::Button::from_icon_name("window-close-symbolic");
+    // It goes away with its row, and the page would scroll to where the focus goes then.
+    remove.set_focus_on_click(false);
     remove.add_css_class("flat");
     remove.set_valign(gtk::Align::Center);
     remove.set_tooltip_text(Some(tr(msg!("Use the opacity of all windows again"))));

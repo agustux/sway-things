@@ -20,7 +20,7 @@ The look, with its colors, sizes and components, is in `crates/ui`. The building
 | Title inside a card or tile | GTK's `.heading` |
 | What folds | `sway_things_ui::Folding`: a title that is a button, with a chevron right after it that turns, and what it folds below. `Folding::section` for a section of a page, `Folding::new` for details inside a card, lighter and folded at first. Never GTK's expander with its arrow in front |
 | Lines in a card | between two rows only, and they end before the edges of the card. A row whose content is hidden is gone with its line (`list::list_row`) |
-| Selection mark | an inset 2 px ring in the accent (`box-shadow: inset 0 0 0 2px var(--st-accent)`) on every chooser: window presets, bar looks, wallpaper grids and displays, the picked display tile, the listening shortcut field. Where the state needs words, a [badge](#one-component-each) says it too (the bar look _In use_) |
+| Selection mark | an inset 2 px ring in the accent (`box-shadow: inset 0 0 0 2px var(--st-accent)`) on every chooser: window presets, bar looks, the displays of the Wallpaper page, the picked display tile, the listening shortcut field. Pictures use the ring of `tile::tile`. Where the state needs words, a [badge](#one-component-each) says it too (the bar look _In use_) |
 
 ## One component each
 
@@ -34,7 +34,7 @@ The look, with its colors, sizes and components, is in `crates/ui`. The building
 | Note under a row | a setting row's own note in its text column; a page's notes in `message::notes` below the row | plain secondary text or messages; the row of the notes shows only while they say something |
 | Empty state | `Placeholder::new`, `Placeholder::failed` | a large icon, what is missing and what to do about it, in place of a page's content or of a list; `failed` with the error sign for what can't be read; `set` changes what it says, `add_command` puts a command that helps below it, `replace_in` leaves one that says the same in place |
 | Framed list | `list::section_list`, `list::section` | regular rows (12 / 16 px), or compact ones (6 / 12 px) with `list::compact` for pickers in dialogs |
-| Leading icon of a row | `list::icon_tile` | a 32 px tile with 8 px corners and a 16 px icon; app icons are drawn at 32 px without a tile |
+| Leading icon of a row | `list::icon_tile`, `list::tile_with` for a `Glyph` | a 32 px tile with 8 px corners and a 16 px icon; app icons are drawn at 32 px without a tile |
 | ⋮ menu | `menu::Menu` | items with `item`, or own buttons with `add`; `menu::style_item` styles an item of another popover |
 | Fields | `fields::framed`, `fields::boxed`, `fields::search`, `fields::password`, `fields::drop_down`, `fields::searched_drop_down` | an entry, a number, a search, a password and a drop-down of GTK in the frame of the library. `fields::labeled` puts the label above one for a form |
 | Tabs | `sway_things_ui::tabs`, `tabs::with_actions` | with buttons for the tab shown, `with_actions`: the buttons at the end of the row of tabs, below the tabs at the start when the row is too narrow (a `RowLayout` with `set_below_at_start`) |
@@ -105,25 +105,43 @@ A control changes its shape instead of being swapped for another one. All of the
   place as the heading of its group, unless the pages below it wouldn't fit. The glass does the same and becomes the
   search field. A page, a second click, a click beside the list or Escape goes back to the icons.
 - **A list to go through** (`Glide`, `Sidebar`): the arrow keys only move the focus. Enter or a click opens a page.
-- **The page beside it** (`Scene`): a page comes in with a short fade and rises 8 px. It has its place from the start,
-  so a click finds it there, and the next page can come at any time. The sidebar keeps its list only while the page has
-  the room it needs (`set_page_needs`). `Tab` goes to the marked page and then on to the page itself.
+- **The page beside it** (`Scene`): the new page shows through a picture of the old one until only it is left. It has
+  its place from the start, so a click finds it there, and the next page can come at any time. The sidebar keeps its
+  list only while the page has the room it needs (`set_page_needs`). `Tab` goes to the marked page and then on to the
+  page itself.
 - **Everything to press**: when Tab reaches it, an outline comes closer until it is around it. Rows of a list have
   theirs inside and without a movement, as the arrow keys go through them quickly.
 - **A drop-down** (`choices`): the text of the button fades into the new one, its width goes along, and the arrow turns
   while the list is open. The list is as wide as its longest text and opens to the side of the window that has more
   room, as a menu does with `open_inward`. `Swap` is that text alone, which the buttons of a color and of a font use
   too.
-- **Slider** (`Slider`): the handle is a tag with the value on it, as on a bar. A double click on the tag, Enter or the
-  first digit makes it a field for any value. `set_mark` marks the default. The mark holds a handle that is dragged over
-  it for 9 px, gets longer, and a ripple in the shape of the handle leaves it. After that the handle catches up with the
-  pointer, so it never jumps and every step next to the mark can be reached. Keys and the wheel don't feel the mark and
-  go one step at a time. While the handle covers the mark, the mark looks out above and below it. A press on the handle
-  moves nothing, and one beside it brings the handle to the pointer. `track.rs` follows the pointer for that, as GTK
-  counts as if the handle had no width.
-- **Icons** (`Glyph`): an eye that opens, a chevron that turns, a loudspeaker, the strength of a Wi-Fi, a battery,
-  recording, a reset, a plus that becomes a cross, a magnifying glass that becomes one too, and a pen that becomes a
-  tick. `copy_button` draws a tick once something was copied.
+- **Choices with pictures** (`choices::previews`): a picture before each text, on the button and in the list, such as
+  the arrow of a cursor theme. `choices::side_by_side` makes one of several. In the list all texts start at the same
+  place, also that of a choice without a picture.
+- **An option that comes and goes** (`Segments::offer`), such as a mode that only the device itself can choose: its room
+  opens while the highlight goes there, and closes once it is left. The others keep their size.
+- **Again and back** (`TurnButton`): the same button for both, with or without a text. The arrow turns once with each
+  click, and with `set_works` as long as the work goes on. `set_there(false)` lets it finish its turn and fade away, for
+  a reset that has nothing left to reset. A click doesn't give it the focus: the page would scroll when it goes.
+- **Rows in an order** (`Reorder`): a row that is taken at its handle lifts and goes with the pointer, the others make
+  room, and it settles where it is dropped. Alt+↑/↓ moves the row with the focus. A row is highlighted under the pointer
+  and keeps that shape while it is carried. From one list to another one, `reorder::drag_picture` lets the pointer carry
+  the whole part as a lifted card, and a `Room` lets the others make room for it, so everything stands as it will after
+  the drop. Where it came from closes. What is dragged is a `Dragged`, not a text, which every text field would take.
+  Rows of a `ListBox` get the same look with the class `st-movable`.
+- **Some of several, in an order** (`Checklist`): what is picked stands first and can be moved, the others wait below in
+  the order they are offered. A click on a check box lets the row glide to the end of what is picked, or back.
+- **Buttons on a card** that has the color of a button itself (class `st-inset`): they have the color of a page's cards.
+- **Slider** (`Slider`): the handle is a tag with the value on it, as on a bar, with the same room beside every value. A
+  double click on the tag, Enter or the first digit makes it a field for any value. `set_mark` marks the default. The
+  mark holds a handle that is dragged over it for 9 px, gets longer, and a ripple in the shape of the handle leaves it.
+  After that the handle catches up with the pointer, so it never jumps and every step next to the mark can be reached.
+  Keys and the wheel don't feel the mark and go one step at a time. While the handle covers the mark, the mark looks out
+  above and below it. A press on the handle moves nothing, and one beside it brings the handle to the pointer.
+  `track.rs` follows the pointer for that, as GTK counts as if the handle had no width.
+- **Icons** (`Glyph`): an eye that opens, a chevron that turns, a loudspeaker, a microphone, the strength of a Wi-Fi, a
+  battery, recording, a reset, a plus that becomes a cross, a magnifying glass that becomes one too, and a pen that
+  becomes a tick. `copy_button` draws a tick once something was copied.
 - **A color** (`color_button` with a `ColorPicker`): ready colors, a field with a slider for the hue and one for how
   opaque it is, and the code to type or to copy, as Hex, RGB or HSL. Any of the three can be typed at any time, also
   `36f` or `47 116 208`. It changes the setting at once. The color from before is the small part beside the new one, and
@@ -153,8 +171,13 @@ A control changes its shape instead of being swapped for another one. All of the
   the button itself. Without an emoji it shows a faint face.
 - **A picture from several** (`tile::tile` and `tile::picks_one` for a `gtk::FlowBox`): the picked one draws in and a
   ring closes around it. Tab and the arrow keys only go from one to the next, with a thin line around it. A click, Enter
-  or Space picks.
+  or Space picks. Two pictures are at least 12 px apart. `tile::titled` is a card with a name and a line about it below
+  the picture: the ring goes around the picture, the line of the focus around the card. With `tile::keep_shape` a
+  picture grows with its place and keeps its shape. `tile::pick` marks one or none, and `tile::is_picked` tells.
 - **A filter** (`tip::chip`): its tick opens beside its name.
+- **What stays in view** (`Pinned`): the head of a page, such as a preview, stays at the top while the rest scrolls away
+  below it. A head that takes more than a quarter of the page scrolls along. What gets the focus is never left behind
+  it.
 - **What opens over the page** (`appear`): menus and lists of choices fade in with a slight movement. A window of its
   own (`st-question`, `st-dialog`) fades in as a whole, where it is.
 
@@ -250,8 +273,8 @@ Some parts hold different content each time, so they share a kit instead of one 
   and a row of buttons: _Cancel_ and the main action at equal width, the main action `suggested-action`, a destructive
   extra first and apart. Widths from `dialog::Width`: small 360 px (a field or two), medium 460 (a form), large 560 (a
   form with many parts), extra large 760 (a preview beside the form).
-- **A window to read or browse** (System Details, the backup history, the generated config): a header bar with close and
-  its own actions.
+- **A window to read or browse** (System Details, the backup history, the generated config): a header bar with the title
+  and close. What it offers stands below what is read, with a line between them.
 - **A confirmation:** a [question](#what-helps-and-asks) of the UI library.
 
 ### Item row

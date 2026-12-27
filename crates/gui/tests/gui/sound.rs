@@ -27,6 +27,10 @@ pub(crate) fn check_sound_pages() -> Vec<(String, Outcome)> {
             "sound: a server that goes away and comes back".to_owned(),
             check_sound_server_gone(),
         ),
+        (
+            "sound: the microphone of a headset".to_owned(),
+            check_sound_headset(),
+        ),
     ]
 }
 
@@ -213,6 +217,54 @@ pub(crate) fn check_sound_unknown_default(page: &SoundPage, stand_in: &SoundStan
     Err(format!(
         "  the entry for a device not listed stayed: after 5 s {after_5_s}; {later}"
     ))
+}
+
+/// The microphone of a headset that plays music is only recorded from while it is tested.
+pub(crate) fn check_sound_headset() -> Outcome {
+    let start = || {
+        let stand_in = SoundStandIn::start()?;
+        stand_in.add_headset_input("headset", "Headset")?;
+        stand_in.pactl(&["set-default-source", "headset"])?;
+        Ok::<_, sway_things_core::sound::stand_in::Error>(stand_in)
+    };
+    let stand_in = start().map_err(|error| format!("  the sound server's stand-in: {error}"))?;
+    let page = SoundPage::new(&SoundServer::Address(stand_in.server()));
+    let window = gtk::Window::new();
+    window.set_default_size(720, 900);
+    window.set_child(Some(&page));
+    window.present();
+    settle(&window)?;
+    let button = page.test_button();
+    let offers = |text: &str| button.is_visible() && button.label().as_deref() == Some(text);
+    let recorded = || {
+        let recording = stand_in.pactl(&["list", "source-outputs"]);
+        recording.unwrap_or_default().contains("Level meter")
+    };
+    ensure(
+        run_until(Duration::from_secs(10), || offers("Test")),
+        "  the microphone can't be tested",
+    )?;
+    ensure(
+        !page.meter().is_visible() && !recorded(),
+        "  the microphone is measured without a click",
+    )?;
+    button.emit_clicked();
+    ensure(
+        offers("Stop") && page.meter().is_visible(),
+        "  the test doesn't show the level",
+    )?;
+    ensure(
+        run_until(Duration::from_secs(5), recorded),
+        "  the test doesn't record",
+    )?;
+    button.emit_clicked();
+    ensure(offers("Test"), "  the test can't be started again")?;
+    ensure(
+        run_until(Duration::from_secs(5), || !recorded()),
+        "  the page still records after the test",
+    )?;
+    window.destroy();
+    Ok(())
 }
 
 /// The Sound page while the server goes away and comes back: the placeholder, then the controls.

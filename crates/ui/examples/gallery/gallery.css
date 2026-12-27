@@ -68,3 +68,21 @@
 .st-ui .sample-window .st-sidebar {
   padding: 10px;
 }
+
+/* The preview of a bar, in the place of a head that stays in view */
+.st-ui .sample-bar {
+  background-color: var(--st-card);
+  border-radius: var(--st-control-radius);
+  min-height: 40px;
+  padding: 0 14px;
+}
+
+/* Rows that are dragged */
+
+.st-ui .sample-movables {
+  padding: 6px;
+}
+
+.st-ui .sample-lane {
+  padding: 10px;
+}

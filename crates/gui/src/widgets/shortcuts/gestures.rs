@@ -239,7 +239,7 @@ fn build_row(model: &Model, row: &GestureRow, writable: bool) -> gtk::ListBoxRow
 
 /// The button that puts back the user's gesture that Sway Things changed or removes.
 fn restore_button(model: &Model, row: &GestureRow, writable: bool) -> gtk::Button {
-    let button = gtk::Button::from_icon_name("edit-undo-symbolic");
+    let button = sway_things_ui::TurnButton::back();
     button.add_css_class("flat");
     button.set_valign(gtk::Align::Center);
     button.set_sensitive(writable);
@@ -252,7 +252,7 @@ fn restore_button(model: &Model, row: &GestureRow, writable: bool) -> gtk::Butto
         model,
         move |_| store(&model, |_, items| gestures::restore(items, &row))
     ));
-    button
+    button.upcast()
 }
 
 /// Stores the items `change` makes of the items stored now, for the listing of `model`.
