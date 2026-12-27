@@ -500,3 +500,23 @@
   min-width: 12px;
   padding: 0 4px;
 }
+
+/* The title of a row and the small buttons beside it (src/row.rs): as high as they are, so the row
+ * keeps its height when they appear. Their icons are as large as the text. */
+.st-ui .st-row-head {
+  min-height: 28px;
+}
+
+.st-ui button.st-row-action,
+.st-ui menubutton.st-row-action > button {
+  -gtk-icon-size: 12px;
+  min-height: 0;
+  min-width: 0;
+  padding: 6px;
+}
+
+/* The row has the space around it already. */
+.st-ui st-row > st-message.at-row .st-frame {
+  margin-bottom: 0;
+  margin-top: 12px;
+}

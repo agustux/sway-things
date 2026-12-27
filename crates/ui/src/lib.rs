@@ -37,6 +37,7 @@
 //! - [`Reorder`]: rows that are dragged to another place. [`Room`]: the place for one that comes from
 //!   another list.
 //! - [`Disc`]: a short number on a disc, such as that of a display.
+//! - [`Row`]: the row of a setting with its control. [`RowLayout`] is how its parts stand.
 //! - [`Checklist`]: some of several, in an order of one's own.
 //! - [`Busy`]: the ring of such a wait alone, beside a text.
 //! - [`tokens`] and [`style`]: the colors and sizes of the look, and its stylesheet.
@@ -80,6 +81,8 @@ pub mod reorder;
 mod reveal;
 mod ring;
 mod room;
+mod row;
+mod row_layout;
 pub mod scene;
 pub mod search;
 mod segments;
@@ -128,6 +131,8 @@ pub use radio::Radio;
 pub use reorder::Reorder;
 pub use reveal::reveal;
 pub use room::Room;
+pub use row::Row;
+pub use row_layout::{RowLayout, TEXT_WIDTH};
 pub use scene::Scene;
 pub use search::Search;
 pub use segments::Segments;

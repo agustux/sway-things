@@ -47,7 +47,6 @@ mod power;
 mod printers;
 mod problem;
 mod region;
-mod row_layout;
 mod rows;
 mod search_button;
 mod services;
@@ -93,7 +92,6 @@ pub use placeholder::Placeholder;
 pub use power::{LockScreenPage, PowerBatteryPage};
 pub use printers::{PrintersPage, ScanDialog, ScanService, Service as PrintService};
 pub use region::RegionTimePage;
-pub use row_layout::{RowLayout, TEXT_WIDTH};
 pub use services::{
     Endpoints, OPEN_LINK, RELOAD_SWAY, SHOW_BINDING, SHOW_GENERATED, SHOW_INSTRUCTIONS, Services,
     confirm_reload, gtk_version, open_link, show_binding, show_generated, show_instructions,
@@ -106,6 +104,7 @@ pub use shortcuts::{
 };
 pub use sidebar::Sidebar;
 pub use sound::{Server as SoundServer, SoundPage};
+pub use sway_things_ui::{RowLayout, TEXT_WIDTH};
 pub use test_area::TestArea;
 pub use wallpaper::page as wallpaper_page;
 pub use welcome::Welcome;

@@ -185,9 +185,7 @@ impl SettingRow {
         imp.updating.set(false);
 
         let before = self.badges();
-        while let Some(badge) = imp.badges.first_child() {
-            imp.badges.remove(&badge);
-        }
+        let mut badges = Vec::new();
         let users = model.report(setting, device);
         // Room for the ⋮ menu wherever it could appear once a value is stored.
         imp.conflict
@@ -196,8 +194,7 @@ impl SettingRow {
         let found = report.as_ref().and_then(conflict_line);
         match &found {
             Some((Conflict::Wins, line)) => {
-                imp.badges
-                    .append(&badge(None, tr(msg!("Your config wins")), true));
+                badges.push(badge(None, tr(msg!("Your config wins")), true));
                 imp.conflict_title.set_text(tr(msg!("Your config wins")));
                 imp.conflict_text.set_text(tr(msg!(
                     "This line comes after the include line, so it decides after a reload"
@@ -205,7 +202,7 @@ impl SettingRow {
                 self.show_conflict(line);
             }
             Some((Conflict::Overridden, line)) => {
-                imp.badges.append(&badge(
+                badges.push(badge(
                     Some("action-unavailable-symbolic"),
                     tr(msg!("Overridden")),
                     false,
@@ -220,19 +217,19 @@ impl SettingRow {
             None => {}
         }
         if let Some(locked @ Locked::Unsupported(_)) = &view.locked {
-            imp.badges.append(&badge(
+            badges.push(badge(
                 Some("changes-prevent-symbolic"),
                 &locked.text().translated(),
                 false,
             ));
         }
         match setting.apply() {
-            Apply::Reload => imp.badges.append(&badge(
+            Apply::Reload => badges.push(badge(
                 Some("view-refresh-symbolic"),
                 tr(msg!("Applies after reload")),
                 false,
             )),
-            Apply::Relogin => imp.badges.append(&badge(
+            Apply::Relogin => badges.push(badge(
                 Some("system-log-out-symbolic"),
                 tr(msg!("Applies after re-login")),
                 false,
@@ -247,20 +244,20 @@ impl SettingRow {
             .set_visible(setting.apply() != Apply::Risky);
         imp.report
             .replace(found.is_some().then_some(report).flatten());
-        imp.badges.set_visible(imp.badges.first_child().is_some());
-        self.fade_new_badges(&before);
+        self.show_badges(&badges, &before);
     }
 
-    /// Fades the badges in that weren't there `before`. They are all made anew each time.
-    fn fade_new_badges(&self, before: &[String]) {
-        let badges = &self.imp().badges;
-        let mut badge = badges.first_child().filter(|_| self.is_mapped());
-        for text in self.badges() {
-            let Some(shown) = badge else { break };
+    /// Shows `badges`, which are all made anew each time. Those that weren't there `before` fade in.
+    fn show_badges(&self, badges: &[gtk::Box], before: &[String]) {
+        let badges: Vec<gtk::Widget> = badges.iter().map(|badge| badge.clone().upcast()).collect();
+        self.imp().row.set_badges(&badges);
+        if !self.is_mapped() {
+            return;
+        }
+        for (badge, text) in badges.iter().zip(self.badges()) {
             if !before.contains(&text) {
-                shown.add_css_class("st-fades-in");
+                badge.add_css_class("st-fades-in");
             }
-            badge = shown.next_sibling();
         }
     }
 
@@ -273,13 +270,9 @@ impl SettingRow {
 }
 
 impl SettingRow {
-    /// The reset button, the "This machine only" toggle and the ⋮ menu of a conflict, small and
-    /// flat on `line`, after the title.
-    ///
-    /// Beside the title, not the control, they appear without moving the control: a slider being
-    /// dragged would otherwise shrink under the pointer once the first change stores a value. The
-    /// title's line is as tall as they are, so the row keeps its height too.
-    pub(super) fn build_indicators(&self, title: &str, line: &gtk::Box) {
+    /// The reset button, the "This machine only" toggle and the ⋮ menu of a conflict, beside the
+    /// title.
+    pub(super) fn build_indicators(&self, title: &str) {
         let imp = self.imp();
         imp.reset.set_takes_back();
         imp.reset
@@ -316,12 +309,8 @@ impl SettingRow {
             imp.machine.upcast_ref(),
             imp.conflict.upcast_ref(),
         ] {
-            button.set_valign(gtk::Align::Center);
-            button.add_css_class("flat");
-            button.add_css_class("st-row-action");
             button.set_visible(false);
-            sway_things_ui::fades_in(button);
-            line.append(button);
+            imp.row.add_action(button);
         }
     }
 

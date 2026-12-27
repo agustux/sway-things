@@ -7,7 +7,7 @@
 use gtk::prelude::*;
 use gtk::{glib, pango};
 use sway_things_ui::message::{Kind, Placement};
-use sway_things_ui::{Folding, Message};
+use sway_things_ui::{Folding, Message, Row};
 
 pub fn label(text: &str, class: &str) -> gtk::Label {
     let label = gtk::Label::builder()
@@ -38,40 +38,24 @@ pub fn badge(icon: &str, text: &str, class: &str) -> gtk::Box {
 
 /// A row with its texts at the start and its control at the end.
 pub fn row(title: &str, hint: &str, directive: &str, control: &impl IsA<gtk::Widget>) -> gtk::Box {
-    let texts = gtk::Box::new(gtk::Orientation::Vertical, 2);
-    texts.set_hexpand(true);
-    texts.set_valign(gtk::Align::Center);
-    let name = label(title, "st-name");
-    texts.append(&name);
-    if !hint.is_empty() {
-        texts.append(&label(hint, "st-dim"));
-    }
-    if !directive.is_empty() {
-        texts.append(&label(directive, "st-directive"));
-    }
-    control.set_valign(gtk::Align::Center);
+    let row = Row::new(title);
+    Row::say(row.hint(), hint);
+    Row::say(row.directive(), directive);
     let widget: &gtk::Widget = control.upcast_ref();
-    widget.update_relation(&[gtk::accessible::Relation::LabelledBy(&[name.upcast_ref()])]);
-    let row = gtk::Box::new(gtk::Orientation::Horizontal, 16);
-    row.add_css_class("st-row");
-    row.append(&texts);
-    row.append(control);
-    item(&row)
-}
-
-fn item(row: &gtk::Box) -> gtk::Box {
+    widget.set_valign(gtk::Align::Center);
+    let name = row.title().upcast_ref();
+    widget.update_relation(&[gtk::accessible::Relation::LabelledBy(&[name])]);
+    row.controls().append(widget);
     let item = gtk::Box::new(gtk::Orientation::Vertical, 0);
     item.add_css_class("st-item");
-    item.append(row);
+    item.append(&row);
     item
 }
 
 /// Adds `badge` below the texts of `item`, made by [`row`].
 pub fn add_badge(item: &gtk::Box, badge: &gtk::Box) {
-    let texts = item.first_child().and_then(|row| row.first_child());
-    if let Some(texts) = texts.and_downcast::<gtk::Box>() {
-        badge.set_margin_top(4);
-        texts.append(badge);
+    if let Some(row) = item.first_child().and_downcast::<Row>() {
+        row.set_badges(&[badge.clone().upcast()]);
     }
 }
 
