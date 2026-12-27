@@ -489,11 +489,14 @@
   color: var(--st-text);
 }
 
-.st-ui .st-number {
-  background-color: var(--st-card);
+/* A short number, such as that of a display (src/disc.rs) */
+.st-ui st-disc {
+  background-color: var(--st-overlay);
   border-radius: 999px;
   color: var(--st-text);
+  font-size: 0.8em;
   font-weight: 700;
-  min-width: 14px;
-  padding: 1px 6px;
+  min-height: 20px;
+  min-width: 12px;
+  padding: 0 4px;
 }

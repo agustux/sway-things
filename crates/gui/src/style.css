@@ -315,21 +315,9 @@ st-page .st-wallpaper-screen {
   border-radius: 4px;
 }
 
-/* The number of a display on its tile, on the Displays and the Wallpaper page: a pill */
-st-page .st-wallpaper-number {
+/* The number of a display on its picture */
+st-page .st-wallpaper-screen st-disc {
   margin: 6px;
-}
-
-st-page .st-wallpaper-number,
-st-display-canvas .st-display-number {
-  min-width: 18px;
-  min-height: 18px;
-  padding: 0 3px;
-  border-radius: 999px;
-  font-size: 0.8em;
-  font-weight: bold;
-  background-color: var(--st-overlay);
-  color: var(--st-text);
 }
 
 /* The name on a picture: of the collection on a display tile, or Default; opaque, so the

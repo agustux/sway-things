@@ -11,7 +11,7 @@ use gtk::glib;
 use gtk::prelude::*;
 use sway_things_ui::message::Kind;
 use sway_things_ui::tip::empty;
-use sway_things_ui::{Field, Glide, Message, Search, Slider, Switch, WaitButton, choices};
+use sway_things_ui::{Disc, Field, Glide, Message, Search, Slider, Switch, WaitButton, choices};
 
 use super::Stage;
 use super::find::{name_of, results};
@@ -313,8 +313,7 @@ pub fn displays() -> gtk::Box {
     ] {
         let texts = gtk::Box::new(gtk::Orientation::Vertical, 2);
         texts.set_valign(gtk::Align::Center);
-        let badge = gtk::Label::new(Some(number));
-        badge.add_css_class("st-number");
+        let badge = Disc::new(number);
         badge.set_halign(gtk::Align::Center);
         texts.append(&badge);
         texts.append(&gtk::Label::new(Some(name)));

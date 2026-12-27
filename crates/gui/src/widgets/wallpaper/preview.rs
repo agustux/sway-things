@@ -22,6 +22,7 @@ use super::{FITS, Kind, Look, Ui, index_of};
 use crate::i18n::{msg, tr, trf};
 use crate::model::measure::part;
 use crate::widgets::dialog::{is_confirmed, window_of};
+use sway_things_ui::Disc;
 use sway_things_ui::ask::Weight;
 
 /// The size of a screen whose size isn't known, in pixels.
@@ -232,8 +233,7 @@ impl Ui {
         };
         // The number of the display, as on the Displays page, small in the corner.
         if let Some(number) = number {
-            let label = gtk::Label::new(Some(&number.to_string()));
-            label.add_css_class("st-wallpaper-number");
+            let label = Disc::new(&number.to_string());
             label.set_halign(gtk::Align::End);
             label.set_valign(gtk::Align::Start);
             label.set_can_target(false);

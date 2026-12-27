@@ -4,7 +4,7 @@
 //! The Displays page and the Workspaces map against a stand-in that reports outputs.
 
 use super::*;
-use sway_things_ui::{Places, Segments};
+use sway_things_ui::{Disc, Places, Segments};
 /// A desk: two monitors side by side, the left one with the focus, and a laptop panel that is
 /// off.
 pub(crate) const DESK_OUTPUTS: &str = r#"[
@@ -74,6 +74,10 @@ pub(crate) fn check_displays() -> Vec<(String, Outcome)> {
             check_display_gap(),
         ),
         ("displays: plugged in".to_owned(), check_display_plugged()),
+        (
+            "displays: the numbers are in the middle of their discs".to_owned(),
+            check_display_discs(),
+        ),
         (
             "displays: a number of one's own, also for the workspaces".to_owned(),
             check_display_number(),
@@ -508,6 +512,63 @@ pub(crate) fn workspace_places(window: &Window) -> Result<Vec<(String, Vec<Strin
     };
     let names = map.names().into_iter().enumerate();
     Ok(names.map(|(place, name)| (name, on(place))).collect())
+}
+
+/// How far what is seen in `line` is from its middle, in pixels. One that is only partly covered
+/// counts as a part.
+fn beside_the_middle(line: &[Option<u8>]) -> Option<f64> {
+    let ink = |at: usize| f64::from(line.get(at).copied().flatten().unwrap_or(0));
+    let most = (0..line.len()).map(ink).fold(0.0, f64::max);
+    let mut seen = (0..line.len()).filter(|&at| ink(at) > most * 0.1);
+    let first = seen.next()?;
+    let last = seen.next_back().unwrap_or(first);
+    let before = f64::from(u32::try_from(first).ok()?) + 1.0 - ink(first) / most;
+    let after = f64::from(u32::try_from(line.len() - last).ok()?) - ink(last) / most;
+    Some((before - after) / 2.0)
+}
+
+/// What is seen of the number on a tile is in the middle of its disc, as far as whole pixels allow.
+pub(crate) fn check_display_discs() -> Outcome {
+    let sway = with_outputs(&[DESK_OUTPUTS]);
+    let fixture = displays_fixture(&sway, "version = 1\n")?;
+    let window = open(&fixture, Page::Displays)?;
+    let (arrangement, _) = displays(&window)?;
+    let discs = all::<Disc>(arrangement.canvas().upcast_ref());
+    ensure(discs.len() == 3, &format!("  {} discs", discs.len()))?;
+    for disc in &discs {
+        let pixels = pixels_of(&window, disc.upcast_ref())?;
+        // With its padding.
+        let around = disc.compute_bounds(disc).ok_or("  no bounds")?;
+        #[expect(
+            clippy::cast_possible_truncation,
+            clippy::cast_sign_loss,
+            reason = "the width of a small part"
+        )]
+        let wide = around.width() as usize;
+        let high = pixels.len() / 4 / wide.max(1);
+        let at = |x: usize, y: usize| &pixels[(y * wide + x) * 4..][..3];
+        // The disc itself, right of its left edge.
+        let around = at(2, high / 2);
+        // How much of the number is on a pixel.
+        let ink = |x: usize, y: usize| {
+            let both = at(x, y).iter().zip(around);
+            both.map(|(one, other)| one.abs_diff(*other)).max()
+        };
+        // Without the corners, where the tile shows.
+        let columns = (4..wide - 4).map(|x| (4..high - 4).filter_map(|y| ink(x, y)).max());
+        let rows = (3..high - 3).map(|y| (6..wide - 6).filter_map(|x| ink(x, y)).max());
+        for line in [columns.collect::<Vec<_>>(), rows.collect()] {
+            let beside =
+                beside_the_middle(&line).ok_or_else(|| format!("  {} isn't seen", disc.text()))?;
+            // Half a pixel is what whole pixels cost.
+            ensure(
+                beside.abs() <= 0.75,
+                &format!("  {} is {beside:.2} px beside the middle", disc.text()),
+            )?;
+        }
+    }
+    window.destroy();
+    Ok(())
 }
 
 /// The right display becomes number 1 and the left one gets its number: in the tabs, on the canvas
