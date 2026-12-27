@@ -101,7 +101,8 @@ This is the one network access of Sway Things ([rule 7](../CONTRIBUTING.md#engin
   path is a relative path of lowercase letters, digits, dashes and dots ending in a picture, and no two photos share a
   file name.
 - **The download** (`wallpaper::photos::download`, blocking): curl as an argument array
-  (`--fail --proto =https --tlsv1.2 --max-filesize <bytes>`, no `--location`) fetches
+  (`--fail --proto =https --tlsv1.2 --max-filesize <bytes>`, no `--location`; it gives up when the server doesn't answer
+  for 30 s or sends less than 1 kB/s for 30 s) fetches
   `https://raw.githubusercontent.com/mowi12/sway-things-wallpapers/<tag>/<path>` into a hidden `.part` file in
   `$XDG_DATA_HOME/sway-things/wallpapers/`. The file is renamed into place only if its SHA-256 matches; otherwise it is
   removed. A failure says what it was: curl missing, the network (curl's message), the server's limit (HTTP 429 or 403),
