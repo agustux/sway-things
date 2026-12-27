@@ -14,6 +14,9 @@ use crate::tokens::{self, Wishes};
 /// The class of the element whose content is styled.
 pub const ROOT: &str = "st-ui";
 
+/// The windows that have no element with [`ROOT`] around them.
+const OWN_WINDOWS: &str = "tooltip, window.st-question, window.st-dialog";
+
 /// Above the user's `gtk.css`.
 const PRIORITY: u32 = gtk::STYLE_PROVIDER_PRIORITY_USER + 1;
 
@@ -68,7 +71,7 @@ impl Sheet {
     /// from disk while they are written.
     pub fn show_with(&self, wishes: Wishes, rules: &str) {
         // GTK puts tooltips beside the content of the window.
-        let tokens = tokens::css(wishes, &format!(".{ROOT}, tooltip"));
+        let tokens = tokens::css(wishes, &format!(".{ROOT}, {OWN_WINDOWS}"));
         self.provider
             .load_from_string(&format!("{tokens}\n{rules}"));
     }
