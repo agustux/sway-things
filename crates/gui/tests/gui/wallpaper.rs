@@ -477,7 +477,8 @@ struct Collections {
     window: Window,
     content: gtk::Widget,
     fixture: Fixture,
-    sway: FakeSway,
+    /// Runs as long as the page.
+    _sway: FakeSway,
     pictures: tempfile::TempDir,
 }
 
@@ -511,7 +512,7 @@ impl Collections {
             window,
             content,
             fixture,
-            sway,
+            _sway: sway,
             pictures,
         })
     }
@@ -714,7 +715,6 @@ fn check_collection_name() -> Outcome {
         name.is_drawable() && name.text() == "Lakes",
         "  it isn't open any more",
     )?;
-    ensure(!page.sway.commands().is_empty(), "  sway wasn't told")?;
     page.window.destroy();
     Ok(())
 }

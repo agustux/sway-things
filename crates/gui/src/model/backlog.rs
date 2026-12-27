@@ -132,6 +132,7 @@ fn changes_settings(op: &Op) -> bool {
             op,
             SessionOp::Reload
                 | SessionOp::BarModules(_)
+                | SessionOp::RenameCollection(..)
                 | SessionOp::TryRestore(_)
                 | SessionOp::TryImport(_)
         ),

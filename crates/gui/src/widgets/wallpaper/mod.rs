@@ -140,6 +140,7 @@ pub fn page(model: &Model) -> gtk::Box {
         let ours = [IMAGE, FILL, COLOR, COLLECTION];
         let is_ours = ours.contains(&key) || KEYS.contains(&key);
         if let (Some(ui), true) = (weak.upgrade(), is_ours) {
+            ui.renaming.take();
             ui.error.set_text(message);
             ui.error.set_visible(true);
         }
@@ -232,6 +233,8 @@ struct Ui {
     selected: RefCell<Option<String>>,
     /// The collection that is open on the Collections tab; `None` while it shows all of them.
     open: RefCell<Option<String>>,
+    /// The open collection and the name it is about to get.
+    renaming: RefCell<Option<(String, String)>>,
     /// The folder whose pictures are listed, and its pictures with their subfolders.
     listed: RefCell<Option<(PathBuf, Listing)>>,
     /// What the _Default_ tile shows, and where it comes from.
@@ -303,6 +306,7 @@ impl Ui {
             separate: Cell::new(None),
             selected: RefCell::new(None),
             open: RefCell::new(None),
+            renaming: RefCell::default(),
             listed: RefCell::new(None),
             shown_default: RefCell::new(None),
             shown_picture: RefCell::new(None),

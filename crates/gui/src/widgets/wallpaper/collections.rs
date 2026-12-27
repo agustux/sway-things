@@ -264,10 +264,21 @@ impl Ui {
         };
         let has_photos = names.iter().any(|name| name == COLLECTION_NAME);
         // The photos stay open while their panel is offered.
+        // A new one may still wait to be stored.
         let is_there = |open: &String| {
-            names.contains(open) || (open.as_str() == COLLECTION_NAME && !has_photos)
+            names.contains(open)
+                || self.model.is_pending(PICTURES, Some(open))
+                || (open.as_str() == COLLECTION_NAME && !has_photos)
         };
-        let open = self.open.take().filter(is_there);
+        let mut open = self.open.take();
+        let renamed = self
+            .renaming
+            .borrow_mut()
+            .take_if(|(_, new)| names.contains(new));
+        if let Some((_, new)) = renamed.filter(|(old, _)| open.as_ref() == Some(old)) {
+            open = Some(new);
+        }
+        let open = open.filter(is_there);
         self.open.replace(open.clone());
 
         self.place_rows(&names);
@@ -364,30 +375,12 @@ impl Ui {
         Ok(())
     }
 
-    /// Gives the collection `old` the name `new`, also where a display shows it.
+    /// Gives the collection `old` the name `new`, also where a display shows it. If it is open, it
+    /// stays open.
     pub(super) fn rename(&self, old: &str, new: &str) {
-        let Some(state) = self.model.state() else {
-            return;
-        };
-        for key in KEYS {
-            if let Some(value) = state.get(key, Some(old)) {
-                self.model.set(key, Some(new), value.clone());
-            }
-        }
-        for shown in wallpaper::shown(&state) {
-            if shown.collection.name == old {
-                let name = Value::Text(new.to_owned());
-                self.model.set(COLLECTION, shown.output.as_deref(), name);
-            }
-        }
-        for key in KEYS {
-            if state.get(key, Some(old)).is_some() {
-                self.model.reset(key, Some(old));
-            }
-        }
-        if self.open.borrow().as_deref() == Some(old) {
-            self.open.replace(Some(new.to_owned()));
-        }
+        self.renaming
+            .replace(Some((old.to_owned(), new.to_owned())));
+        self.model.rename_collection(old, new);
     }
 
     /// Adds `paths` to the collection `name`. A picture it left out takes turns again.

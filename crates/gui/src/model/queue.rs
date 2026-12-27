@@ -16,8 +16,9 @@ use sway_things_core::devices::Devices;
 use sway_things_core::gsettings::GSettingsError;
 use sway_things_core::include::{IncludeStatus, ReadOnly, WriteAccess};
 use sway_things_core::registry::{ConfigFile, Page, Value};
+use sway_things_core::state::State;
 use sway_things_core::sway_outputs::Outputs;
-use sway_things_core::wallpaper::{COLLECTION, Moment};
+use sway_things_core::wallpaper::{COLLECTION, Collection, Moment, PICTURES};
 
 use super::{Changed, Model, Op, SessionOp, Start, explained, is_risky};
 
@@ -514,6 +515,15 @@ impl Model {
                 if let Err(error) = shown {
                     self.emit_failed(COLLECTION, output.as_deref(), &error.text().translated());
                 }
+            }
+            (SessionOp::RenameCollection(old, new), Ok(access)) => {
+                let rename = |state: &mut State| Collection::rename(state, &old, &new);
+                if let Err(error) = applier.store_together(rename, &access) {
+                    self.emit_failed(PICTURES, Some(&old), &error.text().translated());
+                }
+            }
+            (SessionOp::RenameCollection(old, _), Err(read_only)) => {
+                self.emit_failed(PICTURES, Some(&old), &explained(&read_only));
             }
             (SessionOp::ShowPicture(output, entry), _) => {
                 let shown = applier

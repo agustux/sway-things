@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use crate::registry::{Registry, Scope, Value};
-use crate::state::State;
+use crate::state::{State, StateError};
 
 pub use crate::registry::wallpaper::{
     CHANGE, COLLECTION, INTERVAL, LEFT_OUT, ORDER, PICTURES, is_collection_name,
@@ -232,6 +232,36 @@ impl Collection {
         )
     }
 
+    /// Gives the collection `old` of `state` the name `new`, also where an output shows it. Each
+    /// value stays in the file it is in.
+    ///
+    /// # Errors
+    ///
+    /// Those of [`State::set`]; `state` may have a part of the change then.
+    pub fn rename(state: &mut State, old: &str, new: &str) -> Result<(), StateError> {
+        let mut moves = Vec::new();
+        for entry in state.entries() {
+            let layer = Some(entry.layer);
+            if entry.setting.scope() == Scope::PerCollection && entry.device == Some(old) {
+                moves.push((entry.setting.key(), None, entry.value.clone(), layer));
+            } else if entry.setting.key() == COLLECTION
+                && matches!(entry.value, Value::Text(name) if name == old)
+            {
+                let output = entry.device.map(ToOwned::to_owned);
+                moves.push((COLLECTION, Some(output), Value::Text(new.to_owned()), layer));
+            }
+        }
+        for (key, shown_on, value, layer) in moves {
+            if let Some(output) = shown_on {
+                state.set(key, output.as_deref(), value, layer)?;
+            } else {
+                state.set(key, Some(new), value, layer)?;
+                state.reset(key, Some(old))?;
+            }
+        }
+        Ok(())
+    }
+
     /// The pictures of the collection: each picture, and the pictures in each folder, in order
     /// and without repeats, also those it leaves out. Entries that are gone or can't be read
     /// aren't among them.
@@ -409,6 +439,47 @@ mod tests {
         let last = collection.all_pictures(home).pop().unwrap();
         assert_eq!(tilde(&last, home), "~/Nature/0.png");
         assert_eq!(collection.moved(9, 0, home), collection.entries);
+    }
+
+    #[test]
+    fn a_new_name_reaches_every_value_in_its_file() {
+        use crate::paths::Layer;
+        use crate::registry::wallpaper::{COLLECTION, ORDER, PICTURES};
+        use crate::registry::{Registry, Value};
+        let dir = tempfile::tempdir().unwrap();
+        let paths = crate::paths::Paths::new(dir.path(), dir.path(), "host").unwrap();
+        let mut state = crate::state::State::load(Registry::builtin(), paths);
+        let text = |text: &str| Value::Text(text.to_owned());
+        let pictures = Value::List(vec!["~/a.png".to_owned()]);
+        for (key, of, value, layer) in [
+            (PICTURES, Some("Work"), pictures.clone(), Layer::Shared),
+            (
+                ORDER,
+                Some("Work"),
+                Value::Choice("in_order".to_owned()),
+                Layer::Host,
+            ),
+            (PICTURES, Some("Other"), pictures.clone(), Layer::Shared),
+            (COLLECTION, None, text("Work"), Layer::Shared),
+            (COLLECTION, Some("Dell 1 2"), text("Other"), Layer::Host),
+            (COLLECTION, Some("Dell 1 3"), text("Work"), Layer::Host),
+        ] {
+            state.set(key, of, value, Some(layer)).unwrap();
+        }
+        Collection::rename(&mut state, "Work", "Office").unwrap();
+        assert_eq!(Collection::names(&state), ["Office", "Other"]);
+        assert_eq!(state.get(PICTURES, Some("Office")), Some(&pictures));
+        assert_eq!(state.layer(PICTURES, Some("Office")), Some(Layer::Shared));
+        assert_eq!(state.layer(ORDER, Some("Office")), Some(Layer::Host));
+        assert_eq!(state.get(COLLECTION, None), Some(&text("Office")));
+        assert_eq!(
+            state.get(COLLECTION, Some("Dell 1 2")),
+            Some(&text("Other"))
+        );
+        assert_eq!(
+            state.get(COLLECTION, Some("Dell 1 3")),
+            Some(&text("Office"))
+        );
     }
 
     #[test]

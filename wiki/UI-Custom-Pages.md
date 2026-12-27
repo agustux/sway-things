@@ -44,8 +44,8 @@
     opens. Pictures and folders dropped on a collection join it.
   - _Options_ of a collection (`options`): when the picture changes, the interval, which is off rather than gone while
     it doesn't count, and the order. Without a systemd user manager, only _At login_ and _Never_ are there.
-  - An open collection (`open`): the name, which a click changes (`Ui::rename` stores the settings under the new name
-    and points the displays at it; that of the photos stays), _Options_, _Add Pictures…_, and _Add Folder…_ and _Delete
+  - An open collection (`open`): the name, which a click changes (`Model::rename_collection` stores the settings
+    under the new name and points the displays at it, all in one step; that of the photos stays), _Options_, _Add Pictures…_, and _Add Folder…_ and _Delete
     Collection…_ in the ⋮ menu; its folders, each with a button that takes it out, but not that of the photos; and all
     of its pictures. The box on a picture's corner leaves it out or takes it back in, and one that shows makes place for
     the next one. A picture added on its own has a button that takes it out, as Delete does. In order, dragging sorts
