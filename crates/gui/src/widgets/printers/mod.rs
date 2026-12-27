@@ -41,7 +41,7 @@ use sway_things_core::printers::{
 
 use super::copy_block::install_command;
 use super::list::{heading, hint, labels_in, remove_row, section};
-use super::{Placeholder, search_button};
+use super::{placeholder, search_button};
 use crate::i18n::{Rich, msg, tr};
 use crate::style;
 use crate::widgets::message;
@@ -676,9 +676,9 @@ impl PrintersPage {
             while let Some(child) = imp.missing.first_child() {
                 imp.missing.remove(&child);
             }
-            let placeholder = Placeholder::new(icon, title, wanted.text.clone());
+            let placeholder = placeholder::new(icon, title, wanted.text.clone());
             if let Some(command) = &wanted.command {
-                placeholder.add_command(command);
+                placeholder::add_command(&placeholder, command);
             }
             placeholder.set_hexpand(true);
             imp.missing.append(&placeholder);

@@ -1756,7 +1756,7 @@ fn check_bar_rows() -> Outcome {
     )?;
     ensure(
         view.group("bar.margins")
-            .is_some_and(|group| !group.is_mapped()),
+            .is_some_and(|group| !group.button().is_mapped()),
         "  swaybar: a row of the margins",
     )
 }

@@ -1,14 +1,11 @@
 // SPDX-FileCopyrightText: 2026 Sway Things contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! The header at the top of a page: title and one-line description, and optionally a button at
-//! the end (Reset Page…).
+//! The header at the top of a page: its title, a line about it, and optionally a button at the end.
 
 use gtk::glib;
 use gtk::prelude::*;
 use gtk::subclass::prelude::*;
-
-use crate::style;
 
 mod imp {
     use gtk::glib;
@@ -73,7 +70,7 @@ mod imp {
 }
 
 glib::wrapper! {
-    /// The title of a page and its one-line description.
+    /// The title of a page and the line about it. In CSS it is `st-page-header`.
     pub struct PageHeader(ObjectSubclass<imp::PageHeader>)
         @extends gtk::Widget,
         @implements gtk::Accessible, gtk::Buildable, gtk::ConstraintTarget;
@@ -87,9 +84,11 @@ impl PageHeader {
         imp.title.set_text(title);
         imp.title.add_css_class("title-1");
         imp.description.set_text(description);
-        imp.description.add_css_class(style::DIM);
+        imp.description.add_css_class("st-dim");
         for label in [&imp.title, &imp.description] {
-            crate::widgets::text::wrap(label);
+            label.set_xalign(0.0);
+            label.set_wrap(true);
+            label.set_wrap_mode(gtk::pango::WrapMode::WordChar);
         }
         header
     }

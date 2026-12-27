@@ -16,6 +16,7 @@ mod item;
 mod messages;
 mod page;
 mod pickers;
+mod rows;
 mod samples;
 mod screen;
 mod sidebar;
@@ -33,7 +34,7 @@ use sway_things_core::command::Color;
 use sway_things_ui::message::{Kind, Placement};
 use sway_things_ui::style::{self, Sheet};
 use sway_things_ui::tokens::Wishes;
-use sway_things_ui::{Message, motion};
+use sway_things_ui::{Message, NotePlace, motion};
 
 /// How the made-up system answers a change.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -61,7 +62,7 @@ const PAGES: [&str; 6] = [
     "Every state",
 ];
 
-/// How long a risky change waits to be kept, and a note stays.
+/// How long a risky change waits to be kept.
 const KEEP: u32 = 10;
 
 /// A risky change that waits: what hears whether it is kept, and its timer.
@@ -78,8 +79,8 @@ pub struct Stage {
     /// What has the look: everything but the tools.
     shown: gtk::Box,
     banner: Message,
-    note: Message,
-    note_timer: RefCell<Option<glib::SourceId>>,
+    /// The pages with the place for a note over them.
+    note: NotePlace,
     waits: RefCell<Vec<Waits>>,
     risk: RefCell<Option<Risk>>,
     sheet: Sheet,
@@ -147,25 +148,15 @@ impl Stage {
     }
 
     /// Says `text` over the bottom of the page for a while, with a way back.
-    pub fn note(self: &Rc<Self>, text: &str) {
-        self.note.say(Kind::Plain, text);
-        let stage = Rc::downgrade(self);
-        let timer = glib::timeout_add_seconds_local_once(KEEP, move || {
-            if let Some(stage) = stage.upgrade() {
-                stage.note_timer.take();
-                stage.note.set_open(false);
-            }
-        });
-        if let Some(old) = self.note_timer.replace(Some(timer)) {
-            old.remove();
-        }
+    pub fn note(&self, text: &str) {
+        self.note.show(text, Rc::new(|| ()));
     }
 
     /// Asks above the page whether a risky change is kept, and says it to `decided`. Without an
     /// answer it isn't.
     pub fn risky(self: &Rc<Self>, decided: impl Fn(bool) + 'static) {
         self.decide(false);
-        self.note.set_open(false);
+        self.note.close();
         self.let_wait(true);
         let text = |left: u32| {
             format!("Keep the change to Displays › Built-in display? It goes back in {left} s.")
@@ -257,11 +248,11 @@ fn build(app: &gtk::Application) {
     let shown = gtk::Box::new(gtk::Orientation::Vertical, 0);
     shown.add_css_class(style::ROOT);
     shown.set_hexpand(true);
+    let pages = gtk::Stack::new();
     let stage = Rc::new(Stage {
         shown,
         banner: Message::new(Kind::Warning, Placement::Banner, ""),
-        note: Message::new(Kind::Plain, Placement::Note, ""),
-        note_timer: RefCell::default(),
+        note: NotePlace::new(&pages, "Undo", "Dismiss"),
         waits: RefCell::default(),
         risk: RefCell::default(),
         sheet,
@@ -298,18 +289,6 @@ fn build(app: &gtk::Application) {
     stage.banner.set_margin_top(12);
     stage.banner.set_margin_start(28);
     stage.banner.set_margin_end(28);
-    let undo = gtk::Button::with_label("Undo");
-    undo.connect_clicked(glib::clone!(
-        #[strong]
-        stage,
-        move |_| stage.note.set_open(false)
-    ));
-    stage.note.add_button(&undo);
-    stage.note.set_closable("Dismiss");
-    stage.note.set_halign(gtk::Align::Center);
-    stage.note.set_valign(gtk::Align::End);
-
-    let pages = gtk::Stack::new();
     let shown = [
         page::page(&stage),
         sidebar::page(),
@@ -325,10 +304,9 @@ fn build(app: &gtk::Application) {
             .build();
         pages.add_named(&scroller, Some(name));
     }
-    let overlay = gtk::Overlay::builder().child(&pages).build();
-    overlay.add_overlay(&stage.note);
     stage.shown.append(&stage.banner);
-    stage.shown.append(&overlay);
+    stage.note.set_vexpand(true);
+    stage.shown.append(&stage.note);
 
     let body = gtk::Box::new(gtk::Orientation::Horizontal, 0);
     body.append(&stage.shown);

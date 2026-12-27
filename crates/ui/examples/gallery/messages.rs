@@ -11,7 +11,7 @@ use gtk::prelude::*;
 use sway_things_ui::code::Language;
 use sway_things_ui::copy_button::Names;
 use sway_things_ui::message::{Kind, Placement};
-use sway_things_ui::{Busy, Code, Field, Message, Switch};
+use sway_things_ui::{Code, Empty, Field, Message, Switch};
 
 use super::Stage;
 use super::item::{add_message, badge, card, content, label, row, section};
@@ -43,30 +43,15 @@ fn command(text: &str) -> Code {
     Code::new("Command", text, Language::Command, names)
 }
 
-/// A page or list without content: an icon or the ring, a title, a text and a button.
-fn empty(icon: Option<&str>, title: &str, text: &str, next: Option<&str>) -> gtk::Box {
-    let part = gtk::Box::new(gtk::Orientation::Vertical, 0);
-    part.add_css_class("st-empty");
-    part.set_hexpand(true);
-    if let Some(icon) = icon {
-        part.append(&gtk::Image::from_icon_name(icon));
-    } else {
-        let busy = Busy::default();
-        busy.set_halign(gtk::Align::Center);
-        part.append(&busy);
-    }
-    for (text, class) in [(title, "st-heading"), (text, "st-dim")] {
-        let line = label(text, class);
-        line.set_xalign(0.5);
-        line.set_justify(gtk::Justification::Center);
-        part.append(&line);
-    }
+/// `empty` with a text and a button.
+fn empty(empty: Empty, text: &str, next: Option<&str>) -> Empty {
+    empty.text().set_text(text);
     if let Some(next) = next {
         let next = button(next);
         next.set_halign(gtk::Align::Center);
-        part.append(&next);
+        empty.append(&next);
     }
-    part
+    empty
 }
 
 fn at_rows(all: &mut Vec<Message>) -> gtk::Box {
@@ -234,38 +219,23 @@ pub fn page(stage: &Rc<Stage>) -> gtk::Box {
 
     let empties = gtk::Box::new(gtk::Orientation::Horizontal, 12);
     empties.set_homogeneous(true);
-    for (part, failed) in [
-        (
-            empty(
-                None,
-                "Searching…",
-                "Turn on the device to find it here.",
-                None,
-            ),
-            false,
+    for part in [
+        empty(
+            Empty::loading("Searching…"),
+            "Turn on the device to find it here.",
+            None,
         ),
-        (
-            empty(
-                Some("printer-symbolic"),
-                "No printers",
-                "Printers in your network show up by themselves.",
-                Some("Add Printer…"),
-            ),
-            false,
+        empty(
+            Empty::new("printer-symbolic", "No printers"),
+            "Printers in your network show up by themselves.",
+            Some("Add Printer…"),
         ),
-        (
-            empty(
-                Some("dialog-error-symbolic"),
-                "No answer from Bluetooth",
-                "The Bluetooth service isn't running.",
-                Some("Show Details"),
-            ),
-            true,
+        empty(
+            Empty::failed("No answer from Bluetooth"),
+            "The Bluetooth service isn't running.",
+            Some("Show Details"),
         ),
     ] {
-        if failed {
-            part.add_css_class("failed");
-        }
         let card = card(&[]);
         card.append(&part);
         empties.append(&card);

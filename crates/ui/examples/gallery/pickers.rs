@@ -15,9 +15,10 @@ use sway_things_ui::font_picker::{self, font_button};
 use sway_things_ui::name::{self, emoji_button, name};
 use sway_things_ui::shelf::{self, Shelf};
 use sway_things_ui::tile::{keep_shape, pick, picks_one, tile};
-use sway_things_ui::tip::{empty, tip};
+use sway_things_ui::tip::tip;
 use sway_things_ui::{
-    Code, ColorPicker, DatePicker, Field, FontPicker, Pinned, Search, Shortcut, copy_button, number,
+    Code, ColorPicker, DatePicker, Empty, Field, FontPicker, Pinned, Search, Shortcut, copy_button,
+    number,
 };
 
 use crate::item::{card, content, label, row, section};
@@ -262,18 +263,15 @@ pub fn files() -> gtk::Box {
 
 /// A list that is empty until its button is clicked, and again.
 pub fn nothing_yet() -> gtk::Box {
-    let empty = empty(
-        "bluetooth-symbolic",
-        "No devices yet",
-        "Turn on the device you want to add and keep it close",
-    );
+    let empty = Empty::new("bluetooth-symbolic", "No devices yet");
+    let text = "Turn on the device you want to add and keep it close";
+    empty.text().set_text(text);
     let search = gtk::Button::with_label("Search for Devices");
     search.set_halign(gtk::Align::Center);
     search.add_css_class("suggested-action");
     search.set_margin_top(8);
     empty.append(&search);
     let frame = card(&[]);
-    empty.set_halign(gtk::Align::Fill);
     frame.append(&empty);
     frame
 }

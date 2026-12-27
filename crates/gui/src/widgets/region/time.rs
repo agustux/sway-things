@@ -16,11 +16,12 @@ use sway_things_ui::Switch;
 
 use super::{Help, subtitle};
 use crate::i18n::{msg, tr, trf};
-use crate::widgets::Placeholder;
 use crate::widgets::list::{heading, list_row, row, section};
 use crate::widgets::live::follow_changes;
+use crate::widgets::placeholder;
 use crate::widgets::problem::Trouble;
 use crate::widgets::system_switch::{Answer, SystemSwitch};
+use sway_things_ui::Empty;
 
 /// How long to collect a burst of changes before reading timedated again.
 const THROTTLE: Duration = Duration::from_millis(100);
@@ -38,7 +39,7 @@ struct Inner {
     /// The list of rows, hidden while timedated isn't there.
     list: gtk::ListBox,
     /// Shown instead of the list while timedated isn't there.
-    missing: Placeholder,
+    missing: Empty,
     zone_subtitle: gtk::Label,
     zone_button: gtk::Button,
     ntp: SystemSwitch,
@@ -82,7 +83,7 @@ impl TimeSection {
         content.append(&heading(title, first));
         let list = gtk::ListBox::new();
         section(&list, title);
-        let missing = Placeholder::new(
+        let missing = placeholder::new(
             "preferences-system-time-symbolic",
             tr(msg!("The system clock isn't available")),
             tr(msg!(

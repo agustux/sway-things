@@ -16,9 +16,9 @@ use sway_things_ui::{
     open_inward, tabs, tabs_and_pages,
 };
 
-use super::arrange;
 use super::item::{card, content, label, row, section};
 use super::page::{scale, slider};
+use super::{arrange, rows};
 
 fn radios() -> gtk::Box {
     let line = gtk::Box::new(gtk::Orientation::Horizontal, 20);
@@ -460,10 +460,21 @@ pub fn page() -> gtk::Box {
     let content = content();
     content.append(&label("Controls", "st-title"));
     content.append(&section("Choices and fields", &[fields().upcast_ref()]));
+    content.append(&section(
+        "The row of a setting",
+        &[rows::settings().upcast_ref()],
+    ));
+    content.append(&section(
+        "Rows that belong together",
+        &[rows::groups().upcast_ref()],
+    ));
     for part in &arrange::sections() {
         content.append(part);
     }
-    content.append(&section("Bars", &[bars().upcast_ref()]));
+    content.append(&section(
+        "Bars",
+        &[bars().upcast_ref(), rows::inks().upcast_ref()],
+    ));
     content.append(&section("Menus and dialogs", &[opens.upcast_ref()]));
     let details = Folding::new(
         "Details",

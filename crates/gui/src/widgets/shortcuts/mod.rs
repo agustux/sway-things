@@ -50,7 +50,8 @@ use crate::i18n::{Msg, msg, msg_plural, ntrf, tr, trf};
 use crate::model::Model;
 use crate::widgets::dialog::{confirm, window_of};
 use crate::widgets::message;
-use crate::widgets::placeholder::Placeholder;
+use crate::widgets::placeholder;
+use sway_things_ui::Empty;
 use sway_things_ui::ask::Weight;
 
 pub use action_row::ActionRow;
@@ -124,7 +125,7 @@ pub struct ShortcutList {
     /// Its actions; those of the cheat sheet on only while a binding is in effect.
     sheet_actions: gio::SimpleActionGroup,
     lists: gtk::Box,
-    empty: Placeholder,
+    empty: Empty,
     keymap: Rc<Option<GdkKeymap>>,
     /// The rows shown, in order, each with the index of its row in the listing and what it
     /// stands for.
@@ -236,7 +237,7 @@ impl ShortcutList {
         bar.append(&field);
         bar.append(&add);
         bar.append(&more);
-        let empty = Placeholder::new("", "", "");
+        let empty = placeholder::new("", "", "");
         empty.set_visible(false);
         let lists = gtk::Box::new(gtk::Orientation::Vertical, 0);
         let root = gtk::Box::new(gtk::Orientation::Vertical, 0);
@@ -526,7 +527,8 @@ impl ShortcutList {
     fn show_empty(&self, nothing: bool, none_matches: bool) {
         self.empty.set_visible(none_matches);
         if nothing {
-            self.empty.set(
+            placeholder::set(
+                &self.empty,
                 "input-keyboard-symbolic",
                 tr(msg!("No shortcuts yet")),
                 tr(msg!(
@@ -534,7 +536,8 @@ impl ShortcutList {
                 )),
             );
         } else {
-            self.empty.set(
+            placeholder::set(
+                &self.empty,
                 "edit-find-symbolic",
                 tr(msg!("No Shortcuts Found")),
                 tr(msg!(

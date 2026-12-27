@@ -59,30 +59,3 @@ pub fn keys(names: &[&str]) -> gtk::Box {
     }
     keys
 }
-
-/// What stands where there is nothing yet: a large icon, what is missing and what to do about it.
-/// More, such as a button, can be appended. In CSS it is `.st-empty`.
-pub fn empty(icon: &str, title: &str, text: &str) -> gtk::Box {
-    let empty = gtk::Box::builder()
-        .orientation(gtk::Orientation::Vertical)
-        .halign(gtk::Align::Center)
-        .valign(gtk::Align::Center)
-        .build();
-    empty.add_css_class("st-empty");
-    let image = gtk::Image::from_icon_name(icon);
-    image.set_halign(gtk::Align::Center);
-    image.add_css_class("st-empty-icon");
-    empty.append(&image);
-    for (text, class) in [(title, "st-empty-title"), (text, "st-dim")] {
-        let label = gtk::Label::builder()
-            .label(text)
-            .wrap(true)
-            .max_width_chars(WIDE)
-            .justify(gtk::Justification::Center)
-            .build();
-        label.add_css_class(class);
-        empty.append(&label);
-    }
-    appear(&empty);
-    empty
-}

@@ -32,12 +32,16 @@
 //! - [`Scene`]: one page after the other, each of which fades in. [`Pinned`] keeps the head of a page
 //!   in view while the rest scrolls.
 //! - [`Sidebar`]: the pages of the app beside the one that is shown, as icons in a narrow window.
-//! - [`tip`] and [`ask`]: tooltips, keys, empty places, and questions in their own window.
+//! - [`tip`] and [`ask`]: tooltips, keys, and questions in their own window.
 //! - [`TurnButton`]: a button to do something again or to take it back, whose arrow turns.
 //! - [`Reorder`]: rows that are dragged to another place. [`Room`]: the place for one that comes from
 //!   another list.
 //! - [`Disc`]: a short number on a disc, such as that of a display.
-//! - [`Row`]: the row of a setting with its control. [`RowLayout`] is how its parts stand.
+//! - [`Row`]: the row of a setting with its control. [`RowLayout`] is how its parts stand, and
+//!   [`Group`] a row that unfolds those that belong together.
+//! - [`PageHeader`], [`Empty`] and [`NotePlace`]: the title of a page, what it shows without content,
+//!   and the note with _Undo_ over its bottom.
+//! - [`Ink`]: how much ink is left, in its color.
 //! - [`Checklist`]: some of several, in an order of one's own.
 //! - [`Busy`]: the ring of such a wait alone, beside a text.
 //! - [`tokens`] and [`style`]: the colors and sizes of the look, and its stylesheet.
@@ -59,19 +63,24 @@ pub mod date;
 mod detent;
 mod disc;
 mod drain;
+mod empty;
 pub mod field;
 mod folding;
 mod follow;
 pub mod font_picker;
 pub mod glyph;
+mod group;
 mod hsv;
+mod ink;
 pub mod loupe;
 pub mod message;
 pub mod meter;
 pub mod motion;
 pub mod name;
+mod note;
 pub mod number;
 mod outline;
+mod page_header;
 pub mod pages;
 pub mod password;
 mod pinned;
@@ -117,12 +126,17 @@ pub use color_picker::ColorPicker;
 pub use date::DatePicker;
 pub use disc::Disc;
 pub use drain::Drain;
+pub use empty::Empty;
 pub use field::Field;
 pub use folding::Folding;
 pub use font_picker::FontPicker;
 pub use glyph::Glyph;
+pub use group::Group;
+pub use ink::Ink;
 pub use message::Message;
 pub use meter::Meter;
+pub use note::NotePlace;
+pub use page_header::PageHeader;
 pub use pages::Pages;
 pub use password::Password;
 pub use pinned::Pinned;

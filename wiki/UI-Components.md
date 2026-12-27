@@ -32,7 +32,7 @@ The look, with its colors, sizes and components, is in `crates/ui`. The building
 | Status icon | `message::icon`, `message::set_icon` | the sign of a kind alone, centered on its line; decoration unless it gets a tooltip and an accessible label |
 | Badge | `badge::badge` | outline or accent (a hint for the moment, such as what a drop does); an optional icon; attention (warning outline and icon) |
 | Note under a row | a setting row's own note in its text column; a page's notes in `message::notes` below the row | plain secondary text or messages; the row of the notes shows only while they say something |
-| Empty state | `Placeholder::new`, `Placeholder::failed` | a large icon, what is missing and what to do about it, in place of a page's content or of a list; `failed` with the error sign for what can't be read; `set` changes what it says, `add_command` puts a command that helps below it, `replace_in` leaves one that says the same in place |
+| Empty state | `placeholder::new`, `placeholder::failed` | a large icon, what is missing and what to do about it, in place of a page's content or of a list; `failed` with the error sign for what can't be read; `set` changes what it says, `add_command` puts a command that helps below it, `replace_in` leaves one that says the same in place |
 | Framed list | `list::section_list`, `list::section` | regular rows (12 / 16 px), or compact ones (6 / 12 px) with `list::compact` for pickers in dialogs |
 | Leading icon of a row | `list::icon_tile`, `list::tile_with` for a `Glyph` | a 32 px tile with 8 px corners and a 16 px icon; app icons are drawn at 32 px without a tile |
 | ⋮ menu | `menu::Menu` | items with `item`, or own buttons with `add`; `menu::style_item` styles an item of another popover |
@@ -50,7 +50,8 @@ A setting row's reset, _This machine only_ and ⋮ are small flat buttons (squar
 only when they apply; the line is 28 px tall without them, so nothing moves when they fade in (`fades_in`) and the
 control ends at the row's edge.
 
-The page header and footer, setting row, grouped row and slider with its default mark are widgets of their own.
+The page footer is a widget of its own. The title of a page (`PageHeader`), the row of a setting (`Row`) and the row of
+settings that belong together (`Group`) are the library's.
 
 ## Controls that wait
 
@@ -75,6 +76,12 @@ A control changes its shape instead of being swapped for another one. All of the
 
 - **Check box** (`Check`): the tick draws itself and runs out the same way. `Check::alone` has no text beside it, such
   as on the corner of a picture.
+- **The row of a setting** (`Row`): its name with small buttons beside it, what it does, the line of a config file, a
+  note, badges, and its control at the end, below the texts where it is narrow (`RowLayout`). `set_problem` unfolds what
+  went wrong below it.
+- **Settings that belong together** (`Group`): one row with their values, as a text or as samples of their colors. A
+  click unfolds their rows.
+- **Ink** (`Ink`): how much is left, in the color of the ink, lying or standing. One that isn't known is empty.
 - **Radio button** (`Radio`): one of a group, of which exactly one is on. The arrow keys only go from one to the next,
   Space or Enter picks.
 - **Pressed button** (`Toggle`): a picture that stays pressed while it is on, such as _Mute_ beside a volume.
@@ -196,7 +203,8 @@ A control changes its shape instead of being swapped for another one. All of the
   CSS, comments, names, texts, numbers and variables have colors of their own, and the code of a color lies on that
   color. `set_title` says what it is, such as the path of the file. A command (`Language::Command`) has a faint `$`
   before it that isn't copied, wraps if it is long, and colors only its programs, texts and variables.
-- **Nothing here yet** (`tip::empty`): a large icon, what is missing and what to do about it.
+- **Nothing here yet** (`Empty`): a large icon, what is missing and what to do about it. `Empty::failed` has the sign of
+  an error, and `Empty::loading` the ring while something is still read.
 - **Question** (`ask::ask`): in a window of its own, only before something that can't be taken back. The button that
   does it is named after what it does. Its `Weight` says how much it warns: `Plain` (Enter does it), `Careful` (Enter
   cancels) or `Removes` (Enter cancels and the button is red). `ask::choose` has a button for each of several answers,
@@ -218,9 +226,9 @@ a soft surface in the color of its kind. The text keeps the normal color.
 - **Keep or Revert** (`Placement::Banner`, above the page) only if the change could take away what it takes to undo it:
   the screen, the keyboard, the pointer or the bar, also as part of a restore or an import. It asks a question. Nothing
   is saved yet, and without an answer the change goes back.
-- **Undo** (`Placement::Note`, over the bottom of the page) only if one click changed or removed several things, or
-  something that no single control brings back: a palette, a look of the bar, an item of the bar, a page that was reset.
-  It says what happened. All of it is saved already, and without a click it stays.
+- **Undo** (`NotePlace`, over the bottom of the page) only if one click changed or removed several things, or something
+  that no single control brings back: a palette, a look of the bar, an item of the bar, a page that was reset. It says
+  what happened. All of it is saved already, and without a click it stays.
 - **Neither** for everything else: the control itself or its ↺ takes the change back.
 - **Never both:** a note goes when a risky change begins to wait. Until that is decided, what would offer an undo is
   greyed out and says why.

@@ -98,14 +98,6 @@ st-page .st-page-content {
   margin: 28px 0 32px;
 }
 
-st-page-header {
-  margin-bottom: 20px;
-}
-
-st-page-header > .title-1 {
-  font-size: 1.6em;
-}
-
 /* A section of a page: its title folds it (crates/ui/src/folding.rs) */
 st-page st-folding.st-page-section {
   margin-top: 18px;
@@ -192,34 +184,13 @@ st-page .st-about-links button {
   padding: 4px 10px;
 }
 
-/* A group of settings of one directive: a button as wide as the card, then the members' rows,
-   indented */
+/* A group of settings has the space around its rows itself (crates/ui/src/group.rs) */
 st-page list.st-section > row.st-member {
   padding-left: 40px;
 }
 
 st-page list.st-section > row.st-group-item {
   padding: 0;
-}
-
-st-page button.st-group {
-  border-radius: var(--st-card-radius);
-  font-weight: inherit;
-  padding: 12px 16px;
-}
-
-st-page st-unfold .st-member {
-  background-image: linear-gradient(var(--st-line), var(--st-line));
-  background-position: 40px top;
-  background-repeat: no-repeat;
-  background-size: calc(100% - 56px) 1px;
-  padding: 12px 16px 12px 40px;
-  transition: background-color var(--st-found) ease-out;
-}
-
-st-page st-unfold .st-member.st-found {
-  background-color: var(--st-selected);
-  transition: none;
 }
 
 /* What went wrong with a row, below it: the row has the space around it already. */
@@ -476,11 +447,6 @@ st-welcome .st-include-line {
   border: var(--st-border) solid var(--st-edge);
   border-radius: var(--st-control-radius);
   padding: 10px 12px;
-}
-
-/* In place of a page's content or of a list */
-st-placeholder {
-  margin: 24px 0;
 }
 
 /* Bluetooth pairing dialogs: the code to compare or type, and the digits already typed */

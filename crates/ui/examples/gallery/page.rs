@@ -10,12 +10,13 @@ use std::rc::Rc;
 use gtk::prelude::*;
 use gtk::{gdk, glib};
 use sway_things_ui::message::Kind;
-use sway_things_ui::tip::empty;
-use sway_things_ui::{Disc, Field, Message, Search, Slider, Switch, WaitButton, choices};
+use sway_things_ui::{
+    Disc, Empty, Field, Message, PageHeader, Search, Slider, Switch, WaitButton, choices,
+};
 
 use super::Stage;
 use super::find::{name_of, results};
-use super::item::{add_badge, add_message, badge, card, content, folding, label, problem, row};
+use super::item::{add_badge, add_message, badge, card, content, folding, problem, row};
 
 /// A switch the made-up system answers. A second click takes the change back, and the system then
 /// needs a moment to cancel.
@@ -242,7 +243,6 @@ struct Reset {
 impl Reset {
     fn new(stage: &Rc<Stage>) -> Rc<Self> {
         let button = gtk::Button::with_label("Reset Page");
-        button.set_valign(gtk::Align::Start);
         button.set_sensitive(false);
         let reset = Rc::new(Self {
             stage: Rc::clone(stage),
@@ -309,14 +309,9 @@ impl Reset {
     }
 }
 
-fn header(reset: &Reset, title: &str, about: &str) -> gtk::Box {
-    let texts = gtk::Box::new(gtk::Orientation::Vertical, 4);
-    texts.set_hexpand(true);
-    texts.append(&label(title, "st-title"));
-    texts.append(&label(about, "st-dim"));
-    let header = gtk::Box::new(gtk::Orientation::Horizontal, 16);
-    header.append(&texts);
-    header.append(&reset.button);
+fn header(reset: &Reset, title: &str, about: &str) -> PageHeader {
+    let header = PageHeader::new(title, about);
+    header.set_end(&reset.button);
     header
 }
 
@@ -568,11 +563,9 @@ pub fn page(stage: &Rc<Stage>) -> gtk::Box {
         MOUSE,
     );
     let keyboard = switches(stage, "Keyboard", "Keys and layouts", KEYBOARD);
-    let nothing = empty(
-        "applications-graphics-symbolic",
-        "Not part of this sample",
-        "Mouse & Touchpad, Keyboard and Network have rows",
-    );
+    let nothing = Empty::new("applications-graphics-symbolic", "Not part of this sample");
+    let text = "Mouse & Touchpad, Keyboard and Network have rows";
+    nothing.text().set_text(text);
     let pages = gtk::Stack::builder()
         .transition_type(gtk::StackTransitionType::Crossfade)
         .transition_duration(150)

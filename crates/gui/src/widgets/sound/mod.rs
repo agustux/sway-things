@@ -25,7 +25,7 @@ use sway_things_core::i18n::Msg;
 use sway_things_core::sound::{Device, Error, Meter, Snapshot, Sound};
 
 use self::volume::{Kind, VolumeControl};
-use super::Placeholder;
+use super::placeholder;
 use crate::i18n::{msg, tr, trf};
 use crate::style;
 use crate::widgets::list::{heading, hint, list_row, plain_row, row, section};
@@ -630,7 +630,7 @@ impl SoundPage {
         let imp = self.imp();
         let placeholder = match error {
             Error::Unavailable => {
-                let placeholder = Placeholder::new(
+                let placeholder = placeholder::new(
                     "audio-volume-muted-symbolic",
                     tr(msg!("No sound server")),
                     tr(msg!(
@@ -638,14 +638,17 @@ impl SoundPage {
                          PipeWire’s now and at every login. This page updates automatically."
                     )),
                 );
-                placeholder.add_command("systemctl --user enable --now pipewire-pulse.socket");
+                placeholder::add_command(
+                    &placeholder,
+                    "systemctl --user enable --now pipewire-pulse.socket",
+                );
                 placeholder
             }
             Error::Failed(_) => {
-                Placeholder::failed(tr(msg!("Sound can’t be read")), error.text().translated())
+                placeholder::failed(tr(msg!("Sound can’t be read")), error.text().translated())
             }
         };
-        placeholder.replace_in(&imp.missing);
+        placeholder::replace_in(&placeholder, &imp.missing);
         imp.controls.set_visible(false);
         imp.missing.set_visible(true);
     }

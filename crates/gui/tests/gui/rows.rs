@@ -92,14 +92,9 @@ pub(crate) fn check_group_row() -> Outcome {
         group.members().iter().all(|member| member.line().is_none()),
         "a member repeats the line",
     )?;
-    let swatches: Vec<String> = group
-        .swatches()
-        .iter()
-        .map(gtk::gdk::RGBA::to_str)
-        .map(|color| color.to_string())
-        .collect();
+    let swatches: Vec<String> = group.swatches().iter().map(ToString::to_string).collect();
     ensure(
-        swatches.len() == 5 && swatches.last().map(String::as_str) == Some("rgb(59,110,79)"),
+        swatches.len() == 5 && swatches.last().map(String::as_str) == Some("#3b6e4f"),
         &format!("  the swatches are {swatches:?}, the last one the stored #3b6e4f"),
     )?;
 
@@ -111,11 +106,7 @@ pub(crate) fn check_group_row() -> Outcome {
     );
     wait_for_model(&fixture.model)?;
     ensure(
-        group
-            .swatches()
-            .first()
-            .map(|color| color.to_str().to_string())
-            == Some("rgb(16,32,48)".to_owned()),
+        group.swatches().first().map(ToString::to_string).as_deref() == Some("#102030"),
         "  the swatch didn't follow the change",
     )?;
     ensure(

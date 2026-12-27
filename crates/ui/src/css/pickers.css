@@ -413,32 +413,6 @@ tooltip.background > box > .st-tip.st-appear {
   outline-offset: -2px;
 }
 
-/* Where there is nothing yet */
-
-.st-ui .st-empty {
-  border-spacing: 8px;
-  padding: 32px 20px;
-}
-
-.st-ui .st-empty-icon {
-  -gtk-icon-size: 34px;
-  background-color: var(--st-selected);
-  border-radius: 999px;
-  color: var(--st-ink);
-  margin-bottom: 8px;
-  min-height: 76px;
-  min-width: 76px;
-}
-
-.st-ui .st-empty-title {
-  font-size: 1.2em;
-  font-weight: 700;
-}
-
-.st-ui .st-empty.st-appear {
-  animation: st-appear var(--st-move) ease-out;
-}
-
 /* A name that a click turns into a field (src/name.rs) */
 
 .st-ui .st-name-field {

@@ -62,29 +62,13 @@ pub const OWN_PARTS: &[(&str, &str)] = &[
         "the page of the generated config",
     ),
     (
-        "gui::widgets::group_row",
-        "the row of settings that belong together, which unfolds",
-    ),
-    (
         "gui::widgets::layout_list",
         "the keyboard layouts, on `Reorder`",
     ),
     ("gui::widgets::network", "the Network page"),
     (
-        "gui::widgets::note",
-        "the place at the end of a page for the note with Undo",
-    ),
-    (
-        "gui::widgets::page_header",
-        "the title of a page with its buttons",
-    ),
-    (
         "gui::widgets::page_view",
         "a page with its sections and rows",
-    ),
-    (
-        "gui::widgets::placeholder",
-        "what a page shows instead of its rows",
     ),
     ("gui::widgets::power", "the Power & Battery page"),
     (
@@ -92,14 +76,10 @@ pub const OWN_PARTS: &[(&str, &str)] = &[
         "the sample of the lock screen",
     ),
     ("gui::widgets::printers", "the Printers & Scanners page"),
-    (
-        "gui::widgets::printers::supplies",
-        "the ink and toner bars in the color of the ink",
-    ),
     ("gui::widgets::region", "the Region & Time page"),
     (
         "gui::widgets::setting_row",
-        "the row of a setting with its control",
+        "the row of a setting with the control for its value, on `Row`",
     ),
     (
         "gui::widgets::sidebar",

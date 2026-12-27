@@ -5,24 +5,17 @@
 //! other in the sidebar they look different, as in the app.
 
 use gtk::prelude::*;
-use sway_things_ui::{Segments, Switch, WaitButton};
+use sway_things_ui::{PageHeader, Segments, Switch, WaitButton};
 
-use super::item::{add_badge, badge, card, content, label, row, section};
+use super::item::{add_badge, badge, card, content, row, section};
 use super::{controls, page, pickers};
 
 /// What a page of the app says about itself.
 const ABOUT: &str = "What this page changes, in one sentence that is as long as most of them are";
 
-fn header(name: &str) -> gtk::Box {
-    let texts = gtk::Box::new(gtk::Orientation::Vertical, 4);
-    texts.set_hexpand(true);
-    texts.append(&label(name, "st-title"));
-    texts.append(&label(ABOUT, "st-dim"));
-    let reset = gtk::Button::with_label("Reset Page");
-    reset.set_valign(gtk::Align::Start);
-    let header = gtk::Box::new(gtk::Orientation::Horizontal, 16);
-    header.append(&texts);
-    header.append(&reset);
+fn header(name: &str) -> PageHeader {
+    let header = PageHeader::new(name, ABOUT);
+    header.set_end(&gtk::Button::with_label("Reset Page"));
     header
 }
 
