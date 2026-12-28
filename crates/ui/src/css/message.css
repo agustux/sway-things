@@ -173,6 +173,12 @@
   color: var(--st-on-fill);
 }
 
+.st-ui .st-badge.on-picture {
+  background-color: var(--st-overlay);
+  border-color: transparent;
+  margin: 6px;
+}
+
 /* Nothing here, nothing yet, or nothing to be read (src/empty.rs) */
 .st-ui st-empty {
   border-spacing: 14px;

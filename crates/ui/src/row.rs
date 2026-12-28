@@ -4,6 +4,9 @@
 //! The row of a setting: its name with small buttons beside it, what it does, the line of a config
 //! file and a note below, badges, and its control at the end. On a narrow row the control moves
 //! below the texts. What goes wrong unfolds below all of it.
+//!
+//! A thing in a list, such as a device or an app, is a row as well ([`Row::item`]): with its icon
+//! in front, and one line for its name and one for its state, which are cut off instead of wrapped.
 
 use gtk::glib;
 use gtk::prelude::*;
@@ -31,6 +34,10 @@ mod imp {
         pub directive: gtk::Label,
         pub note: gtk::Label,
         pub badges: gtk::Box,
+        /// The labels below each other.
+        pub texts: gtk::Box,
+        /// What stands in front of the texts.
+        pub lead: gtk::Box,
         pub controls: gtk::Box,
         /// The texts beside the controls.
         pub line: gtk::Box,
@@ -47,6 +54,8 @@ mod imp {
                 directive: gtk::Label::default(),
                 note: gtk::Label::default(),
                 badges: gtk::Box::new(gtk::Orientation::Horizontal, 6),
+                texts: gtk::Box::new(gtk::Orientation::Vertical, 3),
+                lead: gtk::Box::new(gtk::Orientation::Horizontal, 12),
                 controls: gtk::Box::new(gtk::Orientation::Horizontal, 12),
                 line: gtk::Box::default(),
                 layout: RowLayout::default(),
@@ -93,18 +102,28 @@ mod imp {
             self.head.append(&self.title);
             self.badges.set_halign(gtk::Align::Start);
             self.controls.set_valign(gtk::Align::Center);
-            let texts = gtk::Box::new(gtk::Orientation::Vertical, 3);
+            let texts = &self.texts;
             texts.set_hexpand(true);
             texts.set_valign(gtk::Align::Center);
             texts.append(&self.head);
             for label in [&self.hint, &self.directive, &self.note] {
-                label.set_visible(false);
+                // Without a text it takes no room, also when it is told later.
+                label
+                    .bind_property("label", label, "visible")
+                    .transform_to(|_, text: String| Some(!text.is_empty()))
+                    .sync_create()
+                    .build();
                 texts.append(label);
             }
             self.badges.set_visible(false);
             texts.append(&self.badges);
             self.line.set_layout_manager(Some(self.layout.clone()));
-            self.line.append(&texts);
+            self.lead.set_valign(gtk::Align::Center);
+            self.lead.set_visible(false);
+            let start = gtk::Box::new(gtk::Orientation::Horizontal, 12);
+            start.append(&self.lead);
+            start.append(texts);
+            self.line.append(&start);
             self.line.append(&self.controls);
             self.line.set_parent(&*row);
             self.problem.set_parent(&*row);
@@ -134,6 +153,35 @@ impl Row {
         let row = Self::default();
         row.title().set_text(title);
         row
+    }
+
+    /// A row for a thing in a list, named `title`. Its texts keep to one line each and are cut off
+    /// on a narrow row, its badges stand beside the name, and its controls never move below.
+    pub fn item(title: &str) -> Self {
+        let row = Self::new(title);
+        let parts = row.imp();
+        for label in [&parts.title, &parts.hint] {
+            label.set_wrap(false);
+            label.set_ellipsize(gtk::pango::EllipsizeMode::End);
+        }
+        parts.head.remove_css_class("st-row-head");
+        parts.texts.remove(&parts.badges);
+        parts.head.append(&parts.badges);
+        parts.layout.set_spacing(12, 8);
+        parts.layout.set_always_beside(true);
+        row
+    }
+
+    /// Puts `part` in front of the texts, such as the icon of a device.
+    pub fn add_lead(&self, part: &impl IsA<gtk::Widget>) {
+        part.set_valign(gtk::Align::Center);
+        self.imp().lead.append(part);
+        self.imp().lead.set_visible(true);
+    }
+
+    /// Adds `line` below the texts, for more than a text says.
+    pub fn add_line(&self, line: &impl IsA<gtk::Widget>) {
+        self.imp().texts.append(line);
     }
 
     /// Its name.
@@ -172,7 +220,8 @@ impl Row {
         self.imp().head.append(button);
     }
 
-    /// Shows `badges` below the texts, in place of those before.
+    /// Shows `badges` below the texts, or beside the name of an [item](Self::item), in place of
+    /// those before.
     pub fn set_badges(&self, badges: &[gtk::Widget]) {
         let place = &self.imp().badges;
         while let Some(old) = place.first_child() {

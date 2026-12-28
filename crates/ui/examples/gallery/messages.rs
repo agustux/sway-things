@@ -8,13 +8,15 @@ use std::rc::Rc;
 
 use gtk::glib;
 use gtk::prelude::*;
+use sway_things_ui::badge::{Look, badge};
 use sway_things_ui::code::Language;
 use sway_things_ui::copy_button::Names;
 use sway_things_ui::message::{Kind, Placement};
 use sway_things_ui::{Code, Empty, Field, Message, Switch};
 
 use super::Stage;
-use super::item::{add_message, badge, card, content, label, row, section};
+
+use super::item::{add_message, card, content, label, row, section};
 
 fn text_of(kind: Kind) -> &'static str {
     match kind {
@@ -153,20 +155,39 @@ fn form(all: &mut Vec<Message>) -> gtk::Box {
     card
 }
 
+/// A badge on a picture, with more text than there is room for.
+fn on_picture() -> gtk::Overlay {
+    let picture = gtk::Box::new(gtk::Orientation::Vertical, 0);
+    picture.add_css_class("picture");
+    picture.add_css_class("st-swatch");
+    let overlay = gtk::Overlay::new();
+    overlay.set_child(Some(&picture));
+    let badge = badge(
+        "Mountains and lakes",
+        Some("view-grid-symbolic"),
+        Look::Picture,
+    );
+    badge.set_valign(gtk::Align::Start);
+    overlay.add_overlay(&badge);
+    overlay
+}
+
 fn badges() -> gtk::Box {
     let line = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+    line.append(&badge("Your config wins", None, Look::Attention));
     line.append(&badge(
-        "dialog-warning-symbolic",
-        "Your config wins",
-        "attention",
-    ));
-    line.append(&badge(
-        "view-refresh-symbolic",
         "Applies after re-login",
-        "",
+        Some("view-refresh-symbolic"),
+        Look::Outline,
     ));
-    line.append(&badge("changes-prevent-symbolic", "Requires SwayFX", ""));
-    line.append(&badge("", "In use", "accent"));
+    line.append(&badge(
+        "Requires SwayFX",
+        Some("changes-prevent-symbolic"),
+        Look::Outline,
+    ));
+    line.append(&badge("Default", None, Look::Outline));
+    line.append(&badge("Drop to group", None, Look::Accent));
+    line.append(&on_picture());
     line
 }
 

@@ -20,22 +20,6 @@ pub fn label(text: &str, class: &str) -> gtk::Label {
     label
 }
 
-/// A badge with an icon and a short text.
-pub fn badge(icon: &str, text: &str, class: &str) -> gtk::Box {
-    let badge = gtk::Box::new(gtk::Orientation::Horizontal, 5);
-    badge.add_css_class("st-badge");
-    if !class.is_empty() {
-        badge.add_css_class(class);
-    }
-    badge.set_halign(gtk::Align::Start);
-    badge.set_valign(gtk::Align::Center);
-    if !icon.is_empty() {
-        badge.append(&gtk::Image::from_icon_name(icon));
-    }
-    badge.append(&gtk::Label::new(Some(text)));
-    badge
-}
-
 /// A row with its texts at the start and its control at the end.
 pub fn row(title: &str, hint: &str, directive: &str, control: &impl IsA<gtk::Widget>) -> gtk::Box {
     let row = Row::new(title);
@@ -46,9 +30,14 @@ pub fn row(title: &str, hint: &str, directive: &str, control: &impl IsA<gtk::Wid
     let name = row.title().upcast_ref();
     widget.update_relation(&[gtk::accessible::Relation::LabelledBy(&[name])]);
     row.controls().append(widget);
+    in_card(&row)
+}
+
+/// `row` as an item of a [`card`].
+pub fn in_card(row: &Row) -> gtk::Box {
     let item = gtk::Box::new(gtk::Orientation::Vertical, 0);
     item.add_css_class("st-item");
-    item.append(&row);
+    item.append(row);
     item
 }
 

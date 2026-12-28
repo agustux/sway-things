@@ -21,7 +21,7 @@ Two other things have the name too: `crates/gui/tests/gui/gallery.rs` builds the
 | --- | --- | --- |
 | Sample page | `page.rs` | Components together, as on a page of the app: a sidebar with a search, waiting controls, a risky change, _Reset Page_ |
 | Sidebar | `sidebar.rs` | The sidebar in a wide window and in one of half a screen, and the page beside it, with samples of real pages |
-| Controls | `controls.rs` | What is picked, typed or dragged, bars, menus and dialogs, details that unfold, icons that change, tabs |
+| Controls | `controls.rs` | What is picked, typed or dragged, the things in a list, bars, menus and dialogs, details that unfold, icons that change, tabs |
 | Controls | `arrange.rs` | On the same page: buttons that do something again or take it back, rows that are dragged, choices with pictures, the device the rows are for |
 | Pickers | `pickers.rs` | Colors, fonts, dates and times, names, shortcuts, pictures, the text of a file, what stands where there is nothing yet |
 | Messages | `messages.rs` | Every kind of message in every placement, and badges |

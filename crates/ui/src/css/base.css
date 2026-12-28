@@ -515,6 +515,12 @@
   padding: 6px;
 }
 
+/* What a row in a list starts with (src/icon_tile.rs) */
+.st-ui .st-icon-tile {
+  background-color: var(--st-control);
+  border-radius: var(--st-control-radius);
+}
+
 /* The row has the space around it already. */
 .st-ui st-row > st-message.at-row .st-frame {
   margin-bottom: 0;

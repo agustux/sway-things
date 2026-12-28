@@ -41,6 +41,8 @@
 //!   [`Group`] a row that unfolds those that belong together.
 //! - [`PageHeader`], [`Empty`] and [`NotePlace`]: the title of a page, what it shows without content,
 //!   and the note with _Undo_ over its bottom.
+//! - [`badge`](badge()): a word or two about the thing it is next to. [`icon_tile`](icon_tile()):
+//!   the icon in front of it.
 //! - [`Ink`]: how much ink is left, in its color.
 //! - [`Checklist`]: some of several, in an order of one's own.
 //! - [`Busy`]: the ring of such a wait alone, beside a text.
@@ -50,6 +52,7 @@
 
 mod appear;
 pub mod ask;
+pub mod badge;
 mod busy;
 mod check;
 mod checklist;
@@ -71,6 +74,7 @@ pub mod font_picker;
 pub mod glyph;
 mod group;
 mod hsv;
+pub mod icon_tile;
 mod ink;
 pub mod loupe;
 pub mod message;
@@ -117,6 +121,7 @@ pub mod wait;
 mod wait_button;
 
 pub use appear::{appear, fades_in, open_inward};
+pub use badge::badge;
 pub use busy::Busy;
 pub use check::Check;
 pub use checklist::Checklist;
@@ -132,6 +137,7 @@ pub use folding::Folding;
 pub use font_picker::FontPicker;
 pub use glyph::Glyph;
 pub use group::Group;
+pub use icon_tile::icon_tile;
 pub use ink::Ink;
 pub use message::Message;
 pub use meter::Meter;

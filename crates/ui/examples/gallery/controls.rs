@@ -465,6 +465,10 @@ pub fn page() -> gtk::Box {
         &[rows::settings().upcast_ref()],
     ));
     content.append(&section(
+        "The things in a list",
+        &[rows::things().upcast_ref()],
+    ));
+    content.append(&section(
         "Rows that belong together",
         &[rows::groups().upcast_ref()],
     ));
