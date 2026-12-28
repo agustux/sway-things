@@ -15,7 +15,7 @@ use crate::style;
 /// `then`, once it is free.
 pub(super) fn name_form(ui: &Rc<Ui>, then: impl Fn(&Rc<Ui>, String) + 'static) -> gtk::Box {
     let entry = gtk::Entry::new();
-    entry.set_placeholder_text(Some(tr(msg!("Name, e.g. Nature"))));
+    entry.set_placeholder_text(Some(tr(msg!("Name, for example Nature"))));
     entry.update_property(&[gtk::accessible::Property::Label(tr(msg!(
         "Name of the collection"
     )))]);

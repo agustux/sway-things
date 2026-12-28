@@ -101,10 +101,10 @@ a look of its own, calm and flat, and takes its accent color from sway. How its 
   the one the app is on) changes size under the pointer with each one, and a change while the button is down would move
   what the pointer is on.
 - **Grouped rows:** settings that are values of one directive (the five colors of `client.focused`) share one row with
-  the group's title (_Focused window_), a compact summary of their values (a swatch per color, else the values), the
-  directive once in monospace (while _Show sway directives_ is on) and a chevron. It starts folded; a click, `Enter` or
-  `Space` unfolds the members' rows, indented below it, which don't repeat the directive. A link to a member unfolds its
-  group first.
+  the group's title (_Focused window_), a compact summary of their values (a swatch per color, else the values, named
+  where they could be mixed up: _Above: 0 px · Below: 4 px_), the directive once in monospace (while _Show sway
+  directives_ is on) and a chevron. It starts folded; a click, `Enter` or `Space` unfolds the members' rows, indented
+  below it, which don't repeat the directive. A link to a member unfolds its group first.
 
 ## Pages
 
@@ -233,20 +233,20 @@ control ends at the row's edge, without room kept free for them.
 | --- | --- | --- | --- |
 | **Reset** | the value is stored in Sway Things | ↺ button | removes the value: back to the value of the user's config where it sets one (tooltip _Use your config's value_, with the other settings of its line, and sent at once), else the default (_Reset to default_); for one device back to the value of all devices of the type; a risky setting goes through the safety net |
 | **This machine only** | the value is stored | computer toggle, pressed for the host overlay; new values of device- and output-bound settings start there | moves the value between `settings.toml` and the host overlay |
-| **Your config wins** | a line of the user's config after our include overrides the stored value | badge marked for attention (warning icon and border) and a ⋮ menu | the menu shows file:line and the line, then _Let my config win_, _Open Config in Editor_, _Copy Line_ |
+| **Your config wins** | a line of the user's config after our include overrides the stored value | badge marked for attention (warning icon and border) and a ⋮ menu | the menu shows file:line and the line, then _Let My Config Win_, _Open Config in Editor_, _Copy Line_ |
 | **Overridden** | a line of the user's config before our include is dead while the value is stored | plain badge and a ⋮ menu | as above |
-| **Needs another setting** | the setting only matters while another one is set (blur passes while blur is on) | the control is disabled, the reason under the line (_Turn on Blur first_) | none; the stored value stays |
+| **Needs another setting** | the setting only matters while another one is set (blur passes while blur is on) | the control is disabled, the reason under the line (_Turn on “Blur” first_), which names a setting that can be found on the page | none; the stored value stays |
 | **Requires SwayFX** / **Requires sway ≥ x.y** | the running compositor lacks the setting | badge with a lock; the control is disabled, with the reason as tooltip | none |
 | **Requires _tool_** | backend tool not installed | page stays visible but disabled, with install commands for zypper / dnf / apt / pacman | (comes with the pages that need backends) |
 | **Managed externally** | something else is in charge (e.g. a custom wallpaper script, file:line) | explanation + handover | Wallpaper: a notice per `exec` line that starts a wallpaper tool, with _Open Config in Editor_; other pages with their backends |
 
-- The ⋮ button appears only on a row with a conflict. _Let my config win_ isn't offered for risky settings; their reset
+- The ⋮ button appears only on a row with a conflict. _Let My Config Win_ isn't offered for risky settings; their reset
   goes through the safety net. _Open Config in Editor_ opens the file at the line in the
   [user's editor](#opening-the-config-in-an-editor).
 - **Reset Page** in the page header removes every stored value of the page at once, and a [note](#notes-with-undo) takes
   it back. Values of risky settings stay: the note names them and says to reset them from their rows, so a page reset
   never needs the safety net. The button is always there and can't be pressed while there is nothing it would remove.
-  What the user's config sets comes back at once, as with _Let my config win_; the wallpaper collections stay. _Undo_
+  What the user's config sets comes back at once, as with _Let My Config Win_; the wallpaper collections stay. _Undo_
   puts every value back into the file it was in, except where the user made another change meanwhile.
 - **Back to the default** on the Wallpaper page: the default (the user's own `bg` line, else none; for one display, the
   wallpaper of all displays) is always the first tile of the pictures, wherever its file lies, and _Use Default_ beside
@@ -290,8 +290,8 @@ line is little to ask for it. On first run (or whenever the line is missing) it 
 - **Where it shows:** the welcome screen takes the place of the page in the content pane; the sidebar stays usable. It
   has a **Copy** button for the line, **Open config in editor** (the [user's editor](#opening-the-config-in-an-editor))
   and _Waiting for the line…_. It closes by itself once the watcher finds the line, and opens the page that was open.
-- **Read-only until enabled**: _Look around first_, or opening a page from the sidebar, dismisses the welcome screen,
-  after which a persistent banner remains above every page, with **Show instructions** to bring the welcome screen back.
+- **Read-only until enabled**: _Look Around First_, or opening a page from the sidebar, dismisses the welcome screen,
+  after which a persistent banner remains above every page, with **Show Instructions** to bring the welcome screen back.
   It shows again at the next start while the line is still missing. All pages show current values (from IPC + parser),
   conflicts and the generated-config preview. Controls are disabled with "Add the include line to change settings". So
   users see what the app would manage before they enable it, and it works as a viewer of their config.
@@ -303,7 +303,7 @@ line is little to ask for it. On first run (or whenever the line is missing) it 
 
   ```text
   ┌ ⓘ Not set up yet. Add one line to your sway config to change settings. ┐
-  │   [Show instructions]                                                   │
+  │   [Show Instructions]                                                   │
   └─────────────────────────────────────────────────────────────────────────┘
   Pointer speed        ──────●────   (disabled)
   pointer_accel 0.30 · from ~/.config/sway/config:120

@@ -44,7 +44,8 @@
     opens, and a new one is named in it with the form of _New Collection…_ (`naming`). Pictures and folders dropped on a
     collection join it.
   - _Options_ of a collection (`options`): when the picture changes, the interval, which is off rather than gone while
-    it doesn't count, and the order. Without a systemd user manager, only _At login_ and _Never_ are there.
+    it doesn't count, and the order. Another unit keeps the time, to the nearest whole number of it. Without a systemd
+    user manager, only _At login_ and _Never_ are there.
   - An open collection (`open`): the name, which a click changes (`Model::rename_collection` stores the settings under
     the new name and points the displays at it, all in one step; that of the photos stays), _Options_, _Add Pictures…_,
     and _Add Folder…_ and _Delete Collection…_ in the ⋮ menu; its folders, each with a button that takes it out, but not
@@ -77,7 +78,7 @@
   XKB rules come from `crates/gui/src/xkb.rs`, read once at startup in `gio::spawn_blocking` while the model loads
   (`xkb::preload`), before the window is built. Below the layouts, a `LayoutList` (a `Reorder` with a row per layout: a
   drag handle, its name, a drop-down of its variants and ✕; Alt+↑/↓ move the focused layout and Delete removes it; the
-  last layout can't be removed) and _Add layout…_, a popover that searches the layouts and variants by name,
+  last layout can't be removed) and _Add Layout…_, a popover that searches the layouts and variants by name,
   description, language and country (exotic ones only in search results). Every change tries the layouts and the
   variants as one change (`Model::try_risky_all`). _Active layout_ lists the layouts sway reports for the keyboard (for
   all keyboards, the first usable one) and switches them (`Model::switch_layout`, only in a session). The keyboard model

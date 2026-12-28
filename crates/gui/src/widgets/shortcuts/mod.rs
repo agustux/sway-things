@@ -931,7 +931,7 @@ fn status_lines(row: &Row, listing: &Listing, keymap: Option<&dyn Keymap>) -> Ve
                 .collect::<Vec<_>>()
                 .join(" + ");
             trf(
-                msg!("Changed here. Your config binds {was} to {command} at {place}"),
+                msg!("Changed here. Your config binds {was} to {command} at {place}."),
                 &[
                     ("was", &was),
                     ("command", &original.command.as_deref().unwrap_or_default()),
@@ -940,7 +940,7 @@ fn status_lines(row: &Row, listing: &Listing, keymap: Option<&dyn Keymap>) -> Ve
             )
         }
         RowKind::Removed { .. } if row.source.origin == Origin::User => trf(
-            msg!("Removed here. Your config binds it at {place}"),
+            msg!("Removed here. Your config binds it at {place}."),
             &[("place", &place)],
         ),
         RowKind::Removed { .. } => tr(msg!(
@@ -949,7 +949,7 @@ fn status_lines(row: &Row, listing: &Listing, keymap: Option<&dyn Keymap>) -> Ve
         .to_owned(),
         RowKind::Group { key } => Group::of(key).map_or_else(String::new, |group| {
             trf(
-                msg!("{group}, switched on below"),
+                msg!("{group}, turned on below"),
                 &[("group", &tr(group.title))],
             )
         }),

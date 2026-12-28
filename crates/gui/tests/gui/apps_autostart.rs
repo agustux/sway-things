@@ -183,7 +183,7 @@ fn check_autostart_details() -> Outcome {
     let dialog = open_details(&window, "swayidle -w")?;
     let shown = texts(dialog.upcast_ref());
     ensure(
-        shown.contains("Switched off") && shown.contains("Sway Things"),
+        shown.contains("Turned off") && shown.contains("Sway Things"),
         &format!("  the details say {shown}"),
     )?;
     let remove = button_with(dialog.upcast_ref(), "Remove")

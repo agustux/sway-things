@@ -37,7 +37,7 @@ click away in the binding's dialog.
     its place, an unbind of the user's removes it, a keycode binding of the same key wins (the keyboard's keymap tells),
     or a `--locked` binding runs only on the lock screen next to one without it;
   - a **lock** when it can't be changed here: a line read after Sway Things' file, a mode whose name can't be written
-    back, keys that need quotes, a key of a media key group (_Part of the volume keys, switched on below._). The keys of
+    back, keys that need quotes, a key of a media key group (_Part of the volume keys, turned on below._). The keys of
     the terminal, the launcher and Screenshots & Clipboard have no lock: they are changed here only;
   - _Removed_ and the keys struck through for a binding of the user's that Sway Things removes;
   - a round **↶ button** (_Back to Your Config's Binding_) on a binding of the user's that Sway Things changed or
@@ -78,7 +78,8 @@ click away in the binding's dialog.
     command, which must start with a command sway knows; a line below the last three before it says what they do or
     need), _Also on the lock screen_ and _The same key in every keyboard layout_. A key that types (a letter, Enter)
     needs Super, Ctrl or Alt; F1, Print and the media keys work alone. AltGr counts as `Mod5`. Why it can't be saved
-    shows in the line below the keys, with an error sign;
+    shows in the line below the keys, with an error sign, once there is something to save: before that only the tooltip
+    of _Save_ says what is missing;
   - _Details_, collapsed: the command (monospace, selectable), its options in words (_also on the lock screen_, _the
     same key in every layout_, _by keycode_, _on release_), _Defined in_ with the file and line and _Open in Editor_,
     and what Sway Things made of it (_Added here_, _Changed here. Your config binds …_, _Removed here_). For a binding

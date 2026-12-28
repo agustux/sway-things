@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-28 13:38+0100\n"
+"POT-Creation-Date: 2026-12-28 14:16+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2829,7 +2829,7 @@ msgstr ""
 #: crates/core/src/doctor/mod.rs
 msgid ""
 "The value stays stored and is a comment in the generated file. It takes "
-"effect on a compositor that supports it; reset the setting to remove it."
+"effect on a compositor that supports it. Reset the setting to remove it."
 msgstr ""
 
 #: crates/core/src/doctor/mod.rs
@@ -2935,7 +2935,7 @@ msgstr ""
 #: crates/core/src/doctor/mod.rs
 #, rust-format
 msgid ""
-"sway --validate rejects {name}; sway reports errors for it at every start."
+"sway --validate rejects {name}, so sway reports errors for it at every start."
 msgstr ""
 
 #: crates/core/src/doctor/mod.rs
@@ -2958,7 +2958,7 @@ msgstr ""
 
 #: crates/core/src/doctor/mod.rs
 msgid ""
-"The installed schema doesn't take this value; it may be older than Sway "
+"The installed schema doesn't take this value. It may be older than Sway "
 "Things expects. Pick another value or reset the setting."
 msgstr ""
 
@@ -3038,13 +3038,13 @@ msgstr ""
 #: crates/core/src/doctor/mod.rs
 #, rust-format
 msgid ""
-"{place}: blocks are nested too deeply; this one was skipped with everything "
-"in it."
+"{place}: blocks are nested too deeply, so this one was skipped with all it "
+"holds."
 msgstr ""
 
 #: crates/core/src/doctor/mod.rs
 #, rust-format
-msgid "{place}: the config is too big; the rest wasn't read."
+msgid "{place}: the config is too big, so the rest wasn't read."
 msgstr ""
 
 #. TRANSLATORS: A status word of `sway-things doctor`, in a column before each finding.
@@ -3277,31 +3277,31 @@ msgstr ""
 
 #: crates/core/src/include/mod.rs
 #, rust-format
-msgid "Sway Things is enabled: {places} includes its files."
+msgid "{places} includes the files of Sway Things."
 msgstr ""
 
 #: crates/core/src/include/mod.rs
 #, rust-format
 msgid ""
-"Sway Things is enabled: {places} includes its files. {count} of your config "
-"lines comes after them and wins where it sets the same thing as Sway Things."
+"{places} includes the files of Sway Things. {count} of your config lines "
+"comes after them and wins where it sets the same thing."
 msgid_plural ""
-"Sway Things is enabled: {places} includes its files. {count} of your config "
-"lines come after them and win where they set the same thing as Sway Things."
+"{places} includes the files of Sway Things. {count} of your config lines "
+"come after them and win where they set the same thing."
 msgstr[0] ""
 msgstr[1] ""
 
 #: crates/core/src/include/mod.rs
 #, rust-format
 msgid ""
-"Not enabled yet: your config includes only some of the Sway Things files "
+"Not set up yet. Your config includes only some of the Sway Things files "
 "({places}). Not included: {missing}. Use this line instead:"
 msgstr ""
 
 #: crates/core/src/include/mod.rs
 #, rust-format
 msgid ""
-"Not enabled yet: Sway Things can't follow part of your config:\n"
+"Not set up yet. Sway Things can't follow part of your config:\n"
 "\n"
 "{lines}\n"
 "\n"
@@ -4227,7 +4227,7 @@ msgstr ""
 msgid "A filter for this printer is missing"
 msgstr ""
 
-#: crates/core/src/printers/mod.rs
+#: crates/core/src/printers/mod.rs crates/gui/src/widgets/apps/autostart.rs
 msgid "Turned off"
 msgstr ""
 
@@ -5272,6 +5272,10 @@ msgid ""
 "stay as they are. swaybar is set up in Sway Things' sway include."
 msgstr ""
 
+#: crates/core/src/registry/bar.rs
+msgid "Set up a bar first"
+msgstr ""
+
 #: crates/core/src/registry/bar.rs crates/core/src/registry/page.rs
 msgid "waybar"
 msgstr ""
@@ -5664,9 +5668,7 @@ msgid "Blur behind the bar"
 msgstr ""
 
 #: crates/core/src/registry/bar.rs
-msgid ""
-"Blurs what shows through a transparent background, not between islands. Only "
-"with the bar above floating windows."
+msgid "Blurs what shows through a transparent background, not between islands"
 msgstr ""
 
 #: crates/core/src/registry/bar.rs crates/core/src/registry/effects.rs
@@ -5679,11 +5681,19 @@ msgid "Margin above"
 msgstr ""
 
 #: crates/core/src/registry/bar.rs
+msgid "Above"
+msgstr ""
+
+#: crates/core/src/registry/bar.rs
 msgid "Margin right"
 msgstr ""
 
 #: crates/core/src/registry/bar.rs
 msgid "Margin below"
+msgstr ""
+
+#: crates/core/src/registry/bar.rs
+msgid "Below"
 msgstr ""
 
 #: crates/core/src/registry/bar.rs
@@ -7330,8 +7340,7 @@ msgid "Display to share"
 msgstr ""
 
 #: crates/core/src/registry/environment/mod.rs
-msgid ""
-"Shared without asking, while the chooser is \"Always share one display\""
+msgid "Shared without asking"
 msgstr ""
 
 #: crates/core/src/registry/environment/mod.rs
@@ -9443,7 +9452,7 @@ msgid "Arrange outputs, resolution, scale and profiles"
 msgstr ""
 
 #: crates/core/src/registry/page.rs
-msgid "Devices, volume and per-application levels"
+msgid "Devices, volume and per-app levels"
 msgstr ""
 
 #: crates/core/src/registry/page.rs
@@ -10089,7 +10098,7 @@ msgid ""
 msgstr ""
 
 #: crates/core/src/registry/value.rs
-msgid "must be a font and size like \"Adwaita Sans 11\", without line breaks"
+msgid "must be a font and size like “Adwaita Sans 11”, without line breaks"
 msgstr ""
 
 #: crates/core/src/registry/value.rs
@@ -10625,6 +10634,10 @@ msgid "Hide borders at the display edge"
 msgstr ""
 
 #: crates/core/src/registry/windows.rs
+msgid "Hide borders"
+msgstr ""
+
+#: crates/core/src/registry/windows.rs
 msgid "edges"
 msgstr ""
 
@@ -10634,6 +10647,10 @@ msgstr ""
 
 #: crates/core/src/registry/windows.rs
 msgid "Hide the title bar of a lone tab"
+msgstr ""
+
+#: crates/core/src/registry/windows.rs
+msgid "Hide lone tabs"
 msgstr ""
 
 #: crates/core/src/registry/windows.rs
@@ -11204,7 +11221,7 @@ msgstr ""
 
 #: crates/core/src/state/mod.rs
 #, rust-format
-msgid "{key} is only set for one display, below display.\"<name>\""
+msgid "{key} is only set for one display, below `display.\"<name>\"`"
 msgstr ""
 
 #: crates/core/src/state/mod.rs
@@ -11274,7 +11291,7 @@ msgstr ""
 
 #: crates/core/src/state/mod.rs
 #, rust-format
-msgid "{key} is set for one display at a time; name it with --device"
+msgid "{key} is set for one display at a time, so name it with --device"
 msgstr ""
 
 #: crates/core/src/state/mod.rs
@@ -11284,7 +11301,7 @@ msgstr ""
 
 #: crates/core/src/state/mod.rs
 #, rust-format
-msgid "{key} is a setting of a collection; name it with --collection"
+msgid "{key} is a setting of a collection, so name it with --collection"
 msgstr ""
 
 #: crates/core/src/state/mod.rs
@@ -11299,7 +11316,7 @@ msgstr ""
 
 #: crates/core/src/state/mod.rs
 #, rust-format
-msgid "{key} is a setting of a workspace; name it with --workspace"
+msgid "{key} is a setting of a workspace, so name it with --workspace"
 msgstr ""
 
 #: crates/core/src/state/mod.rs crates/gui/src/widgets/workspace_gaps.rs
@@ -11314,7 +11331,7 @@ msgstr ""
 
 #: crates/core/src/state/mod.rs
 #, rust-format
-msgid "{key} is a setting of an app; name it with --app"
+msgid "{key} is a setting of an app, so name it with --app"
 msgstr ""
 
 #: crates/core/src/state/mod.rs crates/gui/src/widgets/app_picker.rs
@@ -11335,7 +11352,7 @@ msgstr ""
 #: crates/core/src/state/mod.rs
 #, rust-format
 msgid ""
-"the file is of version {version}, which this Sway Things doesn't know; "
+"the file is of version {version}, which this Sway Things doesn't know, so "
 "update Sway Things to import it"
 msgstr ""
 
@@ -12169,7 +12186,13 @@ msgstr ""
 
 #: crates/core/src/view.rs
 #, rust-format
-msgid "Turn on {title} first"
+msgid "Turn on “{title}” first"
+msgstr ""
+
+#. TRANSLATORS: The name of a choice in a sentence, in quotes.
+#: crates/core/src/view.rs
+#, rust-format
+msgid "“{choice}”"
 msgstr ""
 
 #. TRANSLATORS: Two choices of a setting, or a list of them and one more.
@@ -12180,22 +12203,22 @@ msgstr ""
 
 #: crates/core/src/view.rs
 #, rust-format
-msgid "Only when {title} isn't {choices}"
+msgid "Only when “{title}” isn't {choices}"
 msgstr ""
 
 #: crates/core/src/view.rs
 #, rust-format
-msgid "Only with {title}: {choices}"
+msgid "Only with “{title}” set to {choices}"
 msgstr ""
 
 #: crates/core/src/view.rs
 #, rust-format
-msgid "Only with {title} above {limit}"
+msgid "Only with “{title}” above {limit}"
 msgstr ""
 
 #: crates/core/src/view.rs
 #, rust-format
-msgid "Only with {title} set"
+msgid "Only with “{title}” set"
 msgstr ""
 
 #: crates/core/src/wallpaper/cycle.rs
@@ -12422,7 +12445,7 @@ msgid "Apps with open windows"
 msgstr ""
 
 #: crates/gui/src/widgets/app_picker.rs
-msgid "app_id or class, e.g. foot"
+msgid "app_id or class, for example foot"
 msgstr ""
 
 #: crates/gui/src/widgets/app_picker.rs
@@ -12497,10 +12520,6 @@ msgid "Starts at login"
 msgstr ""
 
 #: crates/gui/src/widgets/apps/autostart.rs
-msgid "Switched off"
-msgstr ""
-
-#: crates/gui/src/widgets/apps/autostart.rs
 msgid "Not installed, so it doesn't start"
 msgstr ""
 
@@ -12571,7 +12590,7 @@ msgid ""
 msgstr ""
 
 #: crates/gui/src/widgets/apps/autostart.rs
-msgid "Switched off here"
+msgid "Turned off here"
 msgstr ""
 
 #: crates/gui/src/widgets/apps/autostart.rs
@@ -12936,14 +12955,14 @@ msgstr ""
 
 #: crates/gui/src/widgets/bar/backend.rs
 msgid ""
-"Waybar isn't installed yet: install the waybar package. Until then, the bar "
-"can't start; everything set here stays saved."
+"Waybar isn't installed yet. Install the waybar package, because the bar "
+"can't start until then. Everything set here stays saved."
 msgstr ""
 
 #: crates/gui/src/widgets/bar/backend.rs
 msgid ""
 "Waybar shows your items, look and placement. Sway Things starts it with its "
-"own files; your own Waybar config stays as it is."
+"own files. Your own Waybar config stays as it is."
 msgstr ""
 
 #: crates/gui/src/widgets/bar/backend.rs
@@ -13556,7 +13575,7 @@ msgstr ""
 
 #: crates/gui/src/widgets/bar/preview.rs
 #, rust-format
-msgid "{item}: {value}. Opens its settings"
+msgid "{item}: {value}. Opens its settings."
 msgstr ""
 
 #: crates/gui/src/widgets/bar/preview.rs
@@ -15278,7 +15297,9 @@ msgid ""
 msgstr ""
 
 #: crates/gui/src/widgets/environment/portals.rs
-msgid "Switch On"
+#: crates/gui/src/widgets/network/actions.rs
+#: crates/gui/src/widgets/network/mod.rs
+msgid "Turn On"
 msgstr ""
 
 #: crates/gui/src/widgets/environment/portals.rs
@@ -15487,7 +15508,7 @@ msgstr ""
 
 #: crates/gui/src/widgets/group_row.rs
 #, rust-format
-msgid "{setting} {value}"
+msgid "{setting}: {value}"
 msgstr ""
 
 #: crates/gui/src/widgets/keyboard.rs
@@ -15543,7 +15564,7 @@ msgid "{layout}, layout {position} of {count}"
 msgstr ""
 
 #: crates/gui/src/widgets/layout_list.rs
-msgid "Add layout…"
+msgid "Add Layout…"
 msgstr ""
 
 #: crates/gui/src/widgets/layout_list.rs
@@ -15686,11 +15707,6 @@ msgstr ""
 #: crates/gui/src/widgets/network/actions.rs
 #: crates/gui/src/widgets/shortcuts/gesture_dialog.rs
 msgid "Type"
-msgstr ""
-
-#: crates/gui/src/widgets/network/actions.rs
-#: crates/gui/src/widgets/network/mod.rs
-msgid "Turn On"
 msgstr ""
 
 #: crates/gui/src/widgets/network/actions.rs
@@ -16900,7 +16916,7 @@ msgstr ""
 msgid "Regenerate"
 msgstr ""
 
-#: crates/gui/src/widgets/page_view/checkup.rs
+#: crates/gui/src/widgets/page_view/checkup.rs crates/gui/src/window.rs
 msgid "Show Instructions"
 msgstr ""
 
@@ -18274,7 +18290,7 @@ msgid "{title}: your config sets this too"
 msgstr ""
 
 #: crates/gui/src/widgets/setting_row/indicators.rs
-msgid "Let my config win"
+msgid "Let My Config Win"
 msgstr ""
 
 #: crates/gui/src/widgets/setting_row/indicators.rs
@@ -18698,12 +18714,12 @@ msgstr ""
 
 #: crates/gui/src/widgets/shortcuts/mod.rs
 #, rust-format
-msgid "Changed here. Your config binds {was} to {command} at {place}"
+msgid "Changed here. Your config binds {was} to {command} at {place}."
 msgstr ""
 
 #: crates/gui/src/widgets/shortcuts/mod.rs
 #, rust-format
-msgid "Removed here. Your config binds it at {place}"
+msgid "Removed here. Your config binds it at {place}."
 msgstr ""
 
 #: crates/gui/src/widgets/shortcuts/mod.rs
@@ -18712,7 +18728,7 @@ msgstr ""
 
 #: crates/gui/src/widgets/shortcuts/mod.rs
 #, rust-format
-msgid "{group}, switched on below"
+msgid "{group}, turned on below"
 msgstr ""
 
 #: crates/gui/src/widgets/shortcuts/mod.rs
@@ -19332,7 +19348,7 @@ msgid "Default · sway draws no wallpaper, so the display stays black"
 msgstr ""
 
 #: crates/gui/src/widgets/wallpaper/naming.rs
-msgid "Name, e.g. Nature"
+msgid "Name, for example Nature"
 msgstr ""
 
 #: crates/gui/src/widgets/wallpaper/naming.rs
@@ -19693,7 +19709,7 @@ msgid ""
 msgstr ""
 
 #: crates/gui/src/widgets/welcome.rs
-msgid "Look around first"
+msgid "Look Around First"
 msgstr ""
 
 #: crates/gui/src/widgets/welcome.rs
@@ -19701,7 +19717,7 @@ msgid "Welcome to Sway Things"
 msgstr ""
 
 #: crates/gui/src/widgets/welcome.rs
-msgid "Sway Things isn't enabled yet"
+msgid "Sway Things isn't set up yet"
 msgstr ""
 
 #: crates/gui/src/widgets/window_presets.rs
@@ -19935,10 +19951,6 @@ msgstr ""
 
 #: crates/gui/src/window.rs
 msgid "Not set up yet. Add one line to your sway config to change settings."
-msgstr ""
-
-#: crates/gui/src/window.rs
-msgid "Show instructions"
 msgstr ""
 
 #: crates/gui/src/window.rs

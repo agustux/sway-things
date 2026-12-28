@@ -81,8 +81,8 @@ A control changes its shape instead of being swapped for another one. All of the
   note, badges, and its control at the end, below the texts where it is narrow (`RowLayout`). `set_problem` unfolds what
   went wrong below it. `Row::item` is the row of a thing in a list: its name and its state stay on a line each, its
   controls stay beside them, and `add_lead` puts its icon in front.
-- **Settings that belong together** (`Group`): one row with their values, as a text or as samples of their colors. A
-  click unfolds their rows.
+- **Settings that belong together** (`Group`): one row with their values, as a text or as samples of their colors. The
+  text wraps where there is no room. A click unfolds their rows.
 - **Ink** (`Ink`): how much is left, in the color of the ink, lying or standing. One that isn't known is empty.
 - **Radio button** (`Radio`): one of a group, of which exactly one is on. The arrow keys only go from one to the next,
   Space or Enter picks.

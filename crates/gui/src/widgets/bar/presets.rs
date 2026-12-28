@@ -76,6 +76,7 @@ impl Presets {
         title.set_xalign(0.0);
         title.add_css_class("heading");
         root.append(&title);
+        root.append(&super::reason(ctx, keys::THEME));
         let flow = gtk::FlowBox::new();
         flow.set_selection_mode(gtk::SelectionMode::None);
         flow.set_homogeneous(true);

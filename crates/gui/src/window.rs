@@ -408,7 +408,7 @@ impl Window {
             imp.banners.status.set_text(tr(msg!(
                 "Not set up yet. Add one line to your sway config to change settings."
             )));
-            imp.status_button.set_label(tr(msg!("Show instructions")));
+            imp.status_button.set_label(tr(msg!("Show Instructions")));
             imp.banners.status.set_open(true);
         } else {
             imp.banners.status.set_open(false);

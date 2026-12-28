@@ -11,7 +11,7 @@
 //!    Configuration_ (`environment.portal_config`) where the user has none of their own, else
 //!    _Open in Editor_ and the lines to copy.
 //! 3. **Session variables:** `WAYLAND_DISPLAY` and `XDG_CURRENT_DESKTOP` in the user manager;
-//!    _Switch On_ for `environment.pass_session_variables`.
+//!    _Turn On_ for `environment.pass_session_variables`.
 //! 4. **Running:** a portal on the session bus.
 //!
 //! The check runs when the row is made, after each change of the settings, and on _Check
@@ -367,7 +367,7 @@ fn session_variables(model: &Model, check: &Check, writable: bool) -> gtk::Widge
                 );
                 parts.push(set_button(
                     model,
-                    tr(msg!("Switch On")),
+                    tr(msg!("Turn On")),
                     PASS_SESSION_VARIABLES,
                     true,
                     writable,

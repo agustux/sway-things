@@ -654,6 +654,7 @@ pub(super) fn settings() -> Vec<Setting> {
             .section(msg!("Borders"))
             .group("windows.edge_borders", msg!("Edge borders"))
             .title(msg!("Hide borders at the display edge"))
+            .short(msg!("Hide borders"))
             .keywords(&[msg!("edges"), msg!("hide_edge_borders")])
             .sway(
                 Directive::top("hide_edge_borders"),
@@ -666,6 +667,7 @@ pub(super) fn settings() -> Vec<Setting> {
             .section(msg!("Borders"))
             .group("windows.edge_borders", msg!("Edge borders"))
             .title(msg!("Hide the title bar of a lone tab"))
+            .short(msg!("Hide lone tabs"))
             .subtitle(msg!(
                 "A tabbed or stacked container with one window shows no title bar"
             ))
@@ -891,6 +893,7 @@ pub(super) fn settings() -> Vec<Setting> {
             .group("windows.titlebar.padding", msg!("Title bar padding"))
             .unit(super::Unit::Pixels)
             .title(msg!("Title bar padding, left and right"))
+            .short(msg!("Left and right"))
             .subtitle(msg!("In pixels, at least the title bar border"))
             .slider(0.0, 20.0, 1.0)
             .keywords(&[msg!("title"), msg!("spacing")])
@@ -906,6 +909,7 @@ pub(super) fn settings() -> Vec<Setting> {
             .group("windows.titlebar.padding", msg!("Title bar padding"))
             .unit(super::Unit::Pixels)
             .title(msg!("Title bar padding, top and bottom"))
+            .short(msg!("Top and bottom"))
             .subtitle(msg!("In pixels, at least the title bar border"))
             .slider(0.0, 20.0, 1.0)
             .keywords(&[msg!("title"), msg!("spacing"), msg!("height")])

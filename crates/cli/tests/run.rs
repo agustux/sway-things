@@ -332,7 +332,7 @@ fn the_settings_of_a_collection_are_named_with_collection() {
     assert_eq!(ran.exit, Exit::Usage, "{ran:?}");
     assert_eq!(
         ran.err,
-        "error: collection.order is a setting of a collection; name it with --collection\n"
+        "error: collection.order is a setting of a collection, so name it with --collection\n"
     );
 }
 
@@ -909,7 +909,7 @@ fn doctor_reports_a_setup_that_works() {
              \n\
              Sway config\n  \
              ok       Main config: {config} (loaded by the running sway)\n  \
-             ok       Sway Things is enabled: {config}:1 includes its files.\n\
+             ok       {config}:1 includes the files of Sway Things.\n\
              \n\
              Settings files\n  \
              ok       The settings files load without problems (1 stored value).\n\
@@ -1115,7 +1115,7 @@ fn doctor_reports_the_settings_files_and_rejected_files() {
     );
     assert!(
         ran.out.contains(
-            "  problem  sway --validate rejects 30-appearance.conf; sway reports errors for it \
+            "  problem  sway --validate rejects 30-appearance.conf, so sway reports errors for it \
              at every start.\n             line 3: no (from windows.gaps.inner)\n"
         ),
         "{}",

@@ -30,7 +30,7 @@ What only changes how things are stored, such as the name of a wallpaper collect
 - **A failed command changes nothing:** the state is as before, and commands of the same directive that were already
   sent are undone with the previous values.
 - **Reset** of one setting (`Applier::reset_to_config`, for the row's ↺ and `sway-things reset`) works like a page
-  reset: where a line of the user's config sets the value, it wins as _Let my config win_ makes it (all settings of the
+  reset: where a line of the user's config sets the value, it wins as _Let My Config Win_ makes it (all settings of the
   directive at once, the user's value sent at once), under the same conditions; for one device or output also only while
   nothing is stored for all of them, whose value applies then. Else it removes the stored value and sends sway's default
   (for one device: the value of its type). A reload of sway wouldn't do: `gaps inner 8` in the config sets only the gaps
@@ -38,7 +38,7 @@ What only changes how things are stored, such as the name of a wallpaper collect
 - **A page reset** (`Applier::reset_page`, taken back by `Applier::put_back` with what `PageReset::plan` listed before)
   resets every stored value of the page, as `PageReset::plan` lists them, except the risky ones, which only the safety
   net changes, and the wallpaper collections, which the user made rather than set. Where a line of the user's config
-  sets a value, the page reset lets it win as _Let my config win_ does (all settings of the directive at once, the
+  sets a value, the page reset lets it win as _Let My Config Win_ does (all settings of the directive at once, the
   user's value sent at once), unless a setting of the directive is risky or on another page, or kanshi sets up the
   display; else it resets the value, which sends sway's default. While kanshi sets up the displays, a reset of Displays
   also forgets the profile of the displays connected. The app's confirmation counts from the same plan.

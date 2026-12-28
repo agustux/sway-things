@@ -533,9 +533,7 @@ pub(super) fn settings() -> Vec<Setting> {
         Setting::text(SCREENCAST_OUTPUT, Page::Environment, "")
             .section(PORTALS)
             .title(msg!("Display to share"))
-            .subtitle(msg!(
-                "Shared without asking, while the chooser is \"Always share one display\""
-            ))
+            .subtitle(msg!("Shared without asking"))
             .depends_on(SCREENCAST_CHOOSER, When::OneOf(&["output"]))
             .check_text(check_output)
             .apply(Apply::ToolReload)

@@ -413,7 +413,7 @@ impl ValueError {
             )
             .into(),
             Self::NotAFont => {
-                msg!("must be a font and size like \"Adwaita Sans 11\", without line breaks").into()
+                msg!("must be a font and size like “Adwaita Sans 11”, without line breaks").into()
             }
             Self::NotACollectionName => msg!(
                 "a collection name has 1 to 64 characters, no line breaks and no spaces at \

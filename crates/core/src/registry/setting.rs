@@ -236,6 +236,7 @@ pub struct Setting {
     key: &'static str,
     kind: Kind,
     title: Msg,
+    short: Option<Msg>,
     subtitle: Option<Msg>,
     keywords: &'static [Msg],
     page: Page,
@@ -247,6 +248,7 @@ pub struct Setting {
     apply: Apply,
     requirements: Requirements,
     dependency: Option<Dependency>,
+    first: Option<(&'static str, Msg)>,
     sway: Option<SwayMapping>,
     clears_first: Option<&'static str>,
     open_instance: Option<RenderFn>,
@@ -286,6 +288,7 @@ impl Setting {
             key,
             kind,
             title: Msg::new(""),
+            short: None,
             subtitle: None,
             keywords: &[],
             page,
@@ -301,6 +304,7 @@ impl Setting {
                 tools: &[],
             },
             dependency: None,
+            first: None,
             sway: None,
             clears_first: None,
             open_instance: None,
@@ -443,6 +447,11 @@ impl Setting {
     /// The title of the row.
     pub fn title(&self) -> Msg {
         self.title
+    }
+
+    /// What it is called beside the title of its group ([`SettingBuilder::short`]).
+    pub fn short(&self) -> Option<Msg> {
+        self.short
     }
 
     /// The explanation under the title.
@@ -603,6 +612,12 @@ impl Setting {
         self.dependency
     }
 
+    /// What the settings that depend on this one say while it is the choice with this id
+    /// ([`SettingBuilder::first`]).
+    pub fn first(&self) -> Option<(&'static str, Msg)> {
+        self.first
+    }
+
     /// Whether a new value goes to the host overlay even where the [scope](Setting::scope) would
     /// share it: the value names something of this machine, like an output.
     pub fn host_by_default(&self) -> bool {
@@ -676,6 +691,13 @@ impl SettingBuilder {
     /// Sets the title of the row: American English, marked with [`msg!`](crate::msg).
     pub fn title(mut self, title: Msg) -> Self {
         self.0.title = title;
+        self
+    }
+
+    /// Names the value in the summary of its [group](SettingBuilder::group), where the title says
+    /// more than is needed beside the group's: “Above” for “Margin above” in “Margins”.
+    pub fn short(mut self, short: Msg) -> Self {
+        self.0.short = Some(short);
         self
     }
 
@@ -754,6 +776,14 @@ impl SettingBuilder {
     /// stored and generated.
     pub fn depends_on(mut self, key: &'static str, when: When) -> Self {
         self.0.dependency = Some(Dependency { key, when });
+        self
+    }
+
+    /// Has the settings that depend on this one say `first` while it is the choice `id`, where
+    /// the page shows it in words of its own: without a bar there is no row “Bar program” to
+    /// find, only the button that sets one up.
+    pub fn first(mut self, id: &'static str, first: Msg) -> Self {
+        self.0.first = Some((id, first));
         self
     }
 

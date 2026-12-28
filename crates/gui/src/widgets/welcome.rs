@@ -3,7 +3,7 @@
 
 //! The welcome screen while Sway Things is read-only: why, the one line to add with a copy
 //! button, a button that opens the config in the user's editor (`app.editor_command`), and that
-//! it waits for the line. "Look around first" lets the user browse the pages read-only.
+//! it waits for the line. "Look Around First" lets the user browse the pages read-only.
 //!
 //! The texts come from the core's [`IncludeStatus`], so the app and the command line say the
 //! same: the line is missing, it covers only some of the files, or it may be in a part of the
@@ -170,7 +170,7 @@ impl Welcome {
         note.add_css_class(style::DIM);
         content.append(&note);
 
-        imp.look_around.set_label(tr(msg!("Look around first")));
+        imp.look_around.set_label(tr(msg!("Look Around First")));
         imp.look_around.set_halign(gtk::Align::Start);
         imp.look_around.connect_clicked(glib::clone!(
             #[weak(rename_to = welcome)]
@@ -195,7 +195,7 @@ impl Welcome {
         let imp = self.imp();
         let title = match status.inclusion() {
             Inclusion::Missing => tr(msg!("Welcome to Sway Things")),
-            _ => tr(msg!("Sway Things isn't enabled yet")),
+            _ => tr(msg!("Sway Things isn't set up yet")),
         };
         if let Some(label) = imp.title.get() {
             label.set_text(title);
@@ -234,7 +234,7 @@ impl Welcome {
         self.imp().line.text().to_string()
     }
 
-    /// The button that opens the config, the one that copies the line, and "Look around first".
+    /// The button that opens the config, the one that copies the line, and "Look Around First".
     pub fn buttons(&self) -> [gtk::Button; 3] {
         let imp = self.imp();
         [imp.open.clone(), imp.copy.clone(), imp.look_around.clone()]

@@ -31,7 +31,7 @@ pub(crate) fn check_read_only_screens(
     (welcome, banner)
 }
 
-/// Without the include line the window opens on the welcome screen; "Look around first" and
+/// Without the include line the window opens on the welcome screen; "Look Around First" and
 /// opening a page lead to the pages with the banner, whose button leads back.
 pub(crate) fn check_welcome() -> Outcome {
     let fixture = fixture(SWAYFX, STORED, USERS, false)?;
@@ -56,13 +56,13 @@ pub(crate) fn check_welcome() -> Outcome {
     let [_, _, look_around] = window.welcome().buttons();
     ensure(
         look_around.is_focusable(),
-        "\"Look around first\" can't take the focus",
+        "\"Look Around First\" can't take the focus",
     )?;
     look_around.emit_clicked();
     settle(&window)?;
     ensure(
         !window.is_welcome_shown(),
-        "\"Look around first\" didn't leave the welcome screen",
+        "\"Look Around First\" didn't leave the welcome screen",
     )?;
     ensure(
         !window.welcome().is_waiting(),
@@ -82,7 +82,7 @@ pub(crate) fn check_welcome() -> Outcome {
     settle(&window)?;
     ensure(
         window.is_welcome_shown(),
-        "\"Show instructions\" didn't bring back the welcome screen",
+        "\"Show Instructions\" didn't bring back the welcome screen",
     )?;
     ensure(
         window.welcome().is_waiting(),

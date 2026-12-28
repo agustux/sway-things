@@ -383,6 +383,13 @@ pub(crate) fn check_shortcut_editor() -> Outcome {
         "  a binding without keys can be saved",
     )?;
     new.set_keys("$mod+g");
+    new.set_run("");
+    ensure(
+        new.error().is_none()
+            && !new.save_button().is_sensitive()
+            && new.save_button().tooltip_text().is_some(),
+        &format!("  before a command was typed, it says {:?}", new.error()),
+    )?;
     new.set_run("foot -e htop");
     ensure(
         new.save_button().is_sensitive(),

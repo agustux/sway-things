@@ -962,6 +962,8 @@ impl Editor {
                 };
                 (status, blocked)
             }
+            // Nothing entered yet is no mistake: Save stays off, and its tooltip says why.
+            Err(_) if self.action.is_empty() => (None, false),
             Err(error) => (Some((Status::Error, error.clone())), false),
         };
         self.set_status(status);
@@ -974,6 +976,8 @@ impl Editor {
             .is_some_and(|status| status.is_active());
         self.save
             .set_sensitive(line.is_ok() && !blocked && writable && !capturing);
+        self.save
+            .set_tooltip_text(line.as_ref().err().map(String::as_str));
         self.remove.set_sensitive(writable);
         self.restore.set_sensitive(writable);
         self.to_code.set_visible(

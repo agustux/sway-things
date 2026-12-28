@@ -447,7 +447,7 @@ impl GestureDialog {
         let edited = editing.row.as_ref().map(|(index, _)| *index);
         drop(editing);
         let status = match &line {
-            // Nothing typed yet is no mistake: Save just stays off.
+            // Nothing entered yet is no mistake: Save stays off, and its tooltip says why.
             Err(_) if self.action.is_empty() => None,
             Err(error) => Some(error.clone()),
             Ok(line) => model
@@ -458,6 +458,8 @@ impl GestureDialog {
             .set_text(status.as_deref().unwrap_or_default());
         self.status.set_visible(status.is_some());
         self.save.set_sensitive(line.is_ok());
+        self.save
+            .set_tooltip_text(line.as_ref().err().map(String::as_str));
     }
 
     /// Saves the gesture and closes the dialog.

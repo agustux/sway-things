@@ -153,9 +153,13 @@ pub fn groups() -> gtk::Box {
     colors.set_colors(&samples.map(|color| (color, color.to_string())));
     let theme = Group::new("Cursor theme", &["Theme", "Size"].map(member));
     theme.set_values("Default · 24 px");
+    // Values in the same unit have their names, and wrap where there is no room.
+    let margins = Group::new("Margins", &["Top", "Sides", "Bottom"].map(member));
+    margins.set_values("Top: 0 px · Sides: 8 px · Bottom: 0 px");
     let card = card(&[]);
     card.append(&colors);
     card.append(&theme);
+    card.append(&margins);
     card
 }
 

@@ -140,7 +140,7 @@
   instead of the page: the core's explanation of the status (`IncludeStatus::explanation`, without the line), the line
   with a copy button, a button that opens the config in the user's editor (`editor::open`, see
   [Editor](Reading-Sway.md#editor); the default application only when no editor is found) and a spinner while it waits.
-  _Look around first_ or opening a page leaves it for the pages, with a banner above them that leads back. The window
+  _Look Around First_ or opening a page leaves it for the pages, with a banner above them that leads back. The window
   follows the model's `changed` signal, so the welcome screen and the banner go away as soon as the watcher finds the
   line. Once active, a banner tells how many of the user's lines come after the include, until dismissed. The messages
   above the page are in `widgets/banners.rs`, the notes with _Undo_ over its bottom in `widgets/note.rs`: each

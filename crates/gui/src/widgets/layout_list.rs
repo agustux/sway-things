@@ -3,7 +3,7 @@
 
 //! The keyboard layouts of the Keyboard page, below the row of the layouts setting: a row per
 //! layout with its variant, reordered by drag and drop or with Alt+↑ and Alt+↓, removed with ✕
-//! or Delete, and _Add layout…_, a popover that searches the layouts and variants of the XKB
+//! or Delete, and _Add Layout…_, a popover that searches the layouts and variants of the XKB
 //! rules.
 //!
 //! The layouts and the variants are two settings. Every change tries both as one change through
@@ -152,7 +152,7 @@ impl LayoutList {
         rows.filter_map(Result::ok).collect()
     }
 
-    /// The _Add layout…_ button.
+    /// The _Add Layout…_ button.
     pub fn add_button(&self) -> &gtk::MenuButton {
         &self.imp().add
     }
@@ -395,11 +395,11 @@ impl LayoutList {
         item.add_controller(keys);
     }
 
-    /// _Add layout…_ and its popover: a search entry over the results, which show the layouts,
+    /// _Add Layout…_ and its popover: a search entry over the results, which show the layouts,
     /// and while searching the layouts and variants that match.
     fn build_add(&self) {
         let imp = self.imp();
-        imp.add.set_label(tr(msg!("Add layout…")));
+        imp.add.set_label(tr(msg!("Add Layout…")));
         imp.add.set_halign(gtk::Align::Start);
         imp.add.set_always_show_arrow(false);
 

@@ -90,7 +90,7 @@ pub enum Locked {
     /// The running compositor doesn't support the setting.
     Unsupported(Unmet),
     /// The setting only matters while another one is set differently; the text says which
-    /// ("Turn on Blur first").
+    /// ("Turn on “Blur” first").
     Needs(Text),
 }
 
@@ -324,13 +324,23 @@ fn unmet_dependency(
 ) -> Option<Locked> {
     let dependency = setting.dependency()?;
     let other = state.registry().get(dependency.key)?;
-    let value = SettingView::build(other, device, state, status, compositor, known, desktop).value;
+    let view = SettingView::build(other, device, state, status, compositor, known, desktop);
+    // The setting it depends on needs another one itself: that one comes first.
+    if let Some(Locked::Needs(text)) = view.locked {
+        return Some(Locked::Needs(text));
+    }
+    let value = view.value;
     if dependency.when.holds(&value) {
         return None;
     }
+    if let (Some((id, first)), Value::Choice(choice)) = (other.first(), &value) {
+        if choice == id {
+            return Some(Locked::Needs(first.into()));
+        }
+    }
     let title = other.title();
     let text = match dependency.when {
-        When::On => Text::new(msg!("Turn on {title} first")).text("title", title),
+        When::On => Text::new(msg!("Turn on “{title}” first")).text("title", title),
         When::OneOf(ids) | When::NoneOf(ids) => {
             let labels: Vec<Text> = match other.kind() {
                 Kind::Choice { choices, .. } => choices
@@ -342,6 +352,8 @@ fn unmet_dependency(
             };
             let choices = labels
                 .into_iter()
+                // TRANSLATORS: The name of a choice in a sentence, in quotes.
+                .map(|label| Text::new(msg!("“{choice}”")).text("choice", label))
                 .reduce(|first, second| {
                     // TRANSLATORS: Two choices of a setting, or a list of them and one more.
                     Text::new(msg!("{first} or {second}"))
@@ -350,18 +362,18 @@ fn unmet_dependency(
                 })
                 .unwrap_or_else(|| Text::data(""));
             let message = if matches!(dependency.when, When::NoneOf(_)) {
-                msg!("Only when {title} isn't {choices}")
+                msg!("Only when “{title}” isn't {choices}")
             } else {
-                msg!("Only with {title}: {choices}")
+                msg!("Only with “{title}” set to {choices}")
             };
             Text::new(message)
                 .text("title", title)
                 .text("choices", choices)
         }
-        When::Above(limit) => Text::new(msg!("Only with {title} above {limit}"))
+        When::Above(limit) => Text::new(msg!("Only with “{title}” above {limit}"))
             .text("title", title)
             .arg("limit", limit),
-        When::Set => Text::new(msg!("Only with {title} set")).text("title", title),
+        When::Set => Text::new(msg!("Only with “{title}” set")).text("title", title),
     };
     Some(Locked::Needs(text))
 }
@@ -708,7 +720,10 @@ mod tests {
             view(&empty, width, None, &users)
                 .locked
                 .map(|locked| locked.text().english()),
-            Some("Only with Tiled windows: Border and title bar or Border only".to_owned())
+            Some(
+                "Only with “Tiled windows” set to “Border and title bar” or “Border only”"
+                    .to_owned()
+            )
         );
         let pixel = setup("version = 1\n\n[windows.border]\nstyle = \"pixel\"\n");
         assert_eq!(view(&pixel, width, None, &users).locked, None);
@@ -717,7 +732,7 @@ mod tests {
             view(&empty, "workspaces.count", None, INCLUDE)
                 .locked
                 .map(|locked| locked.text().english()),
-            Some("Only when Place workspaces isn't Off (sway decides)".to_owned())
+            Some("Only when “Place workspaces” isn't “Off (sway decides)”".to_owned())
         );
         let placed = setup("version = 1\n\n[workspaces]\nplacement = \"blocks\"\n");
         assert_eq!(
@@ -729,6 +744,33 @@ mod tests {
             view(&empty, width, None, "default_border none\n").locked,
             Some(Locked::ReadOnly(_))
         ));
+    }
+
+    #[test]
+    fn a_setting_names_what_comes_first_of_all_it_depends_on() {
+        let reason = |stored: &str, key: &str| {
+            let setup = setup(stored);
+            view(&setup, key, None, INCLUDE)
+                .locked
+                .map(|locked| locked.text().english())
+        };
+        let nothing = "version = 1\n";
+        // “Lock the screen” is on by default, but the whole section is off.
+        let master = Some("Turn on “Lock and turn off automatically” first".to_owned());
+        assert_eq!(reason(nothing, "idle.lock_after"), master);
+        // Two steps are missing: the first one is named.
+        assert_eq!(reason(nothing, "idle.suspend_battery_after"), master);
+        let on = "version = 1\n\n[idle]\nenabled = true\n";
+        assert_eq!(reason(on, "idle.lock_after"), None);
+        assert_eq!(
+            reason(on, "idle.suspend_battery_after"),
+            Some("Turn on “Suspend on battery” first".to_owned())
+        );
+        // The page shows the bar program in its own words, so the reason uses them.
+        let bar = Some("Set up a bar first".to_owned());
+        for key in ["bar.height", "bar.layer", "bar.style.background"] {
+            assert_eq!(reason(nothing, key), bar, "{key}");
+        }
     }
 
     #[test]
