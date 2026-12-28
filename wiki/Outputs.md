@@ -175,29 +175,30 @@ name in the settings), leaving out displays that show another one's picture; a f
 combination in `displays.toml` (`[[profile]] workspaces`), and what it misses is placed round robin.
 `workspaces::sequence` gives the displays in that order, for the rules and the fallbacks. The numbers
 (`workspaces::numbered`) are the order the user chose for the combination (`[[profile]] order`, changed by
-`Session::set_number`, which swaps two), else from left to right. `with_fallbacks` adds the other displays, and
-`placing` declares `workspace N output A B C` with the connected ones, so a workspace whose display goes away moves to
-the next one and back when it returns. With one display on, nothing is declared: sway would keep that display first when
-others join. It also moves an open workspace that stands elsewhere (`workspace --no-auto-back-and-forth N`,
-`move workspace to output A`), since sway's declaration only appends to a list that is never cleared, then gives the
-focus back. `apply` does all that for the session; it runs from `sway-things hook workspaces`, which every kanshi
-profile runs while a rule places (kanshi's file is written again when the rule changes) and `80-hooks.conf` runs at
-every start and reload of sway while a rule places (sway forgets the declarations then), and from the applier after a
-change of one of the settings. The hook first waits for the displays to stand (`workspaces::settled`: where our profile
-of the combination puts them, or still for 0.7 seconds, at most four seconds), since after a start or reload kanshi puts
-them in place a moment later and "left to right" read before that would be another placement, which sway then keeps. It
-waits while kanshi runs, and, run by `80-hooks.conf` right after a start or reload, also while none runs but kanshi's
-config includes ours: many sway configs start kanshi again at every start and reload
-(`pkill kanshi; sleep 0.2; exec kanshi`), and in that moment no kanshi is there to see. Until kanshi is there, displays
-that stand still don't count as set up; one that never starts delays the placement by the four seconds. After placing,
-`showing_own` has each display show a workspace of its own: sway gives a display whose workspace moved away the next
-free number, which may be another display's, and that number would then lead there; a display with none of its own (all
-on one display) shows the first number after the placed ones. A click or drag on the map sends one move
+`Session::set_number`, which swaps two, and forgotten by `Session::reset_numbers`), else from left to right.
+`with_fallbacks` adds the other displays, and `placing` declares `workspace N output A B C` with the connected ones, so
+a workspace whose display goes away moves to the next one and back when it returns. With one display on, nothing is
+declared: sway would keep that display first when others join. It also moves an open workspace that stands elsewhere
+(`workspace --no-auto-back-and-forth N`, `move workspace to output A`), since sway's declaration only appends to a list
+that is never cleared, then gives the focus back. `apply` does all that for the session; it runs from
+`sway-things hook workspaces`, which every kanshi profile runs while a rule places (kanshi's file is written again when
+the rule changes) and `80-hooks.conf` runs at every start and reload of sway while a rule places (sway forgets the
+declarations then), and from the applier after a change of one of the settings. The hook first waits for the displays to
+stand (`workspaces::settled`: where our profile of the combination puts them, or still for 0.7 seconds, at most four
+seconds), since after a start or reload kanshi puts them in place a moment later and "left to right" read before that
+would be another placement, which sway then keeps. It waits while kanshi runs, and, run by `80-hooks.conf` right after a
+start or reload, also while none runs but kanshi's config includes ours: many sway configs start kanshi again at every
+start and reload (`pkill kanshi; sleep 0.2; exec kanshi`), and in that moment no kanshi is there to see. Until kanshi is
+there, displays that stand still don't count as set up; one that never starts delays the placement by the four seconds.
+After placing, `showing_own` has each display show a workspace of its own: sway gives a display whose workspace moved
+away the next free number, which may be another display's, and that number would then lead there; a display with none of
+its own (all on one display) shows the first number after the placed ones. A click or drag on the map sends one move
 (`Applier::fix_placement`): it is made on the placement as it is then, so fast moves all count, remembered for the
-combination, and makes the rule fixed, so the workspaces are placed once. The settings apply after a reload
-(`Apply::Reload`, which a setting without a sway directive honors with `Effect::AfterReload`, and so does a move on the
-map): sway keeps a session's declarations in order, so open workspaces move at once, but one closed and opened again
-goes to its old display until sway reloads.
+combination, and makes the rule fixed, so the workspaces are placed once. To take that back, `workspaces::Chosen` notes
+the rule and the placement of the combination before: `Session::restore_fixed` puts back the placement, then the rule
+changes like any other setting. The settings apply after a reload (`Apply::Reload`, which a setting without a sway
+directive honors with `Effect::AfterReload`, and so does a move on the map): sway keeps a session's declarations in
+order, so open workspaces move at once, but one closed and opened again goes to its old display until sway reloads.
 
 The same goes for other displays in the same session, where nobody asks for a reload: at a dock, or at login where they
 appear one after the other. The hook notes what sway was told in `$XDG_RUNTIME_DIR/sway-things-workspace-displays`

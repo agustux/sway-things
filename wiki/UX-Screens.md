@@ -49,7 +49,10 @@ new mode, a rotation and switching an output off go through the safety net.
   the settings of a display, with two or more connected, gives it another one, and the display that had it gets its
   number. The tiles, the tabs, _Identify_ and the Workspaces page show these numbers, and the workspaces go by them with
   _Order of the displays: By number_. They are remembered per combination of displays, like the arrangement, also where
-  a kanshi profile of the user's own sets the displays up.
+  a kanshi profile of the user's own sets the displays up. The arrow beside the numbers goes back to those from left to
+  right.
+- **Names:** tiles, tabs and the question after a risky change use the short name. The whole one, with the model and the
+  connector, is in their tooltips.
 - **While a risky change waits** (a new mode, a rotation, a display switched off), another value of the same setting for
   the same display takes its place (still with the safety net, even if it is the value from before), and Revert still
   goes back to what was before the first. _Automatic_ meanwhile puts back what was before and is stored for the next
@@ -174,7 +177,8 @@ The numbered workspaces you reach with `$mod+1` … `$mod+0`, and where they are
 - **The map:** below the rows, a screen per display in the order of their numbers, each with its number, its name and
   the workspaces it holds. A click on a number sends it to the next display, dragging puts it on another one, which
   lights up. The number glides there and the others make room; either makes the placement _Fixed_, starting from what
-  the rule gave. With one display there is nothing to arrange, and the map says so.
+  the rule gave. If that changed the rule, a note offers _Undo_, which brings the rule and the places back. With one
+  display there is nothing to arrange, and the map says so.
 - **Applied:** open workspaces move at once. sway only adds to the displays it knows for a workspace, so the ones that
   aren't open follow with the next reload: the change waits for it like other settings, with the reload banner.
 - **When displays come and go:** every workspace gets the other displays after its own, by their numbers

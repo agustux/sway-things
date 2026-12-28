@@ -730,6 +730,7 @@ impl Canvas {
         button.set_child(Some(&content));
         // What doesn't fit the tile stays inside it: `fit_labels` leaves out what doesn't fit.
         button.set_overflow(gtk::Overflow::Hidden);
+        button.add_css_class("st-tile");
         button.add_css_class("st-display-tile");
         button.set_parent(self);
         let identifier = identifier.to_owned();

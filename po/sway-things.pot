@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-28 11:59+0100\n"
+"POT-Creation-Date: 2026-12-28 12:06+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -15109,20 +15109,30 @@ msgstr ""
 msgid "Number of the display"
 msgstr ""
 
+#: crates/gui/src/widgets/displays/number.rs
+msgid "Number the displays from left to right"
+msgstr ""
+
 #. TRANSLATORS: A display in the tabs of displays: its number and name.
 #: crates/gui/src/widgets/displays/picker.rs
 #, rust-format
 msgid "{number}  {label} (not connected)"
 msgstr ""
 
-#. TRANSLATORS: A display in the tabs of displays: its number, name and connector;
+#. TRANSLATORS: A display in the tabs of displays: its number and short name.
+#: crates/gui/src/widgets/displays/picker.rs
+#, rust-format
+msgid "{number}  {label} (off)"
+msgstr ""
+
+#. TRANSLATORS: A display in the tooltip of its tab: its number, name and connector;
 #. the laptop's own panel, which Sway Things turned off as the lid is closed.
 #: crates/gui/src/widgets/displays/picker.rs
 #, rust-format
 msgid "{number}  {label} · {name} (off while the lid is closed)"
 msgstr ""
 
-#. TRANSLATORS: A display in the tabs of displays: its number, name and connector.
+#. TRANSLATORS: A display in the tooltip of its tab: its number, name and connector.
 #: crates/gui/src/widgets/displays/picker.rs
 #, rust-format
 msgid "{number}  {label} · {name} (off)"
@@ -19837,6 +19847,10 @@ msgstr ""
 
 #: crates/gui/src/widgets/workspaces.rs
 msgid "Click to send it to the next display, or drag it"
+msgstr ""
+
+#: crates/gui/src/widgets/workspaces.rs
+msgid "The placement is fixed now"
 msgstr ""
 
 #: crates/gui/src/widgets/workspaces.rs

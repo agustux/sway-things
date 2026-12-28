@@ -4,7 +4,7 @@
 //! The Displays page and the Workspaces map against a stand-in that reports outputs.
 
 use super::*;
-use sway_things_ui::{Disc, Places, Segments};
+use sway_things_ui::{Disc, Places, Segments, TurnButton};
 /// A desk: two monitors side by side, the left one with the focus, and a laptop panel that is
 /// off.
 pub(crate) const DESK_OUTPUTS: &str = r#"[
@@ -49,6 +49,10 @@ pub(crate) fn displays(window: &Window) -> Result<(Arrangement, OutputPicker), S
 
 pub(crate) fn check_displays() -> Vec<(String, Outcome)> {
     vec![
+        (
+            "displays: the question names a display as its tile does".to_owned(),
+            check_display_question(),
+        ),
         (
             "workspaces: the rule's placement shows, a click makes it fixed".to_owned(),
             check_workspace_map(),
@@ -147,11 +151,23 @@ pub(crate) fn check_display_outputs() -> Outcome {
         picker.labels()
             == [
                 "All displays",
+                "1  Samsung",
+                "2  Samsung",
+                "3  Built-in (off)",
+            ],
+        &format!("  the picker offers {:?}", picker.labels()),
+    )?;
+    let whole: Vec<_> = (1..4)
+        .filter_map(|index| picker.tabs().option(index)?.tooltip_text())
+        .collect();
+    ensure(
+        whole
+            == [
                 "1  Samsung LF27T850 \u{b7} DP-4",
                 "2  Samsung LF27T850 \u{b7} DP-5",
                 "3  BOE 0x0BCA \u{b7} eDP-1 (off)",
             ],
-        &format!("  the picker offers {:?}", picker.labels()),
+        &format!("  the tooltips say {whole:?}"),
     )?;
     ensure(
         picker.selected().as_deref() == Some(LEFT),
@@ -424,6 +440,25 @@ pub(crate) fn check_display_last() -> Outcome {
     Ok(())
 }
 
+/// The question after a risky change names the display as its tile does.
+fn check_display_question() -> Outcome {
+    let sway = with_outputs(&[DESK_OUTPUTS]);
+    let fixture = displays_fixture(&sway, "version = 1\n")?;
+    let window = open(&fixture, Page::Displays)?;
+    let (_, switch) = switch(&window, "output.enabled")?;
+    switch.set_active(false);
+    wait_for_model(&fixture.model)?;
+    let banner = window.safety_banner().unwrap_or_default();
+    ensure(
+        banner.starts_with("Keep the change to Display › Samsung › Use this display?"),
+        &format!("  the banner says {banner:?}"),
+    )?;
+    fixture.model.revert();
+    wait_for_model(&fixture.model)?;
+    window.destroy();
+    Ok(())
+}
+
 /// Without a session the canvas gives way to a hint, and the rows are still there.
 pub(crate) fn check_display_no_session() -> Outcome {
     let fixture = fixture(SWAY, "version = 1\n", USERS, true)?;
@@ -618,6 +653,22 @@ pub(crate) fn check_display_number() -> Outcome {
             .any(|(name, number, ..)| name == "DP-5" && *number == 1),
         &format!("  the tiles say {shown:?}"),
     )?;
+    let reset = "Number the displays from left to right";
+    let reset = all::<TurnButton>(&content)
+        .into_iter()
+        .find(|button| button.tooltip_text().as_deref() == Some(reset))
+        .ok_or("  no way back to the numbers from left to right")?;
+    ensure(reset.is_there(), "  the way back isn't offered")?;
+    reset.emit_clicked();
+    wait_for_model(&fixture.model)?;
+    let back = run_until(Duration::from_secs(5), || {
+        (number(LEFT), number(RIGHT), number(PANEL)) == (Some(1), Some(2), Some(3))
+            && !reset.is_there()
+    });
+    ensure(back, "  the numbers aren't back")?;
+    numbers.pick(1);
+    wait_for_model(&fixture.model)?;
+    settle(&window)?;
     window.destroy();
     let window = open(&fixture, Page::Wallpaper)?;
     let content = window.content().ok_or("  no content pane")?;
@@ -674,6 +725,7 @@ pub(crate) fn check_workspace_map() -> Outcome {
             ],
         &format!("  the cards are {cards:?}"),
     )?;
+    let before = cards;
     let map = widget::<Places>(&window)?;
     let one = map.button(0).ok_or_else(|| "  no button 1".to_owned())?;
     one.grab_focus();
@@ -700,6 +752,25 @@ pub(crate) fn check_workspace_map() -> Outcome {
     ensure(
         focus.as_ref() == Some(one.upcast_ref()),
         &format!("  the focus is on {focus:?}, not on 1"),
+    )?;
+    // The click changed the rule too, so it can be undone.
+    let content = window.content().ok_or("  no content pane")?;
+    let note = open_note(&content).ok_or("  nothing offers to undo it")?;
+    button_labeled(note.upcast_ref(), "Undo")
+        .ok_or("  the note has no Undo")?
+        .emit_clicked();
+    wait_for_model(&fixture.model)?;
+    let undone = run_until(Duration::from_secs(5), || {
+        workspace_places(&window).is_ok_and(|now| now == before)
+    });
+    ensure(undone, "  1 didn't go back")?;
+    let rule = fixture
+        .model
+        .state()
+        .and_then(|state| state.get("workspaces.placement", None).cloned());
+    ensure(
+        rule == Some(Value::Choice("round_robin".to_owned())),
+        &format!("  the rule is {rule:?}"),
     )?;
     window.destroy();
 
