@@ -22,6 +22,8 @@
 5. Conflict detection re-runs for that setting and updates the indicators.
 
 `crates/core/src/apply/` is this flow for the CLI and the GUI alike. An `Applier` owns the state and the IPC connection.
+What only changes how things are stored, such as the name of a wallpaper collection, goes through
+`Applier::store_together`: all of it or nothing, and nothing is sent.
 
 - **`set` and `reset`** check the change against the registry, send the commands and change the state in memory. Both
   need the write permission of an active [include status](Reading-Sway.md#include-detection).

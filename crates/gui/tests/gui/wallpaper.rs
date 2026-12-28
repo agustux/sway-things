@@ -49,6 +49,10 @@ pub(crate) fn check_wallpaper() -> Vec<(String, Outcome)> {
             check_open_collection(),
         ),
         (
+            "wallpaper: quick edits of a collection all count".to_owned(),
+            check_quick_edits(),
+        ),
+        (
             "wallpaper: a collection gets another name".to_owned(),
             check_collection_name(),
         ),
@@ -477,7 +481,8 @@ struct Collections {
     window: Window,
     content: gtk::Widget,
     fixture: Fixture,
-    sway: FakeSway,
+    /// Runs as long as the page.
+    _sway: FakeSway,
     pictures: tempfile::TempDir,
 }
 
@@ -511,7 +516,7 @@ impl Collections {
             window,
             content,
             fixture,
-            sway,
+            _sway: sway,
             pictures,
         })
     }
@@ -649,25 +654,21 @@ fn check_open_collection() -> Outcome {
     let members = page.members();
     let first = members.first().ok_or("  no pictures")?;
     first.grab_focus();
-    let grid = first.parent().ok_or("  no grid")?;
-    let controllers = grid.observe_controllers();
-    let sorted = (0..controllers.n_items())
-        .filter_map(|at| {
-            controllers
-                .item(at)
-                .and_downcast::<gtk::EventControllerKey>()
-        })
-        .any(|keys| {
-            let (key, held) = (gdk::Key::Right, gdk::ModifierType::ALT_MASK);
-            keys.emit_by_name::<bool>("key-pressed", &[&key.into_glib(), &0u32, &held])
-        });
-    page.wait()?;
+    let sort = || -> Result<String, String> {
+        ensure(
+            press_in_grid(first, gdk::Key::Right, gdk::ModifierType::ALT_MASK),
+            "  Alt and an arrow key do nothing",
+        )?;
+        page.wait()?;
+        Ok(page.listed("collection.pictures"))
+    };
+    let sorted = (sort()?, sort()?);
     ensure(
-        sorted && page.listed("collection.pictures") == "bac",
-        &format!("  sorted to {}", page.listed("collection.pictures")),
+        sorted == ("bac".to_owned(), "bca".to_owned()),
+        &format!("  sorted to {sorted:?}"),
     )?;
     ensure(
-        page.members().get(1) == Some(first) && first.is_focus(),
+        page.members().get(2) == Some(first) && first.is_focus(),
         "  the picture that moved lost the focus",
     )?;
 
@@ -677,8 +678,56 @@ fn check_open_collection() -> Outcome {
         .emit_clicked();
     page.wait()?;
     ensure(
-        page.listed("collection.pictures") == "ba" && page.members().len() == 2,
+        page.listed("collection.pictures") == "bc" && page.members().len() == 2,
         "  the button doesn't take the picture out",
+    )?;
+    let undo = button_labeled(page.window.upcast_ref(), "Undo").ok_or("  no way to undo it")?;
+    undo.emit_clicked();
+    page.wait()?;
+    ensure(
+        page.listed("collection.pictures") == "bca" && page.members().len() == 3,
+        "  the picture isn't back in its place",
+    )?;
+    page.window.destroy();
+    Ok(())
+}
+
+/// Presses `key` with `held` in the grid of `child`, as if it had the focus.
+fn press_in_grid(child: &gtk::FlowBoxChild, key: gdk::Key, held: gdk::ModifierType) -> bool {
+    let Some(grid) = child.parent() else {
+        return false;
+    };
+    let controllers = grid.observe_controllers();
+    (0..controllers.n_items())
+        .filter_map(|at| {
+            controllers
+                .item(at)
+                .and_downcast::<gtk::EventControllerKey>()
+        })
+        .any(|keys| keys.emit_by_name::<bool>("key-pressed", &[&key.into_glib(), &0u32, &held]))
+}
+
+/// What is done quickly one after the other all counts, though nothing of it is stored yet.
+fn check_quick_edits() -> Outcome {
+    let page = Collections::new("order = \"in_order\"\nchange = \"never\"\n")?;
+    page.open_nature()?;
+    let checks = all::<Check>(&page.content);
+    for check in checks.iter().take(2) {
+        check.set_active(false);
+    }
+    page.wait()?;
+    ensure(
+        page.listed("collection.left_out") == "ab",
+        &format!("  left out: {}", page.listed("collection.left_out")),
+    )?;
+    let remove = page.named("Remove from Collection");
+    for button in remove.iter().take(2) {
+        button.emit_clicked();
+    }
+    page.wait()?;
+    ensure(
+        page.listed("collection.pictures") == "c" && page.listed("collection.left_out").is_empty(),
+        &format!("  left: {}", page.listed("collection.pictures")),
     )?;
     page.window.destroy();
     Ok(())
@@ -714,7 +763,6 @@ fn check_collection_name() -> Outcome {
         name.is_drawable() && name.text() == "Lakes",
         "  it isn't open any more",
     )?;
-    ensure(!page.sway.commands().is_empty(), "  sway wasn't told")?;
     page.window.destroy();
     Ok(())
 }

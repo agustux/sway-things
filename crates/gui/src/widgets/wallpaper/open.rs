@@ -20,9 +20,12 @@ use sway_things_ui::{Check, Field};
 use super::options::Options;
 use super::rows::{picture_tile, takes_files};
 use super::{PER_ROW, Ui, grid, index, one_line};
-use crate::i18n::{msg, tr, trf};
+use crate::i18n::{Msg, msg, tr, trf};
 use crate::style;
 use crate::widgets::menu::Menu;
+use crate::widgets::note::why_greyed_out;
+
+const REMOVE: Msg = msg!("Remove from Collection");
 
 /// The page of the open collection.
 pub(super) struct Open {
@@ -40,6 +43,8 @@ pub(super) struct Open {
     tiles: gtk::FlowBox,
     /// The box on each picture, in order.
     checks: RefCell<Vec<Check>>,
+    /// The buttons that take a picture or a folder out.
+    removes: RefCell<Vec<glib::WeakRef<gtk::Button>>>,
     /// The collection that is shown, and all of its pictures as `tiles` has them.
     shown: RefCell<Option<Collection>>,
     pictures: RefCell<Vec<PathBuf>>,
@@ -72,6 +77,7 @@ impl Open {
             folders: gtk::Box::new(gtk::Orientation::Horizontal, 8),
             tiles,
             checks: RefCell::default(),
+            removes: RefCell::default(),
             shown: RefCell::default(),
             pictures: RefCell::default(),
             dragged: Cell::default(),
@@ -88,6 +94,11 @@ impl Open {
             .and_then(|at| i32::try_from(at).ok())
             .and_then(|at| self.tiles.child_at_index(at));
         pick(&self.tiles, child.as_ref());
+    }
+
+    /// The pictures in the order they stand in.
+    pub(super) fn pictures(&self) -> Vec<PathBuf> {
+        self.pictures.borrow().clone()
     }
 
     /// The picture `child` shows.
@@ -111,6 +122,11 @@ impl Open {
             return;
         };
         let had_focus = self.tiles.focus_child().as_ref() == Some(child.upcast_ref());
+        // The grid forgets which child has the focus when that one is taken out, and the window
+        // doesn't tell it again if it is still the one with the focus.
+        if let Some(root) = child.root().filter(|_| had_focus) {
+            root.set_focus(None::<&gtk::Widget>);
+        }
         self.tiles.remove(&child);
         self.tiles.insert(&child, at(to));
         let mut pictures = self.pictures.borrow_mut();
@@ -264,7 +280,7 @@ impl Ui {
             });
             if let Some((from, to)) = to {
                 open.shift(from, to);
-                ui.store_order(from, to);
+                ui.store_order();
             }
             glib::Propagation::Stop
         });
@@ -300,7 +316,7 @@ impl Ui {
             };
             if let Some((origin, now)) = ui.editor.dragged.take() {
                 if origin != now {
-                    ui.store_order(origin, now);
+                    ui.store_order();
                 }
             }
             true
@@ -366,6 +382,7 @@ impl Ui {
         if !same || *open.pictures.borrow() != pictures {
             self.fill_open(&pictures);
         }
+        self.allow_removing();
         for (check, picture) in open.checks.borrow().iter().zip(&pictures) {
             let is_out = collection.leaves_out(picture, Some(&home));
             check.set_active(!is_out);
@@ -419,13 +436,26 @@ impl Ui {
         open.checks.replace(checks);
     }
 
+    /// Greys the buttons that take something out while a risky change waits, as that offers to undo
+    /// something already.
+    fn allow_removing(&self) {
+        let waits = self.model.pending_change().is_some();
+        let tooltip = why_greyed_out(waits).unwrap_or_else(|| tr(REMOVE));
+        let mut removes = self.editor.removes.borrow_mut();
+        removes.retain(|button| button.upgrade().is_some());
+        for button in removes.iter().filter_map(glib::WeakRef::upgrade) {
+            button.set_sensitive(!waits);
+            button.set_tooltip_text(Some(tooltip));
+        }
+    }
+
     /// The button that takes `picture`, called `name`, out of the open collection.
     fn remove_button(self: &Rc<Self>, picture: &Path, name: &str) -> gtk::Button {
         let remove = gtk::Button::from_icon_name("window-close-symbolic");
         remove.add_css_class("osd");
         remove.add_css_class("st-wallpaper-mark");
         remove.set_halign(gtk::Align::Start);
-        remove.set_tooltip_text(Some(tr(msg!("Remove from Collection"))));
+        remove.set_tooltip_text(Some(tr(REMOVE)));
         remove.update_property(&[gtk::accessible::Property::Label(&trf(
             msg!("Remove {name} from the collection"),
             &[("name", &name)],
@@ -437,6 +467,7 @@ impl Ui {
                 ui.remove_from_open(&entry);
             }
         });
+        self.editor.removes.borrow_mut().push(remove.downgrade());
         remove
     }
 
@@ -465,7 +496,7 @@ impl Ui {
                 let remove = gtk::Button::from_icon_name("window-close-symbolic");
                 remove.add_css_class("flat");
                 remove.add_css_class("image-button");
-                remove.set_tooltip_text(Some(tr(msg!("Remove from Collection"))));
+                remove.set_tooltip_text(Some(tr(REMOVE)));
                 remove.update_property(&[gtk::accessible::Property::Label(&trf(
                     msg!("Remove {name} from the collection"),
                     &[("name", &name)],
@@ -476,6 +507,7 @@ impl Ui {
                         ui.remove_from_open(&folder);
                     }
                 });
+                self.editor.removes.borrow_mut().push(remove.downgrade());
                 inside.append(&remove);
             }
             line.append(&inside);

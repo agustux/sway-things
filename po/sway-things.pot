@@ -19196,6 +19196,11 @@ msgid "A collection with this name exists"
 msgstr ""
 
 #: crates/gui/src/widgets/wallpaper/collections.rs
+#, rust-format
+msgid "Removed {name} from the collection"
+msgstr ""
+
+#: crates/gui/src/widgets/wallpaper/collections.rs
 msgid "Add Pictures"
 msgstr ""
 
@@ -19310,6 +19315,10 @@ msgid ""
 msgstr ""
 
 #: crates/gui/src/widgets/wallpaper/open.rs
+msgid "Remove from Collection"
+msgstr ""
+
+#: crates/gui/src/widgets/wallpaper/open.rs
 msgid "Done"
 msgstr ""
 
@@ -19354,10 +19363,6 @@ msgstr ""
 
 #: crates/gui/src/widgets/wallpaper/open.rs
 msgid "Takes turns"
-msgstr ""
-
-#: crates/gui/src/widgets/wallpaper/open.rs
-msgid "Remove from Collection"
 msgstr ""
 
 #: crates/gui/src/widgets/wallpaper/open.rs

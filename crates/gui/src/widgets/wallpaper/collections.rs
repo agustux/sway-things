@@ -23,6 +23,7 @@ use super::{Look, Ui, index, label};
 use crate::i18n::{msg, msg_plural, ntrf, tr, trf};
 use crate::style;
 use crate::widgets::dialog::{confirm, window_of};
+use crate::widgets::note::{self, Note};
 use crate::widgets::setting_row::tilde;
 use sway_things_ui::Scene;
 use sway_things_ui::ask::Weight;
@@ -264,10 +265,21 @@ impl Ui {
         };
         let has_photos = names.iter().any(|name| name == COLLECTION_NAME);
         // The photos stay open while their panel is offered.
+        // A new one may still wait to be stored.
         let is_there = |open: &String| {
-            names.contains(open) || (open.as_str() == COLLECTION_NAME && !has_photos)
+            names.contains(open)
+                || self.model.is_pending(PICTURES, Some(open))
+                || (open.as_str() == COLLECTION_NAME && !has_photos)
         };
-        let open = self.open.take().filter(is_there);
+        let mut open = self.open.take();
+        let renamed = self
+            .renaming
+            .borrow_mut()
+            .take_if(|(_, new)| names.contains(new));
+        if let Some((_, new)) = renamed.filter(|(old, _)| open.as_ref() == Some(old)) {
+            open = Some(new);
+        }
+        let open = open.filter(is_there);
         self.open.replace(open.clone());
 
         self.place_rows(&names);
@@ -364,40 +376,30 @@ impl Ui {
         Ok(())
     }
 
-    /// Gives the collection `old` the name `new`, also where a display shows it.
+    /// Gives the collection `old` the name `new`, also where a display shows it. If it is open, it
+    /// stays open.
     pub(super) fn rename(&self, old: &str, new: &str) {
-        let Some(state) = self.model.state() else {
-            return;
-        };
-        for key in KEYS {
-            if let Some(value) = state.get(key, Some(old)) {
-                self.model.set(key, Some(new), value.clone());
-            }
-        }
-        for shown in wallpaper::shown(&state) {
-            if shown.collection.name == old {
-                let name = Value::Text(new.to_owned());
-                self.model.set(COLLECTION, shown.output.as_deref(), name);
-            }
-        }
-        for key in KEYS {
-            if state.get(key, Some(old)).is_some() {
-                self.model.reset(key, Some(old));
-            }
-        }
-        if self.open.borrow().as_deref() == Some(old) {
-            self.open.replace(Some(new.to_owned()));
-        }
+        note::close(self.body.upcast_ref());
+        self.renaming
+            .replace(Some((old.to_owned(), new.to_owned())));
+        self.model.rename_collection(old, new);
+    }
+
+    /// The collection `name` as it is once every change made so far is stored.
+    fn latest(&self, name: &str) -> Option<Collection> {
+        let mut collection = Collection::load(&self.model.state()?, name);
+        collection.entries = self.model.list_of(PICTURES, Some(name));
+        collection.left_out = self.model.list_of(LEFT_OUT, Some(name));
+        Some(collection)
     }
 
     /// Adds `paths` to the collection `name`. A picture it left out takes turns again.
     pub(super) fn add_to(&self, name: &str, paths: &[PathBuf]) {
-        let Some(state) = self.model.state() else {
+        let Some(collection) = self.latest(name) else {
             return;
         };
         self.error.set_visible(false);
         let home = glib::home_dir();
-        let collection = Collection::load(&state, name);
         let there = collection.all_pictures(Some(&home));
         let mut entries = collection.entries.clone();
         for path in paths {
@@ -435,16 +437,16 @@ impl Ui {
         }
     }
 
-    /// The open collection as it is stored.
-    fn stored_open(&self) -> Option<Collection> {
+    /// The open collection, like [`latest`](Self::latest).
+    fn latest_open(&self) -> Option<Collection> {
         let name = self.open.borrow().clone()?;
-        Some(Collection::load(&self.model.state()?, &name))
+        self.latest(&name)
     }
 
     /// Leaves `picture` out of the open collection, or takes it back in. One that shows now makes
     /// place for the next one.
     pub(super) fn leave_out(self: &Rc<Self>, picture: &Path, out: bool) {
-        let Some(collection) = self.stored_open() else {
+        let Some(collection) = self.latest_open() else {
             return;
         };
         let home = glib::home_dir();
@@ -464,21 +466,50 @@ impl Ui {
         }
     }
 
-    /// Takes `entry`, a picture or a folder with its pictures, out of the open collection.
-    pub(super) fn remove_from_open(&self, entry: &str) {
-        let Some(collection) = self.stored_open() else {
+    /// Takes `entry`, a picture or a folder with its pictures, out of the open collection, and
+    /// offers to undo it: what was left out of a folder and the order go with it.
+    pub(super) fn remove_from_open(self: &Rc<Self>, entry: &str) {
+        let waits = self.model.pending_change().is_some();
+        let Some(before) = self.latest_open().filter(|_| !waits) else {
             return;
         };
-        let (entries, left_out) = collection.without(entry, Some(&glib::home_dir()));
-        let name = Some(collection.name.as_str());
-        self.model.set(PICTURES, name, Value::List(entries));
-        self.set_left_out(&collection, left_out);
+        let home = glib::home_dir();
+        let (entries, left_out) = before.without(entry, Some(&home));
+        self.model
+            .set(PICTURES, Some(&before.name), Value::List(entries));
+        self.set_left_out(&before, left_out);
+        let path = wallpaper::expand(entry, Some(&home));
+        let name = path.file_name().map_or_else(
+            || entry.to_owned(),
+            |name| name.to_string_lossy().into_owned(),
+        );
+        let weak = Rc::downgrade(self);
+        let note = Note::new(&self.body, move || {
+            if let Some(ui) = weak.upgrade() {
+                ui.put_back(&before);
+            }
+        });
+        note.show(&trf(
+            msg!("Removed {name} from the collection"),
+            &[("name", &name)],
+        ));
     }
 
-    /// Stores that the picture at `from` of the open collection stands at `to`.
-    pub(super) fn store_order(&self, from: usize, to: usize) {
-        if let Some(collection) = self.stored_open() {
-            let entries = collection.moved(from, to, Some(&glib::home_dir()));
+    /// Stores the pictures of a collection as they were `before`.
+    fn put_back(&self, before: &Collection) {
+        let Some(now) = self.latest(&before.name) else {
+            return;
+        };
+        let entries = Value::List(before.entries.clone());
+        self.model.set(PICTURES, Some(&before.name), entries);
+        self.set_left_out(&now, before.left_out.clone());
+    }
+
+    /// Stores the order in which the pictures of the open collection stand on the screen.
+    pub(super) fn store_order(&self) {
+        if let Some(collection) = self.latest_open() {
+            let shown = self.editor.pictures();
+            let entries = collection.sorted_as(&shown, Some(&glib::home_dir()));
             let name = Some(collection.name.as_str());
             self.model.set(PICTURES, name, Value::List(entries));
         }
@@ -560,6 +591,7 @@ impl Ui {
                         }
                     }
                 }
+                note::close(ui.body.upcast_ref());
                 ui.keep_height(false);
                 ui.open.replace(None);
             },

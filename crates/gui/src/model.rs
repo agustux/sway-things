@@ -174,6 +174,8 @@ enum SessionOp {
     /// Shows a picture of the collection of an output, or of every output, or the first picture
     /// of a folder of it.
     ShowPicture(Option<String>, std::path::PathBuf),
+    /// Gives the first collection the name of the second.
+    RenameCollection(String, String),
     /// Restores the snapshot of the history with this id, behind the safety net.
     TryRestore(String),
     /// Imports the settings of this exported file, behind the safety net.
@@ -1092,6 +1094,15 @@ impl Model {
     pub fn previous_picture(&self, output: Option<&str>) {
         self.queue(Op::Session(SessionOp::PreviousPicture(
             output.map(str::to_owned),
+        )));
+    }
+
+    /// Gives the wallpaper collection `old` the name `new`, also where an output shows it. A failure
+    /// is reported for its pictures (`failed`).
+    pub fn rename_collection(&self, old: &str, new: &str) {
+        self.queue(Op::Session(SessionOp::RenameCollection(
+            old.to_owned(),
+            new.to_owned(),
         )));
     }
 

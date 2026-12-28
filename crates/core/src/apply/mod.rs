@@ -59,6 +59,7 @@ mod page;
 mod risky;
 #[cfg(test)]
 mod tests;
+mod together;
 mod view;
 mod whole;
 

@@ -619,6 +619,22 @@ pub(crate) fn check_display_number() -> Outcome {
         &format!("  the tiles say {shown:?}"),
     )?;
     window.destroy();
+    let window = open(&fixture, Page::Wallpaper)?;
+    let content = window.content().ok_or("  no content pane")?;
+    let tiles = all::<gtk::Button>(&content);
+    let on_wallpaper = |name: &str| {
+        let tile = tiles.iter().find(|tile| {
+            let says = tile.tooltip_text();
+            says.is_some_and(|says| says.ends_with(name))
+        })?;
+        all::<Disc>(tile.upcast_ref()).first().map(Disc::text)
+    };
+    let shown = (on_wallpaper("DP-4"), on_wallpaper("DP-5"));
+    ensure(
+        shown == (Some("2".to_owned()), Some("1".to_owned())),
+        &format!("  Wallpaper says {shown:?}"),
+    )?;
+    window.destroy();
     let window = open(&fixture, Page::Workspaces)?;
     let numbers = |list: &[&str]| list.iter().map(|n| (*n).to_owned()).collect::<Vec<_>>();
     let map = workspace_places(&window)?;

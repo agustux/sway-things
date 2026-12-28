@@ -311,16 +311,16 @@ pub(crate) async fn next(
 pub(super) fn picture_before(state: &State, output: Option<&str>) -> Option<PathBuf> {
     let collection = shown_on(state, output)?.collection;
     let current = current(&state.paths().wallpaper_link(output));
-    let all = collection.all_pictures(home().as_deref());
+    let turns = collection.pictures(home().as_deref());
     match collection.order {
         Order::InOrder => {
-            let turns = collection.pictures(home().as_deref());
+            let all = collection.all_pictures(home().as_deref());
             in_order(&all, &turns, current.as_deref(), false)
                 .filter(|picture| Some(picture.as_path()) != current.as_deref())
                 .cloned()
         }
         Order::Shuffle => before::last(&state.paths().wallpaper_before(output), |picture| {
-            all.iter().any(|other| other == picture) && Some(picture) != current.as_deref()
+            turns.iter().any(|other| other == picture) && Some(picture) != current.as_deref()
         }),
     }
 }
@@ -1082,6 +1082,21 @@ mod tests {
         }
         assert_eq!(block_on(super::previous(None, &state, None)).unwrap(), None);
         block_on(show_picture(None, &state, None, &lake)).unwrap();
+        // Not to one that doesn't take turns any more.
+        assert_eq!(
+            super::picture_before(&state, None),
+            Some(folder.join("a.png"))
+        );
+        let mut without = state.clone();
+        let left_out = vec![folder.join("a.png").display().to_string()];
+        let left_out = crate::registry::Value::List(left_out);
+        without
+            .set(crate::wallpaper::LEFT_OUT, Some("Nature"), left_out, None)
+            .unwrap();
+        assert_ne!(
+            super::picture_before(&without, None),
+            Some(folder.join("a.png"))
+        );
 
         // A folder without pictures, a picture that is gone, or one of another collection.
         assert!(matches!(

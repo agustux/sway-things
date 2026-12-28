@@ -3161,3 +3161,37 @@ fn without_a_session_an_import_is_stored_at_once() {
         Some(&Value::Integer(2))
     );
 }
+
+#[test]
+fn several_values_are_stored_together_or_not_at_all() {
+    use crate::registry::wallpaper::{COLLECTION, PICTURES};
+
+    let mut setup = Setup::offline("version = 1\n");
+    let text = |text: &str| Value::Text(text.to_owned());
+    let before = setup.applier.state().clone();
+    let failed = setup.applier.store_together(
+        |state| {
+            state.set(COLLECTION, None, text("Work"), None)?;
+            state.set(PICTURES, Some("Work"), Value::Bool(true), None)
+        },
+        &setup.access,
+    );
+    assert!(matches!(failed, Err(ApplyError::State(_))), "{failed:?}");
+    assert_eq!(
+        setup.applier.state().get(COLLECTION, None),
+        before.get(COLLECTION, None)
+    );
+    assert_eq!(setup.applier.save_due(), None);
+    setup
+        .applier
+        .store_together(
+            |state| state.set(COLLECTION, None, text("Work"), None),
+            &setup.access,
+        )
+        .unwrap();
+    assert_eq!(
+        setup.applier.state().get(COLLECTION, None),
+        Some(&text("Work"))
+    );
+    assert!(setup.applier.save_due().is_some());
+}
