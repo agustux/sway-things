@@ -28,6 +28,7 @@ use crate::widgets::note::{self, Note};
 use crate::widgets::setting_row::tilde;
 use sway_things_ui::Scene;
 use sway_things_ui::ask::Weight;
+use sway_things_ui::badge::{self, badge};
 use sway_things_ui::shelf::Shelf;
 use sway_things_ui::tile::picks_one;
 
@@ -48,6 +49,10 @@ struct Listed {
     name: String,
     row: Rc<Row>,
     options: Rc<Options>,
+    /// Shows it on the edited output, which it doesn't yet.
+    use_it: gtk::Button,
+    /// Says that the edited output shows it.
+    in_use: gtk::Box,
 }
 
 impl Rows {
@@ -147,8 +152,31 @@ impl Ui {
     /// The row of the collection `name`.
     fn collection_row(self: &Rc<Self>, name: &str) -> Listed {
         let options = Options::new(&Rc::downgrade(self));
+        let use_it = gtk::Button::with_label(tr(msg!("Use")));
+        use_it.set_valign(gtk::Align::Center);
+        use_it.update_property(&[gtk::accessible::Property::Label(&trf(
+            msg!("Use the collection {name}"),
+            &[("name", &name)],
+        ))]);
+        let using = self.guards.around(&[use_it.upcast_ref()]);
         let button = self.guards.around(&[options.button.upcast_ref()]);
-        let row = Rc::new(Row::new(name, &[button.upcast_ref()]));
+        let row = Rc::new(Row::new(name, &[using.upcast_ref(), button.upcast_ref()]));
+        let in_use = badge(tr(msg!("In use")), None, badge::Look::Outline);
+        in_use.add_css_class("st-wallpaper-in-use");
+        in_use.set_valign(gtk::Align::Center);
+        row.name.append(&in_use);
+        let weak = Rc::downgrade(self);
+        let of = name.to_owned();
+        let next = options.button.downgrade();
+        use_it.connect_clicked(move |_| {
+            let Some(ui) = weak.upgrade() else { return };
+            // The button goes once the collection is used.
+            if let Some(next) = next.upgrade() {
+                next.grab_focus();
+            }
+            ui.acts_on(&of);
+            ui.set(COLLECTION, Value::Text(of.clone()));
+        });
         row.empty.set_text(tr(msg!(
             "No pictures yet. Drop some here, or open “Show All”."
         )));
@@ -178,6 +206,8 @@ impl Ui {
             name: name.to_owned(),
             row,
             options,
+            use_it,
+            in_use,
         }
     }
 
@@ -253,7 +283,10 @@ impl Ui {
         self.open.replace(open.clone());
 
         self.place_rows(&names);
-        for Listed { name, row, options } in self.rows.shown.borrow().iter() {
+        for listed in self.rows.shown.borrow().iter() {
+            let Listed {
+                name, row, options, ..
+            } = listed;
             let collection = Collection::load(&state, name);
             let pictures = self.turns_of(&collection);
             let is_read = self.is_read(&collection);
@@ -267,7 +300,14 @@ impl Ui {
             row.empty.set_visible(is_read && pictures.is_empty());
             // An empty one has nothing to show, but “Show All” is where pictures are added.
             row.all.set_sensitive(true);
-            let shown = current.as_deref().filter(|_| in_use.as_ref() == Some(name));
+            let is_in_use = in_use.as_ref() == Some(name);
+            listed.in_use.set_visible(is_in_use);
+            listed.use_it.set_visible(!is_in_use);
+            let has_none = is_read && pictures.is_empty();
+            listed.use_it.set_sensitive(!has_none);
+            let why = has_none.then(|| tr(msg!("Add pictures to the collection first")));
+            listed.use_it.set_tooltip_text(why);
+            let shown = current.as_deref().filter(|_| is_in_use);
             row.mark(shown.and_then(|shown| row.position(shown)));
         }
         if let Some(offer) = &self.rows.offer {

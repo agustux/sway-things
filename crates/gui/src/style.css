@@ -312,6 +312,12 @@ st-page flowboxchild.st-left-out picture {
 }
 
 /* Where files can be dropped now */
+/* It comes and goes, and the row keeps its height. */
+st-page .st-wallpaper-in-use {
+  margin-top: -3px;
+  margin-bottom: -3px;
+}
+
 st-page .st-wallpaper-shelf:drop(active) {
   border-radius: var(--st-control-radius);
   box-shadow: 0 0 0 2px var(--st-ink);

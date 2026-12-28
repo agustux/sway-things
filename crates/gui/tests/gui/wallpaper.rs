@@ -46,6 +46,10 @@ pub(crate) fn check_wallpaper() -> Vec<(String, Outcome)> {
             check_collections(),
         ),
         (
+            "wallpaper: a collection says that it is in use, or offers it".to_owned(),
+            check_use(),
+        ),
+        (
             "wallpaper: a new collection gets its name where a picture is added".to_owned(),
             check_new_from_picture(),
         ),
@@ -860,6 +864,42 @@ fn check_collection_name() -> Outcome {
     ensure(
         name.is_drawable() && name.text() == "Lakes",
         "  it isn't open any more",
+    )?;
+    page.window.destroy();
+    Ok(())
+}
+
+/// The collection in use says so, another one offers to be used, and one without pictures says why
+/// it can't be.
+fn check_use() -> Outcome {
+    let page = Collections::new("[collection.Empty]\npictures = []\n")?;
+    // Whether the row says that it is in use, and its button.
+    let state = |name: &str| -> Result<(bool, Option<gtk::Button>), String> {
+        let row = page.row(name)?;
+        let says = all::<gtk::Label>(&row)
+            .iter()
+            .any(|label| label.is_drawable() && label.text() == "In use");
+        let button = button_labeled(&row, "Use").filter(WidgetExt::is_drawable);
+        Ok((says, button))
+    };
+    let (says, button) = state("Nature")?;
+    ensure(!says, "  it is in use already")?;
+    button.ok_or("  no button to use it")?.emit_clicked();
+    page.wait()?;
+    ensure(
+        page.stored("wallpaper.collection", None) == Some(Value::Text("Nature".to_owned())),
+        "  it isn't used",
+    )?;
+    let (says, button) = state("Nature")?;
+    ensure(says && button.is_none(), "  it doesn't say that it is used")?;
+    let (says, button) = state("Evening")?;
+    ensure(!says && button.is_some(), "  the other one isn't offered")?;
+    let empty = state("Empty")?.1.ok_or("  no button for the empty one")?;
+    ensure(!empty.is_sensitive(), "  one without pictures can be used")?;
+    let reason = reason_on(empty.upcast_ref());
+    ensure(
+        reason.as_deref() == Some("Add pictures to the collection first"),
+        &format!("  it says {reason:?}"),
     )?;
     page.window.destroy();
     Ok(())

@@ -28,6 +28,8 @@ pub(super) const MOST: usize = 60;
 
 pub(super) struct Row {
     pub(super) whole: gtk::Box,
+    /// The name, with room for a badge beside it.
+    pub(super) name: gtk::Box,
     pub(super) about: gtk::Label,
     pub(super) all: gtk::Button,
     pub(super) tiles: gtk::FlowBox,
@@ -47,7 +49,9 @@ impl Row {
         let about = one_line(style::DIM);
         let texts = gtk::Box::new(gtk::Orientation::Vertical, 2);
         texts.set_hexpand(true);
-        texts.append(&title);
+        let name_line = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+        name_line.append(&title);
+        texts.append(&name_line);
         texts.append(&about);
         let all = gtk::Button::with_label(tr(msg!("Show All")));
         all.update_property(&[gtk::accessible::Property::Label(&trf(
@@ -84,6 +88,7 @@ impl Row {
         whole.append(&empty);
         Self {
             whole,
+            name: name_line,
             about,
             all,
             tiles,

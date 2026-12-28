@@ -217,6 +217,8 @@ not gone.
   would have come.
 - **Rows:** each folder and each collection is a row of pictures that goes on sideways. “Show All” has all of them, and
   the way back leads to the same row.
+- **The collection in use** says so beside its name. The others have a _Use_ button in their row, gray while they have
+  no pictures.
 - **The tabs stay where they are** when one is picked, so a second click never meets a picture. A lower tab leaves room
   below it.
 - **A collection:** its settings are behind _Options_ in its row. In “Show All”, its name can be changed, dragging sorts

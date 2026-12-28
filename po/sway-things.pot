@@ -13519,6 +13519,7 @@ msgid "Applied the look “{preset}”. Your items stay as they are."
 msgstr ""
 
 #: crates/gui/src/widgets/bar/presets.rs
+#: crates/gui/src/widgets/wallpaper/collections.rs
 msgid "In use"
 msgstr ""
 
@@ -19176,7 +19177,20 @@ msgid "New Collection…"
 msgstr ""
 
 #: crates/gui/src/widgets/wallpaper/collections.rs
+msgid "Use"
+msgstr ""
+
+#: crates/gui/src/widgets/wallpaper/collections.rs
+#, rust-format
+msgid "Use the collection {name}"
+msgstr ""
+
+#: crates/gui/src/widgets/wallpaper/collections.rs
 msgid "No pictures yet. Drop some here, or open “Show All”."
+msgstr ""
+
+#: crates/gui/src/widgets/wallpaper/collections.rs
+msgid "Add pictures to the collection first"
 msgstr ""
 
 #: crates/gui/src/widgets/wallpaper/collections.rs
