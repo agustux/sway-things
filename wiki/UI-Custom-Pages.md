@@ -55,6 +55,8 @@
     (`images::frame`: a picture of the color under the frame's content, all of them given the new color when it changes,
     since a stylesheet for it would restyle the whole window).
 
+  The tabs stay in place (`Pages::set_still`).
+
   What changes a setting stands in a box of `lock::Guards`, which `Ui::lock` grays with the reason as its tooltip while
   the include line isn't there; the pictures of a row are locked on their own (`Row::lock`), so the shelf still goes on.
   There is one error message (`trouble`): each action says where it happens (`Trouble::acts_at`, `Ui::acts_on` for a

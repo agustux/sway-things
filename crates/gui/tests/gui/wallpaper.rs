@@ -46,6 +46,10 @@ pub(crate) fn check_wallpaper() -> Vec<(String, Outcome)> {
             check_collections(),
         ),
         (
+            "wallpaper: the tabs stay where they are clicked".to_owned(),
+            check_tabs_stay(),
+        ),
+        (
             "wallpaper: a collection is sorted and leaves pictures out".to_owned(),
             check_open_collection(),
         ),
@@ -543,12 +547,15 @@ impl Collections {
 
     /// Goes to the tab at `at`: the pictures, the collections or the colors.
     fn pick_tab(&self, at: usize) -> Outcome {
-        all::<Segments>(&self.content)
-            .iter()
-            .find(|tabs| tabs.has_css_class("st-tabs"))
-            .ok_or("  no tabs")?
-            .pick(at);
+        self.tabs()?.pick(at);
         settle(&self.window)
+    }
+
+    fn tabs(&self) -> Result<Segments, String> {
+        all::<Segments>(&self.content)
+            .into_iter()
+            .find(|tabs| tabs.has_css_class("st-tabs"))
+            .ok_or_else(|| "  no tabs".to_owned())
     }
 
     fn named(&self, tooltip: &str) -> Vec<gtk::Button> {
@@ -846,9 +853,44 @@ fn check_collection_name() -> Outcome {
     Ok(())
 }
 
+/// In a page that is scrolled, a click on a tab leaves the tabs where they are, whether the next
+/// one is higher or lower.
+fn check_tabs_stay() -> Outcome {
+    let page = Collections::new("")?;
+    let tabs = page.tabs()?;
+    let area = tabs
+        .ancestor(gtk::ScrolledWindow::static_type())
+        .and_downcast::<gtk::ScrolledWindow>()
+        .ok_or("  nothing scrolls")?;
+    page.window.set_default_size(900, 500);
+    settle(&page.window)?;
+    let place = area.vadjustment();
+    let top = || tabs.compute_bounds(&area).map(|bounds| bounds.y().round());
+    // As far down as the page goes, where a lower one has the least room.
+    place.set_value(place.upper());
+    settle(&page.window)?;
+    ensure(place.value() > 0.0, "  the page doesn't scroll")?;
+    let before = top();
+    for at in [2, 0, 1, 2, 1] {
+        page.pick_tab(at)?;
+        ensure(
+            top() == before,
+            &format!("  tab {at}: from {before:?} to {:?}", top()),
+        )?;
+    }
+    page.window.destroy();
+    Ok(())
+}
+
 /// Whatever is picked, the tabs below the displays stay where they are.
 fn check_nothing_moves() -> Outcome {
     let page = Collections::new("")?;
+    // To where the pictures are: what is clicked out of sight would be scrolled to.
+    let area = page.tabs()?.ancestor(gtk::ScrolledWindow::static_type());
+    let area = area.and_downcast::<gtk::ScrolledWindow>();
+    let down = area.ok_or("  nothing scrolls")?.vadjustment();
+    down.set_value(down.upper());
+    settle(&page.window)?;
     let place = || {
         let row = page.row("Nature").ok()?;
         let bounds = row.compute_bounds(&page.window)?;

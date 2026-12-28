@@ -7,13 +7,15 @@ use gtk::prelude::*;
 use sway_things_ui::tabs_and_pages;
 
 /// `pages` with their titles as tabs above them, and with buttons for the page shown: at the end
-/// of the row of tabs, or below the tabs, at the start, where the row is too narrow for both.
+/// of the row of tabs, or below the tabs, at the start, where the row is too narrow for both. The
+/// tabs stay where they are when one is picked.
 pub fn with_actions(pages: &[(&str, &gtk::Widget, &gtk::Widget)]) -> gtk::Box {
     let named: Vec<(&str, &gtk::Widget)> = pages
         .iter()
         .map(|(title, page, _)| (*title, *page))
         .collect();
     let (tabs, shown) = tabs_and_pages(&named);
+    shown.set_still(true);
     let actions = gtk::Stack::new();
     actions.set_hhomogeneous(false);
     actions.set_valign(gtk::Align::Center);

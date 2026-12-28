@@ -217,6 +217,8 @@ not gone.
   would have come.
 - **Rows:** each folder and each collection is a row of pictures that goes on sideways. “Show All” has all of them, and
   the way back leads to the same row.
+- **The tabs stay where they are** when one is picked, so a second click never meets a picture. A lower tab leaves room
+  below it.
 - **A collection:** its settings are behind _Options_ in its row. In “Show All”, its name can be changed, dragging sorts
   the pictures while they come in order, and a picture without its tick is left out until it gets the tick back.
 - **Adding:** the + on a picture of a folder puts it into a collection. Files can be dropped on a collection as well.
