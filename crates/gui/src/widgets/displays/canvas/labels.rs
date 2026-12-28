@@ -42,9 +42,9 @@ pub(super) fn set_tile_labels(
     name.set_text(short);
     shown_details.set_text(details);
     if off {
-        button.add_css_class("st-off");
+        button.add_css_class("off");
     } else {
-        button.remove_css_class("st-off");
+        button.remove_css_class("off");
     }
     button.set_tooltip_text(Some(label));
     let description = if off {

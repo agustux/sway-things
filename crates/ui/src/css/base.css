@@ -445,23 +445,39 @@
   opacity: 0.45;
 }
 
-/* A display on the arrangement */
+/* A display on the arrangement: a light screen with an edge on a darker desk */
 
 .st-ui .st-canvas {
-  background-color: var(--st-card);
+  background-color: var(--st-sidebar);
   border: var(--st-border) solid var(--st-edge);
   border-radius: var(--st-card-radius);
   padding: 24px;
 }
 
 .st-ui button.st-tile {
+  background-color: var(--st-card);
+  border: 1px solid var(--st-knob);
   border-radius: var(--st-small-radius);
   padding: 8px;
 }
 
+.st-ui button.st-tile:hover {
+  background-color: var(--st-control);
+}
+
+.st-ui button.st-tile:active {
+  background-color: var(--st-pressed);
+}
+
+/* On the tile the disc has its own shade, as the tile has that of a menu. */
+.st-ui button.st-tile:not(:checked) st-disc {
+  background-color: var(--st-hover);
+}
+
 .st-ui button.st-tile:checked {
   background-color: var(--st-selected);
-  box-shadow: inset 0 0 0 2px var(--st-ink);
+  border-color: var(--st-ink);
+  box-shadow: inset 0 0 0 1px var(--st-ink);
 }
 
 .st-ui button.st-tile:checked:hover {
@@ -472,20 +488,23 @@
   background-color: color-mix(in srgb, var(--st-selected) 15%, var(--st-pressed));
 }
 
-/* Off has to look off in every look: no surface, only an edge. */
+/* Off has to look off in every look: no surface, only an edge, also when picked. */
 .st-ui button.st-tile.off {
   background-color: transparent;
-  box-shadow: inset 0 0 0 1px var(--st-edge);
   color: var(--st-dim);
 }
 
 .st-ui button.st-tile.off:hover {
-  box-shadow: inset 0 0 0 1px var(--st-dim);
+  border-color: var(--st-dim);
 }
 
 .st-ui button.st-tile.off:active {
   background-color: var(--st-hover);
-  box-shadow: inset 0 0 0 1px var(--st-dim);
+  color: var(--st-text);
+}
+
+.st-ui button.st-tile.off:checked {
+  border-color: var(--st-ink);
   color: var(--st-text);
 }
 

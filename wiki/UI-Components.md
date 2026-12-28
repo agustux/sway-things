@@ -318,9 +318,10 @@ scan preview.
 
 ### Display stage
 
-The Displays canvas and the Wallpaper page's displays: a 4 % surface with the look's border and corners; tiles with 6 px
-corners and the display's number in a pill; the picked tile shows the selection mark; an output that is off has a 1 px
-outline. While Identify runs, the tiles get a 3 px ring.
+The Displays canvas and the Wallpaper page's displays: a surface darker than the page with the look's border and
+corners. A display on the canvas is a tile of the library (`button.st-tile`): as light as a card, with an edge of at
+least 3:1 against the canvas and the display's number in a pill; the picked tile shows the selection mark; an output
+that is off (`off`) has only the edge. While Identify runs, the tiles get a 3 px ring.
 
 ## Which control
 

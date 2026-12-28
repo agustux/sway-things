@@ -443,11 +443,10 @@ st-display-canvas {
   border-radius: var(--st-card-radius);
 }
 
-st-display-canvas > button.st-display-tile {
+st-page st-display-canvas > button.st-display-tile {
   min-width: 0;
   min-height: 0;
   padding: 2px 4px;
-  border-radius: 6px;
 }
 
 st-display-canvas .st-display-name,
@@ -481,7 +480,7 @@ st-display-canvas > .st-display-guide {
 }
 
 /* While the numbers are shown on the displays, the tiles are outlined in the accent */
-st-display-canvas.st-identifying > button.st-display-tile {
+st-page st-display-canvas.st-identifying > button.st-display-tile {
   box-shadow: inset 0 0 0 3px var(--st-ink);
 }
 
@@ -498,26 +497,6 @@ window.st-identify .st-identify-number {
 
 window.st-identify .st-identify-name {
   font-size: 1.2em;
-}
-
-st-display-canvas.st-identifying > button.st-display-tile.st-off:not(:checked) {
-  box-shadow: inset 0 0 0 3px var(--st-ink);
-}
-
-/* An output that is off: parked beside the others, a thin grey outline instead of a fill, also
-   when picked (then the outline is in the accent) */
-st-display-canvas > button.st-display-tile.st-off,
-st-display-canvas > button.st-display-tile.st-off:checked,
-st-display-canvas > button.st-display-tile.st-off:hover {
-  background: none;
-  box-shadow: inset 0 0 0 1px var(--st-knob);
-  color: var(--st-text);
-}
-
-/* The picked output: the selection ring, on and off alike */
-st-display-canvas > button.st-display-tile:checked,
-st-display-canvas > button.st-display-tile.st-off:checked {
-  box-shadow: inset 0 0 0 2px var(--st-ink);
 }
 
 /* Keyboard Shortcuts, in the manner of GNOME Settings: a search field, then few groups of one-line
