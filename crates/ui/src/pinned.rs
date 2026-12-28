@@ -22,6 +22,11 @@ mod imp {
     /// The head may take this part of the page. A higher one scrolls away with the rest.
     const MOST: f64 = 0.25;
 
+    #[expect(clippy::cast_possible_truncation, reason = "pixels of a page")]
+    fn whole(place: f32) -> i32 {
+        place.round() as i32
+    }
+
     /// The rest, of which only the part below the head is there, to see and to click.
     #[derive(Default)]
     pub struct Below {
@@ -195,23 +200,20 @@ mod imp {
     impl Pinned {
         /// Where the head goes: its own place at the top, or as far down as it takes to stay in
         /// view.
-        #[expect(clippy::cast_possible_truncation, reason = "pixels of a page")]
         fn top(&self, high: i32, height: i32) -> i32 {
             let Some(area) = self.area.upgrade() else {
                 return 0;
             };
-            let scrolled = area.vadjustment();
-            if f64::from(high + 2 * ROOM) > scrolled.page_size() * MOST {
+            if f64::from(high + 2 * ROOM) > area.vadjustment().page_size() * MOST {
                 return 0;
             }
-            let content = area.child().and_then(|child| child.first_child());
-            let place = content.and_then(|content| {
-                self.obj()
-                    .compute_point(&content, &graphene::Point::new(0.0, 0.0))
-            });
+            // Where the page is, not how far it should be: it stands on whole pixels, and a
+            // touchpad scrolls by parts of one. Rounded another way, the head would tremble.
+            let place = self
+                .obj()
+                .compute_point(&area, &graphene::Point::new(0.0, 0.0));
             place.map_or(0, |place| {
-                let gone = scrolled.value() - f64::from(place.y());
-                (gone.round() as i32 + ROOM).min(height - high).max(0)
+                (ROOM - whole(place.y())).min(height - high).max(0)
             })
         }
 

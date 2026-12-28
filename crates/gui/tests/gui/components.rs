@@ -1101,6 +1101,17 @@ fn check_pinned() -> Outcome {
         (top(&rows[0]) + 340.0).abs() < 1.0,
         "  the rest doesn't scroll as far as the page",
     )?;
+    // A touchpad scrolls by parts of a pixel.
+    let mut places = Vec::new();
+    for value in [500.25, 500.5, 500.75, 501.0, 501.5, 502.0] {
+        area.vadjustment().set_value(value);
+        wait_for_paint(&window)?;
+        places.push(top(&head));
+    }
+    ensure(
+        places.iter().all(|place| (place - places[0]).abs() < 0.01),
+        &format!("  the head trembles while the rest scrolls: {places:?}"),
+    )?;
     // The page would scroll it to its edge, behind the head.
     rows[4].grab_focus();
     let out = run_until(Duration::from_secs(5), || top(&rows[4]) >= 60.0);
