@@ -251,6 +251,11 @@ for it, each in its own format.
   config, a systemd unit, D-Bus activation) is left alone, and the page says how to switch. While a swaync config of the
   user's own exists and nothing of swaync's settings is stored, the page offers its import before swaync runs with ours,
   and `doctor` hints at it.
+- **A swaync with its own config** (`handover::Handover`): swaync's package has a user unit and D-Bus service files that
+  name it, so after swaync ends, the next call on the bus (`swaync-client` in a bar, a notification) has systemd start
+  it again without options. Where the user manager has `swaync.service`, a drop-in that starts it with our files is what
+  lasts, also when a line of the user's config starts swaync at login; that line is to name our files too. Sway Things
+  writes neither and ends nothing: the page and `doctor` show both to copy, with the command that restarts swaync.
 - **Clicking a notification shows its app** (`notifications.click_focus`, off by default): swaync runs
   `sway-things hook notification-click` as an action script (`run-on: action`, with `SWAYNC_DESKTOP_ENTRY` and
   `SWAYNC_APP_NAME` in its environment) beside the action itself; mako binds `on-button-left` to the hook with the

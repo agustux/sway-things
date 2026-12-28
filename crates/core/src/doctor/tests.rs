@@ -1031,6 +1031,7 @@ fn daemon_look(setup: &Setup, server: Option<crate::notifications::Daemon>) -> s
         installed: vec![Daemon::Mako],
         activatable: Vec::new(),
         running_config: None,
+        swaync_unit: false,
     }
 }
 
@@ -1155,14 +1156,28 @@ fn swaync_without_our_files_is_reported_while_something_is_set_for_it() {
         &format!("exec swaync\n{INCLUDE}"),
     );
     let diagnosis = with_daemon(&setup, Some(crate::notifications::Daemon::Swaync));
-    let hint = one(&diagnosis, Code::SwayncNotHandedOver)
-        .hint
-        .clone()
-        .unwrap();
+    let finding = one(&diagnosis, Code::SwayncNotHandedOver);
+    let place = format!("{}:1 starts swaync.", setup.config().display());
+    let hint = finding.hint.as_ref().unwrap().english();
+    assert!(hint.starts_with(&place), "{hint}");
+    let [Snippet::Line(line), Snippet::Command(restart)] = finding.snippets.as_slice() else {
+        panic!("{:?}", finding.snippets);
+    };
     assert!(
-        hint.english()
-            .contains("swaync -c ~/config/sway-things/swaync/config.json")
+        line.starts_with("exec swaync -c ~/config/sway-things/swaync/config.json"),
+        "{line}"
     );
+    assert!(restart.starts_with("pkill -x swaync; "), "{restart}");
+    // With its unit there, the drop-in comes first.
+    let mut look = daemon_look(&setup, Some(crate::notifications::Daemon::Swaync));
+    look.swaync_unit = true;
+    let diagnosis = diagnose_with(&setup, look);
+    let kinds: Vec<&str> = one(&diagnosis, Code::SwayncNotHandedOver)
+        .snippets
+        .iter()
+        .map(Snippet::id)
+        .collect();
+    assert_eq!(kinds, ["line", "command", "line", "command"]);
     // Running with ours, as its command line says, it is fine.
     let mut look = daemon_look(&setup, Some(crate::notifications::Daemon::Swaync));
     look.running_config = Some(look.files.swaync_config.clone());

@@ -263,9 +263,7 @@ fn common() -> Vec<Setting> {
         Setting::choice(START, Page::Notifications, "none", STARTS)
             .section(msg!("Daemon"))
             .title(msg!("Start with sway"))
-            .subtitle(msg!(
-                "Started from Sway Things\u{2019} include, while your config starts none"
-            ))
+            .subtitle(msg!("Started at login, unless another one runs by then"))
             .keywords(&[
                 msg!("daemon"),
                 msg!("mako"),

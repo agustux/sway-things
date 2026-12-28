@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-28 21:15+0100\n"
+"POT-Creation-Date: 2026-12-28 21:13+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2323,14 +2323,25 @@ msgid ""
 msgstr ""
 
 #: crates/core/src/doctor/daemon.rs
-msgid ""
-"swaync runs with its own config, so what is set on the Notifications page "
-"doesn't reach it."
+#, rust-format
+msgid "{place} starts swaync. Write the first line below there instead."
 msgstr ""
 
 #: crates/core/src/doctor/daemon.rs
-#, rust-format
-msgid "Start it with: swaync -c {config} -s {style}"
+msgid ""
+"systemd starts swaync too, whenever a program asks for it. Open a drop-in "
+"for its service with the first command, write the lines from [Service] on "
+"into it, then run the second command:"
+msgstr ""
+
+#: crates/core/src/doctor/daemon.rs
+msgid "This command restarts swaync with the files of Sway Things:"
+msgstr ""
+
+#: crates/core/src/doctor/daemon.rs
+msgid ""
+"swaync runs with its own config, so what is set on the Notifications page "
+"doesn't reach it."
 msgstr ""
 
 #: crates/core/src/doctor/daemon.rs
@@ -8947,7 +8958,7 @@ msgid "Start with sway"
 msgstr ""
 
 #: crates/core/src/registry/notifications.rs
-msgid "Started from Sway Things’ include, while your config starts none"
+msgid "Started at login, unless another one runs by then"
 msgstr ""
 
 #: crates/core/src/registry/notifications.rs
@@ -16594,17 +16605,41 @@ msgid "Start with sway, below"
 msgstr ""
 
 #: crates/gui/src/widgets/notifications.rs
-msgid ""
-"swaync runs with its own config. For these settings to reach it, start it "
-"like this instead, or remove the line that starts it and choose it under "
-"“Start with sway”:"
-msgstr ""
-
-#: crates/gui/src/widgets/notifications.rs
 #, rust-format
 msgid ""
 "swaync {version} is built with GTK 3, so only the colors reach it. “Frosted "
 "glass” and “Rounded corners” need swaync 0.12 or newer."
+msgstr ""
+
+#: crates/gui/src/widgets/notifications.rs
+msgid ""
+"swaync runs with its own config, so these settings don't reach it. This "
+"command restarts it with them:"
+msgstr ""
+
+#: crates/gui/src/widgets/notifications.rs
+msgid ""
+"systemd starts swaync whenever a program asks for it. Open a drop-in for its "
+"service with this command:"
+msgstr ""
+
+#: crates/gui/src/widgets/notifications.rs
+msgid "Write these lines into it, then save it:"
+msgstr ""
+
+#: crates/gui/src/widgets/notifications.rs
+#, rust-format
+msgid "{place} starts swaync too. Write this there instead:"
+msgstr ""
+
+#: crates/gui/src/widgets/notifications.rs
+msgid "Restart swaync with this command:"
+msgstr ""
+
+#: crates/gui/src/widgets/notifications.rs
+msgid ""
+"swaync runs with its own config, so these settings don't reach it. To change "
+"that:"
 msgstr ""
 
 #: crates/gui/src/widgets/notifications.rs

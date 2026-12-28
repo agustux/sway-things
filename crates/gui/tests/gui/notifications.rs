@@ -91,6 +91,23 @@ fn check_notifications_dnd() -> Outcome {
             && shown("notifications.mako.width") == Ok(false)
     });
     ensure(sections, "the page doesn't show swaync's sections only")?;
+    // The stand-in wasn't started with our files: how to restart it is there to copy, and stays the
+    // same block while the page looks again every three seconds.
+    let restart = || {
+        all::<sway_things_ui::Code>(&content)
+            .into_iter()
+            .find(|code| code.text().contains("swaync/config.json"))
+    };
+    ensure(
+        run_until(Duration::from_secs(5), || restart().is_some()),
+        "no command to copy that restarts swaync with our files",
+    )?;
+    let before = restart();
+    run_until(Duration::from_secs(4), || false);
+    ensure(
+        restart() == before,
+        "the note was made anew without a change",
+    )?;
     let view = page_view(&window).ok_or("  no page")?;
     let folded = view
         .sections()
