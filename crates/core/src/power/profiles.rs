@@ -14,8 +14,8 @@ use std::sync::{Arc, Mutex, PoisonError};
 use futures_lite::{Stream, StreamExt};
 use zbus::message::Type;
 use zbus::proxy::MethodFlags;
-use zbus::zvariant::{OwnedValue, Value};
 use zbus::{Connection, MatchRule, MessageStream};
+use zbus::{OwnedVariant, Variant};
 
 use super::{Bus, Error, call_failure, connect};
 use crate::dbus::{Properties, text};
@@ -197,7 +197,7 @@ impl PowerProfiles {
     /// [`Error::Denied`] if polkit says no, [`Error::Unavailable`] without the daemon,
     /// [`Error::Failed`] if it refuses (a profile the computer doesn't offer).
     pub async fn set_profile(&self, profile: Profile) -> Result<(), Error> {
-        self.set("ActiveProfile", Value::from(profile.id())).await
+        self.set("ActiveProfile", Variant::from(profile.id())).await
     }
 
     /// Turns saving power on battery on or off.
@@ -206,7 +206,7 @@ impl PowerProfiles {
     ///
     /// As [`PowerProfiles::set_profile`]; also [`Error::Failed`] for a daemon without it.
     pub async fn set_battery_aware(&self, on: bool) -> Result<(), Error> {
-        self.set("BatteryAware", Value::from(on)).await
+        self.set("BatteryAware", Variant::from(on)).await
     }
 
     /// The daemon's properties at `names`.
@@ -226,7 +226,7 @@ impl PowerProfiles {
     }
 
     /// Sets the property `name` to `value`, allowing polkit to ask.
-    async fn set(&self, name: &str, value: Value<'_>) -> Result<(), Error> {
+    async fn set(&self, name: &str, value: Variant<'_>) -> Result<(), Error> {
         let names = self.names();
         let proxy = zbus::Proxy::new(&self.connection, names.service, names.path, PROPERTIES)
             .await
@@ -234,7 +234,7 @@ impl PowerProfiles {
         proxy
             .call_with_flags::<_, _, ()>(
                 "Set",
-                MethodFlags::AllowInteractiveAuth.into(),
+                MethodFlags::ALLOW_INTERACTIVE_AUTH,
                 &(names.service, name, value),
             )
             .await
@@ -263,18 +263,18 @@ impl PowerProfiles {
         let changed = MatchRule::builder()
             .msg_type(Type::Signal)
             .interface(PROPERTIES)
-            .and_then(|rule| rule.member("PropertiesChanged"))
-            .and_then(|rule| rule.path(names.path))
-            .map_err(failure)?
-            .build();
+            .member("PropertiesChanged")
+            .path(names.path)
+            .build()
+            .map_err(failure)?;
         let owner = MatchRule::builder()
             .msg_type(Type::Signal)
             .sender("org.freedesktop.DBus")
-            .and_then(|rule| rule.interface("org.freedesktop.DBus"))
-            .and_then(|rule| rule.member("NameOwnerChanged"))
-            .and_then(|rule| rule.add_arg(names.service))
-            .map_err(failure)?
-            .build();
+            .interface("org.freedesktop.DBus")
+            .member("NameOwnerChanged")
+            .add_arg(names.service)
+            .build()
+            .map_err(failure)?;
         Ok([
             MessageStream::for_match_rule(changed, &self.connection, None)
                 .await
@@ -320,7 +320,7 @@ fn list(properties: &Properties, name: &str) -> Vec<Properties> {
     properties
         .get(name)
         .and_then(|value| value.try_clone().ok())
-        .and_then(|value| Vec::<HashMap<String, OwnedValue>>::try_from(value).ok())
+        .and_then(|value| Vec::<HashMap<String, OwnedVariant>>::try_from(value).ok())
         .unwrap_or_default()
 }
 
@@ -340,25 +340,25 @@ fn failure(error: impl Into<zbus::Error>) -> Error {
 mod tests {
     use super::*;
 
-    fn entry(pairs: &[(&str, &str)]) -> Value<'static> {
-        let map: HashMap<String, Value<'static>> = pairs
+    fn entry(pairs: &[(&str, &str)]) -> Variant<'static> {
+        let map: HashMap<String, Variant<'static>> = pairs
             .iter()
-            .map(|(key, value)| ((*key).to_owned(), Value::from((*value).to_owned())))
+            .map(|(key, value)| ((*key).to_owned(), Variant::from((*value).to_owned())))
             .collect();
-        Value::from(map)
+        Variant::from(map)
     }
 
-    fn owned(value: Value<'_>) -> OwnedValue {
-        OwnedValue::try_from(value).unwrap()
+    fn owned(value: Variant<'_>) -> OwnedVariant {
+        OwnedVariant::try_from(value).unwrap()
     }
 
     #[test]
     fn reads_what_the_daemon_reports() {
         let mut properties = Properties::new();
-        properties.insert("ActiveProfile".to_owned(), owned(Value::from("balanced")));
+        properties.insert("ActiveProfile".to_owned(), owned(Variant::from("balanced")));
         properties.insert(
             "Profiles".to_owned(),
-            owned(Value::from(vec![
+            owned(Variant::from(vec![
                 entry(&[("Profile", "performance"), ("Driver", "platform_profile")]),
                 entry(&[("Profile", "power-saver")]),
                 entry(&[("Profile", "balanced")]),
@@ -367,11 +367,11 @@ mod tests {
         );
         properties.insert(
             "PerformanceDegraded".to_owned(),
-            owned(Value::from("lap-detected")),
+            owned(Variant::from("lap-detected")),
         );
         properties.insert(
             "ActiveProfileHolds".to_owned(),
-            owned(Value::from(vec![entry(&[
+            owned(Variant::from(vec![entry(&[
                 ("Profile", "performance"),
                 ("ApplicationId", "com.example.Game\n"),
                 ("Reason", "Playing"),
@@ -397,17 +397,17 @@ mod tests {
         let mut properties = Properties::new();
         properties.insert(
             "ActiveProfile".to_owned(),
-            owned(Value::from("power-saver")),
+            owned(Variant::from("power-saver")),
         );
         properties.insert(
             "Profiles".to_owned(),
-            owned(Value::from(vec![
+            owned(Variant::from(vec![
                 entry(&[("Profile", "power-saver")]),
                 entry(&[("Profile", "balanced")]),
             ])),
         );
-        properties.insert("PerformanceDegraded".to_owned(), owned(Value::from("")));
-        properties.insert("BatteryAware".to_owned(), owned(Value::from(true)));
+        properties.insert("PerformanceDegraded".to_owned(), owned(Variant::from("")));
+        properties.insert("BatteryAware".to_owned(), owned(Variant::from(true)));
         let profiles = read(&properties);
         assert_eq!(profiles.available, [Profile::PowerSaver, Profile::Balanced]);
         assert_eq!(profiles.degraded, None);

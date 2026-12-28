@@ -9,7 +9,7 @@ use std::fmt;
 use std::os::unix::ffi::OsStrExt;
 use std::path::{Path, PathBuf};
 
-use zbus::zvariant::Value;
+use zbus::Variant;
 
 use crate::i18n::Text;
 use crate::msg;
@@ -220,41 +220,47 @@ impl Enterprise {
 
     /// The `802-1x` setting for it, checked already: the secrets kept by NetworkManager (flags
     /// 0), files as `file://` paths.
-    pub(super) fn setting(&self) -> HashMap<&'static str, Value<'static>> {
+    pub(super) fn setting(&self) -> HashMap<&'static str, Variant<'static>> {
         let mut setting = HashMap::from([
-            ("eap", Value::from(vec![self.method.eap()])),
-            ("identity", Value::from(self.identity.trim().to_owned())),
+            ("eap", Variant::from(vec![self.method.eap()])),
+            ("identity", Variant::from(self.identity.trim().to_owned())),
         ]);
         let anonymous = self.anonymous_identity.trim();
         if !anonymous.is_empty() {
-            setting.insert("anonymous-identity", Value::from(anonymous.to_owned()));
+            setting.insert("anonymous-identity", Variant::from(anonymous.to_owned()));
         }
         if self.method.uses_password() {
-            setting.insert("phase2-auth", Value::from(self.inner.phase2()));
-            setting.insert("password", Value::from(self.password.clone()));
-            setting.insert("password-flags", Value::from(0u32));
+            setting.insert("phase2-auth", Variant::from(self.inner.phase2()));
+            setting.insert("password", Variant::from(self.password.clone()));
+            setting.insert("password-flags", Variant::from(0u32));
         } else {
             if let Some(cert) = &self.client_cert {
-                setting.insert("client-cert", Value::from(file_scheme(cert)));
+                setting.insert("client-cert", Variant::from(file_scheme(cert)));
             }
             if let Some(key) = &self.private_key {
-                setting.insert("private-key", Value::from(file_scheme(key)));
+                setting.insert("private-key", Variant::from(file_scheme(key)));
             }
             setting.insert(
                 "private-key-password",
-                Value::from(self.key_password.clone()),
+                Variant::from(self.key_password.clone()),
             );
-            setting.insert("private-key-password-flags", Value::from(0u32));
+            setting.insert("private-key-password-flags", Variant::from(0u32));
         }
         match &self.server {
             ServerCheck::System { domain } => {
-                setting.insert("system-ca-certs", Value::from(true));
-                setting.insert("domain-suffix-match", Value::from(domain.trim().to_owned()));
+                setting.insert("system-ca-certs", Variant::from(true));
+                setting.insert(
+                    "domain-suffix-match",
+                    Variant::from(domain.trim().to_owned()),
+                );
             }
             ServerCheck::File { ca, domain } => {
-                setting.insert("ca-cert", Value::from(file_scheme(ca)));
+                setting.insert("ca-cert", Variant::from(file_scheme(ca)));
                 if !domain.trim().is_empty() {
-                    setting.insert("domain-suffix-match", Value::from(domain.trim().to_owned()));
+                    setting.insert(
+                        "domain-suffix-match",
+                        Variant::from(domain.trim().to_owned()),
+                    );
                 }
             }
             ServerCheck::None => {}

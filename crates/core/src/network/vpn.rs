@@ -23,7 +23,7 @@ use std::process::Stdio;
 
 use async_process::{Child, ChildStdout, Command};
 use futures_lite::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader};
-use zbus::zvariant::OwnedValue;
+use zbus::OwnedVariant;
 
 use super::agent::Settings;
 use super::clean;
@@ -180,7 +180,7 @@ impl Request {
         renew: bool,
     ) -> Option<Self> {
         let connection = settings.get("connection")?;
-        let text = |value: Option<&OwnedValue>| {
+        let text = |value: Option<&OwnedVariant>| {
             value
                 .and_then(|value| <&str>::try_from(value).ok())
                 .map(ToOwned::to_owned)
@@ -535,7 +535,7 @@ mod tests {
     use std::fs::File;
     use std::io::Write;
 
-    use zbus::zvariant::Value;
+    use zbus::Variant;
 
     use super::*;
 
@@ -698,14 +698,14 @@ supports-hints=1
 
     #[test]
     fn the_request_is_read_from_a_vpns_settings_only() {
-        let value = |v: Value<'_>| OwnedValue::try_from(v).unwrap();
+        let value = |v: Variant<'_>| OwnedVariant::try_from(v).unwrap();
         let mut settings: Settings = HashMap::from([
             (
                 "connection".to_owned(),
                 HashMap::from([
-                    ("id".to_owned(), value(Value::from("Office"))),
-                    ("uuid".to_owned(), value(Value::from("1b2c"))),
-                    ("type".to_owned(), value(Value::from("vpn"))),
+                    ("id".to_owned(), value(Variant::from("Office"))),
+                    ("uuid".to_owned(), value(Variant::from("1b2c"))),
+                    ("type".to_owned(), value(Variant::from("vpn"))),
                 ]),
             ),
             (
@@ -713,11 +713,11 @@ supports-hints=1
                 HashMap::from([
                     (
                         "service-type".to_owned(),
-                        value(Value::from("org.freedesktop.NetworkManager.openvpn")),
+                        value(Variant::from("org.freedesktop.NetworkManager.openvpn")),
                     ),
                     (
                         "data".to_owned(),
-                        value(Value::from(HashMap::from([("b", "2"), ("a", "1")]))),
+                        value(Variant::from(HashMap::from([("b", "2"), ("a", "1")]))),
                     ),
                 ]),
             ),
@@ -730,7 +730,7 @@ supports-hints=1
         );
         assert_eq!(request.secrets, []);
         if let Some(connection) = settings.get_mut("connection") {
-            connection.insert("type".to_owned(), value(Value::from("wireguard")));
+            connection.insert("type".to_owned(), value(Variant::from("wireguard")));
         }
         assert_eq!(Request::of(&settings, Vec::new(), true, false), None);
     }

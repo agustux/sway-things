@@ -21,8 +21,8 @@ use std::sync::{Arc, Mutex, PoisonError, RwLock};
 
 use async_channel::{Receiver, Sender};
 use zbus::Connection;
+use zbus::OwnedVariant;
 use zbus::message::Header;
-use zbus::zvariant::OwnedValue;
 
 use super::nm::{SERVICE, value_bytes};
 use super::openconnect::{self, SignInFailure, SignInStep};
@@ -51,7 +51,7 @@ const ALLOW_INTERACTION: u32 = 0x1;
 const REQUEST_NEW: u32 = 0x2;
 
 /// The settings of a connection, as NetworkManager sends them.
-pub(super) type Settings = HashMap<String, HashMap<String, OwnedValue>>;
+pub(super) type Settings = HashMap<String, HashMap<String, OwnedVariant>>;
 
 /// What a [`SecretPrompt`] asks for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -338,7 +338,7 @@ pub(super) struct Agent {
 }
 
 /// What the agent answers NetworkManager with.
-type Reply = HashMap<String, HashMap<String, OwnedValue>>;
+type Reply = HashMap<String, HashMap<String, OwnedVariant>>;
 
 impl Agent {
     /// The secrets of the VPN in `settings` at `path`: from our sign-in for OpenConnect, else
@@ -378,8 +378,8 @@ impl Agent {
             }
         }
         let secrets: HashMap<String, String> = secrets?.into_iter().collect();
-        let secrets = OwnedValue::try_from(zbus::zvariant::Value::from(secrets))
-            .map_err(|error| AgentError::ZBus(error.into()))?;
+        let secrets =
+            OwnedVariant::try_from(zbus::Variant::from(secrets)).map_err(AgentError::ZBus)?;
         Ok(HashMap::from([(
             VPN.to_owned(),
             HashMap::from([("secrets".to_owned(), secrets)]),
@@ -593,8 +593,8 @@ mod dbus {
     use std::collections::HashMap;
 
     use zbus::message::Header;
-    use zbus::zvariant::{ObjectPath, OwnedValue};
     use zbus::{Connection, interface};
+    use zbus::{ObjectPath, OwnedVariant};
 
     use super::{
         Agent, AgentError, AgentEvent, REQUEST_NEW, SecretPrompt, Settings, VPN, canceled, from_nm,
@@ -616,7 +616,7 @@ mod dbus {
             flags: u32,
             #[zbus(header)] header: Header<'_>,
             #[zbus(connection)] bus: &Connection,
-        ) -> Result<HashMap<String, HashMap<String, OwnedValue>>, AgentError> {
+        ) -> Result<HashMap<String, HashMap<String, OwnedVariant>>, AgentError> {
             from_nm(&header, bus).await?;
             if setting_name == VPN {
                 return self
@@ -640,8 +640,8 @@ mod dbus {
                 .await
                 .map_err(|_| canceled())?;
             let password = answer.recv().await.map_err(|_| canceled())?;
-            let value = OwnedValue::try_from(zbus::zvariant::Value::from(password))
-                .map_err(|error| AgentError::ZBus(error.into()))?;
+            let value =
+                OwnedVariant::try_from(zbus::Variant::from(password)).map_err(AgentError::ZBus)?;
             let (setting, key) = question.secret.key();
             Ok(HashMap::from([(
                 setting.to_owned(),
@@ -728,24 +728,24 @@ fn canceled() -> AgentError {
 
 #[cfg(test)]
 mod tests {
-    use zbus::zvariant::Value;
+    use zbus::Variant;
 
     use super::*;
 
     fn settings(key_mgmt: &str, ssid: &[u8], id: &str) -> Settings {
-        let value = |v: Value<'_>| OwnedValue::try_from(v).unwrap();
+        let value = |v: Variant<'_>| OwnedVariant::try_from(v).unwrap();
         HashMap::from([
             (
                 "connection".to_owned(),
-                HashMap::from([("id".to_owned(), value(Value::from(id)))]),
+                HashMap::from([("id".to_owned(), value(Variant::from(id)))]),
             ),
             (
                 "802-11-wireless".to_owned(),
-                HashMap::from([("ssid".to_owned(), value(Value::from(ssid.to_vec())))]),
+                HashMap::from([("ssid".to_owned(), value(Variant::from(ssid.to_vec())))]),
             ),
             (
                 WIRELESS_SECURITY.to_owned(),
-                HashMap::from([("key-mgmt".to_owned(), value(Value::from(key_mgmt)))]),
+                HashMap::from([("key-mgmt".to_owned(), value(Variant::from(key_mgmt)))]),
             ),
         ])
     }
@@ -782,7 +782,7 @@ mod tests {
                 EAP.to_owned(),
                 HashMap::from([(
                     "eap".to_owned(),
-                    OwnedValue::try_from(Value::from(vec![method])).unwrap(),
+                    OwnedVariant::try_from(Variant::from(vec![method])).unwrap(),
                 )]),
             );
             question(&work, EAP, ALLOW_INTERACTION | REQUEST_NEW).map(|q| q.secret)

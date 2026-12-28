@@ -12,8 +12,8 @@
 use std::collections::HashMap;
 
 use zbus::Connection;
+use zbus::OwnedVariant;
 use zbus::proxy::MethodFlags;
-use zbus::zvariant::OwnedValue;
 
 use super::timedate::{call_failure, connect};
 use super::{Bus, Change, Error};
@@ -136,7 +136,7 @@ impl Localed {
             .call_method(Some(SERVICE), PATH, Some(PROPERTIES), "GetAll", &(SERVICE,))
             .await
             .map_err(failure)?;
-        let properties: HashMap<String, OwnedValue> =
+        let properties: HashMap<String, OwnedVariant> =
             reply.body().deserialize().map_err(failure)?;
         let variables = properties
             .get("Locale")
@@ -160,7 +160,7 @@ impl Localed {
         proxy
             .call_with_flags::<_, _, ()>(
                 "SetLocale",
-                MethodFlags::AllowInteractiveAuth.into(),
+                MethodFlags::ALLOW_INTERACTIVE_AUTH,
                 &(variables, true),
             )
             .await

@@ -11,14 +11,15 @@
 //! Everything Avahi reports comes from the network, so it is data.
 
 use std::collections::{HashMap, HashSet, VecDeque};
+use std::num::NonZeroUsize;
 use std::pin::Pin;
 use std::task::{Context, Poll};
 use std::time::Duration;
 
 use async_io::Timer;
 use futures_lite::{Stream, future};
+use zbus::OwnedObjectPath;
 use zbus::message::Type;
-use zbus::zvariant::OwnedObjectPath;
 use zbus::{Connection, MatchRule, MessageStream};
 
 use super::{Bus, Error, clean, percent_encode};
@@ -177,7 +178,6 @@ impl Discovery {
         let connection = bus
             .builder()
             .ok_or_else(|| Error::Unavailable(msg!("no bus").into()))?
-            .map_err(|error| unavailable(&error))?
             .build()
             .await
             .map_err(|error| unavailable(&error))?;
@@ -185,10 +185,10 @@ impl Discovery {
         let rule = MatchRule::builder()
             .msg_type(Type::Signal)
             .sender(SERVICE)
-            .and_then(|rule| rule.interface(BROWSER))
-            .map_err(|error| unavailable(&error))?
-            .build();
-        let stream = MessageStream::for_match_rule(rule, &connection, Some(64))
+            .interface(BROWSER)
+            .build()
+            .map_err(|error| unavailable(&error))?;
+        let stream = MessageStream::for_match_rule(rule, &connection, NonZeroUsize::new(64))
             .await
             .map_err(|error| unavailable(&error))?;
         let mut browsers = Vec::new();

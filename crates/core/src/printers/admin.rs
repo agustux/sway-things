@@ -50,7 +50,7 @@ fn authorization_in(file: &Path) -> Authorization {
 /// when it worked. polkit may ask the user for a password first, which the call waits for.
 pub(super) async fn call<B>(bus: &Bus, method: &str, args: &B) -> Result<(), Error>
 where
-    B: serde::Serialize + zbus::zvariant::DynamicType,
+    B: serde::Serialize + zbus::DynamicType,
 {
     let not_allowed = || Error::NotAllowed(authorization());
     let connection = bus
@@ -62,31 +62,32 @@ where
         .await
         .map_err(|_| not_allowed())?;
     let reply: Result<Option<String>, zbus::Error> = proxy
-        .call_with_flags(method, MethodFlags::AllowInteractiveAuth.into(), args)
+        .call_with_flags(method, MethodFlags::ALLOW_INTERACTIVE_AUTH, args)
         .await;
     match reply {
         Ok(None) => Ok(()),
         Ok(Some(error)) if error.is_empty() => Ok(()),
         Ok(Some(error)) => Err(Error::Failed(Text::data(super::clean(&error)))),
-        Err(zbus::Error::MethodError(name, message, _)) => {
-            let name = name.as_str();
+        Err(error) => {
+            let Some((name, message)) = crate::dbus::answered(&error) else {
+                return Err(Error::Failed(
+                    Text::new(msg!("cups-pk-helper failed: {error}")).arg("error", error),
+                ));
+            };
+            let (name, message) = (name.as_str(), super::clean(message));
             if crate::dbus::is_gone(name) {
                 Err(not_allowed())
             } else if name.ends_with("NotPrivileged")
                 || name.starts_with("org.freedesktop.PolicyKit1.Error")
                 || name == "org.freedesktop.DBus.Error.AccessDenied"
             {
-                Err(Error::Denied(super::clean(&message.unwrap_or_default())))
+                Err(Error::Denied(message))
             } else {
                 Err(Error::Failed(
-                    Text::new(msg!("cups-pk-helper failed: {error}"))
-                        .arg("error", super::clean(&message.unwrap_or_default())),
+                    Text::new(msg!("cups-pk-helper failed: {error}")).arg("error", message),
                 ))
             }
         }
-        Err(error) => Err(Error::Failed(
-            Text::new(msg!("cups-pk-helper failed: {error}")).arg("error", error),
-        )),
     }
 }
 

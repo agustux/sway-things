@@ -3,7 +3,7 @@
 
 //! The Power & Battery page against the stand-ins for power-profiles-daemon and UPower.
 
-use zbus::zvariant::Value as DbusValue;
+use zbus::Variant as DbusValue;
 
 use sway_things_core::power::lock_screen::{
     BACKGROUND, FOLDER, IMAGE, LOOK, SCREEN_BLUR, SCREEN_DARKEN, SHUFFLE,

@@ -13,8 +13,8 @@ use std::sync::{Arc, Mutex};
 
 use tempfile::TempDir;
 use zbus::Connection;
+use zbus::OwnedVariant;
 use zbus::object_server::SignalEmitter;
-use zbus::zvariant::OwnedValue;
 
 use super::Daemon;
 
@@ -72,7 +72,7 @@ impl Server {
         summary: String,
         body: String,
         actions: Vec<String>,
-        hints: HashMap<String, OwnedValue>,
+        hints: HashMap<String, OwnedVariant>,
         expire_timeout: i32,
     ) -> u32 {
         let _ = (replaces_id, app_icon, actions, hints, expire_timeout);
@@ -115,17 +115,17 @@ impl Mako {
         record(&self.shared).reloads += 1;
     }
 
-    fn list_notifications(&self) -> Vec<HashMap<String, OwnedValue>> {
+    fn list_notifications(&self) -> Vec<HashMap<String, OwnedVariant>> {
         let entry = |id: u32, app: &str, entry: &str| {
             HashMap::from([
-                ("id".to_owned(), OwnedValue::from(id)),
+                ("id".to_owned(), OwnedVariant::from(id)),
                 (
                     "app-name".to_owned(),
-                    OwnedValue::from(zbus::zvariant::Str::from(app.to_owned())),
+                    OwnedVariant::from(zbus::Str::from(app.to_owned())),
                 ),
                 (
                     "desktop-entry".to_owned(),
-                    OwnedValue::from(zbus::zvariant::Str::from(entry.to_owned())),
+                    OwnedVariant::from(zbus::Str::from(entry.to_owned())),
                 ),
             ])
         };
@@ -136,7 +136,7 @@ impl Mako {
         record(&self.shared).invoked.push((id, action));
     }
 
-    fn dismiss_notifications(&self, options: HashMap<String, OwnedValue>) {
+    fn dismiss_notifications(&self, options: HashMap<String, OwnedVariant>) {
         drop(options);
     }
 }
@@ -275,7 +275,7 @@ impl StandIn {
     ///
     /// If the bus can't be reached.
     pub async fn connect(&self) -> Result<Connection, Error> {
-        Ok(zbus::connection::Builder::address(self.address.as_str())?
+        Ok(zbus::connection::Builder::address(self.address.as_str())
             .build()
             .await?)
     }
@@ -296,13 +296,13 @@ impl StandIn {
             Daemon::Other => "fnott",
         };
         let shared = self.shared.clone();
-        let mut builder = zbus::connection::Builder::address(self.address.as_str())?.serve_at(
+        let mut builder = zbus::connection::Builder::address(self.address.as_str()).serve_at(
             "/org/freedesktop/Notifications",
             Server {
                 name,
                 shared: shared.clone(),
             },
-        )?;
+        );
         builder = match daemon {
             Daemon::Mako => builder.serve_at(
                 "/fr/emersion/Mako",
@@ -314,20 +314,18 @@ impl StandIn {
                     },
                     shared,
                 },
-            )?,
-            Daemon::Swaync => {
-                builder.serve_at("/org/erikreider/swaync/cc", Swaync { dnd, shared })?
-            }
+            ),
+            Daemon::Swaync => builder.serve_at("/org/erikreider/swaync/cc", Swaync { dnd, shared }),
             Daemon::Dunst => builder.serve_at(
                 "/org/freedesktop/Notifications",
                 Dunst {
                     paused: dnd,
                     shared,
                 },
-            )?,
+            ),
             Daemon::Other => builder,
         };
-        let connection = builder.name(super::bus::NAME)?.build().await?;
+        let connection = builder.name(super::bus::NAME).build().await?;
         self.server = Some(connection);
         Ok(())
     }

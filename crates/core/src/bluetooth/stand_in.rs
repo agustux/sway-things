@@ -17,7 +17,7 @@ use async_io::Timer;
 use tempfile::TempDir;
 use zbus::Connection;
 use zbus::names::BusName;
-use zbus::zvariant::{DynamicType, ObjectPath, OwnedValue, Value};
+use zbus::{DynamicType, ObjectPath, OwnedVariant, Variant};
 
 use super::Bluez;
 use super::agent;
@@ -143,13 +143,13 @@ impl StandIn {
     pub async fn add_upower_device(
         &self,
         name: &str,
-        properties: &[(&str, Value<'_>)],
+        properties: &[(&str, Variant<'_>)],
     ) -> Result<String, Error> {
         let path = format!("{UPOWER_PATH}/devices/{name}");
-        let mut all: HashMap<&str, &Value<'_>> = HashMap::new();
-        let present = Value::from(true);
-        let not_power_supply = Value::from(false);
-        let update_time = Value::from(0u64);
+        let mut all: HashMap<&str, &Variant<'_>> = HashMap::new();
+        let present = Variant::from(true);
+        let not_power_supply = Variant::from(false);
+        let update_time = Variant::from(0u64);
         all.insert("IsPresent", &present);
         all.insert("PowerSupply", &not_power_supply);
         all.insert("UpdateTime", &update_time);
@@ -162,7 +162,7 @@ impl StandIn {
             &(path.as_str(), UPOWER_DEVICE, all, methods),
         )
         .await?;
-        let args = vec![Value::from(ObjectPath::try_from(path.as_str())?)];
+        let args = vec![Variant::from(ObjectPath::try_from(path.as_str())?)];
         self.upower_call(
             UPOWER_PATH,
             DBUS_MOCK,
@@ -181,9 +181,9 @@ impl StandIn {
     pub async fn update_upower_device(
         &self,
         path: &str,
-        properties: &[(&str, Value<'_>)],
+        properties: &[(&str, Variant<'_>)],
     ) -> Result<(), Error> {
-        let properties: HashMap<&str, &Value<'_>> = properties
+        let properties: HashMap<&str, &Variant<'_>> = properties
             .iter()
             .map(|(name, value)| (*name, value))
             .collect();
@@ -261,7 +261,7 @@ impl StandIn {
         let path: String = self.mock_call("AddAdapter", &(id, name)).await?;
         // The template reads the discovery filter in StartDiscovery but only sets it in
         // SetDiscoveryFilter: without one, discovery fails with a KeyError.
-        let filter: HashMap<&str, Value<'_>> = HashMap::new();
+        let filter: HashMap<&str, Variant<'_>> = HashMap::new();
         self.call(
             &path,
             "org.bluez.Adapter1",
@@ -370,9 +370,9 @@ impl StandIn {
         &self,
         path: &str,
         interface: &str,
-        properties: &[(&str, Value<'_>)],
+        properties: &[(&str, Variant<'_>)],
     ) -> Result<(), Error> {
-        let properties: HashMap<&str, &Value<'_>> = properties
+        let properties: HashMap<&str, &Variant<'_>> = properties
             .iter()
             .map(|(name, value)| (*name, value))
             .collect();
@@ -395,9 +395,9 @@ impl StandIn {
         &self,
         path: &str,
         interface: &str,
-        properties: &[(&str, Value<'_>)],
+        properties: &[(&str, Variant<'_>)],
     ) -> Result<(), Error> {
-        let properties: HashMap<&str, &Value<'_>> = properties
+        let properties: HashMap<&str, &Variant<'_>> = properties
             .iter()
             .map(|(name, value)| (*name, value))
             .collect();
@@ -440,7 +440,7 @@ impl StandIn {
     /// # Errors
     ///
     /// If the stand-in refuses.
-    pub async fn calls(&self, path: &str, method: &str) -> Result<Vec<Vec<OwnedValue>>, Error> {
+    pub async fn calls(&self, path: &str, method: &str) -> Result<Vec<Vec<OwnedVariant>>, Error> {
         let reply = self
             .connection
             .call_method(
@@ -451,7 +451,7 @@ impl StandIn {
                 &(method,),
             )
             .await?;
-        let calls: Vec<(u64, Vec<OwnedValue>)> = reply.body().deserialize()?;
+        let calls: Vec<(u64, Vec<OwnedVariant>)> = reply.body().deserialize()?;
         Ok(calls.into_iter().map(|(_, args)| args).collect())
     }
 
@@ -459,7 +459,7 @@ impl StandIn {
     async fn mock_call<B, R>(&self, method: &str, body: &B) -> Result<R, Error>
     where
         B: serde::Serialize + DynamicType,
-        R: for<'d> zbus::zvariant::DynamicDeserialize<'d> + for<'d> serde::Deserialize<'d>,
+        R: for<'d> zbus::wire::DynamicDeserialize<'d> + for<'d> serde::Deserialize<'d>,
     {
         let reply = self
             .connection

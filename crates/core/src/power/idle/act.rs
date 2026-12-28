@@ -9,7 +9,7 @@
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
-use zbus::zvariant::OwnedValue;
+use zbus::OwnedVariant;
 
 use super::{SWAYLOCK, find};
 use crate::command::PowerSource;
@@ -70,7 +70,7 @@ async fn upower_on_battery(bus: &Bus) -> Option<bool> {
         )
         .await
         .ok()?;
-    let value: OwnedValue = reply.body().deserialize().ok()?;
+    let value: OwnedVariant = reply.body().deserialize().ok()?;
     bool::try_from(value).ok()
 }
 

@@ -21,7 +21,7 @@ pub(crate) fn bluetooth_stand_in() -> Result<StandIn, String> {
             .add_properties(
                 &headset,
                 "org.bluez.Battery1",
-                &[("Percentage", zbus::zvariant::Value::from(80u8))],
+                &[("Percentage", zbus::Variant::from(80u8))],
             )
             .await?;
         stand_in.add_device("hci0", SPEAKER, "Speaker").await?;
@@ -201,7 +201,7 @@ pub(crate) fn check_bluetooth_adapter(page: &BluetoothPage, stand_in: &StandIn) 
         async_io::block_on(stand_in.update(
             "/org/bluez/hci0",
             "org.bluez.Adapter1",
-            &[("Discoverable", zbus::zvariant::Value::from(false))],
+            &[("Discoverable", zbus::Variant::from(false))],
         ))
         .map_err(|error| format!("  {error}"))
     };
@@ -285,14 +285,14 @@ fn battery_stand_in() -> Result<(StandIn, String), String> {
                 .update(
                     &path,
                     "org.bluez.Device1",
-                    &[("Connected", zbus::zvariant::Value::from(true))],
+                    &[("Connected", zbus::Variant::from(true))],
                 )
                 .await?;
             stand_in
                 .add_properties(
                     &path,
                     "org.bluez.Battery1",
-                    &[("Percentage", zbus::zvariant::Value::from(percent))],
+                    &[("Percentage", zbus::Variant::from(percent))],
                 )
                 .await?;
             paths.push(path);
@@ -301,10 +301,10 @@ fn battery_stand_in() -> Result<(StandIn, String), String> {
             .add_upower_device(
                 "mouse_hidpp_battery_7",
                 &[
-                    ("NativePath", zbus::zvariant::Value::from("hidpp_battery_7")),
-                    ("Serial", zbus::zvariant::Value::from("df:54:ee:3c:ac:81")),
-                    ("State", zbus::zvariant::Value::from(1u32)),
-                    ("Percentage", zbus::zvariant::Value::from(60.0f64)),
+                    ("NativePath", zbus::Variant::from("hidpp_battery_7")),
+                    ("Serial", zbus::Variant::from("df:54:ee:3c:ac:81")),
+                    ("State", zbus::Variant::from(1u32)),
+                    ("Percentage", zbus::Variant::from(60.0f64)),
                 ],
             )
             .await?;
@@ -312,10 +312,10 @@ fn battery_stand_in() -> Result<(StandIn, String), String> {
             .add_upower_device(
                 "keyboard_dev_CA_5D_65_B1_7F_7A",
                 &[
-                    ("NativePath", zbus::zvariant::Value::from(paths[1].as_str())),
-                    ("Serial", zbus::zvariant::Value::from("CA:5D:65:B1:7F:7A")),
-                    ("State", zbus::zvariant::Value::from(4u32)),
-                    ("Percentage", zbus::zvariant::Value::from(100.0f64)),
+                    ("NativePath", zbus::Variant::from(paths[1].as_str())),
+                    ("Serial", zbus::Variant::from("CA:5D:65:B1:7F:7A")),
+                    ("State", zbus::Variant::from(4u32)),
+                    ("Percentage", zbus::Variant::from(100.0f64)),
                 ],
             )
             .await?;
@@ -323,10 +323,10 @@ fn battery_stand_in() -> Result<(StandIn, String), String> {
             .add_upower_device(
                 "headset_dev_AA_BB_CC_DD_EE_FF",
                 &[
-                    ("NativePath", zbus::zvariant::Value::from(paths[2].as_str())),
-                    ("Serial", zbus::zvariant::Value::from("AA:BB:CC:DD:EE:FF")),
-                    ("State", zbus::zvariant::Value::from(2u32)),
-                    ("Percentage", zbus::zvariant::Value::from(40.0f64)),
+                    ("NativePath", zbus::Variant::from(paths[2].as_str())),
+                    ("Serial", zbus::Variant::from("AA:BB:CC:DD:EE:FF")),
+                    ("State", zbus::Variant::from(2u32)),
+                    ("Percentage", zbus::Variant::from(40.0f64)),
                 ],
             )
             .await?;
@@ -410,8 +410,8 @@ fn check_bluetooth_batteries(dark: bool) -> Outcome {
         async_io::block_on(stand_in.update_upower_device(
             &mouse,
             &[
-                ("State", zbus::zvariant::Value::from(2u32)),
-                ("Percentage", zbus::zvariant::Value::from(41.0f64)),
+                ("State", zbus::Variant::from(2u32)),
+                ("Percentage", zbus::Variant::from(41.0f64)),
             ],
         ))
         .map_err(|error| format!("  UPower's stand-in: {error}"))?;

@@ -25,8 +25,8 @@ use std::time::Duration;
 
 use futures_lite::{StreamExt, future};
 use zbus::message::Type;
-use zbus::zvariant::{OwnedObjectPath, OwnedValue, Value};
 use zbus::{Connection, MatchRule, MessageStream};
+use zbus::{OwnedObjectPath, OwnedVariant, Variant};
 
 use super::{Bus, clean};
 use crate::dbus;
@@ -141,7 +141,7 @@ pub async fn locate(bus: &Bus) -> Result<Place, Error> {
         .await
         .map_err(failure)?;
     let client: OwnedObjectPath = reply.body().deserialize().map_err(failure)?;
-    let set = |name: &'static str, value: Value<'static>| {
+    let set = |name: &'static str, value: Variant<'static>| {
         let connection = connection.clone();
         let client = client.clone();
         async move {
@@ -158,15 +158,15 @@ pub async fn locate(bus: &Bus) -> Result<Place, Error> {
                 .map_err(failure)
         }
     };
-    set("DesktopId", Value::from(DESKTOP_ID)).await?;
-    set("RequestedAccuracyLevel", Value::from(CITY)).await?;
+    set("DesktopId", Variant::from(DESKTOP_ID)).await?;
+    set("RequestedAccuracyLevel", Variant::from(CITY)).await?;
     let rule = MatchRule::builder()
         .msg_type(Type::Signal)
         .interface(CLIENT)
-        .and_then(|rule| rule.member("LocationUpdated"))
-        .and_then(|rule| rule.path(client.as_str()))
-        .map_err(failure)?
-        .build();
+        .member("LocationUpdated")
+        .path(client.as_str())
+        .build()
+        .map_err(failure)?;
     let mut updates = MessageStream::for_match_rule(rule, &connection, None)
         .await
         .map_err(failure)?;
@@ -175,12 +175,10 @@ pub async fn locate(bus: &Bus) -> Result<Place, Error> {
             .call_method(Some(SERVICE), client.as_str(), Some(CLIENT), "Start", &())
             .await
             .map(drop)
-            .map_err(|error| match error {
+            .map_err(|error| match dbus::answered(&error) {
                 // geoclue quit while it held `Start` for an agent.
-                zbus::Error::MethodError(name, _, _) if name.as_str() == NO_REPLY => {
-                    Error::NotAllowed
-                }
-                other => failure(other),
+                Some((name, _)) if name == NO_REPLY => Error::NotAllowed,
+                _ => failure(error),
             })
     };
     let waiting = async {
@@ -229,7 +227,7 @@ async fn place(connection: &Connection, path: &OwnedObjectPath) -> Result<Place,
         )
         .await
         .map_err(failure)?;
-    let properties: HashMap<String, OwnedValue> = reply.body().deserialize().map_err(failure)?;
+    let properties: HashMap<String, OwnedVariant> = reply.body().deserialize().map_err(failure)?;
     let degrees = |name: &str| {
         properties
             .get(name)
@@ -246,16 +244,17 @@ async fn place(connection: &Connection, path: &OwnedObjectPath) -> Result<Place,
 }
 
 /// The error of a failed call.
+#[expect(clippy::needless_pass_by_value, reason = "the shape `map_err` wants")]
 fn failure(error: zbus::Error) -> Error {
-    match error {
-        zbus::Error::MethodError(name, message, _) => {
+    match dbus::answered(&error) {
+        Some((name, message)) => {
             let name = name.as_str();
             if dbus::is_gone(name) {
                 Error::Unavailable
             } else if name == "org.freedesktop.DBus.Error.AccessDenied" {
                 Error::NotAllowed
             } else {
-                let message = clean(&message.unwrap_or_default());
+                let message = clean(message);
                 Error::Failed(Text::data(if message.is_empty() {
                     dbus::short_name(name).to_owned()
                 } else {
@@ -263,7 +262,7 @@ fn failure(error: zbus::Error) -> Error {
                 }))
             }
         }
-        other => Error::Failed(Text::data(other.to_string())),
+        None => Error::Failed(Text::data(error.to_string())),
     }
 }
 

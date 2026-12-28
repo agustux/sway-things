@@ -1,24 +1,25 @@
 // SPDX-FileCopyrightText: 2026 Sway Things contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use zbus::zvariant::{Array, StructureBuilder};
+use zbus::Array;
+use zbus::wire::StructureBuilder;
 
 use super::*;
 use crate::network::{ConnectionKind, Connectivity, DeviceState, IpConfig};
 
-fn value(value: impl Into<Value<'static>>) -> OwnedValue {
-    OwnedValue::try_from(value.into()).unwrap()
+fn value(value: impl Into<Variant<'static>>) -> OwnedVariant {
+    OwnedVariant::try_from(value.into()).unwrap()
 }
 
 fn path(path: &str) -> OwnedObjectPath {
     OwnedObjectPath::try_from(path).unwrap()
 }
 
-fn object_path_value(p: &str) -> OwnedValue {
+fn object_path_value(p: &str) -> OwnedVariant {
     value(ObjectPath::try_from(p.to_owned()).unwrap())
 }
 
-fn paths_value(paths: &[&str]) -> OwnedValue {
+fn paths_value(paths: &[&str]) -> OwnedVariant {
     let paths: Vec<ObjectPath<'static>> = paths
         .iter()
         .map(|p| ObjectPath::try_from((*p).to_owned()).unwrap())
@@ -26,7 +27,7 @@ fn paths_value(paths: &[&str]) -> OwnedValue {
     value(Array::from(paths))
 }
 
-fn props(entries: Vec<(&str, OwnedValue)>) -> Properties {
+fn props(entries: Vec<(&str, OwnedVariant)>) -> Properties {
     entries
         .into_iter()
         .map(|(k, v)| (k.to_owned(), v))
@@ -117,8 +118,8 @@ fn the_snapshot_has_devices_networks_and_connections() {
     };
     let address = |a: &str, prefix: u32| {
         HashMap::from([
-            ("address".to_owned(), Value::from(a.to_owned())),
-            ("prefix".to_owned(), Value::from(prefix)),
+            ("address".to_owned(), Variant::from(a.to_owned())),
+            ("prefix".to_owned(), Variant::from(prefix)),
         ])
     };
     let ip4 = HashMap::from([(
@@ -226,25 +227,25 @@ fn new_wifi_connections_keep_the_password_for_everyone() {
     let settings = wifi_settings(b"Home", Security::Personal, Some("password1"), false).unwrap();
     assert_eq!(
         settings["connection"]["type"],
-        Value::from("802-11-wireless")
+        Variant::from("802-11-wireless")
     );
-    assert_eq!(settings["connection"]["id"], Value::from("Home"));
+    assert_eq!(settings["connection"]["id"], Variant::from("Home"));
     assert!(!settings["connection"].contains_key("permissions"));
     assert_eq!(
         settings["802-11-wireless"]["ssid"],
-        Value::from(b"Home".to_vec())
+        Variant::from(b"Home".to_vec())
     );
     assert!(!settings["802-11-wireless"].contains_key("hidden"));
     let security = &settings["802-11-wireless-security"];
-    assert_eq!(security["key-mgmt"], Value::from("wpa-psk"));
-    assert_eq!(security["psk"], Value::from("password1"));
-    assert_eq!(security["psk-flags"], Value::from(0u32));
+    assert_eq!(security["key-mgmt"], Variant::from("wpa-psk"));
+    assert_eq!(security["psk"], Variant::from("password1"));
+    assert_eq!(security["psk-flags"], Variant::from(0u32));
 
     let hidden = wifi_settings(b"Lab", Security::Wpa3Personal, Some("x"), true).unwrap();
-    assert_eq!(hidden["802-11-wireless"]["hidden"], Value::from(true));
+    assert_eq!(hidden["802-11-wireless"]["hidden"], Variant::from(true));
     assert_eq!(
         hidden["802-11-wireless-security"]["key-mgmt"],
-        Value::from("sae")
+        Variant::from("sae")
     );
 
     let open = wifi_settings(b"Cafe", Security::Open, None, false).unwrap();
@@ -265,18 +266,18 @@ fn new_wifi_connections_keep_the_password_for_everyone() {
 #[test]
 fn errors_are_mapped() {
     assert!(matches!(
-        method_error("org.freedesktop.DBus.Error.ServiceUnknown", None),
+        method_error("org.freedesktop.DBus.Error.ServiceUnknown", ""),
         Error::Unavailable(_)
     ));
     assert_eq!(
         method_error(
             "org.freedesktop.NetworkManager.PermissionDenied",
-            Some("Not\nauthorized")
+            "Not\nauthorized"
         ),
         Error::Denied("Not authorized".to_owned())
     );
     assert_eq!(
-        method_error("org.freedesktop.NetworkManager.UnknownConnection", Some("")),
+        method_error("org.freedesktop.NetworkManager.UnknownConnection", ""),
         Error::Failed(Text::data("UnknownConnection"))
     );
 }
@@ -305,17 +306,17 @@ fn an_enterprise_connection_is_only_for_the_user() {
     };
     let settings = enterprise_settings(b"eduroam", &enterprise, "jane");
     let connection = &settings["connection"];
-    assert_eq!(connection["id"], Value::from("eduroam"));
-    assert_eq!(connection["type"], Value::from("802-11-wireless"));
+    assert_eq!(connection["id"], Variant::from("eduroam"));
+    assert_eq!(connection["type"], Variant::from("802-11-wireless"));
     assert_eq!(
         connection["permissions"],
-        Value::from(vec!["user:jane:".to_owned()])
+        Variant::from(vec!["user:jane:".to_owned()])
     );
     assert_eq!(
         settings["802-11-wireless-security"]["key-mgmt"],
-        Value::from("wpa-eap")
+        Variant::from("wpa-eap")
     );
-    assert_eq!(settings["802-1x"]["password-flags"], Value::from(0u32));
+    assert_eq!(settings["802-1x"]["password-flags"], Variant::from(0u32));
     // The Personal path refuses 802.1X: it has nothing to sign in with.
     assert!(wifi_settings(b"eduroam", Security::Enterprise, None, false).is_err());
 }
@@ -342,17 +343,17 @@ fn office() -> WireGuard {
 fn a_wireguard_connection_has_the_settings_of_nms_importer() {
     let settings = wireguard_settings(&office(), "wg-office", "u-1");
     let connection = &settings["connection"];
-    assert_eq!(connection["id"], Value::from("Office"));
-    assert_eq!(connection["type"], Value::from("wireguard"));
-    assert_eq!(connection["interface-name"], Value::from("wg-office"));
-    assert_eq!(connection["autoconnect"], Value::from(false));
+    assert_eq!(connection["id"], Variant::from("Office"));
+    assert_eq!(connection["type"], Variant::from("wireguard"));
+    assert_eq!(connection["interface-name"], Variant::from("wg-office"));
+    assert_eq!(connection["autoconnect"], Variant::from(false));
     assert!(!connection.contains_key("permissions"));
     let wg = &settings["wireguard"];
-    assert_eq!(wg["private-key-flags"], Value::from(0u32));
-    assert_eq!(wg["mtu"], Value::from(1420u32));
+    assert_eq!(wg["private-key-flags"], Variant::from(0u32));
+    assert_eq!(wg["mtu"], Variant::from(1420u32));
     assert!(!wg.contains_key("listen-port"));
     let peers =
-        <Vec<HashMap<String, OwnedValue>>>::try_from(value(wg["peers"].try_clone().unwrap()))
+        <Vec<HashMap<String, OwnedVariant>>>::try_from(value(wg["peers"].try_clone().unwrap()))
             .unwrap();
     assert_eq!(peers.len(), 1);
     assert_eq!(peers[0]["endpoint"], value("vpn.example.org:51820"));
@@ -363,20 +364,20 @@ fn a_wireguard_connection_has_the_settings_of_nms_importer() {
         value(vec!["0.0.0.0/0".to_owned(), "::/0".to_owned()])
     );
     let ipv4 = &settings["ipv4"];
-    assert_eq!(ipv4["method"], Value::from("manual"));
+    assert_eq!(ipv4["method"], Variant::from("manual"));
     assert_eq!(
         ipv4["dns"],
-        Value::from(vec![u32::from_ne_bytes([10, 44, 0, 1])])
+        Variant::from(vec![u32::from_ne_bytes([10, 44, 0, 1])])
     );
-    assert_eq!(ipv4["dns-search"], Value::from(vec!["~".to_owned()]));
-    let addresses = <Vec<HashMap<String, OwnedValue>>>::try_from(value(
+    assert_eq!(ipv4["dns-search"], Variant::from(vec!["~".to_owned()]));
+    let addresses = <Vec<HashMap<String, OwnedVariant>>>::try_from(value(
         ipv4["address-data"].try_clone().unwrap(),
     ))
     .unwrap();
     assert_eq!(addresses[0]["address"], value("10.44.0.2"));
     assert_eq!(addresses[0]["prefix"], value(24u32));
     let ipv6 = &settings["ipv6"];
-    assert_eq!(ipv6["method"], Value::from("manual"));
+    assert_eq!(ipv6["method"], Variant::from("manual"));
     assert!(!ipv6.contains_key("dns"), "no IPv6 server, no DNS on IPv6");
 }
 
@@ -389,13 +390,13 @@ fn a_family_without_addresses_is_disabled_and_search_domains_are_kept() {
     let settings = wireguard_settings(&wireguard, "wg-office", "u-1");
     assert_eq!(
         settings["ipv6"],
-        HashMap::from([("method", Value::from("disabled"))])
+        HashMap::from([("method", Variant::from("disabled"))])
     );
     assert_eq!(
         settings["ipv4"]["dns-search"],
-        Value::from(vec!["corp.example".to_owned()])
+        Variant::from(vec!["corp.example".to_owned()])
     );
-    let peers = <Vec<HashMap<String, OwnedValue>>>::try_from(value(
+    let peers = <Vec<HashMap<String, OwnedVariant>>>::try_from(value(
         settings["wireguard"]["peers"].try_clone().unwrap(),
     ))
     .unwrap();

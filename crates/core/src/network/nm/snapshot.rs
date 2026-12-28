@@ -14,7 +14,7 @@ use super::super::{
 };
 use super::{ACCESS_POINT, ACTIVE, DEVICE, IP4, IP6, NONE, Objects, Properties, WIRED, WIRELESS};
 pub(super) use crate::dbus::{flag, number, text};
-use zbus::zvariant::{ObjectPath, OwnedValue, Value};
+use zbus::{ObjectPath, OwnedVariant, Variant};
 
 /// The snapshot of NetworkManager's `manager` properties, its `objects` and the `settings` of
 /// its saved connections (by path).
@@ -199,13 +199,13 @@ pub(super) fn ip_config(properties: &Properties, interface: &str) -> IpConfig {
     if dns.is_empty() {
         // NetworkManager before 1.14, and IPv6: the servers as numbers or bytes.
         dns = match properties.get("Nameservers").map(|v| &**v) {
-            Some(Value::Array(array)) if interface == IP4 => array
+            Some(Variant::Array(array)) if interface == IP4 => array
                 .iter()
                 .filter_map(|v| u32::try_from(v).ok())
                 // In network byte order.
                 .map(|n| Ipv4Addr::from(n.to_ne_bytes()).to_string())
                 .collect(),
-            Some(Value::Array(array)) => array
+            Some(Variant::Array(array)) => array
                 .iter()
                 .filter_map(value_bytes)
                 .filter_map(|b| <[u8; 16]>::try_from(b).ok())
@@ -224,7 +224,7 @@ pub(super) fn ip_config(properties: &Properties, interface: &str) -> IpConfig {
 /// The device state reason of a device's `properties`: the second number of `StateReason`.
 pub(super) fn state_reason(properties: &Properties) -> u32 {
     match properties.get("StateReason").map(|v| &**v) {
-        Some(Value::Structure(reason)) => reason
+        Some(Variant::Structure(reason)) => reason
             .fields()
             .get(1)
             .and_then(|v| u32::try_from(v).ok())
@@ -234,27 +234,27 @@ pub(super) fn state_reason(properties: &Properties) -> u32 {
 }
 
 /// `value` as bytes, if it is an array of bytes.
-pub(super) fn bytes(value: &OwnedValue) -> Option<Vec<u8>> {
+pub(super) fn bytes(value: &OwnedVariant) -> Option<Vec<u8>> {
     value_bytes(value)
 }
 
 /// `value` as bytes, if it is an array of bytes.
-pub(in crate::network) fn value_bytes(value: &Value<'_>) -> Option<Vec<u8>> {
+pub(in crate::network) fn value_bytes(value: &Variant<'_>) -> Option<Vec<u8>> {
     match value {
-        Value::Array(array) => array.iter().map(|v| u8::try_from(v).ok()).collect(),
-        Value::Value(inner) => value_bytes(inner),
+        Variant::Array(array) => array.iter().map(|v| u8::try_from(v).ok()).collect(),
+        Variant::Variant(inner) => value_bytes(inner),
         _ => None,
     }
 }
 
 /// The array of dictionaries `name` (`aa{sv}`).
-pub(super) fn dicts(properties: &Properties, name: &str) -> Vec<HashMap<String, OwnedValue>> {
+pub(super) fn dicts(properties: &Properties, name: &str) -> Vec<HashMap<String, OwnedVariant>> {
     match properties.get(name).map(|v| &**v) {
-        Some(Value::Array(array)) => array
+        Some(Variant::Array(array)) => array
             .iter()
             .filter_map(|v| match v {
-                Value::Dict(dict) => {
-                    HashMap::<String, OwnedValue>::try_from(dict.try_clone().ok()?).ok()
+                Variant::Dict(dict) => {
+                    HashMap::<String, OwnedVariant>::try_from(dict.try_clone().ok()?).ok()
                 }
                 _ => None,
             })
@@ -266,10 +266,10 @@ pub(super) fn dicts(properties: &Properties, name: &str) -> Vec<HashMap<String, 
 /// The array of object paths `name`, without NetworkManager's "none".
 pub(super) fn paths(properties: &Properties, name: &str) -> Vec<String> {
     match properties.get(name).map(|v| &**v) {
-        Some(Value::Array(array)) => array
+        Some(Variant::Array(array)) => array
             .iter()
             .filter_map(|v| match v {
-                Value::ObjectPath(path) if path.as_str() != NONE => Some(path.to_string()),
+                Variant::ObjectPath(path) if path.as_str() != NONE => Some(path.to_string()),
                 _ => None,
             })
             .collect(),

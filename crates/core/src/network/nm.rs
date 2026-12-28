@@ -16,8 +16,8 @@ use async_channel::Receiver;
 use futures_lite::{Stream, StreamExt};
 use serde::Serialize;
 use zbus::message::Type;
-use zbus::zvariant::{DynamicType, ObjectPath, OwnedObjectPath, OwnedValue, Value};
 use zbus::{Connection, MatchRule, Message, MessageStream};
+use zbus::{DynamicType, ObjectPath, OwnedObjectPath, OwnedVariant, Variant};
 
 pub(super) use self::snapshot::value_bytes;
 use self::snapshot::{snapshot, state_reason, text};
@@ -80,7 +80,7 @@ const NONE: &str = "/";
 const NOISY: &[&str] = &["LastSeen", "LastScan"];
 
 /// The properties of one interface.
-type Properties = HashMap<String, OwnedValue>;
+type Properties = HashMap<String, OwnedVariant>;
 /// The interfaces of one object with their properties.
 type Interfaces = HashMap<String, Properties>;
 /// NetworkManager's objects.
@@ -103,9 +103,7 @@ impl NetworkManager {
     ///
     /// [`Error::Unavailable`] without a system bus.
     pub async fn connect() -> Result<Self, Error> {
-        let builder = zbus::connection::Builder::system().map_err(|error| {
-            Error::Unavailable(Text::new(msg!("no system bus: {error}")).arg("error", error))
-        })?;
+        let builder = zbus::connection::Builder::system();
         Self::build(builder).await
     }
 
@@ -119,11 +117,7 @@ impl NetworkManager {
         match endpoint {
             Endpoint::System => Self::connect().await,
             Endpoint::Session => {
-                let builder = zbus::connection::Builder::session().map_err(|error| {
-                    Error::Unavailable(
-                        Text::new(msg!("no session bus: {error}")).arg("error", error),
-                    )
-                })?;
+                let builder = zbus::connection::Builder::session();
                 Self::build(builder).await
             }
             Endpoint::Address(address) => Self::connect_to(address).await,
@@ -138,13 +132,7 @@ impl NetworkManager {
     ///
     /// [`Error::Unavailable`] if there is no bus at `address`.
     pub async fn connect_to(address: &str) -> Result<Self, Error> {
-        let builder = zbus::connection::Builder::address(address).map_err(|error| {
-            Error::Unavailable(
-                Text::new(msg!("no bus at {address}: {error}"))
-                    .arg("address", address)
-                    .arg("error", error),
-            )
-        })?;
+        let builder = zbus::connection::Builder::address(address);
         Self::build(builder).await
     }
 
@@ -160,7 +148,6 @@ impl NetworkManager {
         };
         let connection = builder
             .serve_at(agent::PATH, agent)
-            .map_err(failure)?
             .build()
             .await
             .map_err(|error| {
@@ -260,7 +247,7 @@ impl NetworkManager {
             MANAGER_PATH,
             PROPERTIES,
             "Set",
-            &(MANAGER, "WirelessEnabled", Value::from(on)),
+            &(MANAGER, "WirelessEnabled", Variant::from(on)),
         )
         .await
     }
@@ -290,7 +277,7 @@ impl NetworkManager {
     /// [`Error::Unavailable`] while NetworkManager isn't running, [`Error::Failed`] if it fails
     /// otherwise (the device is off, for one).
     pub async fn request_scan(&self, device: &str) -> Result<(), Error> {
-        let options: HashMap<&str, Value<'_>> = HashMap::new();
+        let options: HashMap<&str, Variant<'_>> = HashMap::new();
         match self
             .call(device, WIRELESS, "RequestScan", &(options,))
             .await
@@ -529,13 +516,13 @@ impl NetworkManager {
         let mut rule = MatchRule::builder()
             .msg_type(Type::Signal)
             .sender(SERVICE)
-            .and_then(|rule| rule.interface(ACTIVE))
-            .and_then(|rule| rule.member("StateChanged"))
-            .map_err(failure)?;
+            .interface(ACTIVE)
+            .member("StateChanged");
         if let Some(active) = active {
-            rule = rule.path(active).map_err(failure)?;
+            rule = rule.path(active);
         }
-        MessageStream::for_match_rule(rule.build(), &self.connection, None)
+        let rule = rule.build().map_err(failure)?;
+        MessageStream::for_match_rule(rule, &self.connection, None)
             .await
             .map_err(failure)
     }
@@ -643,21 +630,21 @@ impl NetworkManager {
             (
                 "connection",
                 HashMap::from([
-                    ("id", Value::from(vpn.name().to_owned())),
-                    ("uuid", Value::from(uuid.as_str().to_owned())),
-                    ("type", Value::from("vpn")),
-                    ("autoconnect", Value::from(false)),
+                    ("id", Variant::from(vpn.name().to_owned())),
+                    ("uuid", Variant::from(uuid.as_str().to_owned())),
+                    ("type", Variant::from("vpn")),
+                    ("autoconnect", Variant::from(false)),
                 ]),
             ),
             (
                 "vpn",
                 HashMap::from([
-                    ("service-type", Value::from(vpn.service())),
-                    ("data", Value::from(data)),
+                    ("service-type", Variant::from(vpn.service())),
+                    ("data", Variant::from(data)),
                 ]),
             ),
-            ("ipv4", HashMap::from([("method", Value::from("auto"))])),
-            ("ipv6", HashMap::from([("method", Value::from("auto"))])),
+            ("ipv4", HashMap::from([("method", Variant::from("auto"))])),
+            ("ipv6", HashMap::from([("method", Variant::from("auto"))])),
         ]);
         let reply = self
             .connection
@@ -767,7 +754,7 @@ impl NetworkManager {
     ) -> Result<(), Error> {
         let mut settings = self.settings(path).await?;
         let kept = self.kept_secrets(path, "vpn").await?;
-        let map = |value: Option<&OwnedValue>| -> HashMap<String, String> {
+        let map = |value: Option<&OwnedVariant>| -> HashMap<String, String> {
             value
                 .and_then(|value| value.try_clone().ok())
                 .and_then(|value| HashMap::try_from(value).ok())
@@ -780,7 +767,7 @@ impl NetworkManager {
         let mut data = map(vpn.get("data"));
         change(&mut data, &mut secrets);
         let value = |map: HashMap<String, String>| {
-            OwnedValue::try_from(Value::from(map)).map_err(|e| failure(e.into()))
+            OwnedVariant::try_from(Variant::from(map)).map_err(failure)
         };
         vpn.insert("data".to_owned(), value(data)?);
         vpn.insert("secrets".to_owned(), value(secrets)?);
@@ -811,17 +798,17 @@ impl NetworkManager {
         let signals = MatchRule::builder()
             .msg_type(Type::Signal)
             .sender(SERVICE)
-            .and_then(|rule| rule.path_namespace(ROOT))
-            .map_err(failure)?
-            .build();
+            .path_namespace(ROOT)
+            .build()
+            .map_err(failure)?;
         let owner = MatchRule::builder()
             .msg_type(Type::Signal)
             .sender("org.freedesktop.DBus")
-            .and_then(|rule| rule.interface("org.freedesktop.DBus"))
-            .and_then(|rule| rule.member("NameOwnerChanged"))
-            .and_then(|rule| rule.arg(0, SERVICE))
-            .map_err(failure)?
-            .build();
+            .interface("org.freedesktop.DBus")
+            .member("NameOwnerChanged")
+            .arg(0, SERVICE)
+            .build()
+            .map_err(failure)?;
         let signals = MessageStream::for_match_rule(signals, &self.connection, None)
             .await
             .map_err(failure)?;
@@ -900,13 +887,13 @@ impl NetworkManager {
             .await
         {
             Ok(reply) => {
-                let value: OwnedValue = reply.body().deserialize().map_err(failure)?;
+                let value: OwnedVariant = reply.body().deserialize().map_err(failure)?;
                 Ok(u32::try_from(&value).ok().map(ActiveState::from_nm))
             }
-            Err(zbus::Error::MethodError(name, _, _))
-                if name
-                    .as_str()
-                    .starts_with("org.freedesktop.DBus.Error.Unknown") =>
+            Err(error)
+                if crate::dbus::answered(&error).is_some_and(|(name, _)| {
+                    name.starts_with("org.freedesktop.DBus.Error.Unknown")
+                }) =>
             {
                 Ok(None)
             }
@@ -978,7 +965,7 @@ impl NetworkManager {
         if !changed {
             return Ok(());
         }
-        let data = OwnedValue::try_from(Value::from(data)).map_err(|e| failure(e.into()))?;
+        let data = OwnedVariant::try_from(Variant::from(data)).map_err(failure)?;
         vpn.insert("data".to_owned(), data);
         // Update replaces the secrets too: the ones NetworkManager keeps go along.
         if let Ok(mut secrets) = self.secrets(path, "vpn").await
@@ -1024,7 +1011,10 @@ impl NetworkManager {
             .await;
         match reply {
             Ok(reply) => reply.body().deserialize().map_err(failure),
-            Err(zbus::Error::MethodError(name, _, _)) if name.as_str() == NO_AGENT_SECRETS => {
+            Err(error)
+                if crate::dbus::answered(&error)
+                    .is_some_and(|(name, _)| name == NO_AGENT_SECRETS) =>
+            {
                 Ok(Settings::new())
             }
             Err(error) => Err(failure(error)),
@@ -1069,7 +1059,7 @@ impl NetworkManager {
 }
 
 /// The settings of a new connection, as NetworkManager takes them.
-type NewSettings<'a> = HashMap<&'static str, HashMap<&'static str, Value<'a>>>;
+type NewSettings<'a> = HashMap<&'static str, HashMap<&'static str, Variant<'a>>>;
 
 /// The settings of a new Wi-Fi connection to `ssid` with `security` and `password`: available
 /// to all users (no `permissions`), the password kept by NetworkManager (`psk-flags` 0), as
@@ -1085,27 +1075,27 @@ fn wifi_settings(
             msg!("This kind of network needs nm-connection-editor").into(),
         ));
     }
-    let mut wireless = HashMap::from([("ssid", Value::from(ssid.to_vec()))]);
+    let mut wireless = HashMap::from([("ssid", Variant::from(ssid.to_vec()))]);
     if hidden {
-        wireless.insert("hidden", Value::from(true));
+        wireless.insert("hidden", Variant::from(true));
     }
     let mut settings = HashMap::from([
         (
             "connection",
             HashMap::from([
-                ("type", Value::from("802-11-wireless")),
-                ("id", Value::from(ssid_text(ssid))),
+                ("type", Variant::from("802-11-wireless")),
+                ("id", Variant::from(ssid_text(ssid))),
             ]),
         ),
         ("802-11-wireless", wireless),
     ]);
     if let Some(key_mgmt) = security.key_mgmt() {
-        let mut secured = HashMap::from([("key-mgmt", Value::from(key_mgmt))]);
+        let mut secured = HashMap::from([("key-mgmt", Variant::from(key_mgmt))]);
         if security.needs_password() {
             let password = password.unwrap_or_default();
             check_password(security, password).map_err(Error::Invalid)?;
-            secured.insert("psk", Value::from(password.to_owned()));
-            secured.insert("psk-flags", Value::from(0u32));
+            secured.insert("psk", Variant::from(password.to_owned()));
+            secured.insert("psk-flags", Variant::from(0u32));
         }
         settings.insert("802-11-wireless-security", secured);
     }
@@ -1120,18 +1110,18 @@ fn enterprise_settings(ssid: &[u8], enterprise: &Enterprise, user: &str) -> NewS
         (
             "connection",
             HashMap::from([
-                ("type", Value::from("802-11-wireless")),
-                ("id", Value::from(ssid_text(ssid))),
-                ("permissions", Value::from(vec![format!("user:{user}:")])),
+                ("type", Variant::from("802-11-wireless")),
+                ("id", Variant::from(ssid_text(ssid))),
+                ("permissions", Variant::from(vec![format!("user:{user}:")])),
             ]),
         ),
         (
             "802-11-wireless",
-            HashMap::from([("ssid", Value::from(ssid.to_vec()))]),
+            HashMap::from([("ssid", Variant::from(ssid.to_vec()))]),
         ),
         (
             "802-11-wireless-security",
-            HashMap::from([("key-mgmt", Value::from("wpa-eap"))]),
+            HashMap::from([("key-mgmt", Variant::from("wpa-eap"))]),
         ),
         ("802-1x", enterprise.setting()),
     ])
@@ -1146,29 +1136,29 @@ fn wireguard_settings(wireguard: &WireGuard, interface: &str, uuid: &str) -> New
     let mut setting = HashMap::from([
         (
             "private-key",
-            Value::from(wireguard.private_key.trim().to_owned()),
+            Variant::from(wireguard.private_key.trim().to_owned()),
         ),
-        ("private-key-flags", Value::from(0u32)),
+        ("private-key-flags", Variant::from(0u32)),
     ]);
     if let Some(port) = wireguard.listen_port {
-        setting.insert("listen-port", Value::from(u32::from(port)));
+        setting.insert("listen-port", Variant::from(u32::from(port)));
     }
     if let Some(mtu) = wireguard.mtu {
-        setting.insert("mtu", Value::from(mtu));
+        setting.insert("mtu", Variant::from(mtu));
     }
-    let peers: Vec<HashMap<&'static str, Value<'static>>> =
+    let peers: Vec<HashMap<&'static str, Variant<'static>>> =
         wireguard.peers.iter().map(peer_settings).collect();
-    setting.insert("peers", Value::from(peers));
+    setting.insert("peers", Variant::from(peers));
 
     let mut settings = HashMap::from([
         (
             "connection",
             HashMap::from([
-                ("id", Value::from(wireguard.name.trim().to_owned())),
-                ("uuid", Value::from(uuid.to_owned())),
-                ("type", Value::from("wireguard")),
-                ("interface-name", Value::from(interface.to_owned())),
-                ("autoconnect", Value::from(false)),
+                ("id", Variant::from(wireguard.name.trim().to_owned())),
+                ("uuid", Variant::from(uuid.to_owned())),
+                ("type", Variant::from("wireguard")),
+                ("interface-name", Variant::from(interface.to_owned())),
+                ("autoconnect", Variant::from(false)),
             ]),
         ),
         ("wireguard", setting),
@@ -1190,25 +1180,25 @@ fn wireguard_settings(wireguard: &WireGuard, interface: &str, uuid: &str) -> New
         }
     }
     for (name, v4) in [("ipv4", true), ("ipv6", false)] {
-        let addresses: Vec<HashMap<&'static str, Value<'static>>> = wireguard
+        let addresses: Vec<HashMap<&'static str, Variant<'static>>> = wireguard
             .addresses
             .iter()
             .filter_map(|text| wireguard::cidr(text))
             .filter(|(address, _)| address.is_ipv4() == v4)
             .map(|(address, prefix)| {
                 HashMap::from([
-                    ("address", Value::from(address.to_string())),
-                    ("prefix", Value::from(u32::from(prefix))),
+                    ("address", Variant::from(address.to_string())),
+                    ("prefix", Variant::from(u32::from(prefix))),
                 ])
             })
             .collect();
         if addresses.is_empty() {
-            settings.insert(name, HashMap::from([("method", Value::from("disabled"))]));
+            settings.insert(name, HashMap::from([("method", Variant::from("disabled"))]));
             continue;
         }
         let mut ip = HashMap::from([
-            ("method", Value::from("manual")),
-            ("address-data", Value::from(addresses)),
+            ("method", Variant::from("manual")),
+            ("address-data", Variant::from(addresses)),
         ]);
         let has_dns = if v4 {
             !dns4.is_empty()
@@ -1217,16 +1207,16 @@ fn wireguard_settings(wireguard: &WireGuard, interface: &str, uuid: &str) -> New
         };
         if has_dns {
             if v4 {
-                ip.insert("dns", Value::from(dns4.clone()));
+                ip.insert("dns", Variant::from(dns4.clone()));
             } else {
-                ip.insert("dns", Value::from(dns6.clone()));
+                ip.insert("dns", Variant::from(dns6.clone()));
             }
             let search = if search.is_empty() {
                 vec!["~".to_owned()]
             } else {
                 search.clone()
             };
-            ip.insert("dns-search", Value::from(search));
+            ip.insert("dns-search", Variant::from(search));
         }
         settings.insert(name, ip);
     }
@@ -1234,20 +1224,23 @@ fn wireguard_settings(wireguard: &WireGuard, interface: &str, uuid: &str) -> New
 }
 
 /// The settings of `peer` in a WireGuard connection; its preshared key kept by NetworkManager.
-fn peer_settings(peer: &wireguard::Peer) -> HashMap<&'static str, Value<'static>> {
+fn peer_settings(peer: &wireguard::Peer) -> HashMap<&'static str, Variant<'static>> {
     let mut settings = HashMap::from([
-        ("public-key", Value::from(peer.public_key.trim().to_owned())),
-        ("allowed-ips", Value::from(peer.allowed_ips.clone())),
+        (
+            "public-key",
+            Variant::from(peer.public_key.trim().to_owned()),
+        ),
+        ("allowed-ips", Variant::from(peer.allowed_ips.clone())),
     ]);
     if let Some(endpoint) = &peer.endpoint {
-        settings.insert("endpoint", Value::from(endpoint.trim().to_owned()));
+        settings.insert("endpoint", Variant::from(endpoint.trim().to_owned()));
     }
     if let Some(key) = &peer.preshared_key {
-        settings.insert("preshared-key", Value::from(key.trim().to_owned()));
-        settings.insert("preshared-key-flags", Value::from(0u32));
+        settings.insert("preshared-key", Variant::from(key.trim().to_owned()));
+        settings.insert("preshared-key-flags", Variant::from(0u32));
     }
     if let Some(seconds) = peer.keepalive {
-        settings.insert("persistent-keepalive", Value::from(u32::from(seconds)));
+        settings.insert("persistent-keepalive", Variant::from(u32::from(seconds)));
     }
     settings
 }
@@ -1257,25 +1250,24 @@ fn object_path(path: &str) -> Result<ObjectPath<'_>, Error> {
     ObjectPath::try_from(path).map_err(|error| Error::Failed(Text::data(error.to_string())))
 }
 
-/// The error a failed D-Bus call stands for.
 /// The error of `GetSecrets` when neither NetworkManager nor an agent has the secrets.
 const NO_AGENT_SECRETS: &str = "org.freedesktop.NetworkManager.AgentManager.NoSecrets";
 
+/// The error a failed D-Bus call stands for.
+#[expect(clippy::needless_pass_by_value, reason = "the shape `map_err` wants")]
 fn failure(error: zbus::Error) -> Error {
-    match error {
-        zbus::Error::MethodError(name, description, _) => {
-            method_error(name.as_str(), description.as_deref())
-        }
-        other => Error::Failed(Text::data(other.to_string())),
+    match crate::dbus::answered(&error) {
+        Some((name, description)) => method_error(name.as_str(), description),
+        None => Error::Failed(Text::data(error.to_string())),
     }
 }
 
 /// The error for the D-Bus error `name` with its `description`.
-fn method_error(name: &str, description: Option<&str>) -> Error {
+fn method_error(name: &str, description: &str) -> Error {
     if crate::dbus::is_gone(name) {
         return Error::Unavailable(msg!("NetworkManager isn't running").into());
     }
-    let description = description.map(clean).unwrap_or_default();
+    let description = clean(description);
     // `org.freedesktop.NetworkManager.PermissionDenied` → `PermissionDenied`
     let short = crate::dbus::short_name(name);
     if matches!(short, "PermissionDenied" | "AccessDenied" | "NotAuthorized") {

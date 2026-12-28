@@ -85,10 +85,10 @@ async fn connect(bus: &Bus, gone: fn() -> Text) -> Result<zbus::Connection, Erro
 /// The error of a failed call to a daemon: `gone` for one that isn't there, `failed` for an
 /// error that isn't the daemon's own.
 fn call_failure(error: zbus::Error, gone: fn() -> Text, failed: fn(zbus::Error) -> Text) -> Error {
-    match error {
-        zbus::Error::MethodError(name, message, _) => {
+    match dbus::answered(&error) {
+        Some((name, message)) => {
             let name = name.as_str();
-            let message = dbus::clean(&message.unwrap_or_default());
+            let message = dbus::clean(message);
             if dbus::is_gone(name) || name == "org.freedesktop.DBus.Error.UnknownObject" {
                 Error::Unavailable(gone())
             } else if name == "org.freedesktop.DBus.Error.AccessDenied"
@@ -106,32 +106,14 @@ fn call_failure(error: zbus::Error, gone: fn() -> Text, failed: fn(zbus::Error) 
                 Error::Failed(Text::data(message))
             }
         }
-        zbus::Error::FDO(error) => match *error {
-            zbus::fdo::Error::ServiceUnknown(_)
-            | zbus::fdo::Error::NameHasNoOwner(_)
-            | zbus::fdo::Error::UnknownObject(_) => Error::Unavailable(gone()),
-            zbus::fdo::Error::AccessDenied(message)
-            | zbus::fdo::Error::InteractiveAuthorizationRequired(message) => {
-                Error::Denied(dbus::clean(&message))
-            }
-            other => Error::Failed(failed(zbus::Error::FDO(Box::new(other)))),
-        },
-        other => Error::Failed(failed(other)),
+        None => Error::Failed(failed(error)),
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    fn method_error(name: &'static str, message: &str) -> zbus::Error {
-        let name = zbus::names::OwnedErrorName::try_from(name).unwrap();
-        let reply = zbus::message::Message::method_call("/", "Ping")
-            .unwrap()
-            .build(&())
-            .unwrap();
-        zbus::Error::MethodError(name, Some(message.to_owned()), reply)
-    }
+    use crate::dbus::reply_error;
 
     fn gone() -> Text {
         Text::data("gone")
@@ -145,7 +127,7 @@ mod tests {
     fn errors_say_what_polkit_and_the_bus_said() {
         assert_eq!(
             call_failure(
-                method_error("org.freedesktop.DBus.Error.ServiceUnknown", ""),
+                reply_error("org.freedesktop.DBus.Error.ServiceUnknown", ""),
                 gone,
                 failed
             ),
@@ -153,7 +135,7 @@ mod tests {
         );
         assert_eq!(
             call_failure(
-                method_error("org.freedesktop.DBus.Error.AccessDenied", "Not allowed\n"),
+                reply_error("org.freedesktop.DBus.Error.AccessDenied", "Not allowed\n"),
                 gone,
                 failed
             ),
@@ -161,7 +143,7 @@ mod tests {
         );
         assert_eq!(
             call_failure(
-                method_error("org.freedesktop.UPower.PowerProfiles.Error", ""),
+                reply_error("org.freedesktop.UPower.PowerProfiles.Error", ""),
                 gone,
                 failed
             ),
@@ -169,7 +151,7 @@ mod tests {
         );
         assert_eq!(
             call_failure(
-                method_error("org.freedesktop.DBus.Error.Failed", "No such profile"),
+                reply_error("org.freedesktop.DBus.Error.Failed", "No such profile"),
                 gone,
                 failed
             ),

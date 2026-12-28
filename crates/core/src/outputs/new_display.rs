@@ -20,8 +20,8 @@ use std::time::Duration;
 
 use futures_lite::StreamExt as _;
 use sha2::{Digest, Sha256};
+use zbus::Variant;
 use zbus::message::Type;
-use zbus::zvariant::Value;
 use zbus::{Connection, MatchRule, MessageStream};
 
 use super::mirror::{Mirror, Scaling};
@@ -307,15 +307,15 @@ pub async fn ask_on(
     // Subscribed before the notification goes out, so no answer is missed.
     let rule = MatchRule::builder()
         .msg_type(Type::Signal)
-        .interface(SERVICE)?
-        .path(PATH)?
-        .build();
+        .interface(SERVICE)
+        .path(PATH)
+        .build()?;
     let mut signals = MessageStream::for_match_rule(rule, connection, None).await?;
     let mirror = crate::i18n::tr(msg!("Mirror"));
     let extend = crate::i18n::tr(msg!("Extend"));
     let actions = ["default", mirror, "mirror", mirror, "extend", extend];
-    let mut hints: HashMap<&str, Value<'_>> = HashMap::new();
-    hints.insert("desktop-entry", Value::from(APP_ID));
+    let mut hints: HashMap<&str, Variant<'_>> = HashMap::new();
+    hints.insert("desktop-entry", Variant::from(APP_ID));
     let timeout = i32::try_from(wait.as_millis()).unwrap_or(i32::MAX);
     let reply = connection
         .call_method(

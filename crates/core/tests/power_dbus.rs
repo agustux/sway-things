@@ -19,7 +19,7 @@ use sway_things_core::power::stand_in::{Daemon, StandIn};
 use sway_things_core::power::{
     Bus, ChargeLimit, Error as PowerError, PowerProfiles, Profile, State, Upower,
 };
-use zbus::zvariant::Value;
+use zbus::Variant;
 
 type Result<T> = std::result::Result<T, Box<dyn Error + Send + Sync>>;
 
@@ -70,8 +70,8 @@ fn profiles_are_read_and_switched() -> Result<()> {
 
         stand_in
             .update_profiles(&[
-                ("PerformanceDegraded", Value::from("lap-detected")),
-                ("BatteryAware", Value::from(true)),
+                ("PerformanceDegraded", Variant::from("lap-detected")),
+                ("BatteryAware", Variant::from(true)),
             ])
             .await?;
         let read = until(
@@ -153,15 +153,15 @@ fn batteries_and_their_charge_limit() -> Result<()> {
             .add_battery(
                 "battery_BAT0",
                 &[
-                    ("Percentage", Value::from(80.0)),
-                    ("State", Value::from(5u32)),
-                    ("EnergyFull", Value::from(48.0)),
-                    ("EnergyFullDesign", Value::from(60.0)),
-                    ("ChargeCycles", Value::from(312i32)),
-                    ("ChargeThresholdSupported", Value::from(true)),
-                    ("ChargeThresholdEnabled", Value::from(false)),
-                    ("ChargeStartThreshold", Value::from(75u32)),
-                    ("ChargeEndThreshold", Value::from(80u32)),
+                    ("Percentage", Variant::from(80.0)),
+                    ("State", Variant::from(5u32)),
+                    ("EnergyFull", Variant::from(48.0)),
+                    ("EnergyFullDesign", Variant::from(60.0)),
+                    ("ChargeCycles", Variant::from(312i32)),
+                    ("ChargeThresholdSupported", Variant::from(true)),
+                    ("ChargeThresholdEnabled", Variant::from(false)),
+                    ("ChargeStartThreshold", Variant::from(75u32)),
+                    ("ChargeEndThreshold", Variant::from(80u32)),
                 ],
             )
             .await?;
@@ -204,8 +204,8 @@ fn batteries_and_their_charge_limit() -> Result<()> {
             .update_battery(
                 &path,
                 &[
-                    ("State", Value::from(2u32)),
-                    ("TimeToEmpty", Value::from(3600i64)),
+                    ("State", Variant::from(2u32)),
+                    ("TimeToEmpty", Variant::from(3600i64)),
                 ],
             )
             .await?;
@@ -254,8 +254,8 @@ fn a_mouse_is_no_battery_of_the_computer() -> Result<()> {
             .add_battery(
                 "mouse_hidpp_battery_0",
                 &[
-                    ("PowerSupply", Value::from(false)),
-                    ("Type", Value::from(5u32)),
+                    ("PowerSupply", Variant::from(false)),
+                    ("Type", Variant::from(5u32)),
                 ],
             )
             .await?;

@@ -7,9 +7,9 @@
 use std::collections::HashMap;
 
 use futures_lite::{Stream, StreamExt};
+use zbus::OwnedVariant;
 use zbus::message::Type;
 use zbus::proxy::MethodFlags;
-use zbus::zvariant::OwnedValue;
 use zbus::{Connection, MatchRule, MessageStream};
 
 use super::{Error, clean};
@@ -72,7 +72,7 @@ impl Timedate {
             .call_method(Some(SERVICE), PATH, Some(PROPERTIES), "GetAll", &(SERVICE,))
             .await
             .map_err(failure)?;
-        let properties: HashMap<String, OwnedValue> =
+        let properties: HashMap<String, OwnedVariant> =
             reply.body().deserialize().map_err(failure)?;
         Ok(Clock {
             timezone: text(&properties, "Timezone").unwrap_or_default(),
@@ -139,13 +139,13 @@ impl Timedate {
     /// Calls `method` with `args`, allowing polkit to ask for a password.
     async fn call<B>(&self, method: &str, args: &B) -> Result<(), Error>
     where
-        B: serde::Serialize + zbus::zvariant::DynamicType,
+        B: serde::Serialize + zbus::DynamicType,
     {
         let proxy = zbus::Proxy::new(&self.connection, SERVICE, PATH, SERVICE)
             .await
             .map_err(failure)?;
         let reply: Result<(), zbus::Error> = proxy
-            .call_with_flags::<_, _, ()>(method, MethodFlags::AllowInteractiveAuth.into(), args)
+            .call_with_flags::<_, _, ()>(method, MethodFlags::ALLOW_INTERACTIVE_AUTH, args)
             .await
             .map(|_| ());
         reply.map_err(failure)
@@ -162,10 +162,10 @@ impl Timedate {
         let rule = MatchRule::builder()
             .msg_type(Type::Signal)
             .interface(PROPERTIES)
-            .and_then(|rule| rule.member("PropertiesChanged"))
-            .and_then(|rule| rule.path(PATH))
-            .map_err(failure)?
-            .build();
+            .member("PropertiesChanged")
+            .path(PATH)
+            .build()
+            .map_err(failure)?;
         let stream = MessageStream::for_match_rule(rule, &self.connection, None)
             .await
             .map_err(failure)?;
@@ -212,10 +212,10 @@ pub(super) fn call_failure(
     gone: fn() -> Text,
     failed: fn(zbus::Error) -> Text,
 ) -> Error {
-    match error {
-        zbus::Error::MethodError(name, message, _) => {
+    match dbus::answered(&error) {
+        Some((name, message)) => {
             let name = name.as_str();
-            let message = clean(&message.unwrap_or_default());
+            let message = clean(message);
             if dbus::is_gone(name) || name == "org.freedesktop.DBus.Error.UnknownMethod" {
                 Error::Unavailable(gone())
             } else if name == "org.freedesktop.DBus.Error.AccessDenied"
@@ -233,48 +233,37 @@ pub(super) fn call_failure(
                 Error::Failed(Text::data(message))
             }
         }
-        other => Error::Failed(failed(other)),
+        None => Error::Failed(failed(error)),
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    fn method_error(name: &'static str, message: &str) -> zbus::Error {
-        let name = zbus::names::OwnedErrorName::try_from(name).unwrap();
-        let reply = zbus::message::Message::method_call("/", "Ping")
-            .unwrap()
-            .build(&())
-            .unwrap();
-        zbus::Error::MethodError(name, Some(message.to_owned()), reply)
-    }
+    use crate::dbus::reply_error;
 
     #[test]
     fn errors_say_what_polkit_and_the_bus_said() {
         assert!(matches!(
-            failure(method_error(
-                "org.freedesktop.DBus.Error.ServiceUnknown",
-                ""
-            )),
+            failure(reply_error("org.freedesktop.DBus.Error.ServiceUnknown", "")),
             Error::Unavailable(_)
         ));
         assert_eq!(
-            failure(method_error(
+            failure(reply_error(
                 "org.freedesktop.DBus.Error.AccessDenied",
                 "Access denied\n"
             )),
             Error::Denied("Access denied".to_owned())
         );
         assert_eq!(
-            failure(method_error(
+            failure(reply_error(
                 "org.freedesktop.DBus.Error.InteractiveAuthorizationRequired",
                 ""
             )),
             Error::Denied("InteractiveAuthorizationRequired".to_owned())
         );
         assert_eq!(
-            failure(method_error(
+            failure(reply_error(
                 "org.freedesktop.DBus.Error.InvalidArgs",
                 "Invalid or not installed time zone 'Mars/Olympus'"
             )),

@@ -17,7 +17,7 @@ use async_io::Timer;
 use tempfile::TempDir;
 use zbus::Connection;
 use zbus::names::BusName;
-use zbus::zvariant::{DynamicType, ObjectPath, Value};
+use zbus::{DynamicType, ObjectPath, Variant};
 
 use super::Bus;
 
@@ -143,7 +143,7 @@ impl StandIn {
     /// # Errors
     ///
     /// If no stand-in runs or it refuses.
-    pub async fn update_profiles(&self, properties: &[(&str, Value<'_>)]) -> Result<(), Error> {
+    pub async fn update_profiles(&self, properties: &[(&str, Variant<'_>)]) -> Result<(), Error> {
         let Some((daemon, _)) = &self.profiles else {
             return Err("power-profiles-daemon's stand-in isn't running".into());
         };
@@ -165,7 +165,7 @@ impl StandIn {
                     .await?;
             }
         }
-        let all: HashMap<&str, &Value<'_>> = properties
+        let all: HashMap<&str, &Variant<'_>> = properties
             .iter()
             .map(|(property, value)| (*property, value))
             .collect();
@@ -224,19 +224,19 @@ impl StandIn {
     pub async fn add_battery(
         &self,
         name: &str,
-        properties: &[(&str, Value<'_>)],
+        properties: &[(&str, Variant<'_>)],
     ) -> Result<String, Error> {
         let path = format!("{UPOWER_PATH}/devices/{name}");
         let defaults = [
-            ("Type", Value::from(2u32)),
-            ("PowerSupply", Value::from(true)),
-            ("IsPresent", Value::from(true)),
-            ("State", Value::from(2u32)),
-            ("Percentage", Value::from(50.0)),
-            ("TimeToEmpty", Value::from(0i64)),
-            ("TimeToFull", Value::from(0i64)),
+            ("Type", Variant::from(2u32)),
+            ("PowerSupply", Variant::from(true)),
+            ("IsPresent", Variant::from(true)),
+            ("State", Variant::from(2u32)),
+            ("Percentage", Variant::from(50.0)),
+            ("TimeToEmpty", Variant::from(0i64)),
+            ("TimeToFull", Variant::from(0i64)),
         ];
-        let mut all: HashMap<&str, &Value<'_>> = defaults
+        let mut all: HashMap<&str, &Variant<'_>> = defaults
             .iter()
             .map(|(property, value)| (*property, value))
             .collect();
@@ -255,7 +255,7 @@ impl StandIn {
             &(path.as_str(), UPOWER_DEVICE, all, methods),
         )
         .await?;
-        let args = vec![Value::from(ObjectPath::try_from(path.as_str())?)];
+        let args = vec![Variant::from(ObjectPath::try_from(path.as_str())?)];
         self.call(
             UPOWER,
             UPOWER_PATH,
@@ -274,9 +274,9 @@ impl StandIn {
     pub async fn update_battery(
         &self,
         path: &str,
-        properties: &[(&str, Value<'_>)],
+        properties: &[(&str, Variant<'_>)],
     ) -> Result<(), Error> {
-        let properties: HashMap<&str, &Value<'_>> = properties
+        let properties: HashMap<&str, &Variant<'_>> = properties
             .iter()
             .map(|(property, value)| (*property, value))
             .collect();
@@ -331,7 +331,7 @@ impl StandIn {
                 LOGIND,
                 LOGIND_PATH,
                 "AddProperty",
-                &(LOGIND_MANAGER, *name, Value::from(*value)),
+                &(LOGIND_MANAGER, *name, Variant::from(*value)),
             )
             .await?;
         }

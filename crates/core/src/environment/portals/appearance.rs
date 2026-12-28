@@ -9,8 +9,8 @@
 
 use futures_lite::{Stream, StreamExt};
 use zbus::message::Type;
-use zbus::zvariant::{OwnedValue, Value};
 use zbus::{Connection, MatchRule, MessageStream};
+use zbus::{OwnedVariant, Variant};
 
 use crate::dbus::Endpoint;
 
@@ -128,7 +128,7 @@ impl Appearance {
             Ok(reply) => reply,
             Err(_) => self.call("Read", key).await.ok()?,
         };
-        let value: OwnedValue = reply.body().deserialize().ok()?;
+        let value: OwnedVariant = reply.body().deserialize().ok()?;
         number_of(&value)
     }
 
@@ -154,14 +154,14 @@ impl Appearance {
     pub async fn changes(&self) -> zbus::Result<impl Stream<Item = Change> + Unpin + use<>> {
         let rule = MatchRule::builder()
             .msg_type(Type::Signal)
-            .interface(INTERFACE)?
-            .member("SettingChanged")?
-            .path(PATH)?
-            .build();
+            .interface(INTERFACE)
+            .member("SettingChanged")
+            .path(PATH)
+            .build()?;
         let stream = MessageStream::for_match_rule(rule, &self.connection, None).await?;
         Ok(stream.filter_map(|message| {
             let message = message.ok()?;
-            let (namespace, key, value): (String, String, OwnedValue) =
+            let (namespace, key, value): (String, String, OwnedVariant) =
                 message.body().deserialize().ok()?;
             if namespace != NAMESPACE {
                 return None;
@@ -172,17 +172,17 @@ impl Appearance {
 }
 
 /// The number in `value`, inside any number of variants.
-fn number_of(value: &Value<'_>) -> Option<u32> {
+fn number_of(value: &Variant<'_>) -> Option<u32> {
     match value {
-        Value::Value(inner) => number_of(inner),
-        Value::U32(number) => Some(*number),
+        Variant::Variant(inner) => number_of(inner),
+        Variant::U32(number) => Some(*number),
         _ => None,
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use zbus::zvariant::Value;
+    use zbus::Variant;
 
     use super::{COLOR_SCHEME, CONTRAST, Change, ColorScheme, number_of};
 
@@ -199,12 +199,12 @@ mod tests {
 
     #[test]
     fn the_number_is_found_inside_the_variants_read_wraps_it_in() {
-        let once = Value::Value(Box::new(Value::U32(1)));
-        let twice = Value::Value(Box::new(once.clone()));
-        assert_eq!(number_of(&Value::U32(2)), Some(2));
+        let once = Variant::Variant(Box::new(Variant::U32(1)));
+        let twice = Variant::Variant(Box::new(once.clone()));
+        assert_eq!(number_of(&Variant::U32(2)), Some(2));
         assert_eq!(number_of(&once), Some(1));
         assert_eq!(number_of(&twice), Some(1));
-        assert_eq!(number_of(&Value::from("dark")), None);
+        assert_eq!(number_of(&Variant::from("dark")), None);
     }
 
     #[test]

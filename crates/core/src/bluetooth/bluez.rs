@@ -13,8 +13,8 @@ use async_channel::Receiver;
 use futures_lite::{Stream, StreamExt};
 use serde::Serialize;
 use zbus::message::Type;
-use zbus::zvariant::{DynamicType, ObjectPath, OwnedObjectPath, Value};
 use zbus::{Connection, MatchRule, Message, MessageStream};
+use zbus::{DynamicType, ObjectPath, OwnedObjectPath, Variant};
 
 use super::agent::{self, Agent, AgentEvent};
 use super::battery::{self, Battery, ChargeSource, Level, Supply};
@@ -77,9 +77,7 @@ impl Bluez {
     ///
     /// [`Error::Unavailable`] without a system bus.
     pub async fn connect() -> Result<Self, Error> {
-        let builder = zbus::connection::Builder::system().map_err(|error| {
-            Error::Unavailable(Text::new(msg!("no system bus: {error}")).arg("error", error))
-        })?;
+        let builder = zbus::connection::Builder::system();
         Self::build(builder, Some(PathBuf::from(battery::POWER_SUPPLY))).await
     }
 
@@ -93,11 +91,7 @@ impl Bluez {
         match endpoint {
             Endpoint::System => Self::connect().await,
             Endpoint::Session => {
-                let builder = zbus::connection::Builder::session().map_err(|error| {
-                    Error::Unavailable(
-                        Text::new(msg!("no session bus: {error}")).arg("error", error),
-                    )
-                })?;
+                let builder = zbus::connection::Builder::session();
                 Self::build(builder, None).await
             }
             Endpoint::Address(address) => Self::connect_to(address).await,
@@ -112,13 +106,7 @@ impl Bluez {
     ///
     /// [`Error::Unavailable`] if there is no bus at `address`.
     pub async fn connect_to(address: &str) -> Result<Self, Error> {
-        let builder = zbus::connection::Builder::address(address).map_err(|error| {
-            Error::Unavailable(
-                Text::new(msg!("no bus at {address}: {error}"))
-                    .arg("address", address)
-                    .arg("error", error),
-            )
-        })?;
+        let builder = zbus::connection::Builder::address(address);
         Self::build(builder, None).await
     }
 
@@ -131,7 +119,6 @@ impl Bluez {
         let (events, agent_events) = agent::channel();
         let connection = builder
             .serve_at(agent::PATH, Agent { events })
-            .map_err(failure)?
             .build()
             .await
             .map_err(|error| {
@@ -245,7 +232,8 @@ impl Bluez {
     /// [`Error::Unavailable`] while BlueZ isn't running, [`Error::Blocked`] if rfkill blocks
     /// the radio, [`Error::Failed`] with BlueZ's error if it refuses or fails otherwise.
     pub async fn set_powered(&self, adapter: &str, on: bool) -> Result<(), Error> {
-        self.set(adapter, ADAPTER, "Powered", Value::from(on)).await
+        self.set(adapter, ADAPTER, "Powered", Variant::from(on))
+            .await
     }
 
     /// Renames `adapter` (its path): the name other devices see. An empty `name` goes back to the
@@ -268,7 +256,7 @@ impl Bluez {
     /// [`Error::Unavailable`] while BlueZ isn't running, [`Error::Failed`] with BlueZ's error if
     /// it refuses or fails (while the radio is off, for one).
     pub async fn set_discoverable(&self, adapter: &str, on: bool) -> Result<(), Error> {
-        self.set(adapter, ADAPTER, "Discoverable", Value::from(on))
+        self.set(adapter, ADAPTER, "Discoverable", Variant::from(on))
             .await
     }
 
@@ -338,7 +326,8 @@ impl Bluez {
         self.register_agent().await?;
         self.call_unless(device, DEVICE, "Pair", "org.bluez.Error.AlreadyExists")
             .await?;
-        self.set(device, DEVICE, "Trusted", Value::from(true)).await
+        self.set(device, DEVICE, "Trusted", Variant::from(true))
+            .await
     }
 
     /// Stops a pairing of `device` that [`pair`](Self::pair) started.
@@ -366,7 +355,7 @@ impl Bluez {
     /// Sets the `Alias` of `interface` on `path` to `name`, checked with [`check_alias`].
     async fn set_name(&self, path: &str, interface: &str, name: &str) -> Result<(), Error> {
         let name = check_alias(name).map_err(Error::InvalidName)?;
-        self.set(path, interface, "Alias", Value::from(name.as_str()))
+        self.set(path, interface, "Alias", Variant::from(name.as_str()))
             .await
     }
 
@@ -395,44 +384,44 @@ impl Bluez {
         let properties = MatchRule::builder()
             .msg_type(Type::Signal)
             .sender(SERVICE)
-            .and_then(|rule| rule.interface(PROPERTIES))
-            .and_then(|rule| rule.member("PropertiesChanged"))
-            .and_then(|rule| rule.path_namespace(ROOT))
-            .map_err(failure)?
-            .build();
+            .interface(PROPERTIES)
+            .member("PropertiesChanged")
+            .path_namespace(ROOT)
+            .build()
+            .map_err(failure)?;
         let objects = MatchRule::builder()
             .msg_type(Type::Signal)
             .sender(SERVICE)
-            .and_then(|rule| rule.interface(OBJECT_MANAGER))
-            .and_then(|rule| rule.path("/"))
-            .map_err(failure)?
-            .build();
+            .interface(OBJECT_MANAGER)
+            .path("/")
+            .build()
+            .map_err(failure)?;
         let owner = |name: &'static str| {
             MatchRule::builder()
                 .msg_type(Type::Signal)
                 .sender("org.freedesktop.DBus")
-                .and_then(|rule| rule.interface("org.freedesktop.DBus"))
-                .and_then(|rule| rule.member("NameOwnerChanged"))
-                .and_then(|rule| rule.arg(0, name))
-                .map(zbus::match_rule::Builder::build)
+                .interface("org.freedesktop.DBus")
+                .member("NameOwnerChanged")
+                .arg(0, name)
+                .build()
                 .map_err(failure)
         };
         let upower_properties = MatchRule::builder()
             .msg_type(Type::Signal)
             .sender(battery::UPOWER)
-            .and_then(|rule| rule.interface(PROPERTIES))
-            .and_then(|rule| rule.member("PropertiesChanged"))
-            .and_then(|rule| rule.path_namespace(battery::UPOWER_DEVICES))
-            .map_err(failure)?
-            .build();
+            .interface(PROPERTIES)
+            .member("PropertiesChanged")
+            .path_namespace(battery::UPOWER_DEVICES)
+            .build()
+            .map_err(failure)?;
         // `DeviceAdded` and `DeviceRemoved`.
         let upower_devices = MatchRule::builder()
             .msg_type(Type::Signal)
             .sender(battery::UPOWER)
-            .and_then(|rule| rule.interface(battery::UPOWER))
-            .and_then(|rule| rule.path(battery::UPOWER_PATH))
-            .map_err(failure)?
-            .build();
+            .interface(battery::UPOWER)
+            .path(battery::UPOWER_PATH)
+            .build()
+            .map_err(failure)?;
         let upower_system = Arc::clone(&self.upower_system);
         let stream = |rule| MessageStream::for_match_rule(rule, &self.connection, None);
         let properties = stream(properties).await.map_err(failure)?;
@@ -469,8 +458,9 @@ impl Bluez {
             .await
         {
             Ok(_) => Ok(()),
-            Err(zbus::Error::MethodError(name, _, _))
-                if name.as_str() == "org.bluez.Error.AlreadyExists" =>
+            Err(error)
+                if dbus::answered(&error)
+                    .is_some_and(|(name, _)| name == "org.bluez.Error.AlreadyExists") =>
             {
                 Ok(())
             }
@@ -484,7 +474,7 @@ impl Bluez {
         path: &str,
         interface: &str,
         name: &str,
-        value: Value<'_>,
+        value: Variant<'_>,
     ) -> Result<(), Error> {
         self.call(path, PROPERTIES, "Set", &(interface, name, value))
             .await
@@ -525,7 +515,7 @@ impl Bluez {
             .await
         {
             Ok(_) => Ok(()),
-            Err(zbus::Error::MethodError(name, _, _)) if name.as_str() == done => Ok(()),
+            Err(error) if dbus::answered(&error).is_some_and(|(name, _)| name == done) => Ok(()),
             Err(error) => Err(failure(error)),
         }
     }
@@ -537,21 +527,20 @@ fn object_path(path: &str) -> Result<ObjectPath<'_>, Error> {
 }
 
 /// The error a failed D-Bus call stands for.
+#[expect(clippy::needless_pass_by_value, reason = "the shape `map_err` wants")]
 fn failure(error: zbus::Error) -> Error {
-    match error {
-        zbus::Error::MethodError(name, description, _) => {
-            method_error(name.as_str(), description.as_deref())
-        }
-        other => Error::Failed(Text::data(other.to_string())),
+    match dbus::answered(&error) {
+        Some((name, description)) => method_error(name.as_str(), description),
+        None => Error::Failed(Text::data(error.to_string())),
     }
 }
 
 /// The error for the D-Bus error `name` with its `description`.
-fn method_error(name: &str, description: Option<&str>) -> Error {
+fn method_error(name: &str, description: &str) -> Error {
     if dbus::is_gone(name) {
         return Error::Unavailable(msg!("BlueZ isn't running").into());
     }
-    let description = description.map(clean).unwrap_or_default();
+    let description = clean(description);
     // BlueZ says `org.bluez.Error.Blocked`, or `Failed` with "Blocked through rfkill".
     if name == "org.bluez.Error.Blocked" || description.contains("rfkill") {
         return Error::Blocked;
@@ -722,12 +711,12 @@ fn device(path: &str, interfaces: &Interfaces) -> Option<Device> {
 
 #[cfg(test)]
 mod tests {
-    use zbus::zvariant::OwnedValue;
+    use zbus::OwnedVariant;
 
     use super::*;
 
-    fn value(value: impl Into<Value<'static>>) -> OwnedValue {
-        OwnedValue::try_from(value.into()).unwrap()
+    fn value(value: impl Into<Variant<'static>>) -> OwnedVariant {
+        OwnedVariant::try_from(value.into()).unwrap()
     }
 
     fn path(path: &str) -> OwnedObjectPath {
@@ -979,26 +968,23 @@ mod tests {
     #[test]
     fn errors_are_mapped() {
         assert!(matches!(
-            method_error("org.freedesktop.DBus.Error.ServiceUnknown", None),
+            method_error("org.freedesktop.DBus.Error.ServiceUnknown", ""),
             Error::Unavailable(_)
         ));
+        assert_eq!(method_error("org.bluez.Error.Blocked", ""), Error::Blocked);
         assert_eq!(
-            method_error("org.bluez.Error.Blocked", None),
-            Error::Blocked
-        );
-        assert_eq!(
-            method_error("org.bluez.Error.Failed", Some("Blocked through rfkill")),
+            method_error("org.bluez.Error.Failed", "Blocked through rfkill"),
             Error::Blocked
         );
         assert_eq!(
             method_error(
                 "org.bluez.Error.AuthenticationFailed",
-                Some("Authentication\nFailed")
+                "Authentication\nFailed"
             ),
             Error::Failed(Text::data("Authentication Failed (AuthenticationFailed)"))
         );
         assert_eq!(
-            method_error("org.bluez.Error.NotReady", Some("")),
+            method_error("org.bluez.Error.NotReady", ""),
             Error::Failed(Text::data("NotReady"))
         );
     }

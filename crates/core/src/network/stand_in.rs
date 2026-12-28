@@ -22,7 +22,7 @@ use async_io::Timer;
 use tempfile::TempDir;
 use zbus::Connection;
 use zbus::names::BusName;
-use zbus::zvariant::{DynamicType, ObjectPath, OwnedValue, Value};
+use zbus::{DynamicType, ObjectPath, OwnedVariant, Variant};
 
 use super::NetworkManager;
 use super::agent;
@@ -477,7 +477,7 @@ impl StandIn {
 
     /// Adds what the template lacks.
     async fn extend(&self) -> Result<(), Error> {
-        let none: HashMap<&str, Value<'_>> = HashMap::new();
+        let none: HashMap<&str, Variant<'_>> = HashMap::new();
         let agent_methods = vec![
             ("Register", "s", "", ""),
             ("RegisterWithCapabilities", "su", "", ""),
@@ -536,7 +536,7 @@ impl StandIn {
             .await?;
         self.add_method(&path, DEVICE, "Disconnect", "", "", DISCONNECT)
             .await?;
-        self.add_properties(&path, WIRELESS, &[("LastScan", Value::from(-1i64))])
+        self.add_properties(&path, WIRELESS, &[("LastScan", Variant::from(-1i64))])
             .await?;
         self.add_method(&path, WIRELESS, "RequestScan", "a{sv}", "", REQUEST_SCAN)
             .await?;
@@ -620,7 +620,7 @@ impl StandIn {
     /// If the stand-in refuses.
     pub async fn add_connection(
         &self,
-        settings: &HashMap<&str, HashMap<&str, Value<'_>>>,
+        settings: &HashMap<&str, HashMap<&str, Variant<'_>>>,
     ) -> Result<String, Error> {
         let reply = self
             .connection
@@ -632,7 +632,7 @@ impl StandIn {
                 &(settings,),
             )
             .await?;
-        let path: zbus::zvariant::OwnedObjectPath = reply.body().deserialize()?;
+        let path: zbus::OwnedObjectPath = reply.body().deserialize()?;
         Ok(path.to_string())
     }
 
@@ -651,7 +651,7 @@ impl StandIn {
         self.update(
             device,
             DEVICE,
-            &[("AvailableConnections", Value::from(available))],
+            &[("AvailableConnections", Variant::from(available))],
         )
         .await
     }
@@ -675,14 +675,14 @@ impl StandIn {
             self.ip_configs
         );
         let address_data = vec![HashMap::from([
-            ("address", Value::from(address)),
-            ("prefix", Value::from(prefix)),
+            ("address", Variant::from(address)),
+            ("prefix", Variant::from(prefix)),
         ])];
-        let nameserver_data = vec![HashMap::from([("address", Value::from(dns))])];
-        let properties: HashMap<&str, Value<'_>> = HashMap::from([
-            ("AddressData", Value::from(address_data)),
-            ("Gateway", Value::from(gateway)),
-            ("NameserverData", Value::from(nameserver_data)),
+        let nameserver_data = vec![HashMap::from([("address", Variant::from(dns))])];
+        let properties: HashMap<&str, Variant<'_>> = HashMap::from([
+            ("AddressData", Variant::from(address_data)),
+            ("Gateway", Variant::from(gateway)),
+            ("NameserverData", Variant::from(nameserver_data)),
         ]);
         let methods: Vec<(&str, &str, &str, &str)> = Vec::new();
         self.call(
@@ -698,12 +698,12 @@ impl StandIn {
         )
         .await?;
         let path = ObjectPath::try_from(path.as_str())?;
-        self.add_properties(device, DEVICE, &[("Ip4Config", Value::from(&path))])
+        self.add_properties(device, DEVICE, &[("Ip4Config", Variant::from(&path))])
             .await?;
         // With the signal; dbusmock's UpdateProperties can't take an object path.
         self.mock_call(
             "SetProperty",
-            &(device, DEVICE, "Ip4Config", Value::from(path)),
+            &(device, DEVICE, "Ip4Config", Variant::from(path)),
         )
         .await
     }
@@ -839,9 +839,9 @@ impl StandIn {
         &self,
         path: &str,
         interface: &str,
-        properties: &[(&str, Value<'_>)],
+        properties: &[(&str, Variant<'_>)],
     ) -> Result<(), Error> {
-        let properties: HashMap<&str, &Value<'_>> = properties
+        let properties: HashMap<&str, &Variant<'_>> = properties
             .iter()
             .map(|(name, value)| (*name, value))
             .collect();
@@ -863,9 +863,9 @@ impl StandIn {
         &self,
         path: &str,
         interface: &str,
-        properties: &[(&str, Value<'_>)],
+        properties: &[(&str, Variant<'_>)],
     ) -> Result<(), Error> {
-        let properties: HashMap<&str, &Value<'_>> = properties
+        let properties: HashMap<&str, &Variant<'_>> = properties
             .iter()
             .map(|(name, value)| (*name, value))
             .collect();
@@ -902,7 +902,7 @@ impl StandIn {
     /// # Errors
     ///
     /// If the stand-in refuses.
-    pub async fn calls(&self, path: &str, method: &str) -> Result<Vec<Vec<OwnedValue>>, Error> {
+    pub async fn calls(&self, path: &str, method: &str) -> Result<Vec<Vec<OwnedVariant>>, Error> {
         let reply = self
             .connection
             .call_method(
@@ -913,7 +913,7 @@ impl StandIn {
                 &(method,),
             )
             .await?;
-        let calls: Vec<(u64, Vec<OwnedValue>)> = reply.body().deserialize()?;
+        let calls: Vec<(u64, Vec<OwnedVariant>)> = reply.body().deserialize()?;
         Ok(calls.into_iter().map(|(_, args)| args).collect())
     }
 
@@ -928,7 +928,7 @@ impl StandIn {
     }
 
     /// The value of a property.
-    async fn get(&self, path: &str, interface: &str, name: &str) -> Result<OwnedValue, Error> {
+    async fn get(&self, path: &str, interface: &str, name: &str) -> Result<OwnedVariant, Error> {
         let reply = self
             .connection
             .call_method(
@@ -946,7 +946,7 @@ impl StandIn {
     async fn mock_call<B, R>(&self, method: &str, body: &B) -> Result<R, Error>
     where
         B: serde::Serialize + DynamicType,
-        R: for<'d> zbus::zvariant::DynamicDeserialize<'d> + for<'d> serde::Deserialize<'d>,
+        R: for<'d> zbus::wire::DynamicDeserialize<'d> + for<'d> serde::Deserialize<'d>,
     {
         let reply = self
             .connection

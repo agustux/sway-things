@@ -9,7 +9,7 @@ use std::sync::{Arc, Mutex, MutexGuard};
 
 use zbus::Connection;
 use zbus::object_server::SignalEmitter;
-use zbus::zvariant::{OwnedValue, Value};
+use zbus::{OwnedVariant, Variant};
 
 use super::appearance::{
     Appearance, COLOR_SCHEME, CONTRAST, ColorScheme, NAMESPACE, PATH, SERVICE,
@@ -53,17 +53,17 @@ impl Settings {
 #[zbus::interface(name = "org.freedesktop.portal.Settings")]
 impl Settings {
     /// The value of `namespace` `key`; a portal before version 2 doesn't know the call.
-    fn read_one(&self, namespace: &str, key: &str) -> zbus::fdo::Result<OwnedValue> {
+    fn read_one(&self, namespace: &str, key: &str) -> zbus::fdo::Result<OwnedVariant> {
         if !lock(&self.shared).read_one {
             return Err(zbus::fdo::Error::UnknownMethod("ReadOne".to_owned()));
         }
-        Ok(OwnedValue::from(self.value(namespace, key)?))
+        Ok(OwnedVariant::from(self.value(namespace, key)?))
     }
 
     /// The older call: the value wrapped in one more variant.
-    fn read(&self, namespace: &str, key: &str) -> zbus::fdo::Result<OwnedValue> {
-        let inner = Value::from(self.value(namespace, key)?);
-        OwnedValue::try_from(Value::Value(Box::new(inner)))
+    fn read(&self, namespace: &str, key: &str) -> zbus::fdo::Result<OwnedVariant> {
+        let inner = Variant::from(self.value(namespace, key)?);
+        OwnedVariant::try_from(Variant::Variant(Box::new(inner)))
             .map_err(|error| zbus::fdo::Error::Failed(error.to_string()))
     }
 
@@ -73,7 +73,7 @@ impl Settings {
         emitter: &SignalEmitter<'_>,
         namespace: &str,
         key: &str,
-        value: Value<'_>,
+        value: Variant<'_>,
     ) -> zbus::Result<()>;
 }
 
@@ -105,14 +105,14 @@ impl StandIn {
             high_contrast: None,
             read_one,
         }));
-        let server = zbus::connection::Builder::address(bus.address.as_str())?
-            .name(SERVICE)?
+        let server = zbus::connection::Builder::address(bus.address.as_str())
+            .name(SERVICE)
             .serve_at(
                 PATH,
                 Settings {
                     shared: Arc::clone(&shared),
                 },
-            )?
+            )
             .build()
             .await?;
         Ok(Self {
@@ -169,7 +169,7 @@ impl StandIn {
             interface.signal_emitter(),
             NAMESPACE,
             key,
-            Value::from(value),
+            Variant::from(value),
         )
         .await?;
         Ok(())

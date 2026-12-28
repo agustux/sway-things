@@ -6,7 +6,7 @@
 ## Bluetooth
 
 Bluetooth needs no `Backend`: it is runtime state that BlueZ owns and keeps itself, with nothing to store or generate,
-and no competing stack. `crates/core/src/bluetooth/` has a `Bluez` handle on the system bus (zbus, async-io): one
+and no competing stack. `crates/core/src/bluetooth/` has a `Bluez` handle on the system bus (zbus): one
 `GetManagedObjects` call gives a snapshot of the adapters and devices, the actions are D-Bus calls, and a stream of
 `PropertiesChanged`, `InterfacesAdded`/`Removed` and `NameOwnerChanged` signals (without the noise of signal strength)
 tells the page to read a new snapshot. Pairing registers our agent (`org.bluez.Agent1`, capability `KeyboardDisplay`)
@@ -281,19 +281,19 @@ here doesn't do.
 ## Region and time
 
 The system clock isn't a `Backend` either: systemd-timedated owns the time zone, automatic time and the clock.
-`crates/core/src/region/` has a `Timedate` handle on the system bus (zbus, async-io). `GetAll` on
-`org.freedesktop.timedate1` gives the `Clock` (`Timezone`, `NTP`, `CanNTP`, `NTPSynchronized`), `ListTimezones` the
-zones for the dialog; the changes are `SetTimezone`, `SetNTP` and `SetTime` (microseconds since the epoch, not
-relative), each with `interactive` true and the message flag that allows interactive authorization, so the user's polkit
-agent asks for an administrator's password (timedated's actions are `auth_admin_keep`). A refusal (`AccessDenied`,
-`InteractiveAuthorizationRequired`, a polkit error) becomes `Error::Denied`, and `region::Change::command` gives the
-`timedatectl` command that does the same in a terminal, where polkit asks through `pkttyagent`; it is only shown, with
-_Copy_, never run. A name nobody owns (no systemd) is `Error::Unavailable`. The change stream follows
-`PropertiesChanged` on timedated's object only: timedated quits when idle and the bus starts it again on the next call,
-which changes nothing. `NTPSynchronized` isn't reported as a change, so the page reads the clock every 5 s too.
-`region::zones` reads the system's tzdata through jiff (`/usr/share/zoneinfo`, or `$TZDIR`; no bundled copy) for the
-abbreviation, offset and local time of a zone, and turns the date and time picked in the clock's dialog into the moment
-in the system's zone (a time skipped when the clocks go forward counts as the time after the gap).
+`crates/core/src/region/` has a `Timedate` handle on the system bus (zbus). `GetAll` on `org.freedesktop.timedate1`
+gives the `Clock` (`Timezone`, `NTP`, `CanNTP`, `NTPSynchronized`), `ListTimezones` the zones for the dialog; the
+changes are `SetTimezone`, `SetNTP` and `SetTime` (microseconds since the epoch, not relative), each with `interactive`
+true and the message flag that allows interactive authorization, so the user's polkit agent asks for an administrator's
+password (timedated's actions are `auth_admin_keep`). A refusal (`AccessDenied`, `InteractiveAuthorizationRequired`, a
+polkit error) becomes `Error::Denied`, and `region::Change::command` gives the `timedatectl` command that does the same
+in a terminal, where polkit asks through `pkttyagent`; it is only shown, with _Copy_, never run. A name nobody owns (no
+systemd) is `Error::Unavailable`. The change stream follows `PropertiesChanged` on timedated's object only: timedated
+quits when idle and the bus starts it again on the next call, which changes nothing. `NTPSynchronized` isn't reported as
+a change, so the page reads the clock every 5 s too. `region::zones` reads the system's tzdata through jiff
+(`/usr/share/zoneinfo`, or `$TZDIR`; no bundled copy) for the abbreviation, offset and local time of a zone, and turns
+the date and time picked in the clock's dialog into the moment in the system's zone (a time skipped when the clocks go
+forward counts as the time after the gap).
 
 The language and the formats are the user's own settings (`region.language`, `region.formats`; empty means not set),
 which go into Sway Things' environment.d file ([Environment](Backends-Desktop-Integration.md#environment)): the language

@@ -164,8 +164,8 @@ async fn activate(id: &str) -> Result<(), String> {
     let connection = zbus::Connection::session()
         .await
         .map_err(|error| error.to_string())?;
-    let path = zbus::zvariant::ObjectPath::try_from(path).map_err(|error| error.to_string())?;
-    let platform_data: std::collections::HashMap<&str, zbus::zvariant::Value<'_>> =
+    let path = zbus::ObjectPath::try_from(path).map_err(|error| error.to_string())?;
+    let platform_data: std::collections::HashMap<&str, zbus::Variant<'_>> =
         std::collections::HashMap::new();
     connection
         .call_method(

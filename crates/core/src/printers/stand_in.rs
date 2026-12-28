@@ -27,7 +27,7 @@ use async_io::Timer;
 use tempfile::TempDir;
 use zbus::Connection;
 use zbus::names::BusName;
-use zbus::zvariant::{OwnedValue, Value};
+use zbus::{OwnedVariant, Variant};
 
 use super::ipp::{Message, Value as IppValue, tag};
 use super::{Bus, Cups, Endpoint};
@@ -838,7 +838,7 @@ impl Services {
     /// # Errors
     ///
     /// If the stand-in doesn't answer.
-    pub async fn pk_helper_calls(&self, method: &str) -> Result<Vec<Vec<OwnedValue>>, Error> {
+    pub async fn pk_helper_calls(&self, method: &str) -> Result<Vec<Vec<OwnedVariant>>, Error> {
         let reply = self
             .connection
             .call_method(
@@ -849,7 +849,7 @@ impl Services {
                 &(method,),
             )
             .await?;
-        let calls: Vec<(u64, Vec<OwnedValue>)> = reply.body().deserialize()?;
+        let calls: Vec<(u64, Vec<OwnedVariant>)> = reply.body().deserialize()?;
         Ok(calls.into_iter().map(|(_, args)| args).collect())
     }
 }
@@ -864,9 +864,9 @@ impl Drop for Services {
 }
 
 /// The string in `value`, for checking the arguments of a call.
-pub fn string(value: &OwnedValue) -> Option<String> {
+pub fn string(value: &OwnedVariant) -> Option<String> {
     match &**value {
-        Value::Str(s) => Some(s.to_string()),
+        Variant::Str(s) => Some(s.to_string()),
         _ => None,
     }
 }

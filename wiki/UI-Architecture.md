@@ -192,14 +192,14 @@
   of their own below them: `widgets::values` (a value in words, the installed themes the Cursor and Look pages offer),
   `widgets::rows` (a row of a page's own that looks like a setting row, following the model and a row's device).
 - **Concurrency**: one event loop. Futures run on the GTK main context (`glib::spawn_future_local`); I/O uses
-  executor-agnostic, async-io based crates (zbus, async-process, and our own IPC wire format on async-io); the CLI uses
-  `async_io::block_on`. No tokio. `crates/core` must not depend on a specific executor. This way the UI updates directly
-  in futures without bridging threads, the dependency tree stays small, and a CLI started as a hook comes up fast.
-  Blocking work (a directory listing, a read of the user's sway config, a synchronous process, a lock that waits) never
-  runs on the main context: the GUI calls it inside `gio::spawn_blocking` and hands the result back
-  (`glib::spawn_future_local`, the widget held weakly). A list that follows the model this way counts its reads and
-  shows only the newest. Inside a core `async fn`, a directory listing runs on `blocking::unblock` and a program through
-  `async_process`. A core function that blocks says so in a `# Blocking` section of its docs; the
+  executor-agnostic crates: async-process and our own IPC wire format on async-io, and zbus, whose connections run on a
+  helper thread of its own. The CLI uses `async_io::block_on`. No tokio. `crates/core` must not depend on a specific
+  executor. This way the UI updates directly in futures without bridging threads, the dependency tree stays small, and a
+  CLI started as a hook comes up fast. Blocking work (a directory listing, a read of the user's sway config, a
+  synchronous process, a lock that waits) never runs on the main context: the GUI calls it inside `gio::spawn_blocking`
+  and hands the result back (`glib::spawn_future_local`, the widget held weakly). A list that follows the model this way
+  counts its reads and shows only the newest. Inside a core `async fn`, a directory listing runs on `blocking::unblock`
+  and a program through `async_process`. A core function that blocks says so in a `# Blocking` section of its docs; the
   [architecture test](Testing.md#architecture-tests) checks both.
 
 ## Internationalization
