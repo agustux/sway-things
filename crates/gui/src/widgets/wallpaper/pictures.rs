@@ -14,6 +14,7 @@ use gtk::{gio, glib};
 use sway_things_core::registry::wallpaper::{FOLDER, IMAGE};
 use sway_things_core::registry::{Registry, Value};
 use sway_things_core::wallpaper::{self, Collection, EXTENSIONS};
+use sway_things_ui::shelf::Shelf;
 use sway_things_ui::tile::{pick, picks_one};
 use sway_things_ui::{Scene, appear};
 
@@ -39,6 +40,8 @@ pub(super) struct Folders {
     /// The row of each subfolder after that of the folder itself (`None`).
     pub(super) rows: RefCell<Vec<(Option<String>, Rc<Row>)>>,
     page: gtk::Box,
+    /// The way back and the name of the open folder.
+    head: gtk::Box,
     back: gtk::Button,
     name: gtk::Label,
     tiles: gtk::FlowBox,
@@ -62,6 +65,7 @@ impl Folders {
             choose: gtk::Button::with_label(tr(CHOOSE_FOLDER)),
             rows: RefCell::default(),
             page: gtk::Box::new(gtk::Orientation::Vertical, 14),
+            head: gtk::Box::new(gtk::Orientation::Horizontal, 8),
             back: back_button(tr(msg!("All Folders"))),
             name: one_line("st-heading"),
             tiles: grid(tr(msg!("Pictures")), PER_ROW),
@@ -110,6 +114,7 @@ impl Ui {
         reset.connect_clicked(move |_| {
             if let Some(ui) = weak.upgrade() {
                 ui.folder_button.popdown();
+                ui.trouble.acts_at(&ui.folders.list);
                 ui.model.reset(FOLDER, None);
             }
         });
@@ -130,10 +135,9 @@ impl Ui {
                 ui.choose_folder(button);
             }
         });
-        let head = gtk::Box::new(gtk::Orientation::Horizontal, 8);
-        head.append(&folders.back);
-        head.append(&folders.name);
-        folders.page.append(&head);
+        folders.head.append(&folders.back);
+        folders.head.append(&folders.name);
+        folders.page.append(&folders.head);
         folders
             .page
             .append(&self.guards.around(&[folders.tiles.upcast_ref()]));
@@ -142,6 +146,7 @@ impl Ui {
             let Some(ui) = weak.upgrade() else { return };
             let picture = index(child).and_then(|at| ui.folders.pictures.borrow().get(at).cloned());
             if let Some(picture) = picture {
+                ui.trouble.acts_at(&ui.folders.head);
                 ui.pick_picture(&picture);
             }
         });
@@ -213,15 +218,17 @@ impl Ui {
         // Made once it is needed: there is one for each picture.
         add.set_create_popup_func(move |button| {
             if let Some(ui) = weak.upgrade() {
-                button.set_popover(Some(&ui.add_menu(&path)));
+                button.set_popover(Some(&ui.add_menu(button, &path)));
             }
         });
         let credit = self.photos.credit(picture);
         picture_tile(picture, credit.as_deref(), &[add.upcast_ref()])
     }
 
-    /// The collections to add `picture` to, and a new one.
-    fn add_menu(self: &Rc<Self>, picture: &Path) -> gtk::Popover {
+    /// The collections to add `picture` to, and a new one, for the `button` on it.
+    fn add_menu(self: &Rc<Self>, button: &gtk::MenuButton, picture: &Path) -> gtk::Popover {
+        let row = button.ancestor(Shelf::static_type());
+        let place = row.unwrap_or_else(|| self.folders.head.clone().upcast());
         let items = gtk::Box::new(gtk::Orientation::Vertical, 0);
         let title = one_line(style::DIM);
         title.set_text(tr(msg!("Add to Collection")));
@@ -249,12 +256,13 @@ impl Ui {
             item.set_sensitive(!is_there);
             let weak = Rc::downgrade(self);
             let path = picture.to_path_buf();
-            let popover = popover.downgrade();
+            let (popover, place) = (popover.downgrade(), place.downgrade());
             item.connect_clicked(move |_| {
                 if let Some(popover) = popover.upgrade() {
                     popover.popdown();
                 }
-                if let Some(ui) = weak.upgrade() {
+                if let (Some(ui), Some(place)) = (weak.upgrade(), place.upgrade()) {
+                    ui.trouble.acts_at(&place);
                     ui.add_to(&name, std::slice::from_ref(&path));
                 }
             });
@@ -391,6 +399,7 @@ impl Ui {
                 let (Some(ui), Some(row)) = (weak.upgrade(), of.upgrade()) else {
                     return;
                 };
+                ui.trouble.acts_at(&row.shelf);
                 if is_default(child) {
                     ui.use_default();
                     return;
@@ -500,6 +509,7 @@ impl Ui {
             if let (Some(ui), Some(path)) =
                 (weak.upgrade(), result.ok().and_then(|folder| folder.path()))
             {
+                ui.trouble.acts_at(&ui.folders.list);
                 ui.model.set(FOLDER, None, Value::Text(tilde(&path)));
             }
         });

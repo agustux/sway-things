@@ -86,7 +86,9 @@ impl Ui {
         controls.set_layout_manager(Some(layout));
         controls.append(&self.fits);
         controls.append(&color);
-        card.append(&self.guards.around(&[controls.upcast_ref()]));
+        self.controls
+            .append(&self.guards.around(&[controls.upcast_ref()]));
+        card.append(&self.controls);
 
         let weak = Rc::downgrade(self);
         self.same.connect_active_notify(move |switch| {
@@ -97,24 +99,28 @@ impl Ui {
         let weak = Rc::downgrade(self);
         self.previous.connect_clicked(move |_| {
             if let Some(ui) = weak.upgrade() {
+                ui.trouble.acts_at(&ui.controls);
                 ui.model.previous_picture(ui.collection_output().as_deref());
             }
         });
         let weak = Rc::downgrade(self);
         self.next.connect_clicked(move |_| {
             if let Some(ui) = weak.upgrade() {
+                ui.trouble.acts_at(&ui.controls);
                 ui.next_picture();
             }
         });
         let weak = Rc::downgrade(self);
         self.use_default.connect_clicked(move |_| {
             if let Some(ui) = weak.upgrade() {
+                ui.trouble.acts_at(&ui.controls);
                 ui.use_default();
             }
         });
         let weak = Rc::downgrade(self);
         self.fits.connect_picked(move |_, picked| {
             if let (Some(ui), Some((id, _))) = (weak.upgrade(), FITS.get(index_of(picked))) {
+                ui.trouble.acts_at(&ui.controls);
                 ui.take_over();
                 ui.set(FILL, Value::Choice((*id).to_owned()));
             }
@@ -122,6 +128,7 @@ impl Ui {
         let weak = Rc::downgrade(self);
         self.color.connect_picked(move |color| {
             if let Some(ui) = weak.upgrade() {
+                ui.trouble.acts_at(&ui.controls);
                 ui.take_over();
                 ui.set(COLOR, Value::Color(color));
             }
@@ -501,6 +508,7 @@ impl Ui {
             .await;
             let Some(ui) = weak.upgrade() else { return };
             if is_yes {
+                ui.trouble.acts_at(&ui.controls);
                 for (key, output) in &own {
                     ui.model.reset(key, Some(output));
                 }

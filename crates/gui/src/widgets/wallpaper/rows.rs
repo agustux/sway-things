@@ -33,7 +33,7 @@ pub(super) struct Row {
     pub(super) tiles: gtk::FlowBox,
     /// What stands in place of the pictures when there are none.
     pub(super) empty: gtk::Label,
-    shelf: Shelf,
+    pub(super) shelf: Shelf,
     /// The pictures of `tiles`, in order.
     pub(super) pictures: RefCell<Vec<PathBuf>>,
 }
@@ -215,6 +215,7 @@ pub(super) fn takes_files(
             });
             if let (Ok(ours), Some(ui)) = (ours.await, weak.upgrade()) {
                 if !ours.is_empty() {
+                    ui.acts_on(&name);
                     ui.add_to(&name, &ours);
                 }
             }

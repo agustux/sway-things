@@ -74,6 +74,10 @@ pub(crate) fn check_wallpaper() -> Vec<(String, Outcome)> {
             check_missing_folder(),
         ),
         (
+            "wallpaper: what went wrong is said where one clicked".to_owned(),
+            check_trouble(),
+        ),
+        (
             "wallpaper: a tool of the config is managed externally".to_owned(),
             check_wallpaper_notice(),
         ),
@@ -966,6 +970,29 @@ fn check_missing_folder() -> Outcome {
         tiles.len() == 1 && tiles[0].widget_name() == DEFAULT_TILE,
         "  the default can't be picked",
     )?;
+    page.window.destroy();
+    Ok(())
+}
+
+/// A picture that can't be shown says so in the row it was clicked in, and in the open collection
+/// if it was clicked there. The next click takes the message away.
+fn check_trouble() -> Outcome {
+    let page = Collections::new("")?;
+    std::fs::remove_file(page.pictures.path().join("b.png")).map_err(|error| error.to_string())?;
+    let click = |tiles: Vec<gtk::FlowBoxChild>, at: usize| -> Outcome {
+        tiles.get(at).ok_or("  no picture")?.emit_activate();
+        page.wait()
+    };
+    let row = page.row("Nature")?;
+    click(all(&row), 1)?;
+    let said = messages(&row);
+    ensure(
+        said.len() == 1 && messages(&page.content) == said,
+        &format!("  the row says {said:?}"),
+    )?;
+    click(all(&page.row("Evening")?), 0)?;
+    let said = messages(&page.content);
+    ensure(said.is_empty(), &format!("  it still says {said:?}"))?;
     page.window.destroy();
     Ok(())
 }

@@ -27,6 +27,7 @@ use crate::widgets::note::{self, Note};
 use crate::widgets::setting_row::tilde;
 use sway_things_ui::Scene;
 use sway_things_ui::ask::Weight;
+use sway_things_ui::shelf::Shelf;
 use sway_things_ui::tile::picks_one;
 
 /// The rows of the collections.
@@ -125,6 +126,7 @@ impl Ui {
                 };
                 popover.popdown();
                 entry.set_text("");
+                ui.trouble.acts_at(&ui.rows.empty);
                 ui.model.set(PICTURES, Some(&name), Value::List(Vec::new()));
                 ui.keep_height(true);
                 ui.open.replace(Some(name));
@@ -216,6 +218,7 @@ impl Ui {
             };
             let picture = index(child).and_then(|at| row.pictures.borrow().get(at).cloned());
             if let Some(picture) = picture {
+                ui.acts_on(&of);
                 ui.show_picture_of(&of, &picture);
             }
         });
@@ -242,8 +245,14 @@ impl Ui {
             self.set(COLLECTION, Value::Text(name.to_owned()));
             target
         };
-        self.error.set_visible(false);
         self.model.show_picture(output.as_deref(), picture);
+    }
+
+    /// The pictures of the collection `name` in its row.
+    pub(super) fn shelf_of(&self, name: &str) -> Option<Shelf> {
+        let rows = self.rows.shown.borrow();
+        let listed = rows.iter().find(|listed| listed.name == name)?;
+        Some(listed.row.shelf.clone())
     }
 
     /// Calls `each` with the row of every folder and collection.
@@ -410,7 +419,6 @@ impl Ui {
         let Some(collection) = self.latest(name) else {
             return;
         };
-        self.error.set_visible(false);
         let home = glib::home_dir();
         let there = self.pictures_in(&collection);
         let mut entries = collection.entries.clone();
@@ -432,6 +440,7 @@ impl Ui {
     fn add_to_open(&self, paths: &[PathBuf]) {
         let open = self.open.borrow().clone();
         if let Some(name) = open {
+            self.acts_on(&name);
             self.add_to(&name, paths);
         }
     }
@@ -461,6 +470,7 @@ impl Ui {
         let Some(collection) = self.latest_open() else {
             return;
         };
+        self.acts_on(&collection.name);
         let home = glib::home_dir();
         let mut left_out = collection.left_out.clone();
         left_out.retain(|entry| wallpaper::expand(entry, Some(&home)) != picture);
@@ -486,6 +496,7 @@ impl Ui {
             return;
         };
         let home = glib::home_dir();
+        self.acts_on(&before.name);
         let (entries, left_out) = before.without(entry, Some(&home));
         self.model
             .set(PICTURES, Some(&before.name), Value::List(entries));
@@ -520,6 +531,7 @@ impl Ui {
     /// Stores the order in which the pictures of the open collection stand on the screen.
     pub(super) fn store_order(&self) {
         if let Some(collection) = self.latest_open() {
+            self.acts_on(&collection.name);
             let shown = self.editor.pictures();
             let there = self.pictures_in(&collection);
             let entries = collection.sorted_as(&shown, &there, Some(&glib::home_dir()));
@@ -592,6 +604,7 @@ impl Ui {
             Weight::Removes,
             move || {
                 let Some(ui) = weak.upgrade() else { return };
+                ui.trouble.acts_at(&ui.rows.empty);
                 if let Some(state) = ui.model.state() {
                     for shown in wallpaper::shown(&state) {
                         if shown.collection.name == collection {

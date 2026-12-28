@@ -57,6 +57,8 @@
 
   What changes a setting stands in a box of `lock::Guards`, which `Ui::lock` grays with the reason as its tooltip while
   the include line isn't there; the pictures of a row are locked on their own (`Row::lock`), so the shelf still goes on.
+  There is one error message (`trouble`): each action says where it happens (`Trouble::acts_at`, `Ui::acts_on` for a
+  collection), and what fails is said below that, or below the card with the displays when that isn't on the screen.
 
   What the collections hold is read off the main loop each time the page is brought to the model, and kept
   (`contents::Kept`, with the core's `wallpaper::Contents`: per entry, a picture, a folder with its pictures, or gone).

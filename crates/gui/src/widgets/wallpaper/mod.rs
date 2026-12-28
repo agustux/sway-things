@@ -32,7 +32,7 @@
 //! helpers. The parts are `preview`, `stage` (the area its tiles stand in), `pictures`,
 //! `collections`, `open` (one of them), `options`, `rows`, `colors`, `notices`, and `contents` and
 //! `images`, which read the collections and the pictures off the main thread. `lock` grays what can't
-//! be used without the include line.
+//! be used without the include line, and `trouble` says what went wrong where the user did it.
 
 use std::cell::{Cell, RefCell};
 use std::path::PathBuf;
@@ -40,7 +40,7 @@ use std::rc::Rc;
 
 use gtk::prelude::*;
 use sway_things_core::command::Color;
-use sway_things_core::registry::wallpaper::{COLOR, FILL, IMAGE};
+use sway_things_core::registry::wallpaper::{COLOR, FILL, FOLDER, IMAGE};
 use sway_things_core::registry::{Registry, Value};
 use sway_things_core::sway_outputs::Output;
 use sway_things_core::wallpaper::{COLLECTION, KEYS};
@@ -68,9 +68,9 @@ mod preview;
 mod rows;
 mod shown;
 mod stage;
+mod trouble;
 
 use self::preview::own_outputs;
-use crate::widgets::message;
 
 /// The fits, by their choice ids, with their short names.
 const FITS: [(&str, Msg); 5] = [
@@ -134,18 +134,16 @@ pub fn page(model: &Model) -> gtk::Box {
     let weak = Rc::downgrade(&ui);
     model.connect_followed(move |_, done| {
         if let (Some(ui), Done::Wallpaper(Err(error))) = (weak.upgrade(), done) {
-            ui.error.set_text(&error.text().translated());
-            ui.error.set_visible(true);
+            ui.say_trouble(&error.text().translated());
         }
     });
     let weak = Rc::downgrade(&ui);
     model.connect_failed(move |_, key, _, message| {
-        let ours = [IMAGE, FILL, COLOR, COLLECTION];
+        let ours = [IMAGE, FILL, COLOR, COLLECTION, FOLDER];
         let is_ours = ours.contains(&key) || KEYS.contains(&key);
         if let (Some(ui), true) = (weak.upgrade(), is_ours) {
             ui.renaming.take();
-            ui.error.set_text(message);
-            ui.error.set_visible(true);
+            ui.say_trouble(message);
         }
     });
     ui.follow_time();
@@ -205,7 +203,8 @@ enum Fallback {
 struct Ui {
     model: Model,
     body: gtk::Box,
-    error: gtk::Label,
+    /// What went wrong.
+    trouble: trouble::Trouble,
     /// Around what is gray while nothing can be changed.
     guards: lock::Guards,
     notices: gtk::Box,
@@ -223,6 +222,8 @@ struct Ui {
     use_default: gtk::Button,
     fits: Segments,
     color: ColorPick,
+    /// The fits and the color, the last of the card.
+    controls: gtk::Box,
     folder_button: gtk::MenuButton,
     folders: pictures::Folders,
     /// The Collections tab: the rows of the collections, or the open one.
@@ -260,9 +261,6 @@ impl Ui {
     fn new(model: &Model) -> Rc<Self> {
         let body = gtk::Box::new(gtk::Orientation::Vertical, 18);
         body.add_css_class("st-wallpaper");
-        let error = gtk::Label::new(None);
-        crate::widgets::text::wrap(&error);
-        error.set_visible(false);
         let notices = gtk::Box::new(gtk::Orientation::Vertical, 6);
 
         let same = Switch::new();
@@ -290,7 +288,7 @@ impl Ui {
         let ui = Rc::new_cyclic(|ui| Self {
             model: model.clone(),
             body,
-            error,
+            trouble: trouble::Trouble::new(),
             guards: lock::Guards::default(),
             notices,
             same,
@@ -304,6 +302,7 @@ impl Ui {
             use_default,
             fits,
             color,
+            controls: gtk::Box::new(gtk::Orientation::Vertical, 0),
             folder_button,
             folders: pictures::Folders::new(),
             views: Scene::default(),
@@ -329,8 +328,6 @@ impl Ui {
 
     /// Puts the parts together and connects their signals.
     fn build(self: &Rc<Self>) {
-        self.body
-            .append(&message::wrap(message::Kind::Error, &self.error));
         self.body.append(&self.notices);
         self.body.append(&self.current_card());
         self.open_page();
@@ -393,7 +390,7 @@ impl Ui {
 
     /// Stores `value` for `key` of the edited output.
     fn set(&self, key: &'static str, value: Value) {
-        self.error.set_visible(false);
+        self.trouble.clear();
         let target = self.target();
         self.model.set(key, target.as_deref(), value);
     }
@@ -401,7 +398,7 @@ impl Ui {
     /// Stores `value` for `key` of the collection `name`, unless the control follows the model.
     fn set_of(&self, name: &str, key: &'static str, value: Value) {
         if !self.syncing.get() {
-            self.error.set_visible(false);
+            self.acts_on(name);
             self.model.set(key, Some(name), value);
         }
     }
@@ -470,7 +467,7 @@ impl Ui {
     /// of them, their wallpaper; else the `bg` line of the user's config (one line sets the
     /// picture, fit, color and collection together), or without one sway's default.
     fn use_default(&self) {
-        self.error.set_visible(false);
+        self.trouble.clear();
         let target = self.target();
         let own = self.own_keys(target.as_deref());
         if own.is_empty() {

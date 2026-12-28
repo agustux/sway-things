@@ -40,7 +40,7 @@ pub(super) struct Open {
     fixed_name: gtk::Label,
     options: Rc<Options>,
     /// What can be done with the pictures, or why the last change of the name didn't count.
-    hint: gtk::Label,
+    pub(super) hint: gtk::Label,
     folders: gtk::Box,
     tiles: gtk::FlowBox,
     /// The box on each picture, in order.
@@ -249,6 +249,7 @@ impl Ui {
             let Some(ui) = weak.upgrade() else { return };
             let name = ui.open.borrow().clone();
             if let (Some(name), Some(picture)) = (name, ui.editor.picture(child)) {
+                ui.acts_on(&name);
                 ui.show_picture_of(&name, &picture);
             }
         });
@@ -558,6 +559,7 @@ impl Ui {
             }
             return;
         }
+        self.acts_on(&old);
         self.rename(&old, new);
     }
 }
