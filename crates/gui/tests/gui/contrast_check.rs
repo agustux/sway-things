@@ -51,6 +51,12 @@ pub(crate) fn check_screens(screenshots: Option<&Path>, scheme: &str) -> Vec<(St
     results
 }
 
+/// The pictures show the app as under sway, which draws the title bars. Where they are taken there
+/// is no sway, and GTK would add a title bar of its own.
+pub(crate) fn without_title_bar(window: &impl IsA<gtk::Window>) {
+    window.set_decorated(false);
+}
+
 /// Opens `page`, checks every text drawn in the window and saves a screenshot if asked. A page
 /// longer than the window is scrolled through, a window height at a time.
 pub(crate) fn check_page(
@@ -59,6 +65,9 @@ pub(crate) fn check_page(
     screenshots: Option<&Path>,
     scheme: &str,
 ) -> Outcome {
+    if screenshots.is_some() {
+        without_title_bar(window);
+    }
     window.show_page(page);
     // Expanded, so the rows of the members are checked too.
     for group in page_view(window).iter().flat_map(PageView::groups) {
