@@ -39,6 +39,8 @@ BuildRequires:  desktop-file-utils
 BuildRequires:  hicolor-icon-theme
 BuildRequires:  AppStream
 Requires:       (sway or swayfx)
+# Downloads the wallpaper photos, only when asked to.
+Recommends:     curl
 
 %description
 Sway Things is a settings app for the sway Wayland compositor and SwayFX: a
