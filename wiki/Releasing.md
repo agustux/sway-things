@@ -73,16 +73,18 @@ tag pushed again.
    script needs nothing per release, as it installs the newest package, and the Packages workflow tests it), close the
    milestone, and pick the next priorities ([Roadmap](Roadmap.md)).
 9. **The checksum of the release `PKGBUILD`:** the committed `packaging/aur/sway-things/PKGBUILD` can't hold the
-   checksum of a tarball that contains it, so it still has the one of the previous release. Take the published
-   `PKGBUILD`, which has the right one, in a pull request (`build(aur): update the checksum to X.Y.Z`):
+   checksum of a tarball that contains it, so it still has the one of an earlier release. Put the published one in, in a
+   pull request (`build(aur): update the checksum to X.Y.Z`):
 
    ```sh
-   gh release download vX.Y.Z --repo mowi12/sway-things --pattern PKGBUILD --clobber \
-     --output packaging/aur/sway-things/PKGBUILD
+   checksum=$(gh release download vX.Y.Z --repo mowi12/sway-things --pattern '*.sha256' --output - |
+     cut -d ' ' -f 1)
+   sed -i "s/^sha256sums=.*/sha256sums=('$checksum')/" packaging/aur/sway-things/PKGBUILD
    scripts/update-srcinfo.sh
    ```
 
-   Users don't wait for it: the README downloads the published `PKGBUILD`.
+   Don't copy the published `PKGBUILD`: `scripts/make-tarball.sh` added OBS's build counter to it and would add it
+   again. Users don't wait for the pull request: the README downloads the published `PKGBUILD`.
 
 ## Dry run
 
