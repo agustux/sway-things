@@ -19,6 +19,8 @@ mod imp {
     const ROOM: i32 = 12;
     /// What the rest may draw beside its place, such as the outline of what has the focus.
     const BESIDE: i32 = 8;
+    /// How far up the rest is still seen beneath the head: as high as its round corners.
+    const SEEN: i32 = 10;
     /// The head may take this part of the page. A higher one scrolls away with the rest.
     const MOST: f64 = 0.25;
 
@@ -135,15 +137,13 @@ mod imp {
             let high = head.measure(gtk::Orientation::Vertical, width).0;
             let top = self.top(high, height);
             head.size_allocate(&gtk::Allocation::new(0, top, width, high), -1);
-            // The first pixels only take the room below the head.
-            let gone = if top > 0 { top + ROOM } else { 0 };
-            self.below.imp().gone.set(gone);
+            self.below.imp().gone.set(top);
             self.below.size_allocate(
                 &gtk::Allocation::new(
                     -BESIDE,
-                    high + gone,
+                    high + top,
                     width + 2 * BESIDE,
-                    (height - high - gone).max(0),
+                    (height - high - top).max(0),
                 ),
                 -1,
             );
@@ -155,6 +155,36 @@ mod imp {
             };
             if self.below.overflow() != overflow {
                 self.below.set_overflow(overflow);
+            }
+        }
+
+        /// The rest goes on beneath the head, where it is only seen: the head gets the clicks.
+        #[expect(
+            clippy::cast_precision_loss,
+            reason = "pixels of a page are far below 2^24, where f32 starts to round"
+        )]
+        fn snapshot(&self, snapshot: &gtk::Snapshot) {
+            let pinned = self.obj();
+            let (head, rest) = (self.head.get(), self.below.imp().rest.get());
+            let origin = graphene::Point::new(0.0, 0.0);
+            let place = self.below.compute_point(&*pinned, &origin);
+            if let (Some(rest), Some(place), true) = (rest, place, pinned.is_away()) {
+                snapshot.save();
+                snapshot.translate(&place);
+                let seen = SEEN as f32;
+                snapshot.push_clip(&graphene::Rect::new(
+                    0.0,
+                    -seen,
+                    self.below.width() as f32,
+                    seen,
+                ));
+                self.below.snapshot_child(rest, snapshot);
+                snapshot.pop();
+                snapshot.restore();
+            }
+            pinned.snapshot_child(&self.below, snapshot);
+            if let Some(head) = head {
+                pinned.snapshot_child(head, snapshot);
             }
         }
 
