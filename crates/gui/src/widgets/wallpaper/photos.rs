@@ -199,7 +199,7 @@ impl Ui {
         head.append(&photos.back);
         head.append(&text);
         head.append(&photos.remove);
-        head.append(&photos.download);
+        head.append(&self.guards.around(&[photos.download.upcast_ref()]));
         photos.panel.append(&row(&head));
 
         if let Some((_, folder)) = &photos.source {

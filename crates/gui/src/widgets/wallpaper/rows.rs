@@ -140,6 +140,15 @@ impl Row {
         }
     }
 
+    /// Grays the pictures and says `why`, or lets them be picked again. The others can still be
+    /// looked at.
+    pub(super) fn lock(&self, why: Option<&str>) {
+        self.tiles.set_sensitive(why.is_none());
+        // The pointer finds the shelf, not the tiles with tooltips of their own.
+        self.tiles.set_can_target(why.is_none());
+        self.shelf.set_tooltip_text(why);
+    }
+
     /// The place of `picture` in the row.
     pub(super) fn position(&self, picture: &Path) -> Option<usize> {
         let pictures = self.pictures.borrow();
@@ -194,7 +203,8 @@ pub(super) fn takes_files(
             .iter()
             .filter_map(gtk::gio::prelude::FileExt::path)
             .collect();
-        let Some(name) = of(&ui).filter(|_| !paths.is_empty()) else {
+        let takes = !paths.is_empty() && ui.why_locked().is_none();
+        let Some(name) = of(&ui).filter(|_| takes) else {
             return false;
         };
         let weak = Rc::downgrade(&ui);

@@ -195,7 +195,8 @@ impl Ui {
     /// The row of the collection `name`.
     fn collection_row(self: &Rc<Self>, name: &str) -> Listed {
         let options = Options::new(&Rc::downgrade(self));
-        let row = Rc::new(Row::new(name, &[options.button.upcast_ref()]));
+        let button = self.guards.around(&[options.button.upcast_ref()]);
+        let row = Rc::new(Row::new(name, &[button.upcast_ref()]));
         row.empty.set_text(tr(msg!(
             "No pictures yet. Drop some here, or open “Show All”."
         )));
@@ -243,6 +244,16 @@ impl Ui {
         };
         self.error.set_visible(false);
         self.model.show_picture(output.as_deref(), picture);
+    }
+
+    /// Calls `each` with the row of every folder and collection.
+    pub(super) fn each_row(&self, each: impl Fn(&Row)) {
+        for listed in self.rows.shown.borrow().iter() {
+            each(&listed.row);
+        }
+        for (_, row) in self.folders.rows.borrow().iter() {
+            each(row);
+        }
     }
 
     /// The output whose collection the edited one shows: itself, or every output (`None`).

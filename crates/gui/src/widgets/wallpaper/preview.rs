@@ -50,7 +50,7 @@ impl Ui {
             )))]);
         header.append(&heading);
         header.append(&same_label);
-        header.append(&self.same);
+        header.append(&self.guards.around(&[self.same.upcast_ref()]));
         card.append(&header);
 
         card.append(&self.preview);
@@ -63,9 +63,11 @@ impl Ui {
         text.append(&self.detail);
         text.append(&self.until);
         info.append(&text);
-        info.append(&self.previous);
-        info.append(&self.next);
-        info.append(&self.use_default);
+        info.append(&self.guards.around(&[
+            self.previous.upcast_ref(),
+            self.next.upcast_ref(),
+            self.use_default.upcast_ref(),
+        ]));
         card.append(&info);
         card.append(&crate::widgets::message::wrap(
             crate::widgets::message::Kind::Warning,
@@ -84,7 +86,7 @@ impl Ui {
         controls.set_layout_manager(Some(layout));
         controls.append(&self.fits);
         controls.append(&color);
-        card.append(&controls);
+        card.append(&self.guards.around(&[controls.upcast_ref()]));
 
         let weak = Rc::downgrade(self);
         self.same.connect_active_notify(move |switch| {

@@ -118,7 +118,9 @@ impl Ui {
         head.append(&folders.back);
         head.append(&folders.name);
         folders.page.append(&head);
-        folders.page.append(&folders.tiles);
+        folders
+            .page
+            .append(&self.guards.around(&[folders.tiles.upcast_ref()]));
         let weak = Rc::downgrade(self);
         picks_one(&folders.tiles, move |child| {
             let Some(ui) = weak.upgrade() else { return };
@@ -319,6 +321,7 @@ impl Ui {
                 Ok(Ok(pictures)) => {
                     ui.listed.replace(Some((folder, pictures)));
                     ui.fill_folders();
+                    ui.lock();
                 }
                 Ok(Err(error)) => {
                     ui.folders.problem.set_text(&trf(

@@ -196,26 +196,28 @@ impl Ui {
         open.name_field.set_valign(gtk::Align::Center);
         let names = gtk::Box::new(gtk::Orientation::Horizontal, 0);
         names.set_hexpand(true);
-        names.append(&open.name_field);
+        names.append(&self.guards.around(&[open.name_field.upcast_ref()]));
         names.append(&open.fixed_name);
         let add = gtk::Button::with_label(tr(msg!("Add Pictures…")));
         let more = Menu::new(tr(msg!("More actions")));
         let head = gtk::Box::new(gtk::Orientation::Horizontal, 8);
         head.append(&open.back);
         head.append(&names);
-        for button in [
+        let buttons = [
             self.photos.update.upcast_ref::<gtk::Widget>(),
             open.options.button.upcast_ref(),
             add.upcast_ref(),
             more.button.upcast_ref(),
-        ] {
+        ];
+        for button in buttons {
             button.set_valign(gtk::Align::Center);
-            head.append(button);
         }
+        head.append(&self.guards.around(&buttons));
         open.page.append(&head);
         open.page.append(&open.hint);
-        open.page.append(&open.folders);
-        open.page.append(&open.tiles);
+        for content in [open.folders.upcast_ref(), open.tiles.upcast_ref()] {
+            open.page.append(&self.guards.around(&[content]));
+        }
 
         let weak = Rc::downgrade(self);
         add.connect_clicked(move |button| {

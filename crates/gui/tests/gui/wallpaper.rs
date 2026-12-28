@@ -66,6 +66,10 @@ pub(crate) fn check_wallpaper() -> Vec<(String, Outcome)> {
             check_nothing_moves(),
         ),
         (
+            "wallpaper: without the include line, nothing can be changed and says why".to_owned(),
+            check_locked(),
+        ),
+        (
             "wallpaper: a tool of the config is managed externally".to_owned(),
             check_wallpaper_notice(),
         ),
@@ -493,6 +497,11 @@ struct Collections {
 
 impl Collections {
     fn new(more: &str) -> Result<Self, String> {
+        Self::with(more, true)
+    }
+
+    /// With the include line only if `include`.
+    fn with(more: &str, include: bool) -> Result<Self, String> {
         let pictures = tempfile::tempdir().map_err(|error| error.to_string())?;
         let mut paths = Vec::new();
         for name in ["a", "b", "c"] {
@@ -506,24 +515,32 @@ impl Collections {
              pictures = {paths:?}\n{more}",
             paths[0]
         );
-        let fixture = displays_fixture(&sway, &stored)?;
+        let fixture = fixture_in(SWAY, &stored, USERS, include, Some(&sway))?;
+        let known = run_until(Duration::from_secs(5), || fixture.model.outputs_known());
+        ensure(known, "  the outputs weren't read within 5 s")?;
         let window = open(&fixture, Page::Wallpaper)?;
         let content = window
             .content()
             .ok_or_else(|| "  no content pane".to_owned())?;
-        all::<Segments>(&content)
-            .iter()
-            .find(|tabs| tabs.has_css_class("st-tabs"))
-            .ok_or("  no tabs")?
-            .pick(1);
-        settle(&window)?;
-        Ok(Self {
+        let page = Self {
             window,
             content,
             fixture,
             _sway: sway,
             pictures,
-        })
+        };
+        page.pick_tab(1)?;
+        Ok(page)
+    }
+
+    /// Goes to the tab at `at`: the pictures, the collections or the colors.
+    fn pick_tab(&self, at: usize) -> Outcome {
+        all::<Segments>(&self.content)
+            .iter()
+            .find(|tabs| tabs.has_css_class("st-tabs"))
+            .ok_or("  no tabs")?
+            .pick(at);
+        settle(&self.window)
     }
 
     fn named(&self, tooltip: &str) -> Vec<gtk::Button> {
@@ -834,6 +851,71 @@ fn check_nothing_moves() -> Outcome {
         )?;
     }
     ensure(page.pictures.path().exists(), "  the pictures are gone")?;
+    page.window.destroy();
+    Ok(())
+}
+
+/// Why `widget` can't be used, as it says when the pointer is on it: the first tooltip of it and of
+/// what it is in, but for those the pointer doesn't find.
+fn reason_on(widget: &gtk::Widget) -> Option<String> {
+    let around = std::iter::successors(Some(widget.clone()), WidgetExt::parent);
+    let around: Vec<gtk::Widget> = around.collect();
+    let unseen = around.iter().rposition(|one| !one.can_target());
+    let found = around.iter().skip(unseen.map_or(0, |at| at + 1));
+    found
+        .filter_map(WidgetExt::tooltip_text)
+        .map(Into::into)
+        .next()
+}
+
+/// Without the include line, what would change a setting is gray and says why, on every tab. The
+/// pictures of a collection can still be looked at.
+fn check_locked() -> Outcome {
+    const REASON: &str = "Add the include line to change settings";
+    let page = Collections::with("", false)?;
+    let is_locked = |name: &str, widget: &gtk::Widget| {
+        ensure(!widget.is_sensitive(), &format!("  {name} can be used"))?;
+        let reason = reason_on(widget);
+        ensure(
+            reason.as_deref() == Some(REASON),
+            &format!("  {name} says {reason:?}"),
+        )
+    };
+    let menu = |label: &str| {
+        all::<gtk::MenuButton>(&page.content)
+            .into_iter()
+            .find(|button| button.is_drawable() && button.label().as_deref() == Some(label))
+            .ok_or_else(|| format!("  no button {label}"))
+    };
+    is_locked("New Collection…", menu("New Collection…")?.upcast_ref())?;
+    is_locked("Options", menu("Options")?.upcast_ref())?;
+    let use_default = button_labeled(&page.content, "Use Default").ok_or("  no Use Default")?;
+    is_locked("Use Default", use_default.upcast_ref())?;
+    let tiles = all::<gtk::FlowBoxChild>(&page.row("Nature")?);
+    is_locked(
+        "a picture",
+        tiles.first().ok_or("  no pictures")?.upcast_ref(),
+    )?;
+
+    page.open_nature()?;
+    let members = page.members();
+    ensure(members.len() == 3, "  “Show All” doesn't show them")?;
+    is_locked("a picture of the open collection", members[0].upcast_ref())?;
+    let add = button_labeled(&page.content, "Add Pictures…").ok_or("  no way to add some")?;
+    is_locked("Add Pictures…", add.upcast_ref())?;
+    let back = page.named("All Collections");
+    ensure(
+        back.first().is_some_and(WidgetExt::is_sensitive),
+        "  no way back",
+    )?;
+
+    page.pick_tab(2)?;
+    is_locked("Other Color…", menu("Other Color…")?.upcast_ref())?;
+    let color = all::<gtk::FlowBoxChild>(&page.content)
+        .into_iter()
+        .find(WidgetExt::is_drawable)
+        .ok_or("  no colors")?;
+    is_locked("a color", color.upcast_ref())?;
     page.window.destroy();
     Ok(())
 }

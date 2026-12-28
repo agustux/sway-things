@@ -31,7 +31,8 @@
 //! This module holds what the parts share: the state of the page ([`Ui`]) and the small widget
 //! helpers. The parts are `preview`, `stage` (the area its tiles stand in), `pictures`,
 //! `collections`, `open` (one of them), `options`, `rows`, `colors`, `notices`, and `contents` and
-//! `images`, which read the collections and the pictures off the main thread.
+//! `images`, which read the collections and the pictures off the main thread. `lock` grays what can't
+//! be used without the include line.
 
 use std::cell::{Cell, RefCell};
 use std::path::PathBuf;
@@ -57,6 +58,7 @@ mod collections;
 mod colors;
 mod contents;
 mod images;
+mod lock;
 mod notices;
 mod open;
 mod options;
@@ -204,6 +206,8 @@ struct Ui {
     model: Model,
     body: gtk::Box,
     error: gtk::Label,
+    /// Around what is gray while nothing can be changed.
+    guards: lock::Guards,
     notices: gtk::Box,
     same: Switch,
     preview: stage::Stage,
@@ -287,6 +291,7 @@ impl Ui {
             model: model.clone(),
             body,
             error,
+            guards: lock::Guards::default(),
             notices,
             same,
             preview,
@@ -356,9 +361,13 @@ impl Ui {
             page.add_css_class("st-wallpaper-tab");
             actions.add_css_class("st-wallpaper-actions");
         }
+        let actions = pages
+            .each_ref()
+            .map(|(_, _, actions)| self.guards.around(&[actions]));
         let pages: Vec<(&str, &gtk::Widget, &gtk::Widget)> = pages
             .iter()
-            .map(|(page, title, actions)| (*title, page, actions))
+            .zip(&actions)
+            .map(|((page, title, _), actions)| (*title, page, actions.upcast_ref()))
             .collect();
         crate::widgets::tabs::with_actions(&pages)
     }
@@ -534,6 +543,7 @@ impl Ui {
         part("wallpaper collections", || self.refresh_collections(target));
         part("wallpaper colors", || self.refresh_colors(target));
         self.syncing.set(false);
+        self.lock();
         self.read_contents();
     }
 

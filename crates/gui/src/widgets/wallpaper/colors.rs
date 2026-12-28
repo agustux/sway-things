@@ -30,7 +30,7 @@ impl Ui {
             child.set_tooltip_text(Some(&color.to_string()));
             self.colors.append(&child);
         }
-        tab.append(&self.colors);
+        tab.append(&self.guards.around(&[self.colors.upcast_ref()]));
         let weak = Rc::downgrade(self);
         picks_one(&self.colors, move |child| {
             let color = index(child).and_then(|index| COLORS.get(index).copied());

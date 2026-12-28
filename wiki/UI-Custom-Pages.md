@@ -55,6 +55,9 @@
     (`images::frame`: a picture of the color under the frame's content, all of them given the new color when it changes,
     since a stylesheet for it would restyle the whole window).
 
+  What changes a setting stands in a box of `lock::Guards`, which `Ui::lock` grays with the reason as its tooltip while
+  the include line isn't there; the pictures of a row are locked on their own (`Row::lock`), so the shelf still goes on.
+
   What the collections hold is read off the main loop each time the page is brought to the model, and kept
   (`contents::Kept`, with the core's `wallpaper::Contents`: per entry, a picture, a folder with its pictures, or gone).
   Everything the page says about a collection comes from there, so an edit shows at once and a slow disk holds up
