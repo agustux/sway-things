@@ -143,9 +143,11 @@ impl ActionPicker {
         self.sway.set_text(command);
     }
 
-    /// Whether the picker waits for text: a command or sway command with nothing typed.
+    /// Whether nothing was entered yet: no app is picked, or the command or sway command has no
+    /// text. That is no mistake to point out.
     pub fn is_empty(&self) -> bool {
         match self.kind.selected() {
+            0 => self.action().is_none(),
             RUN => self.command.text().trim().is_empty(),
             SWAY => self.sway.text().trim().is_empty(),
             _ => false,

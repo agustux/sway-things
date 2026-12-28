@@ -460,7 +460,15 @@ fn open_dialog(from: &gtk::Widget, model: &Model, editing: Option<usize>) {
                     feedback.set_text(&said.join("\n"));
                 }
                 Err(error) => {
-                    message::show_as(&feedback, message::Kind::Error);
+                    // Nothing entered yet is no mistake: Save just stays off.
+                    message::show_as(
+                        &feedback,
+                        if error.is_empty() {
+                            message::Kind::Plain
+                        } else {
+                            message::Kind::Error
+                        },
+                    );
                     feedback.set_text(&error);
                 }
             }
