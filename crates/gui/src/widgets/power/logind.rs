@@ -122,12 +122,17 @@ impl LogindSection {
         message::show_as(&docked, message::Kind::Warning);
         let explanation = note(false);
         explanation.set_visible(true);
-        root.append(&explanation);
+        explanation.set_margin_top(0);
+        explanation.set_hexpand(true);
         let change = gtk::Button::with_label(tr(msg!("Change…")));
-        change.set_halign(gtk::Align::End);
-        change.set_margin_top(8);
+        change.set_valign(gtk::Align::Center);
         change.set_visible(false);
-        root.append(&change);
+        // The button ends the line that explains it.
+        let below = gtk::Box::new(gtk::Orientation::Horizontal, 12);
+        below.set_margin_top(10);
+        below.append(&explanation);
+        below.append(&change);
+        root.append(&below);
         content.append(&root);
 
         let inner = Rc::new(Inner {
