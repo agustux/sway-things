@@ -101,10 +101,19 @@ fn desktop(dirs: &Dirs) -> Finding {
         .text("desktop", desktop),
     )
     .with_hint(msg!(
-        "Set XDG_CURRENT_DESKTOP=sway before sway starts. Put it in the line that starts sway, as \
-         XDG_CURRENT_DESKTOP=sway sway, or use DesktopNames=sway in the session file of your login \
-         manager. sway 1.11 and newer ship that file."
+        "The variable has to be set before sway starts. sway 1.11 and newer come with a session \
+         file for the login manager that sets it. Where a line of your own starts sway, write it \
+         like this:"
     ))
+    .with_line(SWAY_WITH_DESKTOP)
+}
+
+/// The line that starts sway with the variable the apps look at.
+pub(super) const SWAY_WITH_DESKTOP: &str = "XDG_CURRENT_DESKTOP=sway sway";
+
+/// The command that stores `value` for the setting `key`.
+pub(super) fn set_command(key: &str, value: &str) -> String {
+    format!("sway-things set {key} {value}")
 }
 
 /// What runs the XDG autostart entries, and what starts with the session.
@@ -195,19 +204,21 @@ fn autostart_findings(
 
 /// Nothing runs the XDG autostart entries that would start, `starting`.
 fn no_runner(runners: &Runners, starting: Vec<Text>) -> Finding {
-    let hint = match runners.offer() {
-        Some(Runner::Systemd) => Text::new(msg!(
-            "Have Sway Things start them with systemd: sway-things set {key} systemd"
-        ))
-        .arg("key", autostart::RUNNER),
-        Some(Runner::Dex) => Text::new(msg!(
-            "Have Sway Things start them with dex: sway-things set {key} dex"
-        ))
-        .arg("key", autostart::RUNNER),
-        None => msg!("Install dex, then have Sway Things start them on the Apps & Autostart page.")
-            .into(),
+    let (hint, runner) = match runners.offer() {
+        Some(Runner::Systemd) => (
+            msg!("This command has Sway Things start them with systemd:"),
+            Some("systemd"),
+        ),
+        Some(Runner::Dex) => (
+            msg!("This command has Sway Things start them with dex:"),
+            Some("dex"),
+        ),
+        None => (
+            msg!("Install dex, then have Sway Things start them on the Apps & Autostart page."),
+            None,
+        ),
     };
-    Finding::new(
+    let finding = Finding::new(
         Code::AutostartNoRunner,
         Severity::Warning,
         msg!(
@@ -216,7 +227,11 @@ fn no_runner(runners: &Runners, starting: Vec<Text>) -> Finding {
         ),
     )
     .with_details(starting)
-    .with_hint(hint)
+    .with_hint(hint);
+    match runner {
+        Some(runner) => finding.with_command(set_command(autostart::RUNNER, runner)),
+        None => finding,
+    }
 }
 
 /// More than one thing runs the XDG autostart entries.
@@ -236,16 +251,18 @@ fn twice(runners: &Runners) -> Finding {
     if runners.systemd.active {
         twice.push(msg!("systemd: xdg-desktop-autostart.target is active").into());
     }
-    Finding::new(
+    let finding = Finding::new(
         Code::AutostartTwice,
         Severity::Warning,
         msg!("More than one thing starts the XDG autostart entries, so each may start twice."),
     )
-    .with_details(twice)
-    .with_hint(
-        Text::new(msg!(
-            "Keep one. Remove the line from your config, or set {key} to none."
+    .with_details(twice);
+    if runners.ours.is_none() {
+        return finding.with_hint(msg!("Keep one, and remove the line from your config."));
+    }
+    finding
+        .with_hint(msg!(
+            "Keep one. This command stops Sway Things from starting them:"
         ))
-        .arg("key", autostart::RUNNER),
-    )
+        .with_command(set_command(autostart::RUNNER, "none"))
 }

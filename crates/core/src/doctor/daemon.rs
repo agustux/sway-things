@@ -123,9 +123,10 @@ impl<V: Validate> Checkup<'_, V> {
                     msg!("No notification daemon runs, and your sway config starts none."),
                 )
                 .with_hint(msg!(
-                    "Choose one under “Start with sway” on the Notifications page, or add exec \
-                     mako to your sway config."
-                )),
+                    "Choose one under “Start with sway” on the Notifications page, or add a line \
+                     like this to your sway config:"
+                ))
+                .with_line("exec mako"),
             ),
             None => {}
         }
@@ -233,13 +234,12 @@ impl<V: Validate> Checkup<'_, V> {
                 message.arg("file", files.mako_config.display()),
             )
             .in_file(&files.mako_config)
-            .with_hint(
-                Text::new(msg!(
-                    "Add {line} to it, after your own options and before the first [section]. Then \
-                     run makoctl reload."
-                ))
-                .arg("line", files.mako_include_line()),
-            ),
+            .with_hint(msg!(
+                "Add this line to it, after your own options and before the first [section], then \
+                 run the command:"
+            ))
+            .with_line(files.mako_include_line())
+            .with_command(mako::RELOAD),
         );
     }
 
@@ -317,8 +317,9 @@ impl<V: Validate> Checkup<'_, V> {
             .in_file(&files.swaync_user_config)
             .with_hint(msg!(
                 "Import it as a starting point with “Import My swaync Config” on the Notifications \
-                 page, or with sway-things notifications import-swaync."
-            )),
+                 page, or with this command:"
+            ))
+            .with_command("sway-things notifications import-swaync"),
         );
     }
 }

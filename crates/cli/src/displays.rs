@@ -183,7 +183,7 @@ pub(super) async fn note_kanshi<V: Validate>(
 }
 
 /// The user's kanshi profiles that kanshi applies instead of ours for the displays connected
-/// now, by name, and how to put our include first. `None` if none does.
+/// now, by name, and how to put our include first, with the line. `None` if none does.
 pub(super) async fn overriding_profiles<V: Validate>(
     session: &mut Session<V>,
 ) -> Option<(String, String)> {
@@ -200,7 +200,13 @@ pub(super) async fn overriding_profiles<V: Validate>(
             |output| output.identifier().to_owned(),
         )
     });
-    (!names.is_empty()).then(|| (names.join(", "), files.how_to_include().translated()))
+    (!names.is_empty()).then(|| {
+        let how = files.how_to_include().translated();
+        (
+            names.join(", "),
+            format!("{how}\n    {}", files.include_line()),
+        )
+    })
 }
 
 /// Whether `key` is a setting of displays, or no key is given (every setting of a device).

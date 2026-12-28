@@ -9,6 +9,7 @@ use std::path::{Path, PathBuf};
 use crate::i18n::{Msg, Text};
 use crate::msg;
 use crate::registry::ConfigFile;
+use crate::shell::Snippet;
 
 /// How bad a finding is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -451,8 +452,10 @@ pub struct Finding {
     /// include.
     pub details: Vec<Text>,
     /// How to fix it, if there is something to do that [`Finding::fix`] doesn't cover. Can be
-    /// several lines.
+    /// several lines. A command or line it speaks of is in [`Finding::snippets`].
     pub hint: Option<Text>,
+    /// What [`Finding::hint`] says to run or to write, in that order.
+    pub snippets: Vec<Snippet>,
     /// The file it is about.
     pub file: Option<PathBuf>,
     /// The line in [`Finding::file`], counted from 1.
@@ -475,6 +478,7 @@ impl Finding {
             message: message.into(),
             details: Vec::new(),
             hint: None,
+            snippets: Vec::new(),
             file: None,
             line: None,
             text: None,
@@ -491,6 +495,18 @@ impl Finding {
 
     pub(super) fn with_hint(mut self, hint: impl Into<Text>) -> Self {
         self.hint = Some(hint.into());
+        self
+    }
+
+    /// With `command` to run, after those before it.
+    pub(super) fn with_command(mut self, command: impl Into<String>) -> Self {
+        self.snippets.push(Snippet::Command(command.into()));
+        self
+    }
+
+    /// With `line` to write into a file, after those before it.
+    pub(super) fn with_line(mut self, line: impl Into<String>) -> Self {
+        self.snippets.push(Snippet::Line(line.into()));
         self
     }
 

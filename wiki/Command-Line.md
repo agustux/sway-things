@@ -84,14 +84,15 @@ with what the app reads.
 `crates/core/src/doctor/` checks everything between a stored value and sway, for `sway-things doctor` and the Checkup on
 About & Maintenance. `Checkup::diagnose` reads and validates, and writes nothing. It returns a `Diagnosis`: a list of
 findings, each with a severity (`ok`, `warning`, `problem`), a stable code, a message, details, a hint how to fix it,
-the file and line, the setting and device where they apply, and what `--fix` does about it. `Checkup::for_user` gathers
-what the user's own checkup looks at besides the settings: the outputs of the running sway, who sets up the displays and
-kanshi's files, the notification daemon, the `$PATH` the hooks run from, GSettings, the XDG directories and systemd, the
-scanners and the portals, off the executor where it reads files or runs programs; what isn't there (a session, a session
-bus, a companion tool) is left out. A checkup built field by field, as the tests build it, looks only at what it is
-given. The CLI passes the compositor, the settings and the include status it found and renders the diagnosis;
-`doctor::report` turns it into lines of styled spans (heading, status word, path, command, summary), which the CLI
-colors on a terminal and the app copies as plain text, so both print the same report.
+the commands and lines the hint speaks of (`Snippet`: the app shows each with a copy button, `doctor` on a line of its
+own), the file and line, the setting and device where they apply, and what `--fix` does about it. `Checkup::for_user`
+gathers what the user's own checkup looks at besides the settings: the outputs of the running sway, who sets up the
+displays and kanshi's files, the notification daemon, the `$PATH` the hooks run from, GSettings, the XDG directories and
+systemd, the scanners and the portals, off the executor where it reads files or runs programs; what isn't there (a
+session, a session bus, a companion tool) is left out. A checkup built field by field, as the tests build it, looks only
+at what it is given. The CLI passes the compositor, the settings and the include status it found and renders the
+diagnosis; `doctor::report` turns it into lines of styled spans (heading, status word, path, command, summary), which
+the CLI colors on a terminal and the app copies as plain text, so both print the same report.
 
 | Section | Codes | What is checked |
 | --- | --- | --- |
@@ -150,10 +151,11 @@ colors on a terminal and the app copies as plain text, so both print the same re
   callback, so the core stays free of terminal code. The spinner is cleared before the report is printed. Piped,
   `--color never` or `NO_COLOR`, the text is exactly the plain one; `--json` is never colored and shows no spinner.
 - **`--json`:** an object with `status` (the worst severity), the number of `problems` and `warnings`, `findings` and
-  `fix`. Each finding has `section`, `code`, `status`, `message`, `details` (a list of lines), `hint`, `file`, `line`,
-  `key`, `device` (each `null` where it doesn't apply) and `fix` (`regenerate`, `overwrite` or `null`). `fix` is `null`
-  without `--fix`, else `result` (`done`, `nothing`, `read_only`, `failed`), `message` and `files`, each with `file`,
-  `outcome` (`written`, `unchanged`, `not_created`, `edited_outside`, `foreign`, `invalid`) and sway's `errors`.
+  `fix`. Each finding has `section`, `code`, `status`, `message`, `details` (a list of lines), `hint`, `copy` (what the
+  hint says to run or to write, each with `kind`, `command` or `line`, and `text`), `file`, `line`, `key`, `device`
+  (each `null` where it doesn't apply) and `fix` (`regenerate`, `overwrite` or `null`). `fix` is `null` without `--fix`,
+  else `result` (`done`, `nothing`, `read_only`, `failed`), `message` and `files`, each with `file`, `outcome`
+  (`written`, `unchanged`, `not_created`, `edited_outside`, `foreign`, `invalid`) and sway's `errors`.
 
 ## No daemon: the CLI as a hook
 

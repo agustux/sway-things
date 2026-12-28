@@ -66,11 +66,14 @@ pub fn warnings(ctx: &Rc<Ctx>) -> gtk::Box {
             for missing in &missing {
                 let (message, hint) = missing.describe(manager);
                 let text = format!("{} {}", message.translated(), hint.translated());
-                holder.append(&message::framed(
-                    message::Kind::Warning,
-                    &crate::widgets::text::wrapped(&text),
-                    &[],
-                ));
+                holder.append(&match missing.install_command(manager) {
+                    Some(command) => message::command(message::Kind::Warning, &text, &command),
+                    None => message::framed(
+                        message::Kind::Warning,
+                        &crate::widgets::text::wrapped(&text),
+                        &[],
+                    ),
+                });
             }
             holder.set_visible(!missing.is_empty());
         });

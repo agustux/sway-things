@@ -40,6 +40,8 @@ mod wallpaper;
 pub use finding::{Code, Diagnosis, Finding, Fix, Section, Severity, Step};
 pub use found::{FixError, Found, Installed};
 
+pub use crate::shell::Snippet;
+
 use std::path::Path;
 
 use crate::conflict;
@@ -605,14 +607,13 @@ fn include_finding(status: &IncludeStatus) -> Finding {
             }
             let hint = match first {
                 Some(include) => Text::new(msg!(
-                    "Move `include {pattern}` to the end of {file}, unless those lines are \
-                     meant to win. The conflicts below name the settings they change."
+                    "Unless those lines are meant to win, move this line to the end of {file}. The \
+                     conflicts below name the settings they change."
                 ))
-                .arg("pattern", &include.pattern)
                 .arg("file", include.file.display()),
                 None => msg!("Move the include line to the end of your config.").into(),
             };
-            Finding::new(
+            let finding = Finding::new(
                 Code::IncludeNotLast,
                 Severity::Warning,
                 Text::count(
@@ -627,14 +628,19 @@ fn include_finding(status: &IncludeStatus) -> Finding {
                 .arg("count", after.len()),
             )
             .with_details(details)
-            .with_hint(hint)
+            .with_hint(hint);
+            match first {
+                Some(include) => finding.with_line(format!("include {}", include.pattern)),
+                None => finding,
+            }
         }
         Inclusion::Partial { .. } => Finding::new(
             Code::IncludePartial,
             Severity::Problem,
             msg!("Sway Things is read-only: your config includes only some of its files."),
         )
-        .with_hint(status.message()),
+        .with_hint(status.explanation())
+        .with_line(status.instructions().line()),
         Inclusion::Unknown { .. } => Finding::new(
             Code::IncludeUnknown,
             Severity::Problem,
@@ -643,7 +649,8 @@ fn include_finding(status: &IncludeStatus) -> Finding {
              include line."
             ),
         )
-        .with_hint(status.message()),
+        .with_hint(status.explanation())
+        .with_line(status.instructions().line()),
         Inclusion::Missing => Finding::new(
             Code::IncludeMissing,
             Severity::Problem,
@@ -652,7 +659,8 @@ fn include_finding(status: &IncludeStatus) -> Finding {
              generates is in effect."
             ),
         )
-        .with_hint(status.message()),
+        .with_hint(status.explanation())
+        .with_line(status.instructions().line()),
     }
 }
 

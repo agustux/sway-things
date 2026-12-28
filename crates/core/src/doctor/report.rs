@@ -222,7 +222,7 @@ pub fn summary(diagnosis: &Diagnosis) -> Line {
 }
 
 /// The lines of one finding: its status word and message, then the rest of the message, the
-/// details, the hint and the command that fixes it, indented.
+/// details, the hint with what it says to run or to write, and the command that fixes it, indented.
 fn finding_lines(finding: &Finding, indent: &str, lines: &mut Vec<Line>) {
     let message = finding.message.translated();
     let mut rest = message.lines();
@@ -251,6 +251,11 @@ fn finding_lines(finding: &Finding, indent: &str, lines: &mut Vec<Line>) {
     if let Some(hint) = &finding.hint {
         for line in hint.translated().lines() {
             lines.push(indented(indent, line, Style::Dim));
+        }
+    }
+    for snippet in &finding.snippets {
+        for line in snippet.text().lines() {
+            lines.push(indented(&format!("{indent}  "), line, Style::Command));
         }
     }
     let (command, text) = match finding.fix {

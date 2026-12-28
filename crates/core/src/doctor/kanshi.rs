@@ -101,7 +101,8 @@ impl<V: Validate> Checkup<'_, V> {
                     ))
                     .arg("file", files.config.display()),
                 )
-                .with_hint(files.how_to_include()),
+                .with_hint(files.how_to_include())
+                .with_line(files.include_line()),
             );
         }
         {
@@ -244,12 +245,11 @@ impl<V: Validate> Checkup<'_, V> {
             ),
         };
         findings.push(
-            finding.with_hint(
-                Text::new(msg!(
-                    "Run {command} to write the file again and have kanshi read it"
+            finding
+                .with_hint(msg!(
+                    "This command writes the file again and has kanshi read it:"
                 ))
-                .arg("command", Hook::Displays.command_line(&[])),
-            ),
+                .with_command(Hook::Displays.command_line(&[])),
         );
     }
 
@@ -309,7 +309,8 @@ impl<V: Validate> Checkup<'_, V> {
                         .arg("name", name)
                         .arg("file", files.config.display()),
                     )
-                    .with_hint(files.how_to_include()),
+                    .with_hint(files.how_to_include())
+                    .with_line(files.include_line()),
                 );
             } else {
                 above.push(name);
@@ -328,7 +329,8 @@ impl<V: Validate> Checkup<'_, V> {
                     .arg("name", above.join(", "))
                     .arg("file", files.config.display()),
                 )
-                .with_hint(files.how_to_include()),
+                .with_hint(files.how_to_include())
+                .with_line(files.include_line()),
             );
         }
     }

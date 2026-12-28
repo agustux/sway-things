@@ -5,6 +5,7 @@
 //! portal configuration and xdg-desktop-portal-wlr's) and the XDG desktop portals, the same four steps as the page's
 //! _Details_ dialog: installed, configured, the session's variables, running.
 
+use super::apps::set_command;
 use super::{Code, Finding, Severity};
 use crate::environment::portals::{self, Check, Component};
 use crate::generate::Locations;
@@ -109,13 +110,14 @@ fn screencast_finding(
         _ => None,
     };
     if let Some(package) = missing {
-        return Some(
+        return Some(installed_by(
             finding(Text::new(msg!(
                 "The tool of the output chooser isn't installed, so xdg-desktop-portal-wlr picks \
                  one itself."
-            )))
-            .with_hint(install_hint(package, packages)),
-        );
+            ))),
+            package,
+            packages,
+        ));
     }
     if !dirs
         .desktops
@@ -130,7 +132,10 @@ fn screencast_finding(
                 ))
                 .arg("desktop", dirs.desktops.join(":")),
             )
-            .with_hint(msg!("Set XDG_CURRENT_DESKTOP=sway before sway starts.")),
+            .with_hint(msg!(
+                "The variable has to be set before sway starts, for example with this line:"
+            ))
+            .with_line(super::apps::SWAY_WITH_DESKTOP),
         );
     }
     None
@@ -144,16 +149,17 @@ fn portal_findings(
     findings: &mut Vec<Finding>,
 ) {
     for component in &check.missing {
-        findings.push(
+        findings.push(installed_by(
             Finding::new(
                 Code::PortalMissing,
                 Severity::Warning,
                 Text::new(msg!("{package} isn't installed, so {purpose} don't work."))
                     .arg("package", component.package())
                     .text("purpose", Text::new(purpose(*component))),
-            )
-            .with_hint(install_hint(component.package(), packages)),
-        );
+            ),
+            component.package(),
+            packages,
+        ));
     }
     // Without the backends, no configuration helps: installing them comes first.
     let backends_installed = !check
@@ -168,27 +174,29 @@ fn portal_findings(
             state.get(crate::registry::environment::PASS_SESSION_VARIABLES, None),
             Some(crate::registry::Value::Bool(true))
         );
-        let hint = if on {
-            Text::new(msg!(
+        let finding = Finding::new(
+            Code::SessionVariables,
+            Severity::Warning,
+            msg!(
+                "The systemd user manager lacks WAYLAND_DISPLAY or XDG_CURRENT_DESKTOP, so the \
+                     portals it starts don't find the session."
+            ),
+        );
+        findings.push(if on {
+            finding.with_hint(msg!(
                 "Sway Things passes them at login. Log out and in again, or reload sway."
             ))
         } else {
-            Text::new(msg!(
-                "Turn on “Pass session variables to systemd and D-Bus” on the Environment page, or \
-                 run `sway-things set environment.pass_session_variables true`."
-            ))
-        };
-        findings.push(
-            Finding::new(
-                Code::SessionVariables,
-                Severity::Warning,
-                msg!(
-                    "The systemd user manager lacks WAYLAND_DISPLAY or XDG_CURRENT_DESKTOP, so the \
-                     portals it starts don't find the session."
-                ),
-            )
-            .with_hint(hint),
-        );
+            finding
+                .with_hint(msg!(
+                    "Turn on “Pass session variables to systemd and D-Bus” on the Environment \
+                     page, or run this command:"
+                ))
+                .with_command(set_command(
+                    crate::registry::environment::PASS_SESSION_VARIABLES,
+                    "true",
+                ))
+        });
     }
     if check.running == Some(false) {
         findings.push(
@@ -199,8 +207,9 @@ fn portal_findings(
             )
             .with_hint(msg!(
                 "xdg-desktop-portal starts when an app asks for it. If screen sharing still \
-                 fails, `journalctl --user -u xdg-desktop-portal` says why."
-            )),
+                 fails, this command says why:"
+            ))
+            .with_command("journalctl --user -u xdg-desktop-portal"),
         );
     }
     if check.ok() {
@@ -224,12 +233,14 @@ const fn purpose(component: Component) -> crate::i18n::Msg {
     }
 }
 
-/// How to install `package`: the command for the distribution's package manager.
-pub fn install_hint(package: &str, packages: Option<Manager>) -> Text {
+/// `finding` with how to install `package`: the command for the distribution's package manager.
+fn installed_by(finding: Finding, package: &str, packages: Option<Manager>) -> Finding {
     match packages {
-        Some(manager) => Text::new(msg!("Install it: {command}"))
-            .arg("command", manager.install_command(&[package])),
-        None => Text::new(msg!("Install the package {package}.")).arg("package", package),
+        Some(manager) => finding
+            .with_hint(msg!("Install it with this command:"))
+            .with_command(manager.install_command(&[package])),
+        None => finding
+            .with_hint(Text::new(msg!("Install the package {package}.")).arg("package", package)),
     }
 }
 
@@ -263,7 +274,11 @@ fn config_finding(check: &Check, state: &State) -> Finding {
         } else {
             finding.with_hint(msg!(
                 "Create Sway Things' configuration on the Environment page, under “Portals” and \
-                 “Details”, or run `sway-things set environment.portal_config true`."
+                 “Details”, or run this command:"
+            ))
+            .with_command(set_command(
+                crate::registry::environment::PORTAL_CONFIG,
+                "true",
             ))
         }
     } else {
@@ -273,19 +288,20 @@ fn config_finding(check: &Check, state: &State) -> Finding {
             .map(|path| path.display().to_string())
             .unwrap_or_default();
         finding
-            .with_details(portals::LINES.lines().map(Text::data).collect())
             .with_hint(
                 Text::new(msg!(
-                    "Your own {file} decides. For screen sharing, put the lines above into it."
+                    "Your own {file} decides. For screen sharing, put these lines into it:"
                 ))
                 .arg("file", file),
             )
+            .with_line(portals::LINES)
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::doctor::Snippet;
     use crate::paths::Paths;
     use crate::registry::Registry;
 
@@ -362,8 +378,10 @@ mod tests {
         let mut found = Vec::new();
         portal_findings(&broken, Some(Manager::Zypper), &state, &mut found);
         assert_eq!(
-            found[0].hint.as_ref().map(Text::english),
-            Some("Install it: sudo zypper install xdg-desktop-portal-wlr".to_owned())
+            found[0].snippets,
+            [Snippet::Command(
+                "sudo zypper install xdg-desktop-portal-wlr".to_owned()
+            )]
         );
     }
 

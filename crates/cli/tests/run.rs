@@ -954,7 +954,7 @@ fn doctor_shows_the_include_line_and_fixes_nothing_while_read_only() {
         ran.out
     );
     let line = format!(
-        "\n               include {}/config/sway/sway-things/*.conf\n",
+        "\n             include {}/config/sway/sway-things/*.conf\n",
         setup.dir.path().display()
     );
     assert!(ran.out.contains(&line), "{}", ran.out);
@@ -1148,6 +1148,7 @@ fn doctor_prints_json_for_scripts() {
             "message": "30-appearance.conf is missing, so the settings that go into it have no effect.",
             "details": [],
             "hint": null,
+            "copy": [],
             "file": setup.path("config/sway/sway-things/30-appearance.conf").display().to_string(),
             "line": null,
             "key": null,
