@@ -751,6 +751,17 @@ impl Profiles {
             .find(|profile| profile.combination() == wanted)
     }
 
+    /// [`Profiles::save`] on the blocking pool, so the executor that polls it isn't blocked while the
+    /// disk is busy.
+    ///
+    /// # Errors
+    ///
+    /// Those of [`Profiles::save`].
+    pub async fn save_unblocked(&self) -> io::Result<()> {
+        let saving = self.clone();
+        blocking::unblock(move || saving.save()).await
+    }
+
     /// Saves the profiles to the file they were loaded from, atomically.
     ///
     /// # Errors

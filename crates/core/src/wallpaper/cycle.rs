@@ -259,7 +259,7 @@ pub fn prepare(state: &State) -> io::Result<()> {
 
 /// Shows the next picture of the collection of `output` (`None`: every output) if it is due at
 /// `moment`: moves the link on and sends the `bg` command. Returns the picture, or `None` if
-/// nothing changed.
+/// nothing changed. The folders are read on the blocking thread pool.
 ///
 /// # Errors
 ///
@@ -274,8 +274,14 @@ pub(crate) async fn next(
     let shown = shown_on(state, output).ok_or(CycleError::NoCollection)?;
     let link = state.paths().wallpaper_link(output);
     let current = current(&link);
-    let all = shown.collection.all_pictures(home().as_deref());
-    let turns = shown.collection.pictures(home().as_deref());
+    let collection = shown.collection.clone();
+    let (all, turns) = blocking::unblock(move || {
+        let home = home();
+        let all = collection.all_pictures(home.as_deref());
+        let turns = collection.taking_turns(&all, home.as_deref());
+        (all, turns)
+    })
+    .await;
     let still_there = current.as_ref().filter(|current| all.contains(current));
     if still_there.is_some()
         && !is_due(
@@ -308,17 +314,20 @@ pub(crate) async fn next(
 
 /// The picture `output` (`None`: every output) goes back to: the one it showed before, or for a
 /// collection in order the one before in that order.
+///
+/// # Blocking
+///
+/// Reads the folders of the collection.
 pub(super) fn picture_before(state: &State, output: Option<&str>) -> Option<PathBuf> {
     let collection = shown_on(state, output)?.collection;
     let current = current(&state.paths().wallpaper_link(output));
-    let turns = collection.pictures(home().as_deref());
+    let home = home();
+    let all = collection.all_pictures(home.as_deref());
+    let turns = collection.taking_turns(&all, home.as_deref());
     match collection.order {
-        Order::InOrder => {
-            let all = collection.all_pictures(home().as_deref());
-            in_order(&all, &turns, current.as_deref(), false)
-                .filter(|picture| Some(picture.as_path()) != current.as_deref())
-                .cloned()
-        }
+        Order::InOrder => in_order(&all, &turns, current.as_deref(), false)
+            .filter(|picture| Some(picture.as_path()) != current.as_deref())
+            .cloned(),
         Order::Shuffle => before::last(&state.paths().wallpaper_before(output), |picture| {
             turns.iter().any(|other| other == picture) && Some(picture) != current.as_deref()
         }),

@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
 use gtk::prelude::*;
-use gtk::{gdk, glib};
+use gtk::{gdk, gio, glib};
 use sway_things_core::wallpaper;
 use sway_things_ui::shelf::{Names, Shelf};
 use sway_things_ui::tile::{self, is_picked, pick};
@@ -33,7 +33,7 @@ pub(super) struct Row {
     pub(super) tiles: gtk::FlowBox,
     /// What stands in place of the pictures when there are none.
     pub(super) empty: gtk::Label,
-    shelf: Shelf,
+    pub(super) shelf: Shelf,
     /// The pictures of `tiles`, in order.
     pub(super) pictures: RefCell<Vec<PathBuf>>,
 }
@@ -140,6 +140,15 @@ impl Row {
         }
     }
 
+    /// Grays the pictures and says `why`, or lets them be picked again. The others can still be
+    /// looked at.
+    pub(super) fn lock(&self, why: Option<&str>) {
+        self.tiles.set_sensitive(why.is_none());
+        // The pointer finds the shelf, not the tiles with tooltips of their own.
+        self.tiles.set_can_target(why.is_none());
+        self.shelf.set_tooltip_text(why);
+    }
+
     /// The place of `picture` in the row.
     pub(super) fn position(&self, picture: &Path) -> Option<usize> {
         let pictures = self.pictures.borrow();
@@ -193,15 +202,25 @@ pub(super) fn takes_files(
             .files()
             .iter()
             .filter_map(gtk::gio::prelude::FileExt::path)
-            .filter(|path| path.is_dir() || wallpaper::is_picture(path))
             .collect();
-        match of(&ui) {
-            Some(name) if !paths.is_empty() => {
-                ui.add_to(&name, &paths);
-                true
+        let takes = !paths.is_empty() && ui.why_locked().is_none();
+        let Some(name) = of(&ui).filter(|_| takes) else {
+            return false;
+        };
+        let weak = Rc::downgrade(&ui);
+        glib::spawn_future_local(async move {
+            let is_ours = |path: &PathBuf| wallpaper::is_picture(path) || path.is_dir();
+            let ours = gio::spawn_blocking(move || {
+                paths.into_iter().filter(is_ours).collect::<Vec<PathBuf>>()
+            });
+            if let (Ok(ours), Some(ui)) = (ours.await, weak.upgrade()) {
+                if !ours.is_empty() {
+                    ui.acts_on(&name);
+                    ui.add_to(&name, &ours);
+                }
             }
-            _ => false,
-        }
+        });
+        true
     });
     widget.add_controller(target);
 }

@@ -5,6 +5,7 @@
 //! each of its subfolders, and the folder's button to choose another.
 
 use std::cell::RefCell;
+use std::io;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
@@ -13,6 +14,7 @@ use gtk::{gio, glib};
 use sway_things_core::registry::wallpaper::{FOLDER, IMAGE};
 use sway_things_core::registry::{Registry, Value};
 use sway_things_core::wallpaper::{self, Collection, EXTENSIONS};
+use sway_things_ui::shelf::Shelf;
 use sway_things_ui::tile::{pick, picks_one};
 use sway_things_ui::{Scene, appear};
 
@@ -20,9 +22,10 @@ use super::colors::solid;
 use super::images::frame;
 use super::open::back_button;
 use super::rows::{Row, picture_tile, shape_for_row};
-use super::{Listing, Look, MAX_PICTURES, PER_ROW, Ui, grid, index, label, one_line, shaped};
-use crate::i18n::{msg, msg_plural, ntrf, tr, trf};
+use super::{Listing, Look, MAX_PICTURES, PER_ROW, Ui, grid, index, one_line, shaped};
+use crate::i18n::{Msg, msg, msg_plural, ntrf, tr, trf};
 use crate::style;
+use crate::widgets::message;
 use crate::widgets::setting_row::tilde;
 
 /// The rows of the folders, or all pictures of the one that is open.
@@ -30,11 +33,15 @@ pub(super) struct Folders {
     scene: Scene,
     overview: gtk::Box,
     list: gtk::Box,
-    /// Why the folder can't be read, or that it has no pictures.
-    problem: gtk::Label,
+    /// Why the folder can't be read, with the button to choose another.
+    problem: gtk::Box,
+    why: gtk::Label,
+    choose: gtk::Button,
     /// The row of each subfolder after that of the folder itself (`None`).
     pub(super) rows: RefCell<Vec<(Option<String>, Rc<Row>)>>,
     page: gtk::Box,
+    /// The way back and the name of the open folder.
+    head: gtk::Box,
     back: gtk::Button,
     name: gtk::Label,
     tiles: gtk::FlowBox,
@@ -46,15 +53,19 @@ pub(super) struct Folders {
 
 impl Folders {
     pub(super) fn new() -> Self {
-        let problem = label(style::DIM);
+        let why = crate::widgets::text::wrapped("");
+        let problem = message::inline(message::Kind::Warning, &why);
         problem.set_visible(false);
         Self {
             scene: Scene::default(),
             overview: gtk::Box::new(gtk::Orientation::Vertical, 14),
             list: gtk::Box::new(gtk::Orientation::Vertical, 22),
             problem,
+            why,
+            choose: gtk::Button::with_label(tr(CHOOSE_FOLDER)),
             rows: RefCell::default(),
             page: gtk::Box::new(gtk::Orientation::Vertical, 14),
+            head: gtk::Box::new(gtk::Orientation::Horizontal, 8),
             back: back_button(tr(msg!("All Folders"))),
             name: one_line("st-heading"),
             tiles: grid(tr(msg!("Pictures")), PER_ROW),
@@ -69,7 +80,7 @@ impl Ui {
     /// folder.
     pub(super) fn picture_actions(self: &Rc<Self>) -> gtk::MenuButton {
         let content = gtk::Box::new(gtk::Orientation::Vertical, 0);
-        let choose = gtk::Button::with_label(tr(msg!("Choose Folder…")));
+        let choose = gtk::Button::with_label(tr(CHOOSE_FOLDER));
         let reset = gtk::Button::new();
         for button in [&choose, &reset] {
             button.add_css_class("flat");
@@ -103,6 +114,7 @@ impl Ui {
         reset.connect_clicked(move |_| {
             if let Some(ui) = weak.upgrade() {
                 ui.folder_button.popdown();
+                ui.trouble.acts_at(&ui.folders.list);
                 ui.model.reset(FOLDER, None);
             }
         });
@@ -113,17 +125,28 @@ impl Ui {
     pub(super) fn pictures_tab(self: &Rc<Self>) -> Scene {
         let folders = &self.folders;
         folders.overview.append(&folders.list);
+        folders.choose.set_valign(gtk::Align::Center);
+        let choose = self.guards.around(&[folders.choose.upcast_ref()]);
+        message::add_button(&folders.problem, &choose);
         folders.overview.append(&folders.problem);
-        let head = gtk::Box::new(gtk::Orientation::Horizontal, 8);
-        head.append(&folders.back);
-        head.append(&folders.name);
-        folders.page.append(&head);
-        folders.page.append(&folders.tiles);
+        let weak = Rc::downgrade(self);
+        folders.choose.connect_clicked(move |button| {
+            if let Some(ui) = weak.upgrade() {
+                ui.choose_folder(button);
+            }
+        });
+        folders.head.append(&folders.back);
+        folders.head.append(&folders.name);
+        folders.page.append(&folders.head);
+        folders
+            .page
+            .append(&self.guards.around(&[folders.tiles.upcast_ref()]));
         let weak = Rc::downgrade(self);
         picks_one(&folders.tiles, move |child| {
             let Some(ui) = weak.upgrade() else { return };
             let picture = index(child).and_then(|at| ui.folders.pictures.borrow().get(at).cloned());
             if let Some(picture) = picture {
+                ui.trouble.acts_at(&ui.folders.head);
                 ui.pick_picture(&picture);
             }
         });
@@ -195,15 +218,17 @@ impl Ui {
         // Made once it is needed: there is one for each picture.
         add.set_create_popup_func(move |button| {
             if let Some(ui) = weak.upgrade() {
-                button.set_popover(Some(&ui.add_menu(&path)));
+                button.set_popover(Some(&ui.add_menu(button, &path)));
             }
         });
         let credit = self.photos.credit(picture);
         picture_tile(picture, credit.as_deref(), &[add.upcast_ref()])
     }
 
-    /// The collections to add `picture` to, and a new one.
-    fn add_menu(self: &Rc<Self>, picture: &Path) -> gtk::Popover {
+    /// The collections to add `picture` to, and a new one, for the `button` on it.
+    fn add_menu(self: &Rc<Self>, button: &gtk::MenuButton, picture: &Path) -> gtk::Popover {
+        let row = button.ancestor(Shelf::static_type());
+        let place = row.unwrap_or_else(|| self.folders.head.clone().upcast());
         let items = gtk::Box::new(gtk::Orientation::Vertical, 0);
         let title = one_line(style::DIM);
         title.set_text(tr(msg!("Add to Collection")));
@@ -225,26 +250,26 @@ impl Ui {
                     .collect()
             })
             .unwrap_or_default();
-        let home = glib::home_dir();
         let add = |label: &str, name: String, is_there: bool| {
             let item = gtk::Button::with_label(label);
             crate::widgets::menu::style_item(&item);
             item.set_sensitive(!is_there);
             let weak = Rc::downgrade(self);
             let path = picture.to_path_buf();
-            let popover = popover.downgrade();
+            let (popover, place) = (popover.downgrade(), place.downgrade());
             item.connect_clicked(move |_| {
                 if let Some(popover) = popover.upgrade() {
                     popover.popdown();
                 }
-                if let Some(ui) = weak.upgrade() {
+                if let (Some(ui), Some(place)) = (weak.upgrade(), place.upgrade()) {
+                    ui.trouble.acts_at(&place);
                     ui.add_to(&name, std::slice::from_ref(&path));
                 }
             });
             items.append(&item);
         };
         for collection in &collections {
-            let turns = collection.pictures(Some(&home));
+            let turns = self.turns_of(collection);
             let is_there = turns.iter().any(|other| other == picture);
             add(&collection.name, collection.name.clone(), is_there);
         }
@@ -316,20 +341,16 @@ impl Ui {
             if ui.listed.borrow().as_ref().map(|(listed, _)| listed) != Some(&folder) {
                 return;
             }
-            match listed {
-                Ok(Ok(pictures)) => {
-                    ui.listed.replace(Some((folder, pictures)));
-                    ui.fill_folders();
-                }
-                Ok(Err(error)) => {
-                    ui.folders.problem.set_text(&trf(
-                        msg!("{folder} can't be read: {error}"),
-                        &[("folder", &tilde(&folder)), ("error", &error)],
-                    ));
-                    ui.folders.problem.set_visible(true);
-                }
-                Err(_) => {}
+            let Ok(listed) = listed else { return };
+            if let Err(error) = &listed {
+                ui.folders.why.set_text(&why_unread(&folder, error));
+                ui.folders.problem.set_visible(true);
             }
+            // The default can be picked without the folder.
+            let pictures = listed.unwrap_or_default();
+            ui.listed.replace(Some((folder, pictures)));
+            ui.fill_folders();
+            ui.lock();
         });
     }
 
@@ -378,6 +399,7 @@ impl Ui {
                 let (Some(ui), Some(row)) = (weak.upgrade(), of.upgrade()) else {
                     return;
                 };
+                ui.trouble.acts_at(&row.shelf);
                 if is_default(child) {
                     ui.use_default();
                     return;
@@ -487,11 +509,14 @@ impl Ui {
             if let (Some(ui), Some(path)) =
                 (weak.upgrade(), result.ok().and_then(|folder| folder.path()))
             {
+                ui.trouble.acts_at(&ui.folders.list);
                 ui.model.set(FOLDER, None, Value::Text(tilde(&path)));
             }
         });
     }
 }
+
+const CHOOSE_FOLDER: Msg = msg!("Choose Folder…");
 
 /// The widget name of the _Default_ tile.
 const DEFAULT: &str = "st-wallpaper-default";
@@ -522,17 +547,31 @@ pub(super) fn picture_filter() -> gtk::FileFilter {
     filter
 }
 
+/// Why the pictures of `folder` can't be listed, after `error`.
+fn why_unread(folder: &Path, error: &io::Error) -> String {
+    let folder = tilde(folder);
+    match error.kind() {
+        io::ErrorKind::NotFound => trf(msg!("{folder} doesn't exist"), &[("folder", &folder)]),
+        io::ErrorKind::PermissionDenied => trf(
+            msg!("You don't have permission to read {folder}"),
+            &[("folder", &folder)],
+        ),
+        _ => trf(
+            msg!("{folder} can't be read: {error}"),
+            &[("folder", &folder), ("error", error)],
+        ),
+    }
+}
+
 /// The pictures of `folder` and of its subfolders, one level down, each with the name of its
 /// subfolder; at most [`MAX_PICTURES`] of each.
-pub(super) fn list_folder(folder: &Path) -> Result<Listing, String> {
-    let mut pictures: Listing = wallpaper::pictures_in(folder)
-        .map_err(|error| error.to_string())?
+pub(super) fn list_folder(folder: &Path) -> io::Result<Listing> {
+    let mut pictures: Listing = wallpaper::pictures_in(folder)?
         .into_iter()
         .take(MAX_PICTURES)
         .map(|picture| (None, picture))
         .collect();
-    let mut subfolders: Vec<PathBuf> = std::fs::read_dir(folder)
-        .map_err(|error| error.to_string())?
+    let mut subfolders: Vec<PathBuf> = std::fs::read_dir(folder)?
         .filter_map(Result::ok)
         .map(|entry| entry.path())
         .filter(|path| {

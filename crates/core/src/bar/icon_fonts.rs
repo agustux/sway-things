@@ -212,8 +212,9 @@ fn glyphs(value: &Value, found: &mut BTreeSet<char>) {
 /// (a font description such as `Noto Sans, Symbols Nerd Font 12px`) that name an icon font.
 /// Nothing where `fonts` can't tell.
 ///
-/// Asks `fonts` once per glyph and family; [`FcList`] runs `fc-list` for each, so call it with
-/// that off the main context and out of an `async fn`.
+/// # Blocking
+///
+/// Asks `fonts` once per glyph and family; [`FcList`] runs `fc-list` for each.
 pub fn missing(modules: &Modules, font: Option<&str>, fonts: &dyn Fonts) -> Vec<Missing> {
     let mut found: BTreeMap<IconFont, Missing> = BTreeMap::new();
     let mut known: BTreeMap<char, bool> = BTreeMap::new();

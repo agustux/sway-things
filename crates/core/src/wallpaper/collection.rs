@@ -4,6 +4,7 @@
 //! Wallpaper collections: named sets of pictures and folders whose pictures take turns on an
 //! output. Their settings are stored per collection, by its name (`[collection."Nature"]`).
 
+use std::collections::{BTreeMap, BTreeSet};
 use std::io;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
@@ -117,6 +118,75 @@ pub struct Collection {
     pub order: Order,
 }
 
+/// What an entry of a collection is on the disk.
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum Kind {
+    Picture,
+    /// A folder, with the pictures in it.
+    Folder(Vec<PathBuf>),
+    /// Neither, like one of a drive that isn't there.
+    Gone,
+}
+
+/// What entries of collections are on the disk, as [`Contents::read`] found them. The answers for
+/// a collection come from there, without the disk, so they are at hand while a slow one is read.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Contents {
+    kinds: BTreeMap<String, Kind>,
+}
+
+impl Contents {
+    /// Looks at what `entries` are.
+    ///
+    /// # Blocking
+    ///
+    /// Reads the folders of the pictures.
+    pub fn read(entries: &[String], home: Option<&Path>) -> Self {
+        let kind = |entry: &String| {
+            let path = expand(entry, home);
+            if path.is_dir() {
+                // One that can't be read stays a folder, to take out.
+                Kind::Folder(pictures_in(&path).unwrap_or_default())
+            } else if path.is_file() && is_picture(&path) {
+                Kind::Picture
+            } else {
+                Kind::Gone
+            }
+        };
+        let kinds = entries.iter().map(|entry| (entry.clone(), kind(entry)));
+        Self {
+            kinds: kinds.collect(),
+        }
+    }
+
+    /// Whether all of `entries` were looked at.
+    pub fn covers(&self, entries: &[String]) -> bool {
+        entries.iter().all(|entry| self.kinds.contains_key(entry))
+    }
+
+    /// The pictures of `entries`: each picture, and the pictures in each folder, in order and
+    /// without repeats.
+    pub fn pictures_of(&self, entries: &[String], home: Option<&Path>) -> Vec<PathBuf> {
+        let mut pictures = Vec::new();
+        for entry in entries {
+            match self.kinds.get(entry) {
+                Some(Kind::Picture) => pictures.push(expand(entry, home)),
+                Some(Kind::Folder(inside)) => pictures.extend(inside.iter().cloned()),
+                Some(Kind::Gone) | None => {}
+            }
+        }
+        let mut seen = BTreeSet::new();
+        pictures.retain(|picture| seen.insert(picture.clone()));
+        pictures
+    }
+
+    /// Those of `entries` that are folders.
+    pub fn folders_of(&self, entries: &[String]) -> Vec<String> {
+        let is_folder = |entry: &&String| matches!(self.kinds.get(*entry), Some(Kind::Folder(_)));
+        entries.iter().filter(is_folder).cloned().collect()
+    }
+}
+
 impl Collection {
     /// The names of the collections in `state`, sorted.
     pub fn names(state: &State) -> Vec<String> {
@@ -174,50 +244,49 @@ impl Collection {
     ///
     /// # Blocking
     ///
-    /// Reads the folder of the pictures.
+    /// Reads the folders of the pictures.
     pub fn pictures(&self, home: Option<&Path>) -> Vec<PathBuf> {
-        let mut pictures = self.all_pictures(home);
-        pictures.retain(|picture| !self.leaves_out(picture, home));
-        pictures
+        self.taking_turns(&self.all_pictures(home), home)
     }
 
-    /// Whether the collection leaves out `picture`.
-    pub fn leaves_out(&self, picture: &Path, home: Option<&Path>) -> bool {
-        let mut left_out = self.left_out.iter();
-        left_out.any(|entry| expand(entry, home) == picture)
-    }
-
-    /// The folders of the collection, as stored.
-    pub fn folders(&self, home: Option<&Path>) -> Vec<String> {
-        let is_folder = |entry: &&String| expand(entry, home).is_dir();
-        self.entries.iter().filter(is_folder).cloned().collect()
+    /// Those of `pictures`, all of the collection's, that take turns.
+    pub fn taking_turns(&self, pictures: &[PathBuf], home: Option<&Path>) -> Vec<PathBuf> {
+        let left_out: BTreeSet<PathBuf> = self
+            .left_out
+            .iter()
+            .map(|entry| expand(entry, home))
+            .collect();
+        let takes_turns = |picture: &&PathBuf| !left_out.contains(*picture);
+        pictures.iter().filter(takes_turns).cloned().collect()
     }
 
     /// The entries once the pictures stand in the order of `shown`: every picture on its own, then
-    /// the folders, whose later pictures come last. A picture of `shown` that is no longer in the
-    /// collection is left out. Entries that can't be found now, like those of a drive that isn't
-    /// there, stay as well.
-    ///
-    /// # Blocking
-    ///
-    /// Reads the folder of the pictures.
-    pub fn sorted_as(&self, shown: &[PathBuf], home: Option<&Path>) -> Vec<String> {
-        let there = self.all_pictures(home);
+    /// the folders, whose later pictures come last. A picture of `shown` that isn't among
+    /// `pictures`, all of the collection's, is left out. Entries that can't be found now, like
+    /// those of a drive that isn't there, stay as well.
+    pub fn sorted_as(
+        &self,
+        shown: &[PathBuf],
+        pictures: &[PathBuf],
+        home: Option<&Path>,
+    ) -> Vec<String> {
+        let there: BTreeSet<&PathBuf> = pictures.iter().collect();
         let shown: Vec<&PathBuf> = shown.iter().filter(|one| there.contains(one)).collect();
-        let is_shown = |entry: &&String| shown.contains(&&expand(entry, home));
-        let others = self.entries.iter().filter(|entry| !is_shown(entry));
-        let pictures = shown.iter().map(|one| tilde(one, home));
-        pictures.chain(others.cloned()).collect()
+        let sorted: BTreeSet<&PathBuf> = shown.iter().copied().collect();
+        let others = self.entries.iter();
+        let others = others.filter(|entry| !sorted.contains(&expand(entry, home)));
+        let first = shown.iter().map(|one| tilde(one, home));
+        first.chain(others.cloned()).collect()
     }
 
     /// The entries and the pictures left out once `entry` is no longer in the collection: a
-    /// picture, or a folder with the pictures in it. A folder in that folder is an entry of its
-    /// own and stays.
+    /// picture, or a folder with the pictures in it. A folder in that folder, which has no name of
+    /// a picture, is an entry of its own and stays.
     pub fn without(&self, entry: &str, home: Option<&Path>) -> (Vec<String>, Vec<String>) {
         let gone = expand(entry, home);
         let stays = |other: &&String| {
             let other = expand(other, home);
-            other != gone && (other.parent() != Some(&gone) || other.is_dir())
+            other != gone && (other.parent() != Some(&gone) || !is_picture(&other))
         };
         (
             self.entries.iter().filter(stays).cloned().collect(),
@@ -255,26 +324,13 @@ impl Collection {
         Ok(())
     }
 
-    /// The pictures of the collection: each picture, and the pictures in each folder, in order
-    /// and without repeats, also those it leaves out. Entries that are gone or can't be read
-    /// aren't among them.
+    /// The pictures of the collection ([`Contents::pictures_of`]).
     ///
     /// # Blocking
     ///
-    /// Reads the folder of the pictures.
+    /// Reads the folders of the pictures.
     pub fn all_pictures(&self, home: Option<&Path>) -> Vec<PathBuf> {
-        let mut pictures = Vec::new();
-        for entry in &self.entries {
-            let path = expand(entry, home);
-            if path.is_dir() {
-                pictures.extend(pictures_in(&path).unwrap_or_default());
-            } else if path.is_file() && is_picture(&path) {
-                pictures.push(path);
-            }
-        }
-        let mut seen = std::collections::BTreeSet::new();
-        pictures.retain(|picture| seen.insert(picture.clone()));
-        pictures
+        Contents::read(&self.entries, home).pictures_of(&self.entries, home)
     }
 }
 
@@ -282,7 +338,7 @@ impl Collection {
 mod tests {
     use std::path::Path;
 
-    use super::{Collection, Order, expand, is_collection_name, pictures_in, tilde};
+    use super::{Collection, Contents, Order, expand, is_collection_name, pictures_in, tilde};
 
     #[test]
     fn a_collection_changes_by_the_interval_it_was_given() {
@@ -407,7 +463,10 @@ mod tests {
             .map(|picture| tilde(picture, home))
             .collect();
         assert_eq!(names, ["~/single.png", "~/Nature/b.png"]);
-        assert_eq!(collection.folders(home), ["~/Nature"]);
+        assert_eq!(
+            Contents::read(&collection.entries, home).folders_of(&collection.entries),
+            ["~/Nature"]
+        );
     }
 
     #[test]
@@ -418,7 +477,7 @@ mod tests {
         let home = Some(home.path());
         let mut shown = collection.all_pictures(home);
         shown.rotate_right(1);
-        collection.entries = collection.sorted_as(&shown, home);
+        collection.entries = collection.sorted_as(&shown, &collection.all_pictures(home), home);
         assert_eq!(
             collection.entries,
             [
@@ -436,7 +495,7 @@ mod tests {
         // It isn't on the screen yet, and one that is there no more is still on it.
         std::fs::remove_file(folder.join("a.png")).unwrap();
         assert_eq!(
-            collection.sorted_as(&shown, home),
+            collection.sorted_as(&shown, &collection.all_pictures(home), home),
             [
                 "~/Nature/b.png",
                 "~/single.png",
@@ -502,13 +561,38 @@ mod tests {
     }
 
     #[test]
+    fn what_was_read_answers_for_changed_entries() {
+        let home = tempfile::tempdir().unwrap();
+        let collection = with_a_folder(home.path());
+        let home = Some(home.path());
+        let contents = Contents::read(&collection.entries, home);
+        assert_eq!(
+            contents.pictures_of(&collection.entries, home),
+            collection.all_pictures(home)
+        );
+        // Sorted anew and one taken out, before the disk is read again.
+        let entries = ["~/Nature", "~/single.png"].map(str::to_owned);
+        assert!(contents.covers(&entries));
+        let names: Vec<String> = contents
+            .pictures_of(&entries, home)
+            .iter()
+            .map(|picture| tilde(picture, home))
+            .collect();
+        assert_eq!(names, ["~/Nature/a.png", "~/Nature/b.png", "~/single.png"]);
+        // One that was just added has to be looked at.
+        let added = ["~/single.png", "~/Lakes"].map(str::to_owned);
+        assert!(!contents.covers(&added));
+        assert_eq!(contents.pictures_of(&added, home).len(), 1);
+    }
+
+    #[test]
     fn a_folder_leaves_with_its_pictures() {
         let home = tempfile::tempdir().unwrap();
         let mut collection = with_a_folder(home.path());
         let home = Some(home.path());
         let mut shown = collection.all_pictures(home);
         shown.rotate_right(1);
-        collection.entries = collection.sorted_as(&shown, home);
+        collection.entries = collection.sorted_as(&shown, &collection.all_pictures(home), home);
         collection.left_out = vec!["~/Nature/a.png".to_owned(), "~/single.png".to_owned()];
         let (entries, left_out) = collection.without("~/Nature", home);
         assert_eq!(entries, ["~/single.png", "/mnt/away/c.png"]);

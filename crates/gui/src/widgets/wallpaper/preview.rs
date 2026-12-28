@@ -7,8 +7,8 @@
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
-use gtk::glib;
 use gtk::prelude::*;
+use gtk::{gio, glib};
 use sway_things_core::registry::Value;
 use sway_things_core::registry::wallpaper::{COLOR, FILL};
 use sway_things_core::state::State;
@@ -50,7 +50,7 @@ impl Ui {
             )))]);
         header.append(&heading);
         header.append(&same_label);
-        header.append(&self.same);
+        header.append(&self.guards.around(&[self.same.upcast_ref()]));
         card.append(&header);
 
         card.append(&self.preview);
@@ -63,9 +63,11 @@ impl Ui {
         text.append(&self.detail);
         text.append(&self.until);
         info.append(&text);
-        info.append(&self.previous);
-        info.append(&self.next);
-        info.append(&self.use_default);
+        info.append(&self.guards.around(&[
+            self.previous.upcast_ref(),
+            self.next.upcast_ref(),
+            self.use_default.upcast_ref(),
+        ]));
         card.append(&info);
         card.append(&crate::widgets::message::wrap(
             crate::widgets::message::Kind::Warning,
@@ -84,7 +86,9 @@ impl Ui {
         controls.set_layout_manager(Some(layout));
         controls.append(&self.fits);
         controls.append(&color);
-        card.append(&controls);
+        self.controls
+            .append(&self.guards.around(&[controls.upcast_ref()]));
+        card.append(&self.controls);
 
         let weak = Rc::downgrade(self);
         self.same.connect_active_notify(move |switch| {
@@ -95,24 +99,28 @@ impl Ui {
         let weak = Rc::downgrade(self);
         self.previous.connect_clicked(move |_| {
             if let Some(ui) = weak.upgrade() {
+                ui.trouble.acts_at(&ui.controls);
                 ui.model.previous_picture(ui.collection_output().as_deref());
             }
         });
         let weak = Rc::downgrade(self);
         self.next.connect_clicked(move |_| {
             if let Some(ui) = weak.upgrade() {
+                ui.trouble.acts_at(&ui.controls);
                 ui.next_picture();
             }
         });
         let weak = Rc::downgrade(self);
         self.use_default.connect_clicked(move |_| {
             if let Some(ui) = weak.upgrade() {
+                ui.trouble.acts_at(&ui.controls);
                 ui.use_default();
             }
         });
         let weak = Rc::downgrade(self);
         self.fits.connect_picked(move |_, picked| {
             if let (Some(ui), Some((id, _))) = (weak.upgrade(), FITS.get(index_of(picked))) {
+                ui.trouble.acts_at(&ui.controls);
                 ui.take_over();
                 ui.set(FILL, Value::Choice((*id).to_owned()));
             }
@@ -120,6 +128,7 @@ impl Ui {
         let weak = Rc::downgrade(self);
         self.color.connect_picked(move |color| {
             if let Some(ui) = weak.upgrade() {
+                ui.trouble.acts_at(&ui.controls);
                 ui.take_over();
                 ui.set(COLOR, Value::Color(color));
             }
@@ -424,29 +433,39 @@ impl Ui {
             || path.display().to_string(),
             |name| name.to_string_lossy().into_owned(),
         );
-        if !path.exists() {
-            self.warning.set_text(&trf(
-                msg!("{picture} doesn\u{2019}t exist, so the display stays black"),
-                &[("picture", &name)],
-            ));
-            self.warning.set_visible(true);
-            return;
-        }
+        let shown = path.clone();
         let weak = Rc::downgrade(self);
-        when_readable(&path.clone(), move |readable| {
-            let Some(ui) = weak.upgrade() else { return };
-            if readable || ui.checked.borrow().as_ref() != Some(&path) {
+        glib::spawn_future_local(async move {
+            let exists = {
+                let path = path.clone();
+                gio::spawn_blocking(move || path.exists()).await
+            };
+            let warn = move |text: &str| {
+                let ui = weak.upgrade();
+                if let Some(ui) = ui.filter(|ui| ui.checked.borrow().as_ref() == Some(&path)) {
+                    ui.warning.set_text(text);
+                    ui.warning.set_visible(true);
+                }
+            };
+            if matches!(exists, Ok(false)) {
+                warn(&trf(
+                    msg!("{picture} doesn\u{2019}t exist, so the display stays black"),
+                    &[("picture", &name)],
+                ));
                 return;
             }
-            ui.warning.set_text(&trf(
-                msg!(
-                    "{picture} can\u{2019}t be read, so swaybg likely can\u{2019}t show it \
-                     either. Pictures in WebP, AVIF or JPEG XL need an image loader for \
-                     gdk-pixbuf, like webp-pixbuf-loader."
-                ),
-                &[("picture", &name)],
-            ));
-            ui.warning.set_visible(true);
+            when_readable(&shown, move |readable| {
+                if !readable {
+                    warn(&trf(
+                        msg!(
+                            "{picture} can\u{2019}t be read, so swaybg likely can\u{2019}t show it \
+                             either. Pictures in WebP, AVIF or JPEG XL need an image loader for \
+                             gdk-pixbuf, like webp-pixbuf-loader."
+                        ),
+                        &[("picture", &name)],
+                    ));
+                }
+            });
         });
     }
 
@@ -489,6 +508,7 @@ impl Ui {
             .await;
             let Some(ui) = weak.upgrade() else { return };
             if is_yes {
+                ui.trouble.acts_at(&ui.controls);
                 for (key, output) in &own {
                     ui.model.reset(key, Some(output));
                 }

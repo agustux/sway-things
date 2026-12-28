@@ -5,18 +5,20 @@
 //! and its folders.
 
 use std::cell::{Cell, RefCell};
+use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
 use gtk::prelude::*;
 use gtk::{gdk, glib};
 use sway_things_core::wallpaper::photos::COLLECTION_NAME;
-use sway_things_core::wallpaper::{self, Collection, Order};
+use sway_things_core::wallpaper::{Collection, Order};
 use sway_things_ui::name::{Names, name};
 use sway_things_ui::reorder::drag_picture;
 use sway_things_ui::tile::{pick, picks_one};
 use sway_things_ui::{Check, Field};
 
+use super::contents::paths;
 use super::options::Options;
 use super::rows::{picture_tile, takes_files};
 use super::{PER_ROW, Ui, grid, index, one_line};
@@ -38,7 +40,7 @@ pub(super) struct Open {
     fixed_name: gtk::Label,
     options: Rc<Options>,
     /// What can be done with the pictures, or why the last change of the name didn't count.
-    hint: gtk::Label,
+    pub(super) hint: gtk::Label,
     folders: gtk::Box,
     tiles: gtk::FlowBox,
     /// The box on each picture, in order.
@@ -48,6 +50,10 @@ pub(super) struct Open {
     /// The collection that is shown, and all of its pictures as `tiles` has them.
     shown: RefCell<Option<Collection>>,
     pictures: RefCell<Vec<PathBuf>>,
+    /// Its folders, as `folders` has them.
+    listed: RefCell<Vec<String>>,
+    /// Whether all of it was read when it was shown last.
+    was_read: Cell<bool>,
     /// Where the picture that is dragged was, and where it is now.
     dragged: Cell<Option<(usize, usize)>>,
 }
@@ -80,6 +86,8 @@ impl Open {
             removes: RefCell::default(),
             shown: RefCell::default(),
             pictures: RefCell::default(),
+            listed: RefCell::default(),
+            was_read: Cell::default(),
             dragged: Cell::default(),
         }
     }
@@ -144,7 +152,9 @@ impl Open {
 
     /// What can be done with the pictures.
     fn say_hint(&self, collection: &Collection) {
-        let text = if self.pictures.borrow().is_empty() {
+        let text = if !self.was_read.get() {
+            tr(msg!("Reading the pictures…"))
+        } else if self.pictures.borrow().is_empty() {
             tr(msg!("Add pictures, or drop them here"))
         } else if collection.order == Order::InOrder {
             tr(msg!(
@@ -160,6 +170,13 @@ impl Open {
         self.hint.set_text(text);
         self.hint.set_tooltip_text(Some(text));
     }
+}
+
+/// Whether `picture` is in one of `folders`.
+fn is_inside(picture: &Path, folders: &[PathBuf]) -> bool {
+    folders
+        .iter()
+        .any(|folder| picture.parent() == Some(folder.as_path()))
 }
 
 /// The button from an open collection or folder back to all of them.
@@ -179,26 +196,28 @@ impl Ui {
         open.name_field.set_valign(gtk::Align::Center);
         let names = gtk::Box::new(gtk::Orientation::Horizontal, 0);
         names.set_hexpand(true);
-        names.append(&open.name_field);
+        names.append(&self.guards.around(&[open.name_field.upcast_ref()]));
         names.append(&open.fixed_name);
         let add = gtk::Button::with_label(tr(msg!("Add Pictures…")));
         let more = Menu::new(tr(msg!("More actions")));
         let head = gtk::Box::new(gtk::Orientation::Horizontal, 8);
         head.append(&open.back);
         head.append(&names);
-        for button in [
+        let buttons = [
             self.photos.update.upcast_ref::<gtk::Widget>(),
             open.options.button.upcast_ref(),
             add.upcast_ref(),
             more.button.upcast_ref(),
-        ] {
+        ];
+        for button in buttons {
             button.set_valign(gtk::Align::Center);
-            head.append(button);
         }
+        head.append(&self.guards.around(&buttons));
         open.page.append(&head);
         open.page.append(&open.hint);
-        open.page.append(&open.folders);
-        open.page.append(&open.tiles);
+        for content in [open.folders.upcast_ref(), open.tiles.upcast_ref()] {
+            open.page.append(&self.guards.around(&[content]));
+        }
 
         let weak = Rc::downgrade(self);
         add.connect_clicked(move |button| {
@@ -230,6 +249,7 @@ impl Ui {
             let Some(ui) = weak.upgrade() else { return };
             let name = ui.open.borrow().clone();
             if let (Some(name), Some(picture)) = (name, ui.editor.picture(child)) {
+                ui.acts_on(&name);
                 ui.show_picture_of(&name, &picture);
             }
         });
@@ -362,8 +382,7 @@ impl Ui {
         if open.dragged.get().is_some() {
             return;
         }
-        let home = glib::home_dir();
-        let pictures = collection.all_pictures(Some(&home));
+        let pictures = self.pictures_in(collection);
         let before = open.shown.replace(Some(collection.clone()));
         let is_photos = collection.name == COLLECTION_NAME;
         open.name_field.set_visible(!is_photos);
@@ -372,19 +391,23 @@ impl Ui {
             open.name.set_text(&collection.name);
         }
         open.options.show(collection);
-        let same = before.as_ref().is_some_and(|before| {
-            before.name == collection.name
-                && before.folders(Some(&home)) == collection.folders(Some(&home))
-        });
+        let folders = self.folders_in(collection);
+        let same = before
+            .as_ref()
+            .is_some_and(|before| before.name == collection.name)
+            && *open.listed.borrow() == folders;
         if !same {
-            self.show_folders(collection);
+            self.show_folders(collection, &folders);
+            open.listed.replace(folders);
         }
         if !same || *open.pictures.borrow() != pictures {
             self.fill_open(&pictures);
         }
         self.allow_removing();
+        let turns = collection.taking_turns(&pictures, Some(&glib::home_dir()));
+        let turns: HashSet<PathBuf> = turns.into_iter().collect();
         for (check, picture) in open.checks.borrow().iter().zip(&pictures) {
-            let is_out = collection.leaves_out(picture, Some(&home));
+            let is_out = !turns.contains(picture);
             check.set_active(!is_out);
             if let Some(child) = check.ancestor(gtk::FlowBoxChild::static_type()) {
                 if is_out {
@@ -394,7 +417,9 @@ impl Ui {
                 }
             }
         }
-        if before.as_ref() != Some(collection) || pictures.is_empty() {
+        let is_read = self.is_read(collection);
+        let was_read = open.was_read.replace(is_read);
+        if before.as_ref() != Some(collection) || pictures.is_empty() || is_read != was_read {
             open.say_hint(collection);
         }
     }
@@ -405,6 +430,7 @@ impl Ui {
         let open = &self.editor;
         open.tiles.remove_all();
         open.pictures.replace(pictures.to_vec());
+        let folders = paths(&open.listed.borrow());
         let mut checks = Vec::new();
         for picture in pictures {
             let name = picture
@@ -423,7 +449,7 @@ impl Ui {
                 }
             });
             let mut corners: Vec<gtk::Widget> = vec![check.clone().upcast()];
-            if self.is_own(picture) {
+            if !is_inside(picture, &folders) {
                 corners.push(self.remove_button(picture, &name).upcast());
             }
             let corners: Vec<&gtk::Widget> = corners.iter().collect();
@@ -472,16 +498,13 @@ impl Ui {
     }
 
     /// The folders of `collection`, each with a button that takes it out. That of the photos stays.
-    fn show_folders(self: &Rc<Self>, collection: &Collection) {
+    fn show_folders(self: &Rc<Self>, collection: &Collection, folders: &[String]) {
         let line = &self.editor.folders;
         while let Some(child) = line.first_child() {
             line.remove(&child);
         }
-        let home = glib::home_dir();
-        let folders = collection.folders(Some(&home));
         line.set_visible(!folders.is_empty());
-        for folder in folders {
-            let path = wallpaper::expand(&folder, Some(&home));
+        for (folder, path) in folders.iter().zip(paths(folders)) {
             let name = path.file_name().map_or_else(
                 || folder.clone(),
                 |name| name.to_string_lossy().into_owned(),
@@ -489,10 +512,10 @@ impl Ui {
             let inside = gtk::Box::new(gtk::Orientation::Horizontal, 6);
             let label = one_line(style::DIM);
             label.set_text(&name);
-            label.set_tooltip_text(Some(&folder));
+            label.set_tooltip_text(Some(folder));
             inside.append(&gtk::Image::from_icon_name("folder-symbolic"));
             inside.append(&label);
-            if !self.photos.is_fixed(&collection.name, &folder) {
+            if !self.photos.is_fixed(&collection.name, folder) {
                 let remove = gtk::Button::from_icon_name("window-close-symbolic");
                 remove.add_css_class("flat");
                 remove.add_css_class("image-button");
@@ -502,6 +525,7 @@ impl Ui {
                     &[("name", &name)],
                 ))]);
                 let weak = Rc::downgrade(self);
+                let folder = folder.clone();
                 remove.connect_clicked(move |_| {
                     if let Some(ui) = weak.upgrade() {
                         ui.remove_from_open(&folder);
@@ -517,14 +541,8 @@ impl Ui {
     /// Whether `picture` was added to the open collection on its own, and isn't there with a
     /// folder of it.
     fn is_own(&self, picture: &Path) -> bool {
-        let shown = self.editor.shown.borrow();
-        let home = glib::home_dir();
-        shown.as_ref().is_some_and(|collection| {
-            !collection
-                .folders(Some(&home))
-                .iter()
-                .any(|folder| picture.parent() == Some(&wallpaper::expand(folder, Some(&home))))
-        })
+        let open = &self.editor;
+        open.shown.borrow().is_some() && !is_inside(picture, &paths(&open.listed.borrow()))
     }
 
     /// Gives the open collection the name `new`, or says why it can't have it.
@@ -541,6 +559,7 @@ impl Ui {
             }
             return;
         }
+        self.acts_on(&old);
         self.rename(&old, new);
     }
 }

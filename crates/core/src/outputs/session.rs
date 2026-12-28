@@ -269,8 +269,7 @@ impl Session {
         }
         if let Some(profile) = Profile::stored(&outputs, live.state) {
             if profiles.remember(profile) {
-                let saving = profiles.clone();
-                if let Err(error) = blocking::unblock(move || saving.save()).await {
+                if let Err(error) = profiles.save_unblocked().await {
                     self.problem = Some(
                         Text::new(msg!("the displays can't be remembered in {file}: {error}"))
                             .arg("file", profiles.path().display())
@@ -414,7 +413,7 @@ impl Session {
             return;
         };
         if profiles.remember(profile) {
-            if let Err(error) = profiles.save() {
+            if let Err(error) = profiles.save_unblocked().await {
                 self.problem = Some(
                     Text::new(msg!("the displays can't be remembered in {file}: {error}"))
                         .arg("file", profiles.path().display())
@@ -544,7 +543,8 @@ impl Session {
         }
         let path = profiles.path().to_owned();
         profiles
-            .save()
+            .save_unblocked()
+            .await
             .map_err(|source| DisplaysError::Write { path, source })?;
         self.problem = Self::write_kanshi(
             self.kanshi_files.as_ref(),
@@ -669,7 +669,8 @@ impl Session {
         if forgotten {
             let path = profiles.path().to_owned();
             profiles
-                .save()
+                .save_unblocked()
+                .await
                 .map_err(|source| DisplaysError::Write { path, source })?;
         }
         // The stored values of these displays, whatever they are for.
@@ -684,7 +685,8 @@ impl Session {
         for (key, device) in stored {
             forgotten |= live.state.reset(key, Some(&device))?;
         }
-        live.state.save(access).map_err(DisplaysError::State)?;
+        let saved = live.state.save_unblocked(access).await;
+        saved.map_err(DisplaysError::State)?;
         // Nothing made here is kept for this combination: it is read from the displays again
         // when it comes back.
         self.combination = None;
@@ -773,9 +775,11 @@ impl Session {
         );
         placement.insert(workspace.to_owned(), display.to_owned());
         let theirs = self.is_theirs(&outputs);
-        let changed = self.change_profile(live, &outputs, theirs, |profile| {
-            profile.set_workspaces(placement);
-        })?;
+        let changed = self
+            .change_profile(live, &outputs, theirs, |profile| {
+                profile.set_workspaces(placement);
+            })
+            .await?;
         if !changed {
             return Ok(false);
         }
@@ -824,9 +828,11 @@ impl Session {
             return Ok(false);
         };
         let theirs = self.is_theirs(&outputs);
-        let changed = self.change_profile(live, &outputs, theirs, |profile| {
-            profile.set_order(order);
-        })?;
+        let changed = self
+            .change_profile(live, &outputs, theirs, |profile| {
+                profile.set_order(order);
+            })
+            .await?;
         if changed && Rule::of(live.state).places() && Order::of(live.state) == Order::Number {
             self.write_profiles_for_kanshi(live).await;
             self.place_now(live).await?;
@@ -861,7 +867,7 @@ impl Session {
     /// seen for the first time is remembered as its displays are set up, so that a profile of ours
     /// brings the change back with them, but without them if a profile of the user's own sets them
     /// up (`theirs`), so that it stays what does. Says whether there is such a combination.
-    fn change_profile(
+    async fn change_profile(
         &mut self,
         live: &Live<'_>,
         outputs: &Outputs,
@@ -886,7 +892,8 @@ impl Session {
         profiles.remember(profile);
         let path = profiles.path().to_owned();
         profiles
-            .save()
+            .save_unblocked()
+            .await
             .map_err(|source| DisplaysError::Write { path, source })?;
         Ok(true)
     }

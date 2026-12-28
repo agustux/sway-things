@@ -30,7 +30,7 @@ impl Ui {
             child.set_tooltip_text(Some(&color.to_string()));
             self.colors.append(&child);
         }
-        tab.append(&self.colors);
+        tab.append(&self.guards.around(&[self.colors.upcast_ref()]));
         let weak = Rc::downgrade(self);
         picks_one(&self.colors, move |child| {
             let color = index(child).and_then(|index| COLORS.get(index).copied());
@@ -70,6 +70,10 @@ impl Ui {
 
     /// Fills the edited output with `color` alone.
     pub(super) fn pick_color(&self, color: Color) {
+        // Below the box around the colors.
+        if let Some(colors) = self.colors.parent() {
+            self.trouble.acts_at(&colors);
+        }
         self.set(COLOR, Value::Color(color));
         let target = self.target();
         if matches!(self.value(IMAGE, target.as_deref()), Some(Value::Text(image)) if !image.is_empty())

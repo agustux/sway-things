@@ -825,7 +825,7 @@ pub fn file_cycles(graph: &Graph) -> Vec<Violation> {
 }
 
 /// The crate a module belongs to: `core`, `cli` or `gui` (a binary counts as its crate).
-fn crate_of(module: &Module) -> &str {
+pub(crate) fn crate_of(module: &Module) -> &str {
     let unit = module.name.split("::").next().unwrap_or_default();
     unit.strip_suffix("-bin").unwrap_or(unit)
 }
@@ -1048,10 +1048,12 @@ pub fn blocking_calls(graph: &Graph, analysis: &Analysis) -> Vec<Violation> {
             if used.off_thread || !analysis.target_blocks(&used.target) {
                 continue;
             }
-            if let Target::Function(module, _) = &used.target {
-                if gui && on_main_context(crate_of(&modules[*module])) {
-                    continue;
-                }
+            let mut called = analysis.nodes(&used.target).iter();
+            let in_gui = |&node: &usize| {
+                on_main_context(crate_of(&modules[analysis.functions[node].module]))
+            };
+            if gui && called.any(in_gui) {
+                continue;
             }
             let to = analysis.target_name(graph, &used.target);
             let chain = analysis.chain(graph, &used.target);

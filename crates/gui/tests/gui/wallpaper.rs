@@ -8,6 +8,7 @@ use super::*;
 use gtk::gdk;
 use gtk::glib::translate::IntoGlib as _;
 use sway_things_core::registry::wallpaper::FOLDER;
+use sway_things_core::wallpaper::PICTURES;
 use sway_things_ui::{Check, Segments, tile};
 
 pub(crate) fn check_wallpaper() -> Vec<(String, Outcome)> {
@@ -53,12 +54,28 @@ pub(crate) fn check_wallpaper() -> Vec<(String, Outcome)> {
             check_quick_edits(),
         ),
         (
+            "wallpaper: the pictures of a folder come and go with it".to_owned(),
+            check_folder_of_collection(),
+        ),
+        (
             "wallpaper: a collection gets another name".to_owned(),
             check_collection_name(),
         ),
         (
             "wallpaper: nothing moves when a picture is picked".to_owned(),
             check_nothing_moves(),
+        ),
+        (
+            "wallpaper: without the include line, nothing can be changed and says why".to_owned(),
+            check_locked(),
+        ),
+        (
+            "wallpaper: a folder that is missing leads to another one".to_owned(),
+            check_missing_folder(),
+        ),
+        (
+            "wallpaper: what went wrong is said where one clicked".to_owned(),
+            check_trouble(),
         ),
         (
             "wallpaper: a tool of the config is managed externally".to_owned(),
@@ -488,6 +505,11 @@ struct Collections {
 
 impl Collections {
     fn new(more: &str) -> Result<Self, String> {
+        Self::with(more, true)
+    }
+
+    /// With the include line only if `include`.
+    fn with(more: &str, include: bool) -> Result<Self, String> {
         let pictures = tempfile::tempdir().map_err(|error| error.to_string())?;
         let mut paths = Vec::new();
         for name in ["a", "b", "c"] {
@@ -501,24 +523,32 @@ impl Collections {
              pictures = {paths:?}\n{more}",
             paths[0]
         );
-        let fixture = displays_fixture(&sway, &stored)?;
+        let fixture = fixture_in(SWAY, &stored, USERS, include, Some(&sway))?;
+        let known = run_until(Duration::from_secs(5), || fixture.model.outputs_known());
+        ensure(known, "  the outputs weren't read within 5 s")?;
         let window = open(&fixture, Page::Wallpaper)?;
         let content = window
             .content()
             .ok_or_else(|| "  no content pane".to_owned())?;
-        all::<Segments>(&content)
-            .iter()
-            .find(|tabs| tabs.has_css_class("st-tabs"))
-            .ok_or("  no tabs")?
-            .pick(1);
-        settle(&window)?;
-        Ok(Self {
+        let page = Self {
             window,
             content,
             fixture,
             _sway: sway,
             pictures,
-        })
+        };
+        page.pick_tab(1)?;
+        Ok(page)
+    }
+
+    /// Goes to the tab at `at`: the pictures, the collections or the colors.
+    fn pick_tab(&self, at: usize) -> Outcome {
+        all::<Segments>(&self.content)
+            .iter()
+            .find(|tabs| tabs.has_css_class("st-tabs"))
+            .ok_or("  no tabs")?
+            .pick(at);
+        settle(&self.window)
     }
 
     fn named(&self, tooltip: &str) -> Vec<gtk::Button> {
@@ -526,6 +556,13 @@ impl Collections {
             .into_iter()
             .filter(|button| button.tooltip_text().as_deref() == Some(tooltip))
             .collect()
+    }
+
+    /// The button with `label` on the page, not one of a menu that is closed.
+    fn drawn(&self, label: &str) -> Option<gtk::Button> {
+        all::<gtk::Button>(&self.content)
+            .into_iter()
+            .find(|button| button.is_drawable() && button.label().as_deref() == Some(label))
     }
 
     fn row(&self, name: &str) -> Result<gtk::Widget, String> {
@@ -733,6 +770,48 @@ fn check_quick_edits() -> Outcome {
     Ok(())
 }
 
+/// The pictures of a folder in a collection show once it was read, also one that came later. They
+/// leave with the folder, and come back with it.
+fn check_folder_of_collection() -> Outcome {
+    let page = Collections::new("")?;
+    let folder = page.pictures.path().join("Lakes");
+    std::fs::create_dir(&folder).map_err(|error| error.to_string())?;
+    write_png(&folder.join("d.png"))?;
+    let entries = |entries: &[&Path]| {
+        let entries = entries.iter().map(|path| path.display().to_string());
+        Value::List(entries.collect())
+    };
+    let model = &page.fixture.model;
+    model.set(PICTURES, Some("Nature"), entries(&[&folder]));
+    page.wait()?;
+    page.open_nature()?;
+    let shows = |count: usize| {
+        let there = run_until(Duration::from_secs(5), || page.members().len() == count);
+        let found = page.members().len();
+        ensure(there, &format!("  {found} pictures instead of {count}"))
+    };
+    shows(1)?;
+    write_png(&folder.join("e.png"))?;
+    let single = page.pictures.path().join("a.png");
+    model.set(PICTURES, Some("Nature"), entries(&[&folder, &single]));
+    shows(3)?;
+
+    let remove = page.named("Remove from Collection");
+    // That of the folder, which is above the pictures, and that of the picture on its own.
+    ensure(
+        remove.len() == 2,
+        &format!("  {} buttons to take something out", remove.len()),
+    )?;
+    remove.first().ok_or("  no button")?.emit_clicked();
+    shows(1)?;
+    page.wait()?;
+    let undo = button_labeled(page.window.upcast_ref(), "Undo").ok_or("  no way to undo it")?;
+    undo.emit_clicked();
+    shows(3)?;
+    page.window.destroy();
+    Ok(())
+}
+
 /// A collection gets another name, also where a display shows it. One that is taken doesn't count.
 fn check_collection_name() -> Outcome {
     let page = Collections::new("[wallpaper]\ncollection = \"Nature\"\n")?;
@@ -787,6 +866,133 @@ fn check_nothing_moves() -> Outcome {
         )?;
     }
     ensure(page.pictures.path().exists(), "  the pictures are gone")?;
+    page.window.destroy();
+    Ok(())
+}
+
+/// Why `widget` can't be used, as it says when the pointer is on it: the first tooltip of it and of
+/// what it is in, but for those the pointer doesn't find.
+fn reason_on(widget: &gtk::Widget) -> Option<String> {
+    let around = std::iter::successors(Some(widget.clone()), WidgetExt::parent);
+    let around: Vec<gtk::Widget> = around.collect();
+    let unseen = around.iter().rposition(|one| !one.can_target());
+    let found = around.iter().skip(unseen.map_or(0, |at| at + 1));
+    found
+        .filter_map(WidgetExt::tooltip_text)
+        .map(Into::into)
+        .next()
+}
+
+/// Without the include line, what would change a setting is gray and says why, on every tab. The
+/// pictures of a collection can still be looked at.
+fn check_locked() -> Outcome {
+    const REASON: &str = "Add the include line to change settings";
+    let page = Collections::with("[app]\nwallpaper_folder = \"/nonexistent\"\n", false)?;
+    let is_locked = |name: &str, widget: &gtk::Widget| {
+        ensure(!widget.is_sensitive(), &format!("  {name} can be used"))?;
+        let reason = reason_on(widget);
+        ensure(
+            reason.as_deref() == Some(REASON),
+            &format!("  {name} says {reason:?}"),
+        )
+    };
+    let menu = |label: &str| {
+        all::<gtk::MenuButton>(&page.content)
+            .into_iter()
+            .find(|button| button.is_drawable() && button.label().as_deref() == Some(label))
+            .ok_or_else(|| format!("  no button {label}"))
+    };
+    is_locked("New Collection…", menu("New Collection…")?.upcast_ref())?;
+    is_locked("Options", menu("Options")?.upcast_ref())?;
+    let use_default = button_labeled(&page.content, "Use Default").ok_or("  no Use Default")?;
+    is_locked("Use Default", use_default.upcast_ref())?;
+    let tiles = all::<gtk::FlowBoxChild>(&page.row("Nature")?);
+    is_locked(
+        "a picture",
+        tiles.first().ok_or("  no pictures")?.upcast_ref(),
+    )?;
+
+    page.open_nature()?;
+    let members = page.members();
+    ensure(members.len() == 3, "  “Show All” doesn't show them")?;
+    is_locked("a picture of the open collection", members[0].upcast_ref())?;
+    let add = button_labeled(&page.content, "Add Pictures…").ok_or("  no way to add some")?;
+    is_locked("Add Pictures…", add.upcast_ref())?;
+    let back = page.named("All Collections");
+    ensure(
+        back.first().is_some_and(WidgetExt::is_sensitive),
+        "  no way back",
+    )?;
+
+    page.pick_tab(0)?;
+    let choose = page.drawn("Choose Folder…").ok_or("  no other folder")?;
+    is_locked("Choose Folder…", choose.upcast_ref())?;
+    page.pick_tab(2)?;
+    is_locked("Other Color…", menu("Other Color…")?.upcast_ref())?;
+    let color = all::<gtk::FlowBoxChild>(&page.content)
+        .into_iter()
+        .find(WidgetExt::is_drawable)
+        .ok_or("  no colors")?;
+    is_locked("a color", color.upcast_ref())?;
+    page.window.destroy();
+    Ok(())
+}
+
+/// The texts of the messages that show in `widget`.
+fn messages(widget: &gtk::Widget) -> Vec<String> {
+    all::<gtk::Label>(widget)
+        .into_iter()
+        .filter(|label| {
+            let mut around = std::iter::successors(label.parent(), WidgetExt::parent).take(2);
+            label.is_drawable() && around.any(|one| one.has_css_class("st-message"))
+        })
+        .map(|label| label.text().into())
+        .collect()
+}
+
+/// A wallpaper folder that isn't there is said in plain words, with the button to choose another.
+/// The default can still be picked.
+fn check_missing_folder() -> Outcome {
+    let page = Collections::new("[app]\nwallpaper_folder = \"/nonexistent\"\n")?;
+    page.pick_tab(0)?;
+    let said = messages(&page.content);
+    ensure(
+        said == ["/nonexistent doesn't exist"],
+        &format!("  it says {said:?}"),
+    )?;
+    let choose = page.drawn("Choose Folder…");
+    ensure(
+        choose.is_some_and(|button| button.is_sensitive()),
+        "  no way to another folder",
+    )?;
+    let tiles = all::<gtk::FlowBoxChild>(&page.row("nonexistent")?);
+    ensure(
+        tiles.len() == 1 && tiles[0].widget_name() == DEFAULT_TILE,
+        "  the default can't be picked",
+    )?;
+    page.window.destroy();
+    Ok(())
+}
+
+/// A picture that can't be shown says so in the row it was clicked in, and in the open collection
+/// if it was clicked there. The next click takes the message away.
+fn check_trouble() -> Outcome {
+    let page = Collections::new("")?;
+    std::fs::remove_file(page.pictures.path().join("b.png")).map_err(|error| error.to_string())?;
+    let click = |tiles: Vec<gtk::FlowBoxChild>, at: usize| -> Outcome {
+        tiles.get(at).ok_or("  no picture")?.emit_activate();
+        page.wait()
+    };
+    let row = page.row("Nature")?;
+    click(all(&row), 1)?;
+    let said = messages(&row);
+    ensure(
+        said.len() == 1 && messages(&page.content) == said,
+        &format!("  the row says {said:?}"),
+    )?;
+    click(all(&page.row("Evening")?), 0)?;
+    let said = messages(&page.content);
+    ensure(said.is_empty(), &format!("  it still says {said:?}"))?;
     page.window.destroy();
     Ok(())
 }

@@ -48,42 +48,21 @@ impl Backings {
 }
 
 /// What a tile of the grids shows (the pictures, the collections, the members of one):
-/// `picture`, cut off where it doesn't fit, like swaybg's `fill`; a folder as its first picture
-/// with a folder mark on its corner; without a picture, the background color of the edited
-/// display ([`set_frame_color`]) alone. Marks can be added on top.
+/// `picture`, cut off where it doesn't fit, like swaybg's `fill`; without a picture, the background
+/// color of the edited display ([`set_frame_color`]) alone. Marks can be added on top.
 pub(super) fn frame(picture: Option<&Path>) -> gtk::Overlay {
     let inside = gtk::Overlay::new();
     inside.add_css_class("st-wallpaper-frame");
     inside.set_overflow(gtk::Overflow::Hidden);
     inside.set_child(Some(&backing()));
-    let shown: Option<gtk::Widget> = match picture {
-        Some(path) if path.is_dir() => {
-            // The folder's first picture, with a folder on its corner.
-            let image = gtk::Picture::new();
-            image.set_content_fit(gtk::ContentFit::Cover);
-            image.set_can_shrink(true);
-            first_picture_into(&image, path);
-            let badge = gtk::Image::from_icon_name("folder-symbolic");
-            badge.add_css_class("st-wallpaper-folder");
-            badge.set_halign(gtk::Align::Start);
-            badge.set_valign(gtk::Align::End);
-            inside.add_overlay(&image);
-            inside.add_overlay(&badge);
-            None
-        }
-        Some(path) => {
-            let image = gtk::Picture::new();
-            image.set_content_fit(gtk::ContentFit::Cover);
-            image.set_can_shrink(true);
-            thumbnail_into(&image, path);
-            Some(image.upcast())
-        }
-        None => None,
-    };
-    if let Some(shown) = shown {
+    if let Some(path) = picture {
+        let image = gtk::Picture::new();
+        image.set_content_fit(gtk::ContentFit::Cover);
+        image.set_can_shrink(true);
+        thumbnail_into(&image, path);
         // Above the color, at the frame's size: a thumbnail is wider than a tile, and a grid
         // that measured it would fit fewer tiles in a row.
-        inside.add_overlay(&shown);
+        inside.add_overlay(&image);
     }
     inside
 }
@@ -136,24 +115,6 @@ pub(super) fn thumbnail_into(image: &gtk::Picture, path: &Path) {
     read(path, move |texture| {
         if let Some(image) = weak.upgrade() {
             show(&image, texture);
-        }
-    });
-}
-
-/// Shows the thumbnail of the first picture of `folder` in `image`, once the folder is read;
-/// without one, `image` stays empty.
-fn first_picture_into(image: &gtk::Picture, folder: &Path) {
-    let weak = image.downgrade();
-    let folder = folder.to_path_buf();
-    glib::spawn_future_local(async move {
-        let first = gio::spawn_blocking(move || {
-            sway_things_core::wallpaper::pictures_in(&folder)
-                .ok()
-                .and_then(|pictures| pictures.into_iter().next())
-        })
-        .await;
-        if let (Some(image), Ok(Some(first))) = (weak.upgrade(), first) {
-            thumbnail_into(&image, &first);
         }
     });
 }
