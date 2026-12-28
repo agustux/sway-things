@@ -18,6 +18,7 @@ use crate::i18n::{msg, tr, trf_rich};
 use crate::widgets::CopyBlock;
 use crate::widgets::message;
 use sway_things_ui::Check;
+use sway_things_ui::Message;
 
 /// Where charging stops by default, when the kernel has no limit.
 const DEFAULT_END: u8 = 80;
@@ -153,7 +154,7 @@ fn fields(end: &gtk::SpinButton, start: &gtk::SpinButton) -> gtk::Grid {
 }
 
 /// The warning about the other files that set the limit; `None` without any.
-fn others_warning(limit: &ChargeLimit) -> Option<gtk::Box> {
+fn others_warning(limit: &ChargeLimit) -> Option<Message> {
     let others: Vec<String> = limit
         .others()
         .map(|file| file.display().to_string())

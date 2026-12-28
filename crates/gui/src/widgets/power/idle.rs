@@ -33,6 +33,7 @@ use crate::widgets::SettingRow;
 use crate::widgets::list::{heading, list_row, section};
 use crate::widgets::message;
 use crate::widgets::setting_row::tilde;
+use sway_things_ui::Message;
 
 // Messages used inside closures, which xgettext can't look into: they are marked out here.
 /// That swayidle runs.
@@ -463,7 +464,7 @@ fn events_of(args: Vec<String>) -> gtk::Box {
 
 /// The notice about a line of the user's config that starts swayidle: what it does, read-only,
 /// and how to hand over, with a button that opens the line in the editor.
-fn external_notice(model: &Model, line: &StartLine) -> gtk::Box {
+fn external_notice(model: &Model, line: &StartLine) -> Message {
     let place = format!("{}:{}", tilde(&line.file), line.number);
     let text = crate::widgets::text::wrapped(trf_rich(
         // TRANSLATORS: {place} is a file and line such as ~/.config/sway/config:12.

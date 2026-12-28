@@ -26,6 +26,7 @@ use super::parts;
 use crate::i18n::{Msg, msg, tr, trf};
 use crate::model::Model;
 use crate::widgets::message;
+use sway_things_ui::Message;
 
 /// The fingers a new gesture starts with.
 const FINGERS: u8 = 3;
@@ -40,9 +41,9 @@ thread_local! {
 pub struct GestureDialog {
     window: gtk::Window,
     heading: gtk::Label,
-    locked: gtk::Box,
+    locked: Message,
     locked_text: gtk::Label,
-    status: gtk::Box,
+    status: Message,
     status_text: gtk::Label,
     edit_part: gtk::Box,
     kind: gtk::DropDown,

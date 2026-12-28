@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-28 10:54+0100\n"
+"POT-Creation-Date: 2026-12-28 11:04+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -15592,12 +15592,6 @@ msgid ""
 "Install dconf, then log in again."
 msgstr ""
 
-#: crates/gui/src/widgets/message.rs crates/gui/src/widgets/note.rs
-#: crates/gui/src/widgets/problem.rs crates/gui/src/widgets/setting_row.rs
-#: crates/gui/src/window.rs
-msgid "Dismiss"
-msgstr ""
-
 #: crates/gui/src/widgets/message.rs
 msgid "Dismiss the tip"
 msgstr ""
@@ -16490,6 +16484,11 @@ msgstr ""
 
 #: crates/gui/src/widgets/note.rs
 msgid "Undo"
+msgstr ""
+
+#: crates/gui/src/widgets/note.rs crates/gui/src/widgets/problem.rs
+#: crates/gui/src/widgets/setting_row.rs crates/gui/src/window.rs
+msgid "Dismiss"
 msgstr ""
 
 #: crates/gui/src/widgets/notifications.rs

@@ -36,6 +36,7 @@ use sway_things_core::network::{
     ActiveConnection, AgentEvent, Connection, Device, Error, Network, NetworkManager, SavedNetwork,
     Snapshot,
 };
+use sway_things_ui::message::Placement;
 use sway_things_ui::{Glyph, Switch, WaitButton};
 
 use super::{placeholder, search_button};
@@ -148,7 +149,7 @@ mod imp {
         /// The sections.
         pub controls: gtk::Box,
         /// The note about a captive portal.
-        pub portal: gtk::Box,
+        pub portal: sway_things_ui::Message,
         pub portal_open: gtk::Button,
         /// What went wrong with the page as a whole.
         pub error: gtk::Label,
@@ -617,12 +618,12 @@ impl NetworkPage {
     fn build_portal(&self) {
         let imp = self.imp();
         imp.portal_open.set_label(tr(msg!("Open Login Page")));
-        message::fill(
-            &imp.portal,
-            message::Kind::Info,
-            &crate::widgets::text::wrapped(tr_rich(msg!("This network wants you to sign in"))),
-            &[&imp.portal_open],
-        );
+        imp.portal.set_placement(Placement::Page);
+        imp.portal.set_kind(message::Kind::Info);
+        imp.portal.hold(&crate::widgets::text::wrapped(tr_rich(msg!(
+            "This network wants you to sign in"
+        ))));
+        imp.portal.add_button(&imp.portal_open);
         imp.portal.set_margin_bottom(16);
         imp.portal.set_visible(false);
         let weak = self.downgrade();

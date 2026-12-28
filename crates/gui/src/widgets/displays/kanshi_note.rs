@@ -11,6 +11,7 @@ use crate::i18n::{msg, tr, trf};
 use crate::model::Model;
 use crate::widgets::CopyBlock;
 use crate::widgets::message;
+use sway_things_ui::Message;
 
 /// What the note gives to copy, which puts the line of Sway Things at the top of the kanshi
 /// config.
@@ -26,7 +27,7 @@ pub(super) enum Way {
 #[derive(Debug, Clone)]
 pub(super) struct Note {
     /// The note, hidden without a text.
-    pub(super) root: gtk::Box,
+    pub(super) root: Message,
     text: gtk::Label,
     command: CopyBlock,
     line: CopyBlock,
@@ -57,14 +58,11 @@ impl Note {
 
     /// Shows `text` and the `way` under it, as a warning if it `warns`; hidden without a text.
     pub(super) fn show(&self, text: Option<&str>, way: Option<&Way>, warns: bool) {
-        message::set_kind(
-            &self.root,
-            if warns {
-                message::Kind::Warning
-            } else {
-                message::Kind::Info
-            },
-        );
+        self.root.set_kind(if warns {
+            message::Kind::Warning
+        } else {
+            message::Kind::Info
+        });
         let (command, line) = match way {
             Some(Way::Command(command)) => (Some(command), None),
             Some(Way::Line(line)) => (None, Some(line)),

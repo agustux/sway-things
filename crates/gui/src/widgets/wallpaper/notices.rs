@@ -13,6 +13,7 @@ use crate::i18n::{msg, trf_rich};
 use crate::model::Model;
 use crate::widgets::message;
 use crate::widgets::setting_row::tilde;
+use sway_things_ui::Message;
 
 impl Ui {
     pub(super) fn refresh_notice(&self) {
@@ -55,7 +56,7 @@ pub(super) fn starter_notice(
     model: &Model,
     program: &str,
     lines: &[wallpaper::External],
-) -> gtk::Box {
+) -> Message {
     // `~/.config/sway/config:14, 15`: the file once for lines in the same file.
     let mut place = String::new();
     let mut file = None;
@@ -81,7 +82,7 @@ pub(super) fn starter_notice(
         &[("program", &program), ("place", &place)],
     ));
     let Some(external) = lines.first() else {
-        return gtk::Box::new(gtk::Orientation::Horizontal, 12);
+        return Message::default();
     };
     let open = crate::editor::button(
         model,

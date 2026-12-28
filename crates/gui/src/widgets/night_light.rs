@@ -33,6 +33,7 @@ use super::setting_row::tilde;
 use crate::i18n::{Msg, msg, tr, trf, trf_rich};
 use crate::model::Model;
 use crate::widgets::message;
+use sway_things_ui::Message;
 
 /// The name of the note below the location, to find its row.
 const ZONE_NOTE: &str = "st-night-light-zone";
@@ -354,7 +355,7 @@ fn note_for(model: &Model, shown: &Shown) -> Option<gtk::Widget> {
 
 /// The notice about a line of the user's config that starts a night light, with a button that
 /// opens it in the editor.
-fn external_notice(model: &Model, line: &StartLine) -> gtk::Box {
+fn external_notice(model: &Model, line: &StartLine) -> Message {
     let text = crate::widgets::text::wrapped(trf_rich(
         // TRANSLATORS: {place} is a file and line such as ~/.config/sway/config:12, {line} the
         // line as written.

@@ -30,6 +30,7 @@ use crate::widgets::SettingRow;
 use crate::widgets::list::{heading, list_row, section};
 use crate::widgets::message;
 use crate::widgets::shortcuts::ActionRow;
+use sway_things_ui::Message;
 
 /// The Lock Screen section.
 #[derive(Clone)]
@@ -42,9 +43,9 @@ struct Inner {
     /// The rows of the settings, with the list rows they are in.
     rows: Vec<(gtk::ListBoxRow, SettingRow)>,
     /// The note without swaylock.
-    missing: gtk::Box,
+    missing: Message,
     /// The note for the blurred screen without grim.
-    no_grim: gtk::Box,
+    no_grim: Message,
     /// Whether the swaylock installed is swaylock-effects, once it is known.
     effects: Cell<bool>,
     /// Whether swaylock is installed, once it is known: searching `PATH` happens off the main

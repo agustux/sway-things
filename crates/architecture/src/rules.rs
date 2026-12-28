@@ -156,13 +156,8 @@ pub const BLOCKING_CALLS: &str = "R5-blocking-calls";
 /// components (R8).
 pub const COMPONENTS: &str = "R8-components";
 
-/// The GUI modules that are the components [`COMPONENTS`] keeps the pieces in: the message family
-/// with its signs, the wrapping labels and the placeholder with its error sign.
-pub const COMPONENT_MODULES: &[&str] = &[
-    "gui::widgets::message",
-    "gui::widgets::text",
-    "gui::widgets::placeholder",
-];
+/// The GUI modules that are the components [`COMPONENTS`] keeps the pieces in: the wrapping labels and the placeholder with its error sign.
+pub const COMPONENT_MODULES: &[&str] = &["gui::widgets::text", "gui::widgets::placeholder"];
 
 /// The icons of a message's signs, which a page gets from its kind (`message::icon`).
 pub const SIGN_ICONS: &[&str] = &[
@@ -178,8 +173,10 @@ pub const SIGN_ICONS: &[&str] = &[
 pub const COMPONENT_CLASSES: &[(&str, &str)] = &[
     ("st-badge", "badge"),
     ("st-icon-tile", "icon_tile"),
+    ("st-one-step", "blocks::step"),
     ("st-row-head", "Row"),
     ("st-row-title", "Row"),
+    ("st-sign", "sign::sign"),
 ];
 
 /// The calls outside [`COMPONENT_MODULES`] that [`COMPONENTS`] allows, each with its reason:

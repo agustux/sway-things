@@ -141,37 +141,9 @@ st-page .st-about-copy {
   margin-top: 12px;
 }
 
-/* The sign of a message and a status icon (widgets/message.rs): the color of its kind, the text
-   beside it in the normal color. */
-image.st-sign.st-info,
-image.st-sign.st-tip {
-  color: var(--st-info);
-}
-
-image.st-sign.st-warning {
-  color: var(--st-warning);
-}
-
-image.st-sign.st-error {
-  color: var(--st-error);
-}
-
-image.st-sign.st-success {
-  color: var(--st-success);
-}
-
 /* The notes below a row (message::notes), close to the row they belong to */
 list.st-section > row.st-note-row {
   padding: 0 16px 14px;
-}
-
-/* Lines that belong to the text above them, and the steps of a message */
-.st-message .st-lines {
-  margin-left: 12px;
-}
-
-.st-step-number {
-  min-width: 16px;
 }
 
 st-page .st-about-links {
@@ -226,14 +198,6 @@ st-page .st-section-hint {
   margin: 0 4px;
 }
 
-/* A message on a page (widgets/message.rs): a card like a section list */
-.st-notice {
-  background-color: var(--st-card);
-  border: var(--st-border) solid var(--st-edge);
-  border-radius: var(--st-card-radius);
-  padding: 10px 12px;
-}
-
 /* A card: 16 px inside; a compact card in a grid or a lane, 10 px inside and set off from the card
    around it */
 .st-card {
@@ -276,8 +240,6 @@ st-page .st-wallpaper-screen st-disc {
   margin: 6px;
 }
 
-/* The name on a picture: of the collection on a display tile, or Default; opaque, so the
-   text keeps its contrast on any picture */
 /* Tabs with the buttons of the tab shown (tabs.rs): one framed box, the pages below its row of
    tabs and buttons, with one line below both */
 box.st-tabs {

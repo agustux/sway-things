@@ -52,6 +52,7 @@ use crate::widgets::dialog::{confirm, window_of};
 use crate::widgets::message;
 use crate::widgets::placeholder;
 use sway_things_ui::Empty;
+use sway_things_ui::Message;
 use sway_things_ui::ask::Weight;
 
 pub use action_row::ActionRow;
@@ -1078,7 +1079,7 @@ fn clash_text(clash: &Clash) -> String {
 }
 
 /// The line that says how a binding clashes with another, with a warning sign.
-pub(crate) fn clash_line(clash: &Clash) -> gtk::Box {
+pub(crate) fn clash_line(clash: &Clash) -> Message {
     let line = message::wrap(
         message::Kind::Warning,
         &crate::widgets::text::wrapped(clash_text(clash)),

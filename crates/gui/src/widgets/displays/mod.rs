@@ -36,7 +36,7 @@ use sway_things_core::outputs::layout::{self, overlaps};
 use sway_things_core::outputs::{ENABLED, MODE, POSITION};
 use sway_things_core::registry::{Setting, Value};
 use sway_things_core::sway_outputs::{Output, Outputs, Rect};
-use sway_things_ui::Pages;
+use sway_things_ui::{Message, Pages};
 
 pub use canvas::Canvas;
 pub(crate) use canvas::{View, extent, measure, short_label};
@@ -63,7 +63,7 @@ pub struct Arrangement {
     /// The hint and the "Identify" button.
     hint: gtk::Widget,
     /// Shown while outputs overlap or don't touch.
-    gaps: gtk::Box,
+    gaps: Message,
     /// Says how the arrangement is remembered: by kanshi, or what that takes.
     kanshi: Note,
     identify: gtk::Button,
@@ -354,7 +354,7 @@ pub(super) struct WeakArrangement {
     canvas: glib::WeakRef<Canvas>,
     empty: glib::WeakRef<gtk::Label>,
     hint: glib::WeakRef<gtk::Widget>,
-    gaps: glib::WeakRef<gtk::Box>,
+    gaps: glib::WeakRef<Message>,
     /// Strong: the note holds nothing of the arrangement, so it makes no cycle.
     kanshi: Note,
     identify: glib::WeakRef<gtk::Button>,

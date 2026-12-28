@@ -22,6 +22,7 @@ use sway_things_core::region::{Bus, Error};
 use sway_things_core::registry::region::{FORMATS, LANGUAGE};
 use sway_things_core::registry::{Registry, Value};
 use sway_things_core::scanners::look::Family;
+use sway_things_ui::Message;
 use sway_things_ui::Row;
 
 use super::Help;
@@ -429,7 +430,7 @@ fn choices(default: String, installed: &[(String, String)]) -> Vec<(String, Stri
 
 /// The notice below the list that says how to add a missing language on `family`: the command,
 /// where Sway Things knows it, in a block to copy.
-fn add_notice(family: Family) -> gtk::Box {
+fn add_notice(family: Family) -> Message {
     let command = locales::add_command(family);
     let text = crate::widgets::text::wrapped(if command.is_some() {
         tr(msg!(

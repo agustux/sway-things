@@ -14,6 +14,7 @@ use gtk::{gio, glib};
 use sway_things_core::registry::wallpaper::{FOLDER, IMAGE};
 use sway_things_core::registry::{Registry, Value};
 use sway_things_core::wallpaper::{self, Collection, EXTENSIONS};
+use sway_things_ui::Message;
 use sway_things_ui::badge;
 use sway_things_ui::shelf::Shelf;
 use sway_things_ui::tile::{pick, picks_one};
@@ -35,7 +36,7 @@ pub(super) struct Folders {
     overview: gtk::Box,
     list: gtk::Box,
     /// Why the folder can't be read, with the button to choose another.
-    problem: gtk::Box,
+    problem: Message,
     why: gtk::Label,
     choose: gtk::Button,
     /// The row of each subfolder after that of the folder itself (`None`).
@@ -128,7 +129,7 @@ impl Ui {
         folders.overview.append(&folders.list);
         folders.choose.set_valign(gtk::Align::Center);
         let choose = self.guards.around(&[folders.choose.upcast_ref()]);
-        message::add_button(&folders.problem, &choose);
+        folders.problem.add_button(&choose);
         folders.overview.append(&folders.problem);
         let weak = Rc::downgrade(self);
         folders.choose.connect_clicked(move |button| {

@@ -25,6 +25,7 @@ use gtk::glib;
 use gtk::prelude::*;
 use sway_things_core::brightness::ddc::{self, Access, Level, Monitor};
 use sway_things_core::brightness::{self, Device, Kind, Logind};
+use sway_things_ui::Message;
 use sway_things_ui::Row;
 
 use super::list::{self, list_row, section_list};
@@ -310,7 +311,7 @@ fn external_connected() -> bool {
 }
 
 /// The notice that ddcutil is needed for external monitors.
-fn missing_ddcutil() -> gtk::Box {
+fn missing_ddcutil() -> Message {
     crate::widgets::message::command(
         message::Kind::Info,
         tr(msg!(
@@ -322,7 +323,7 @@ fn missing_ddcutil() -> gtk::Box {
 }
 
 /// The notice about the access to the I²C buses that `access` lacks.
-fn access_notice(access: Access) -> gtk::Box {
+fn access_notice(access: Access) -> Message {
     match access {
         Access::NoBuses => crate::widgets::message::command(
             message::Kind::Info,

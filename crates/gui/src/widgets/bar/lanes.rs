@@ -58,6 +58,7 @@ use super::preview::{item_sample, item_title};
 use super::{Ctx, dialog, follow_present, picker};
 use crate::i18n::{Msg, msg, msg_plural, ntrf, tr, tr_rich, trf};
 use crate::widgets::note::{Note, not_while_risky};
+use sway_things_ui::Message;
 
 /// Gives `widget` the class `class` if `on`, else takes it away.
 fn set_class(widget: &impl IsA<gtk::Widget>, class: &str, on: bool) {
@@ -203,7 +204,7 @@ impl Lanes {
 }
 
 /// The tip that items combine into one pill, until there is a group or it is put away.
-fn tip() -> gtk::Box {
+fn tip() -> Message {
     let label = crate::widgets::text::wrapped(tr_rich(msg!(
         "Tip: drag an item onto another to combine them into one pill. A group can also show \
          its other items only on hover."

@@ -24,6 +24,7 @@ use sway_things_core::look::qt::{Coverage, Installed, QtTheme};
 use sway_things_core::packages::Manager;
 use sway_things_core::registry::look::{QT_THEME, QT_THEMES};
 use sway_things_core::registry::{Setting, Value};
+use sway_things_ui::Message;
 use sway_things_ui::choices::{previews, side_by_side, width_of};
 
 use super::SettingRow;
@@ -240,7 +241,7 @@ pub fn note_with(portal: &str) -> gtk::Widget {
 }
 
 /// A note above the page's rows: a warning, since something keeps the page from reaching apps.
-fn note_label(text: &str) -> gtk::Box {
+fn note_label(text: &str) -> Message {
     let note = message::framed(
         message::Kind::Warning,
         &crate::widgets::text::wrapped(text),

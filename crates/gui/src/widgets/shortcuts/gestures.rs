@@ -24,12 +24,13 @@ use crate::i18n::{msg, tr};
 use crate::model::Model;
 use crate::style;
 use crate::widgets::message;
+use sway_things_ui::Message;
 
 /// The list of gestures, following the model.
 #[derive(Debug, Clone)]
 pub struct GestureList {
     root: gtk::Box,
-    suggestion: gtk::Box,
+    suggestion: Message,
     list: gtk::ListBox,
     add: gtk::Button,
     /// What the list was built from: the listing and whether it can be changed.
@@ -106,7 +107,7 @@ impl GestureList {
     }
 
     /// The line that offers the suggested gestures.
-    pub fn suggestion(&self) -> &gtk::Box {
+    pub fn suggestion(&self) -> &Message {
         &self.suggestion
     }
 
