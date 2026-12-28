@@ -85,6 +85,7 @@ jobs:
     needs: fuzz
     if: ${{ !cancelled() && needs.fuzz.outputs.found == 'true' }}
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     permissions:
       contents: read
       issues: write

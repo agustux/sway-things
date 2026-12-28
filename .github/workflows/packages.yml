@@ -30,6 +30,7 @@ jobs:
     name: Make Tarball
     if: inputs.artifact == ''
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     permissions:
       contents: read
     steps:
@@ -54,6 +55,7 @@ jobs:
     needs: tarball
     if: ${{ !cancelled() && (needs.tarball.result == 'success' || needs.tarball.result == 'skipped') }}
     runs-on: ubuntu-24.04
+    timeout-minutes: 60
     permissions:
       contents: read
     strategy:
@@ -83,6 +85,7 @@ jobs:
     name: Install From OBS (${{ matrix.name }})
     if: inputs.artifact == ''
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     permissions:
       contents: read
     strategy:
@@ -103,6 +106,7 @@ jobs:
     name: Build Package (arch-git)
     if: inputs.artifact == ''
     runs-on: ubuntu-24.04
+    timeout-minutes: 60
     permissions:
       contents: read
     steps:

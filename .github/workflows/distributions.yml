@@ -13,6 +13,7 @@ jobs:
   releases:
     name: Check Releases on OBS
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     permissions:
       contents: read
       issues: write

@@ -21,6 +21,7 @@ jobs:
     name: Verify Release
     if: github.event_name == 'push'
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     permissions:
       contents: read
     steps:
@@ -40,6 +41,7 @@ jobs:
     name: Make Tarball
     needs: verify
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     permissions:
       contents: read
     steps:
@@ -74,6 +76,7 @@ jobs:
     name: Create Draft Release
     needs: packages
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     permissions:
       contents: write
       id-token: write
@@ -109,6 +112,7 @@ jobs:
     name: Trigger OBS
     if: github.event_name == 'release' && !github.event.release.prerelease
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     # Only v* tags may use the environment and its secret.
     environment: obs
     permissions:
@@ -127,6 +131,7 @@ jobs:
     name: Announce Release
     if: github.event_name == 'release' && !github.event.release.prerelease
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     permissions:
       # Editing the release needs contents, linking a new discussion to it needs discussions.
       contents: write

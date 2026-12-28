@@ -15,6 +15,7 @@ jobs:
   publish:
     name: Publish Wiki
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     concurrency:
       group: wiki
       cancel-in-progress: false
