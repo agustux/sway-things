@@ -4,12 +4,12 @@
 //! The tabs of the UI library with buttons for the tab shown.
 
 use gtk::prelude::*;
-use sway_things_ui::tabs_and_pages;
+use sway_things_ui::{Segments, tabs_and_pages};
 
 /// `pages` with their titles as tabs above them, and with buttons for the page shown: at the end
 /// of the row of tabs, or below the tabs, at the start, where the row is too narrow for both. The
-/// tabs stay where they are when one is picked.
-pub fn with_actions(pages: &[(&str, &gtk::Widget, &gtk::Widget)]) -> gtk::Box {
+/// tabs stay where they are when one is picked. Returns the whole and the tabs in it.
+pub fn with_actions(pages: &[(&str, &gtk::Widget, &gtk::Widget)]) -> (gtk::Box, Segments) {
     let named: Vec<(&str, &gtk::Widget)> = pages
         .iter()
         .map(|(title, page, _)| (*title, *page))
@@ -40,5 +40,5 @@ pub fn with_actions(pages: &[(&str, &gtk::Widget, &gtk::Widget)]) -> gtk::Box {
     whole.add_css_class("st-tabs");
     whole.append(&bar);
     whole.append(&shown);
-    whole
+    (whole, tabs)
 }

@@ -58,6 +58,10 @@ pub(crate) fn check_wallpaper() -> Vec<(String, Outcome)> {
             check_tabs_stay(),
         ),
         (
+            "wallpaper: a search leads to the part for the setting".to_owned(),
+            check_search_leads(),
+        ),
+        (
             "wallpaper: a collection is sorted and leaves pictures out".to_owned(),
             check_open_collection(),
         ),
@@ -977,6 +981,43 @@ fn check_tabs_stay() -> Outcome {
             &format!("  tab {at}: from {before:?} to {:?}", top()),
         )?;
     }
+    page.window.destroy();
+    Ok(())
+}
+
+/// A search for a setting of a collection leads to its tab and the button it is behind, in the
+/// row of the collection in use.
+fn check_search_leads() -> Outcome {
+    let page = Collections::new("[wallpaper]\ncollection = \"Nature\"\n")?;
+    page.pick_tab(0)?;
+    let lead = |key: &str| -> Outcome {
+        let link = Link::parse(key, Registry::builtin()).map_err(|error| error.to_string())?;
+        page.window.open_link(&link);
+        settle(&page.window)
+    };
+    let focused = |widget: &gtk::Widget| {
+        run_until(Duration::from_secs(5), || {
+            gtk::prelude::GtkWindowExt::focus(&page.window)
+                .is_some_and(|focus| focus == *widget || focus.is_ancestor(widget))
+        })
+    };
+    lead("collection.order")?;
+    ensure(page.tabs()?.picked() == Some(1), "  another tab is shown")?;
+    let options = all::<gtk::MenuButton>(&page.row("Nature")?)
+        .into_iter()
+        .find(|button| button.label().as_deref() == Some("Options"))
+        .ok_or("  no options")?;
+    ensure(focused(options.upcast_ref()), "  Options isn't marked")?;
+    lead("app.wallpaper_folder")?;
+    ensure(page.tabs()?.picked() == Some(0), "  the folder isn't shown")?;
+    // From the open collection it goes back to the rows.
+    page.pick_tab(1)?;
+    page.open_nature()?;
+    lead("collection.change")?;
+    ensure(
+        options.is_drawable() && focused(options.upcast_ref()),
+        "  the open collection hides Options",
+    )?;
     page.window.destroy();
     Ok(())
 }

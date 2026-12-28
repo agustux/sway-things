@@ -58,6 +58,7 @@ mod collections;
 mod colors;
 mod contents;
 mod images;
+mod lead;
 mod lock;
 mod naming;
 mod notices;
@@ -119,8 +120,8 @@ type Listing = Vec<(Option<String>, PathBuf)>;
 /// What the _Default_ tile shows: a picture, the color behind it, and where both come from.
 type Default = (Option<PathBuf>, Color, String);
 
-/// The Wallpaper page's body.
-pub fn page(model: &Model) -> gtk::Box {
+/// The Wallpaper page's body, and what finds the part of it that stands for a setting.
+pub fn page(model: &Model) -> (gtk::Box, impl Fn(&str) -> Option<gtk::Widget> + 'static) {
     let ui = Ui::new(model);
     let body = ui.body.clone();
     ui.refresh();
@@ -148,9 +149,11 @@ pub fn page(model: &Model) -> gtk::Box {
         }
     });
     ui.follow_time();
+    let weak = Rc::downgrade(&ui);
+    let find = move |key: &str| weak.upgrade()?.lead_to(key);
     // The widgets live as long as the page; the shared parts as long as the widgets.
     body.connect_destroy(move |_| drop(Rc::clone(&ui)));
-    body
+    (body, find)
 }
 
 /// Each display that shows a picture as its wallpaper, by its short name, with the picture: for
@@ -227,6 +230,8 @@ struct Ui {
     controls: gtk::Box,
     folder_button: gtk::MenuButton,
     folders: pictures::Folders,
+    /// The tabs, by [`Tab`].
+    tabs: RefCell<Option<Segments>>,
     /// The Collections tab: the rows of the collections, or the open one.
     views: Scene,
     rows: collections::Rows,
@@ -306,6 +311,7 @@ impl Ui {
             controls: gtk::Box::new(gtk::Orientation::Vertical, 0),
             folder_button,
             folders: pictures::Folders::new(),
+            tabs: RefCell::default(),
             views: Scene::default(),
             rows: collections::Rows::new(&photos),
             kept: contents::Kept::default(),
@@ -367,7 +373,9 @@ impl Ui {
             .zip(&actions)
             .map(|((page, title, _), actions)| (*title, page, actions.upcast_ref()))
             .collect();
-        crate::widgets::tabs::with_actions(&pages)
+        let (whole, tabs) = crate::widgets::tabs::with_actions(&pages);
+        self.tabs.replace(Some(tabs));
+        whole
     }
 
     /// The output whose values are edited; `None` for every output.

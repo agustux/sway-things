@@ -40,19 +40,33 @@ pub(super) struct Rows {
     empty: gtk::Label,
     /// The row that offers the photos to download, while their collection isn't there.
     offer: Option<gtk::Box>,
+    /// Makes a new one.
+    pub(super) new: gtk::MenuButton,
     /// The row of each collection, in order.
-    shown: RefCell<Vec<Listed>>,
+    pub(super) shown: RefCell<Vec<Listed>>,
 }
 
 /// A collection with its row.
-struct Listed {
-    name: String,
+pub(super) struct Listed {
+    pub(super) name: String,
     row: Rc<Row>,
     options: Rc<Options>,
     /// Shows it on the edited output, which it doesn't yet.
     use_it: gtk::Button,
     /// Says that the edited output shows it.
     in_use: gtk::Box,
+}
+
+impl Listed {
+    /// What stands for the setting `key` in the row.
+    pub(super) fn part_for(&self, key: &str) -> gtk::Widget {
+        match key {
+            PICTURES | LEFT_OUT => self.row.all.clone().upcast(),
+            COLLECTION if self.use_it.get_visible() => self.use_it.clone().upcast(),
+            COLLECTION => self.row.tiles.clone().upcast(),
+            _ => self.options.button.clone().upcast(),
+        }
+    }
 }
 
 impl Rows {
@@ -73,6 +87,7 @@ impl Rows {
         Self {
             overview,
             list,
+            new: gtk::MenuButton::new(),
             empty,
             offer,
             shown: RefCell::default(),
@@ -83,7 +98,7 @@ impl Rows {
 impl Ui {
     /// _New Collection…_: a name, then _Create_.
     pub(super) fn collection_actions(self: &Rc<Self>) -> gtk::MenuButton {
-        let button = gtk::MenuButton::new();
+        let button = self.rows.new.clone();
         button.set_label(tr(msg!("New Collection…")));
         let form = name_form(self, |ui, name| {
             ui.trouble.acts_at(&ui.rows.empty);
@@ -134,7 +149,7 @@ impl Ui {
     }
 
     /// Goes back to the rows, to that of the collection that was open.
-    fn close_collection(self: &Rc<Self>) {
+    pub(super) fn close_collection(self: &Rc<Self>) {
         let left = self.open.take();
         self.photos.clear_failures();
         self.keep_height(false);

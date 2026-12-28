@@ -221,6 +221,8 @@ not gone.
   no pictures.
 - **The tabs stay where they are** when one is picked, so a second click never meets a picture. A lower tab leaves room
   below it.
+- **A search** for a setting leads to what stands for it: for a collection's, to the Collections tab and _Options_ of
+  the collection in use, else of the first one.
 - **A collection:** its settings are behind _Options_ in its row. In “Show All”, its name can be changed, dragging sorts
   the pictures while they come in order, and a picture without its tick is left out until it gets the tick back.
 - **Adding:** the + on a picture of a folder puts it into a collection, or into a new one, whose name it asks for in its

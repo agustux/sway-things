@@ -58,6 +58,9 @@
 
   The tabs stay in place (`Pages::set_still`).
 
+  The page has no rows of settings, so `lead` shows and returns the part that stands for one, for search and links
+  (`PageView::set_finder`).
+
   What changes a setting stands in a box of `lock::Guards`, which `Ui::lock` grays with the reason as its tooltip while
   the include line isn't there; the pictures of a row are locked on their own (`Row::lock`), so the shelf still goes on.
   There is one error message (`trouble`): each action says where it happens (`Trouble::acts_at`, `Ui::acts_on` for a
