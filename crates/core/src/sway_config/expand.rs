@@ -15,6 +15,10 @@ use super::Files;
 use crate::i18n::Text;
 use crate::msg;
 
+/// A word with glob characters that is longer than this isn't expanded. Linux has no longer paths,
+/// and every character of a file name may be compared with the whole pattern.
+const MAX_PATTERN: usize = 4096;
+
 /// A pattern with more path segments than this isn't expanded.
 const MAX_SEGMENTS: usize = 64;
 
@@ -266,6 +270,9 @@ enum Token {
 
 /// The existing paths that match `word`, sorted within each directory like `glob(3)` does.
 fn glob(word: &[Atom], directory: &Path, files: &dyn Files) -> Result<Vec<PathBuf>, ExpandError> {
+    if word.len() > MAX_PATTERN {
+        return Err(ExpandError::TooBig);
+    }
     let absolute = word.first().is_some_and(|atom| atom.char == '/');
     let segments: Vec<&[Atom]> = word
         .split(|atom| atom.char == '/')
@@ -310,6 +317,9 @@ fn glob(word: &[Atom], directory: &Path, files: &dyn Files) -> Result<Vec<PathBu
 fn tokens(segment: &[Atom]) -> Vec<Token> {
     let mut tokens = Vec::new();
     let mut index = 0;
+    // Once a `[` has no `]` after it, no later one has: looking again for each of them would take
+    // quadratic time.
+    let mut closes = true;
     while let Some(&atom) = segment.get(index) {
         index += 1;
         if !atom.special {
@@ -319,14 +329,16 @@ fn tokens(segment: &[Atom]) -> Vec<Token> {
         match atom.char {
             '*' => tokens.push(Token::Any),
             '?' => tokens.push(Token::One),
-            '[' => match class(&segment[index..]) {
-                Some((token, length)) => {
+            '[' if closes => {
+                if let Some((token, length)) = class(&segment[index..]) {
                     tokens.push(token);
                     index += length;
+                } else {
+                    // A `[` without `]` stands for itself.
+                    closes = false;
+                    tokens.push(Token::Literal('['));
                 }
-                // A `[` without `]` stands for itself.
-                None => tokens.push(Token::Literal('[')),
-            },
+            }
             char => tokens.push(Token::Literal(char)),
         }
     }
@@ -414,7 +426,7 @@ mod tests {
 
     use proptest::prelude::*;
 
-    use super::{ExpandError, expand};
+    use super::{Atom, ExpandError, MAX_PATTERN, Token, expand, tokens};
     use crate::sway_config::MemoryFiles;
 
     fn files() -> MemoryFiles {
@@ -460,6 +472,42 @@ mod tests {
         );
         assert_eq!(expanded("").unwrap(), Vec::<String>::new());
         assert_eq!(expanded("  \t ").unwrap(), Vec::<String>::new());
+    }
+
+    #[test]
+    fn brackets_that_never_close_are_read_once() {
+        // Looking for the `]` of each of them would take hours.
+        let atoms = |text: &str| -> Vec<Atom> {
+            text.chars()
+                .map(|char| Atom {
+                    char,
+                    special: true,
+                })
+                .collect()
+        };
+        let read = tokens(&atoms(&"[".repeat(2_000_000)));
+        assert_eq!(read.len(), 2_000_000);
+        assert!(read.iter().all(|token| *token == Token::Literal('[')));
+        // What closed before that still counts.
+        assert_eq!(
+            tokens(&atoms("[a][!][")),
+            [
+                Token::Class(vec![('a', 'a')], false),
+                Token::Literal('['),
+                Token::Literal('!'),
+                Token::Literal(']'),
+                Token::Literal('['),
+            ]
+        );
+    }
+
+    #[test]
+    fn a_pattern_longer_than_any_path_is_not_expanded() {
+        let long = format!("*[{}]", "x".repeat(MAX_PATTERN));
+        assert_eq!(expanded(&long), Err(ExpandError::TooBig));
+        // Without glob characters nothing is compared: sway finds out that it doesn't exist.
+        let path = "x".repeat(MAX_PATTERN + 1);
+        assert_eq!(expanded(&path).unwrap().len(), 1);
     }
 
     #[test]
