@@ -137,7 +137,7 @@ fn search() -> Search {
 }
 
 /// Gradients in the place of pictures.
-fn gradient(index: i32) -> gtk::Box {
+pub fn gradient(index: i32) -> gtk::Box {
     let picture = gtk::Box::new(gtk::Orientation::Horizontal, 0);
     picture.add_css_class("picture");
     picture.add_css_class(&format!("picture-{index}"));

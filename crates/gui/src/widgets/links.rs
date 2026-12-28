@@ -42,10 +42,7 @@ fn row(key: &str) -> gtk::ListBoxRow {
     let setting = Registry::builtin().get(key);
     let title = setting.map_or("", |setting| tr(setting.title()));
     let page = setting.map_or("", |setting| tr(setting.page().title()));
-    let title_label = gtk::Label::new(Some(title));
-    let page_label = gtk::Label::new(Some(page));
-    page_label.add_css_class(crate::style::DIM);
-    let line = list::row(&title_label, &page_label, &[list::chevron().upcast_ref()]);
+    let line = list::row(title, page, &[list::chevron().upcast_ref()]);
     let item = gtk::ListBoxRow::new();
     item.set_child(Some(&line));
     item.update_property(&[gtk::accessible::Property::Label(&format!(

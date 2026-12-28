@@ -39,10 +39,11 @@ use self::dialogs::{Field, Spec};
 use super::search_button;
 use crate::i18n::{msg, msg_plural, ntrf, tr, trf};
 use crate::style;
-use crate::widgets::list::{heading, hint, list_row, plain_row, row, section_list};
+use crate::widgets::list::{heading, hint, list_row, passive, section_list};
 use crate::widgets::live::follow_changes;
 use crate::widgets::message;
 use crate::widgets::problem::{Problem, Trouble};
+use crate::widgets::rows::plain_row;
 use crate::widgets::system_switch::{Answer, SystemSwitch};
 
 /// How long to collect a burst of changes before reading the snapshot again.
@@ -133,7 +134,7 @@ mod imp {
     use sway_things_core::bluetooth::Snapshot;
     use sway_things_core::bluetooth::rfkill::Block;
 
-    use sway_things_ui::Busy;
+    use sway_things_ui::{Busy, Row};
 
     use super::dialogs::Dialog;
     use super::{Action, DeviceRow, SystemSwitch};
@@ -151,12 +152,12 @@ mod imp {
         pub adapters: gtk::DropDown,
         pub adapter_names: gtk::StringList,
         pub power: SystemSwitch,
-        pub power_subtitle: gtk::Label,
+        pub power_row: Row,
         /// The ⋮ menu of the adapter, with "Rename…".
         pub adapter_menu: gtk::MenuButton,
         pub adapter_rename: gtk::Button,
         pub visible: SystemSwitch,
-        pub visible_subtitle: gtk::Label,
+        pub visible_row: Row,
         /// What went wrong with the page as a whole.
         pub error: gtk::Label,
         /// Shown instead of the devices while the radio is off.
@@ -416,18 +417,15 @@ impl BluetoothPage {
                 page.adapter_chosen();
             }
         });
-        let adapter_hint = gtk::Label::new(Some(tr(msg!("The Bluetooth radio this page shows"))));
-        adapter_hint.add_css_class(style::DIM);
-        imp.adapter_row.set_child(Some(&row(
-            &gtk::Label::new(Some(tr(msg!("Adapter")))),
-            &adapter_hint,
-            &[imp.adapters.upcast_ref()],
+        imp.adapter_row.set_child(Some(&plain_row(
+            tr(msg!("Adapter")),
+            Some(tr(msg!("The Bluetooth radio this page shows"))),
+            &imp.adapters,
         )));
-        plain_row(&imp.adapter_row);
+        passive(&imp.adapter_row);
         imp.adapter_row.set_visible(false);
         section.append(&imp.adapter_row);
 
-        imp.power_subtitle.add_css_class(style::DIM);
         imp.power
             .widget()
             .update_property(&[gtk::accessible::Property::Label(tr(msg!("Bluetooth")))]);
@@ -443,18 +441,10 @@ impl BluetoothPage {
             },
         );
         self.build_adapter_menu();
-        section.append(&list_row(&imp.power.row(&row(
-            &gtk::Label::new(Some(tr(msg!("Bluetooth")))),
-            &imp.power_subtitle,
-            &[
-                imp.power.widget().upcast_ref(),
-                imp.adapter_menu.upcast_ref(),
-            ],
-        ))));
-        // Its explanations of a block are longer than a line.
-        imp.power_subtitle
-            .set_ellipsize(gtk::pango::EllipsizeMode::None);
-        crate::widgets::text::wrap(&imp.power_subtitle);
+        imp.power_row.title().set_text(tr(msg!("Bluetooth")));
+        imp.power_row.controls().append(imp.power.widget());
+        imp.power_row.controls().append(&imp.adapter_menu);
+        section.append(&list_row(&imp.power.row(&imp.power_row)));
 
         self.build_visible_row(&section);
         imp.controls.append(&section);
@@ -523,7 +513,6 @@ impl BluetoothPage {
     /// The "Visible to other devices" row, appended to `section`.
     fn build_visible_row(&self, section: &gtk::ListBox) {
         let imp = self.imp();
-        imp.visible_subtitle.add_css_class(style::DIM);
         imp.visible
             .widget()
             .update_property(&[gtk::accessible::Property::Label(tr(msg!(
@@ -540,11 +529,11 @@ impl BluetoothPage {
                 }
             },
         );
-        section.append(&list_row(&imp.visible.row(&row(
-            &gtk::Label::new(Some(tr(msg!("Visible to other devices")))),
-            &imp.visible_subtitle,
-            &[imp.visible.widget().upcast_ref()],
-        ))));
+        imp.visible_row
+            .title()
+            .set_text(tr(msg!("Visible to other devices")));
+        imp.visible_row.controls().append(imp.visible.widget());
+        section.append(&list_row(&imp.visible.row(&imp.visible_row)));
     }
 
     /// The adapter's ⋮ menu with "Rename…".

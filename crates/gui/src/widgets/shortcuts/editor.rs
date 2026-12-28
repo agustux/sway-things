@@ -36,6 +36,8 @@ use sway_things_core::bindings::{DEFAULT_MODE, Listing, Row, RowKind, edit, owne
 use sway_things_core::registry::Value;
 use sway_things_core::sway_config::bindings::{Action, BindCommand, Keymap, Line, Modifiers};
 use sway_things_ui::Folding;
+use sway_things_ui::Message;
+use sway_things_ui::message::Placement;
 
 use super::action::ActionPicker;
 use super::{GdkKeymap, parts};
@@ -152,12 +154,12 @@ pub struct Editor {
     capture: gtk::Button,
     capture_keys: gtk::Box,
     capture_hint: gtk::Label,
-    status: gtk::Box,
+    status: Message,
     status_text: gtk::Label,
-    taken: gtk::Box,
+    taken: Message,
     taken_title: gtk::Label,
     taken_keys: gtk::FlowBox,
-    locked: gtk::Box,
+    locked: Message,
     locked_text: gtk::Label,
     edit_part: gtk::Box,
     mode_caption: gtk::Label,
@@ -474,7 +476,7 @@ impl Editor {
             capture_hint: gtk::Label::new(None),
             status,
             status_text,
-            taken: gtk::Box::new(gtk::Orientation::Vertical, 6),
+            taken: Message::default(),
             taken_title: gtk::Label::new(None),
             taken_keys: gtk::FlowBox::new(),
             locked,
@@ -533,12 +535,9 @@ impl Editor {
         taken.append(&self.taken_title);
         taken.append(&self.taken_keys);
         self.taken.add_css_class("st-shortcut-taken");
-        crate::widgets::message::fill(
-            &self.taken,
-            crate::widgets::message::Kind::Info,
-            &taken,
-            &[],
-        );
+        self.taken.set_placement(Placement::Page);
+        self.taken.set_kind(crate::widgets::message::Kind::Info);
+        self.taken.hold(&taken);
         self.taken.set_visible(false);
         // What it does and the options.
         let options = gtk::Box::new(gtk::Orientation::Vertical, 2);

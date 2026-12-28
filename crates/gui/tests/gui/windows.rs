@@ -242,8 +242,8 @@ pub(crate) fn check_blur_note() -> Outcome {
         .ok_or("  no button that leads to the opacity")?;
     // Not whether it is on screen: a narrow window may show the sidebar alone.
     let note = button
-        .ancestor(gtk::Box::static_type())
-        .and_then(|line| line.parent())
+        .ancestor(sway_things_ui::Message::static_type())
+        .and_then(|message| message.parent())
         .filter(|note| note.has_css_class("st-notes"))
         .ok_or("  the button isn't in a note")?;
     ensure(

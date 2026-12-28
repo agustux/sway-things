@@ -1333,6 +1333,37 @@ fn a_control_of_gtk_that_has_a_component_is_found_once_per_module() -> Result {
 }
 
 #[test]
+fn a_component_is_not_built_from_the_classes_of_its_parts() -> Result {
+    let gui = unit(
+        "gui",
+        None,
+        &[
+            ("lib.rs", "mod by_hand; mod fine;"),
+            (
+                "by_hand.rs",
+                r#"fn f() { name.add_css_class("st-row-title"); tag.set_css_classes(&["st-badge"]); }"#,
+            ),
+            // A class of the page itself, and a test that looks for a part.
+            (
+                "fine.rs",
+                "fn f() { line.add_css_class(\"st-row-titles\"); }\n#[cfg(test)]\nfn t() { found(\"st-badge\"); }",
+            ),
+        ],
+    );
+    let graph = Graph::build(&[gui])?;
+    let mut reported = violations(rules::hand_built(&graph));
+    reported.sort();
+    assert_eq!(
+        reported,
+        [
+            found(rules::COMPONENTS, "gui::by_hand", "st-badge"),
+            found(rules::COMPONENTS, "gui::by_hand", "st-row-title"),
+        ]
+    );
+    Ok(())
+}
+
+#[test]
 fn how_long_something_moves_is_said_only_in_the_motion_module() -> Result {
     let ui = unit(
         "ui",

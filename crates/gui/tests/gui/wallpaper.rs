@@ -9,7 +9,7 @@ use gtk::gdk;
 use gtk::glib::translate::IntoGlib as _;
 use sway_things_core::registry::wallpaper::FOLDER;
 use sway_things_core::wallpaper::PICTURES;
-use sway_things_ui::{Check, Segments, tile};
+use sway_things_ui::{Check, Message, Segments, tile};
 
 pub(crate) fn check_wallpaper() -> Vec<(String, Outcome)> {
     vec![
@@ -940,13 +940,10 @@ fn check_locked() -> Outcome {
 
 /// The texts of the messages that show in `widget`.
 fn messages(widget: &gtk::Widget) -> Vec<String> {
-    all::<gtk::Label>(widget)
+    all::<Message>(widget)
         .into_iter()
-        .filter(|label| {
-            let mut around = std::iter::successors(label.parent(), WidgetExt::parent).take(2);
-            label.is_drawable() && around.any(|one| one.has_css_class("st-message"))
-        })
-        .map(|label| label.text().into())
+        .filter(|message| message.is_drawable() && message.open())
+        .map(|message| message.text())
         .collect()
 }
 

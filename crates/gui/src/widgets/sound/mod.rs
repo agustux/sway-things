@@ -27,10 +27,10 @@ use sway_things_core::sound::{Device, Error, Meter, Snapshot, Sound};
 use self::volume::{Kind, VolumeControl};
 use super::placeholder;
 use crate::i18n::{msg, tr, trf};
-use crate::style;
-use crate::widgets::list::{heading, hint, list_row, plain_row, row, section};
+use crate::widgets::list::{heading, hint, list_row, passive, section};
 use crate::widgets::live::follow_changes;
 use crate::widgets::problem::Problem;
+use crate::widgets::rows::plain_row;
 
 /// How long to collect a burst of changes before reading the snapshot again.
 const THROTTLE: Duration = Duration::from_millis(100);
@@ -38,6 +38,9 @@ const THROTTLE: Duration = Duration::from_millis(100);
 const RETRY: Duration = Duration::from_secs(3);
 /// The volume tools "Advanced…" starts, the first installed one.
 const ADVANCED: [Tool; 2] = [delegate::PWVUCONTROL, delegate::PAVUCONTROL];
+
+/// How much wider than its minimum the level of the input gets when there is room, in pixels.
+const METER_GROWTH: i32 = 120;
 
 /// Where the page finds the sound server.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -124,6 +127,7 @@ mod imp {
     use gtk::prelude::*;
     use gtk::subclass::prelude::*;
     use sway_things_core::sound::{Snapshot, Sound};
+    use sway_things_ui::Row;
 
     use super::{CardRow, Side, StreamRow};
     use crate::widgets::problem::Problem;
@@ -140,7 +144,7 @@ mod imp {
         pub meter_row: gtk::ListBoxRow,
         pub meter: OnceCell<sway_things_ui::Meter>,
         pub(super) metering: RefCell<Option<super::Metering>>,
-        pub meter_hint: gtk::Label,
+        pub meter_line: Row,
         /// Starts and stops the test of a microphone that is asleep, and which one is tested.
         pub test: gtk::Button,
         pub tested: RefCell<Option<String>>,
@@ -378,19 +382,18 @@ impl SoundPage {
         meter.set_size_request(120, -1);
         meter.set_valign(gtk::Align::Center);
         meter.update_property(&[gtk::accessible::Property::Label(tr(msg!("Input level")))]);
-        imp.meter_hint.add_css_class(style::DIM);
         imp.test.set_valign(gtk::Align::Center);
         imp.test.connect_clicked(glib::clone!(
             #[weak(rename_to = page)]
             self,
             move |_| page.toggle_test()
         ));
-        imp.meter_row.set_child(Some(&row(
-            &gtk::Label::new(Some(tr(msg!("Input level")))),
-            &imp.meter_hint,
-            &[meter.upcast_ref(), imp.test.upcast_ref()],
-        )));
-        plain_row(&imp.meter_row);
+        imp.meter_line.title().set_text(tr(msg!("Input level")));
+        imp.meter_line.controls().append(meter);
+        imp.meter_line.controls().append(&imp.test);
+        imp.meter_line.set_growth(METER_GROWTH);
+        imp.meter_row.set_child(Some(&imp.meter_line));
+        passive(&imp.meter_row);
         imp.input.list.append(&imp.meter_row);
 
         imp.controls.append(&heading(tr(msg!("Apps")), false));
@@ -447,13 +450,7 @@ impl SoundPage {
                 page.device_chosen(output);
             }
         });
-        let subtitle = gtk::Label::new(Some(device_hint));
-        subtitle.add_css_class(style::DIM);
-        let line = row(
-            &gtk::Label::new(Some(device)),
-            &subtitle,
-            &[side.choice.upcast_ref()],
-        );
+        let line = plain_row(device, Some(device_hint), &side.choice);
         side.list
             .append(&list_row(&side.device_problem.below(&line, &side.choice)));
 
@@ -467,16 +464,14 @@ impl SoundPage {
                 page.port_chosen(output);
             }
         });
-        let port_hint = gtk::Label::new(Some(tr(msg!("Like speakers or headphones"))));
-        port_hint.add_css_class(style::DIM);
-        let line = row(
-            &gtk::Label::new(Some(tr(msg!("Connector")))),
-            &port_hint,
-            &[side.ports.upcast_ref()],
+        let line = plain_row(
+            tr(msg!("Connector")),
+            Some(tr(msg!("Like speakers or headphones"))),
+            &side.ports,
         );
         side.port_row
             .set_child(Some(&side.port_problem.below(&line, &side.ports)));
-        plain_row(&side.port_row);
+        passive(&side.port_row);
         side.port_row.set_visible(false);
         side.list.append(&side.port_row);
 
@@ -495,7 +490,7 @@ impl SoundPage {
         line.append(control.widget());
         side.volume_row
             .set_child(Some(&side.volume_problem.below(&line, control.slider())));
-        plain_row(&side.volume_row);
+        passive(&side.volume_row);
         side.list.append(&side.volume_row);
         crate::cell::init(&side.volume, control);
     }
@@ -857,7 +852,7 @@ impl SoundPage {
         imp.test.set_visible(runs || waits);
         imp.test
             .set_label(tr(if runs { msg!("Stop") } else { msg!("Test") }));
-        imp.meter_hint.set_text(tr(if runs || waits {
+        imp.meter_line.hint().set_text(tr(if runs || waits {
             msg!("The headset plays in call quality during the test")
         } else {
             msg!("Speak to test the microphone")

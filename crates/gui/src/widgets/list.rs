@@ -7,7 +7,8 @@
 //! Network, Sound) use the same ones, so they look alike.
 
 use gtk::prelude::*;
-use sway_things_ui::Code;
+pub use sway_things_ui::icon_tile::{ICON_TILE, icon_tile, tile_with};
+use sway_things_ui::{Code, Row};
 
 use crate::i18n::Rich;
 use crate::style;
@@ -85,12 +86,12 @@ pub fn list_row(child: &impl IsA<gtk::Widget>) -> gtk::ListBoxRow {
         .bind_property("visible", &item, "visible")
         .sync_create()
         .build();
-    plain_row(&item);
+    passive(&item);
     item
 }
 
 /// Makes `row` a row that takes no focus and can't be activated; its controls can.
-pub fn plain_row(row: &gtk::ListBoxRow) {
+pub fn passive(row: &gtk::ListBoxRow) {
     row.set_activatable(false);
     row.set_focusable(false);
 }
@@ -104,60 +105,15 @@ pub fn chevron() -> gtk::Image {
     next
 }
 
-/// A row with `title` above `subtitle` on the left and `controls` on the right.
-pub fn row(title: &gtk::Label, subtitle: &gtk::Label, controls: &[&gtk::Widget]) -> gtk::Box {
-    for label in [title, subtitle] {
-        label.set_xalign(0.0);
-        label.set_ellipsize(gtk::pango::EllipsizeMode::End);
-    }
-    // A title alone stands in the middle of its row.
-    subtitle
-        .bind_property("label", subtitle, "visible")
-        .transform_to(|_, text: String| Some(!text.is_empty()))
-        .sync_create()
-        .build();
-    let text = gtk::Box::new(gtk::Orientation::Vertical, 2);
-    text.set_hexpand(true);
-    text.set_valign(gtk::Align::Center);
-    text.append(title);
-    text.append(subtitle);
-    let line = gtk::Box::new(gtk::Orientation::Horizontal, 12);
-    line.append(&text);
+/// The row of a thing named `title`, such as a device, with `state` below and `controls` at the
+/// end.
+pub fn row(title: &str, state: &str, controls: &[&gtk::Widget]) -> Row {
+    let row = Row::item(title);
+    Row::say(row.hint(), state);
     for control in controls {
-        line.append(*control);
+        row.controls().append(*control);
     }
-    line
-}
-
-/// The class that draws the tile behind a small sign.
-pub const ICON_TILE: &str = "st-icon-tile";
-/// The size of the tile in front of an item row, in pixels.
-const TILE_SIZE: i32 = 32;
-
-/// `icon` on the rounded tile an item row starts with, as large as an app's icon. The tile shows
-/// only while `icon` does. The icon is decoration: the row's text says what it stands for.
-pub fn icon_tile(icon: &gtk::Image) -> gtk::Box {
-    icon.set_pixel_size(16);
-    icon.set_accessible_role(gtk::AccessibleRole::Presentation);
-    tile_with(icon)
-}
-
-/// The tile of [`icon_tile`] with any small picture, such as a [`Glyph`](sway_things_ui::Glyph).
-pub fn tile_with(icon: &impl IsA<gtk::Widget>) -> gtk::Box {
-    icon.set_hexpand(true);
-    icon.set_halign(gtk::Align::Center);
-    icon.set_valign(gtk::Align::Center);
-    let tile = gtk::Box::new(gtk::Orientation::Horizontal, 0);
-    tile.add_css_class(ICON_TILE);
-    tile.set_size_request(TILE_SIZE, TILE_SIZE);
-    // The icon's expansion centers it; the tile itself stays its size.
-    tile.set_hexpand(false);
-    tile.set_valign(gtk::Align::Center);
-    tile.append(icon);
-    icon.bind_property("visible", &tile, "visible")
-        .sync_create()
-        .build();
-    tile
+    row
 }
 
 /// How a card is drawn.

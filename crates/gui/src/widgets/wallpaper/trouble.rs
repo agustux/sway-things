@@ -8,10 +8,11 @@ use gtk::prelude::*;
 
 use super::Ui;
 use crate::widgets::message;
+use sway_things_ui::Message;
 
 pub(super) struct Trouble {
     text: gtk::Label,
-    message: gtk::Box,
+    message: Message,
     /// The message comes after this one, in its box.
     place: glib::WeakRef<gtk::Widget>,
 }

@@ -652,7 +652,7 @@ fn footer(model: &Model, files: BTreeSet<ConfigFile>) -> Option<gtk::Box> {
     if files.is_empty() {
         return None;
     }
-    let footer = gtk::Box::new(gtk::Orientation::Vertical, 2);
+    let footer = gtk::Box::new(gtk::Orientation::Vertical, 6);
     footer.add_css_class("st-page-footer");
     for file in files {
         let path = tilde(&locations.path(file));

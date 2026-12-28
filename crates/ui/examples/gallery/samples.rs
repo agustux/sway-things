@@ -5,9 +5,10 @@
 //! other in the sidebar they look different, as in the app.
 
 use gtk::prelude::*;
+use sway_things_ui::badge::{Look, badge};
 use sway_things_ui::{PageHeader, Segments, Switch, WaitButton};
 
-use super::item::{add_badge, badge, card, content, row, section};
+use super::item::{add_badge, card, content, row, section};
 use super::{controls, page, pickers};
 
 /// What a page of the app says about itself.
@@ -29,10 +30,7 @@ fn switches(rows: &[(&str, &str)]) -> gtk::Box {
             switch.set_active(index % 3 != 1);
             let item = row(name, hint, "", &switch);
             if index == 1 {
-                add_badge(
-                    &item,
-                    &badge("dialog-warning-symbolic", "Your config wins", "attention"),
-                );
+                add_badge(&item, &badge("Your config wins", None, Look::Attention));
             }
             item
         })

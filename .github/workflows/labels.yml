@@ -21,6 +21,7 @@ jobs:
     name: Preview Label Changes
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     permissions:
       contents: read
       issues: read
@@ -39,6 +40,7 @@ jobs:
     name: Sync Labels
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     concurrency:
       group: labels
       cancel-in-progress: false

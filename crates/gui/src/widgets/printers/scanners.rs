@@ -22,6 +22,7 @@ use gtk::subclass::prelude::*;
 use sway_things_core::delegate;
 use sway_things_core::printers::{Bus, Discovered, Discovery, Found};
 use sway_things_core::scanners::{self, Error as ScanError, Look, Sane, Scanner};
+use sway_things_ui::Row;
 
 use super::PrintersPage;
 use super::rows::device_tile;
@@ -413,7 +414,7 @@ fn scanner_row(scanner: &Scanner) -> gtk::ListBoxRow {
     let title = scanner.title();
     let subtitle = connection_text(scanner);
     let line = device_line("scanner-symbolic", &title, &subtitle, None);
-    line.append(&chevron());
+    line.controls().append(&chevron());
     let row = gtk::ListBoxRow::new();
     row.set_child(Some(&line));
     row.set_activatable(true);
@@ -476,28 +477,15 @@ fn unseen_row(found: &Found) -> gtk::ListBoxRow {
 
 /// A device's line: its icon on a tile, `title` above `subtitle`, and a warning sign with
 /// `problem` as its tooltip.
-fn device_line(icon: &str, title: &str, subtitle: &str, problem: Option<&str>) -> gtk::Box {
-    let title = gtk::Label::new(Some(title));
-    title.add_css_class("st-row-title");
-    let subtitle = gtk::Label::new(Some(subtitle));
-    subtitle.add_css_class(style::DIM);
-    let texts = gtk::Box::new(gtk::Orientation::Vertical, 2);
-    texts.set_hexpand(true);
-    texts.set_valign(gtk::Align::Center);
-    for label in [&title, &subtitle] {
-        label.set_xalign(0.0);
-        label.set_ellipsize(gtk::pango::EllipsizeMode::End);
-        texts.append(label);
-    }
-    let line = gtk::Box::new(gtk::Orientation::Horizontal, 12);
-    line.add_css_class("st-device-row");
-    line.append(&device_tile(icon));
-    line.append(&texts);
+fn device_line(icon: &str, title: &str, subtitle: &str, problem: Option<&str>) -> Row {
+    let line = Row::item(title);
+    line.add_lead(&device_tile(icon));
+    Row::say(line.hint(), subtitle);
     if let Some(problem) = problem {
         let sign = message::icon(message::Kind::Warning);
         sign.set_tooltip_text(Some(problem));
         sign.set_accessible_role(gtk::AccessibleRole::Presentation);
-        line.append(&sign);
+        line.controls().append(&sign);
     }
     line
 }

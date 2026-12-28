@@ -9,10 +9,12 @@ use std::rc::Rc;
 
 use gtk::prelude::*;
 use sway_things_core::outputs::mirror::{self, Mirror, Scaling};
+use sway_things_ui::Row;
 
 use super::canvas::short_label;
 use crate::i18n::{msg, tr, trf};
 use crate::model::Model;
+use crate::widgets::list::list_row;
 
 /// The row, for the display picked above the settings.
 #[derive(Debug, Clone)]
@@ -31,29 +33,18 @@ pub struct Mirroring {
 impl Mirroring {
     /// The row, applied through `model`.
     pub fn new(model: &Model) -> Self {
-        let title = gtk::Label::new(Some(tr(
+        let line = Row::new(tr(
             // TRANSLATORS: The title of the row that picks what a display shows: its own content
             // or another display's picture.
             msg!("Show"),
-        )));
-        title.set_xalign(0.0);
-        title.add_css_class("st-row-title");
-        let subtitle = gtk::Label::new(Some(tr(msg!(
-            "Its own content, or the picture of another display, like a projector showing the \
-             laptop's screen"
-        ))));
-        crate::widgets::text::wrap(&subtitle);
-        subtitle.add_css_class(crate::style::DIM);
-        let note = gtk::Label::new(None);
-        crate::widgets::text::wrap(&note);
-        note.add_css_class(crate::style::DIM);
-        note.add_css_class("st-row-detail");
-        let texts = gtk::Box::new(gtk::Orientation::Vertical, 3);
-        texts.set_hexpand(true);
-        texts.set_valign(gtk::Align::Center);
-        texts.append(&title);
-        texts.append(&subtitle);
-        texts.append(&note);
+        ));
+        Row::say(
+            line.hint(),
+            tr(msg!(
+                "Its own content, or the picture of another display, like a projector showing the \
+                 laptop's screen"
+            )),
+        );
         let source = crate::widgets::fields::drop_down(&[]);
         source.set_valign(gtk::Align::Center);
         source.update_property(&[gtk::accessible::Property::Label(tr(msg!(
@@ -69,21 +60,12 @@ impl Mirroring {
         scaling.update_property(&[gtk::accessible::Property::Label(tr(msg!(
             "How the picture fits"
         )))]);
-        let controls = gtk::Box::new(gtk::Orientation::Horizontal, 12);
-        controls.set_valign(gtk::Align::Center);
-        controls.append(&source);
-        controls.append(&scaling);
-        let content = gtk::Box::new(gtk::Orientation::Horizontal, 24);
-        content.add_css_class("st-mirror-row");
-        content.append(&texts);
-        content.append(&controls);
-        let item = gtk::ListBoxRow::new();
-        item.set_activatable(false);
-        item.set_focusable(false);
-        item.set_child(Some(&content));
+        line.controls().append(&source);
+        line.controls().append(&scaling);
+        let item = list_row(&line);
         let row = Self {
             item,
-            note,
+            note: line.note().clone(),
             source,
             scaling,
             target: Rc::new(RefCell::new(None)),

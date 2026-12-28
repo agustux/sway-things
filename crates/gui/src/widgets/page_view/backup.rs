@@ -25,6 +25,7 @@ use crate::names;
 use crate::style;
 use crate::widgets::dialog::{confirm, tell};
 use crate::widgets::list::list_row;
+use crate::widgets::rows::plain_row;
 use sway_things_ui::Busy;
 use sway_things_ui::ask::Weight;
 
@@ -46,25 +47,23 @@ pub(super) fn backup_section(model: &Model, body: &gtk::Box) -> Section {
     list.add_css_class("st-section");
     list.update_property(&[gtk::accessible::Property::Label(tr(title))]);
 
-    let (history, history_subtitle) = text_row(tr(msg!("History")), "");
     let show = gtk::Button::with_label(tr(msg!("Show…")));
-    show.set_valign(gtk::Align::Center);
     show.update_property(&[gtk::accessible::Property::Label(tr(msg!(
         "Show the history"
     )))]);
-    history.append(&show);
+    let history = plain_row(tr(msg!("History")), None, &show);
+    let history_subtitle = history.hint();
     list.append(&list_row(&history));
 
-    let (transfer, _) = text_row(
-        tr(msg!("Export or import")),
-        tr(msg!("Your settings as one file")),
-    );
     let export = gtk::Button::with_label(tr(msg!("Export…")));
     let import = gtk::Button::with_label(tr(msg!("Import…")));
-    for button in [&export, &import] {
-        button.set_valign(gtk::Align::Center);
-        transfer.append(button);
-    }
+    let transfer = plain_row(
+        tr(msg!("Export or import")),
+        Some(tr(msg!("Your settings as one file"))),
+        &export,
+    );
+    import.set_valign(gtk::Align::Center);
+    transfer.controls().append(&import);
     list.append(&list_row(&transfer));
     section.body.append(&list);
 
@@ -131,24 +130,6 @@ pub(super) fn backup_section(model: &Model, body: &gtk::Box) -> Section {
         }
     ));
     section
-}
-
-/// A row with `title` above `subtitle` on the left, to append its controls to, and the label of
-/// the subtitle.
-fn text_row(title: &str, subtitle: &str) -> (gtk::Box, gtk::Label) {
-    let title = gtk::Label::new(Some(title));
-    title.set_xalign(0.0);
-    title.add_css_class("st-row-title");
-    let subtitle = gtk::Label::new(Some(subtitle));
-    crate::widgets::text::wrap(&subtitle);
-    subtitle.add_css_class(style::DIM);
-    let text = gtk::Box::new(gtk::Orientation::Vertical, 2);
-    text.set_hexpand(true);
-    text.append(&title);
-    text.append(&subtitle);
-    let row = gtk::Box::new(gtk::Orientation::Horizontal, 12);
-    row.append(&text);
-    (row, subtitle)
 }
 
 /// "12 snapshots, newest 2026-11-30 14:23", or that there are none.

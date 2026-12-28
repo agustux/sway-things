@@ -14,6 +14,8 @@ use gtk::{gio, glib};
 use sway_things_core::registry::wallpaper::{FOLDER, IMAGE};
 use sway_things_core::registry::{Registry, Value};
 use sway_things_core::wallpaper::{self, Collection, EXTENSIONS};
+use sway_things_ui::Message;
+use sway_things_ui::badge;
 use sway_things_ui::shelf::Shelf;
 use sway_things_ui::tile::{pick, picks_one};
 use sway_things_ui::{Scene, appear};
@@ -34,7 +36,7 @@ pub(super) struct Folders {
     overview: gtk::Box,
     list: gtk::Box,
     /// Why the folder can't be read, with the button to choose another.
-    problem: gtk::Box,
+    problem: Message,
     why: gtk::Label,
     choose: gtk::Button,
     /// The row of each subfolder after that of the folder itself (`None`).
@@ -127,7 +129,7 @@ impl Ui {
         folders.overview.append(&folders.list);
         folders.choose.set_valign(gtk::Align::Center);
         let choose = self.guards.around(&[folders.choose.upcast_ref()]);
-        message::add_button(&folders.problem, &choose);
+        folders.problem.add_button(&choose);
         folders.overview.append(&folders.problem);
         let weak = Rc::downgrade(self);
         folders.choose.connect_clicked(move |button| {
@@ -453,9 +455,7 @@ impl Ui {
         }
         let origin = self.fallback_origin(target);
         // The name on the picture, as a collection's on a display tile.
-        let badge = gtk::Label::new(Some(tr(msg!("Default"))));
-        badge.add_css_class("st-wallpaper-badge");
-        badge.set_halign(gtk::Align::Start);
+        let badge = badge::badge(tr(msg!("Default")), None, badge::Look::Picture);
         badge.set_valign(gtk::Align::End);
         frame.add_overlay(&badge);
         let tile = shaped(&frame, &origin);

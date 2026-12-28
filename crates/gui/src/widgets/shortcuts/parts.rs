@@ -16,6 +16,7 @@ use crate::i18n::{Msg, msg, tr, trf};
 use crate::model::Model;
 use crate::style;
 use crate::widgets::message;
+use sway_things_ui::Message;
 
 /// The main modifier of the bindings of Sway Things in `model`, which `$mod` stands for.
 pub(super) fn main_modifier(model: &Model) -> Modifiers {
@@ -161,7 +162,7 @@ fn value(text: &str) -> gtk::Label {
 }
 
 /// A message of `kind` below the keys, hidden until it says something: the line and its text.
-pub(super) fn status_line(kind: message::Kind) -> (gtk::Box, gtk::Label) {
+pub(super) fn status_line(kind: message::Kind) -> (Message, gtk::Label) {
     let text = crate::widgets::text::wrapped("");
     let line = message::wrap(kind, &text);
     line.set_visible(false);

@@ -95,15 +95,14 @@ pub fn panel(model: &Model, on_daemon: impl Fn(Option<Daemon>) + 'static) -> gtk
         ))),
         dnd.widget(),
     );
-    let dnd_subtitle = subtitle_of(&dnd_row);
+    let dnd_subtitle = dnd_row.hint().clone();
     let dnd_row = dnd.row(&dnd_row);
     let test = gtk::Button::with_label(tr(msg!("Send Test Notification")));
-    let daemon_row = plain_row(tr(msg!("Notification daemon")), Some(""), &test);
-    let daemon = subtitle_of(&daemon_row);
+    let daemon_row = plain_row(tr(msg!("Notification daemon")), None, &test);
+    let daemon = daemon_row.hint().clone();
     let list = section_list(tr(msg!("Do Not Disturb")));
-    for child in [&dnd_row, &daemon_row] {
-        list.append(&list_row(child));
-    }
+    list.append(&list_row(&dnd_row));
+    list.append(&list_row(&daemon_row));
     let shortcut = |title, action| list_row(ActionRow::new(model, title, action).widget());
     list.append(&shortcut(
         msg!("Shortcut for Do Not Disturb"),
@@ -142,14 +141,6 @@ pub fn panel(model: &Model, on_daemon: impl Fn(Option<Daemon>) + 'static) -> gtk
         keep.take();
     });
     root.upcast()
-}
-
-/// The subtitle label of a row from [`plain_row`].
-fn subtitle_of(row: &gtk::Box) -> gtk::Label {
-    row.first_child()
-        .and_then(|texts| texts.last_child())
-        .and_then(|label| label.downcast::<gtk::Label>().ok())
-        .unwrap_or_default()
 }
 
 /// Wires the switch, the button, the model, the bus and the timer to the panel.

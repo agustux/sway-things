@@ -4,6 +4,7 @@
 //! About & Maintenance: the system details and the project's links.
 
 use super::*;
+use sway_things_ui::Row;
 /// The texts About & Maintenance shows besides the versions: the labels of its rows and the
 /// project's links.
 pub(crate) const ABOUT_TEXTS: [&str; 7] = [
@@ -328,11 +329,10 @@ pub(crate) fn check_backup() -> Outcome {
         .into_iter()
         .find(|button| {
             button.label().as_deref() == Some("Show…")
-                && button.parent().is_some_and(|row| {
-                    all::<gtk::Label>(&row)
-                        .iter()
-                        .any(|label| label.label() == "History")
-                })
+                && button
+                    .ancestor(Row::static_type())
+                    .and_downcast::<Row>()
+                    .is_some_and(|row| row.title().text() == "History")
         })
         .ok_or_else(|| "  the History row has no Show…".to_owned())?;
     let dialog = opened_by(&show).ok_or_else(|| "  Show… opened no dialog".to_owned())?;

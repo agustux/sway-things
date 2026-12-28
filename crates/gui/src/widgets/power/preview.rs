@@ -25,9 +25,8 @@ use sway_things_core::command::output::Fill;
 use sway_things_core::power::lock_screen::{self, Background, Look};
 
 use crate::i18n::{msg, tr};
-use crate::style;
-use crate::widgets::list::row;
 use crate::widgets::message;
+use crate::widgets::rows::plain_row;
 
 /// The size of the screen the preview stands for: swaylock's sizes are pixels of it.
 const SCREEN_WIDTH: f64 = 1920.0;
@@ -83,12 +82,10 @@ impl Preview {
         let action = gtk::Box::new(gtk::Orientation::Vertical, 8);
         let button = gtk::Button::with_label(tr(msg!("Lock Now to Try")));
         button.set_valign(gtk::Align::Center);
-        let subtitle = gtk::Label::new(Some(tr(msg!("Unlock it with your password"))));
-        subtitle.add_css_class(style::DIM);
-        action.append(&row(
-            &gtk::Label::new(Some(tr(msg!("Try the lock screen")))),
-            &subtitle,
-            &[button.upcast_ref()],
+        action.append(&plain_row(
+            tr(msg!("Try the lock screen")),
+            Some(tr(msg!("Unlock it with your password"))),
+            &button,
         ));
         let error = gtk::Label::new(None);
         crate::widgets::text::wrap(&error);

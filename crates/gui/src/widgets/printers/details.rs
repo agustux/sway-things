@@ -24,6 +24,7 @@ use gtk::glib;
 use gtk::prelude::*;
 use sway_things_core::printers::{Job, JobState, Printer};
 use sway_things_ui::Switch;
+use sway_things_ui::badge::{Look, badge};
 
 use super::rows::wait;
 use super::{PrintersPage, actions, set_class, supplies};
@@ -158,12 +159,7 @@ impl DetailsDialog {
         problem.set_accessible_role(gtk::AccessibleRole::Presentation);
         let status = gtk::Label::new(None);
         crate::widgets::text::wrap_centered(&status);
-        let badge = crate::widgets::badge::badge(
-            tr(msg!("Default")),
-            None,
-            crate::widgets::badge::Look::Outline,
-            false,
-        );
+        let badge = badge(tr(msg!("Default")), None, Look::Outline);
         let status_line = gtk::Box::new(gtk::Orientation::Horizontal, 6);
         status_line.set_halign(gtk::Align::Center);
         let busy = Busy::default();
@@ -510,9 +506,6 @@ impl DetailsDialog {
         if let Some(row) = self.parts.job_rows.borrow().get(&id) {
             return row.clone();
         }
-        let title = gtk::Label::new(None);
-        let subtitle = gtk::Label::new(None);
-        subtitle.add_css_class(style::DIM);
         let cancel = WaitButton::new(tr(msg!("Cancel")));
         cancel.set_valign(gtk::Align::Center);
         let page = self.parts.page.clone();
@@ -521,12 +514,12 @@ impl DetailsDialog {
                 page.cancel_job(id);
             }
         });
-        let line = row(&title, &subtitle, &[cancel.upcast_ref()]);
+        let line = row("", "", &[cancel.upcast_ref()]);
         let trouble = Problem::default();
         let row = JobRow {
             row: list_row(&trouble.below(&line, &cancel)),
-            title,
-            subtitle,
+            title: line.title().clone(),
+            subtitle: line.hint().clone(),
             cancel,
             trouble,
         };

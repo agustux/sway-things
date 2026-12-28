@@ -9,6 +9,7 @@ use std::rc::Rc;
 
 use gtk::prelude::*;
 use gtk::{gdk, glib};
+use sway_things_ui::badge::{Look, badge};
 use sway_things_ui::message::Kind;
 use sway_things_ui::{
     Disc, Empty, Field, Message, PageHeader, Search, Slider, Switch, WaitButton, choices,
@@ -16,7 +17,8 @@ use sway_things_ui::{
 
 use super::Stage;
 use super::find::{name_of, results};
-use super::item::{add_badge, add_message, badge, card, content, folding, problem, row};
+
+use super::item::{add_badge, add_message, card, content, folding, problem, row};
 
 /// A switch the made-up system answers. A second click takes the change back, and the system then
 /// needs a moment to cancel.
@@ -521,7 +523,7 @@ pub fn page(stage: &Rc<Stage>) -> gtk::Box {
     );
     add_badge(
         &scrolling,
-        &badge("dialog-warning-symbolic", "Your config wins", "attention"),
+        &badge("Your config wins", None, Look::Attention),
     );
     let modes = gtk::DropDown::from_strings(&["Adaptive", "Flat", "As the device says"]);
     choices(&modes);

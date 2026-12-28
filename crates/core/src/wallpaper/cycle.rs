@@ -365,8 +365,8 @@ pub(crate) async fn previous(
 
 /// Shows `entry` of the collection of `output` (`None`: every output) now: a picture, or the
 /// first picture of a folder by name. The link points at it, so the collection goes on from
-/// there, and its time starts again. Returns the picture. The folders are read on the blocking
-/// thread pool.
+/// there. The timer isn't touched, so the next one comes when it would have come anyway. Returns
+/// the picture. The folders are read on the blocking thread pool.
 ///
 /// # Errors
 ///

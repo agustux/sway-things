@@ -24,6 +24,7 @@ use super::{Captured, GdkKeymap, capture, parts};
 use crate::i18n::{msg, tr, trf};
 use crate::model::Model;
 use crate::widgets::message;
+use sway_things_ui::Message;
 use sway_things_ui::{Check, Radio};
 
 thread_local! {
@@ -38,7 +39,7 @@ pub struct ModeDialog {
     name: gtk::Entry,
     capture: gtk::Button,
     capture_label: gtk::Label,
-    status: gtk::Box,
+    status: Message,
     status_text: gtk::Label,
     leave: Check,
     nothing: Radio,

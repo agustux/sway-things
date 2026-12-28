@@ -29,6 +29,7 @@ use super::{Ctx, follow_present, mimic};
 use crate::i18n::{Msg, msg, tr, trf};
 use crate::model::measure::part;
 use crate::widgets::note::{Note, not_while_risky};
+use sway_things_ui::badge::{Look, badge};
 
 /// Said once a preset is applied.
 const APPLIED: Msg = msg!("Applied the look “{preset}”. Your items stay as they are.");
@@ -364,12 +365,7 @@ fn card(ctx: &Rc<Ctx>, preset: &'static Preset, note: &Note, swayfx: bool) -> Ca
     title.add_css_class("heading");
     title.set_hexpand(true);
     title.set_ellipsize(gtk::pango::EllipsizeMode::End);
-    let pill = crate::widgets::badge::badge(
-        tr(IN_USE),
-        None,
-        crate::widgets::badge::Look::Outline,
-        false,
-    );
+    let pill = badge(tr(IN_USE), None, Look::Outline);
     pill.set_visible(false);
     let heading = gtk::Box::new(gtk::Orientation::Horizontal, 6);
     heading.append(&title);

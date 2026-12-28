@@ -10,10 +10,12 @@ use std::rc::Rc;
 use gtk::glib;
 use gtk::prelude::*;
 use sway_things_core::sway_outputs::Output;
+use sway_things_ui::Row;
 use sway_things_ui::Segments;
 
 use crate::i18n::{msg, tr};
 use crate::model::Model;
+use crate::widgets::list::list_row;
 
 /// The row, for the display picked above the settings.
 #[derive(Debug, Clone)]
@@ -29,36 +31,24 @@ pub struct NumberRow {
 impl NumberRow {
     /// The row, applied through `model`.
     pub fn new(model: &Model) -> Self {
-        let title = gtk::Label::new(Some(tr(
+        let row = Row::new(tr(
             // TRANSLATORS: The title of the row that picks which number a display has: 1, 2, 3.
             msg!("Number"),
-        )));
-        title.set_xalign(0.0);
-        title.add_css_class("st-row-title");
-        let subtitle = gtk::Label::new(Some(tr(msg!(
-            "The display that had the number gets this one\u{2019}s. Workspaces can go by the \
-             numbers too."
-        ))));
-        crate::widgets::text::wrap(&subtitle);
-        subtitle.add_css_class(crate::style::DIM);
-        let texts = gtk::Box::new(gtk::Orientation::Vertical, 3);
-        texts.set_hexpand(true);
-        texts.set_valign(gtk::Align::Center);
-        texts.append(&title);
-        texts.append(&subtitle);
+        ));
+        Row::say(
+            row.hint(),
+            tr(msg!(
+                "The display that had the number gets this one\u{2019}s. Workspaces can go by the \
+                 numbers too."
+            )),
+        );
         let numbers = Segments::new(&[]);
         numbers.set_valign(gtk::Align::Center);
         numbers.update_property(&[gtk::accessible::Property::Label(tr(msg!(
             "Number of the display"
         )))]);
-        let content = gtk::Box::new(gtk::Orientation::Horizontal, 24);
-        content.add_css_class("st-mirror-row");
-        content.append(&texts);
-        content.append(&numbers);
-        let item = gtk::ListBoxRow::new();
-        item.set_activatable(false);
-        item.set_focusable(false);
-        item.set_child(Some(&content));
+        row.controls().append(&numbers);
+        let item = list_row(&row);
         let target: Rc<RefCell<Option<String>>> = Rc::default();
         numbers.connect_picked(glib::clone!(
             #[weak]

@@ -110,7 +110,7 @@ impl BluetoothPage {
         let block = imp.block.get().unwrap_or_default();
         imp.power.show(adapter.powered);
         imp.power.widget().set_sensitive(!block.hard);
-        imp.power_subtitle.set_text(&if adapter.powered {
+        imp.power_row.hint().set_text(&if adapter.powered {
             trf(
                 msg!("Visible as “{name}” · {address}"),
                 &[("name", &adapter.name), ("address", &adapter.address)],
@@ -122,7 +122,8 @@ impl BluetoothPage {
         imp.adapter_rename.set_sensitive(adapter.powered);
         imp.visible.show(adapter.discoverable);
         imp.visible.widget().set_sensitive(adapter.powered);
-        imp.visible_subtitle
+        imp.visible_row
+            .hint()
             .set_text(&visible_text(adapter.discoverable_timeout));
         self.show_off((!adapter.powered).then_some((block.hard, block.soft)));
     }
@@ -226,9 +227,6 @@ impl BluetoothPage {
     pub(super) fn device_row(&self, path: &str) -> DeviceRow {
         // Decorative: the name and state say it all.
         let icon = gtk::Image::new();
-        let name = gtk::Label::new(None);
-        let status = gtk::Label::new(None);
-        status.add_css_class(style::DIM);
         // Decorative too: the status says it in words.
         let battery = gtk::Image::builder()
             .pixel_size(16)
@@ -262,17 +260,17 @@ impl BluetoothPage {
         let menu = more.button;
 
         let line = row(
-            &name,
-            &status,
+            "",
+            "",
             &[battery.upcast_ref(), button.upcast_ref(), menu.upcast_ref()],
         );
-        line.prepend(&crate::widgets::list::icon_tile(&icon));
+        line.add_lead(&crate::widgets::list::icon_tile(&icon));
         let problem = Problem::default();
         DeviceRow {
             row: list_row(&problem.below(&line, &button)),
             icon,
-            name,
-            status,
+            name: line.title().clone(),
+            status: line.hint().clone(),
             battery,
             button,
             menu,

@@ -156,15 +156,8 @@ pub const BLOCKING_CALLS: &str = "R5-blocking-calls";
 /// components (R8).
 pub const COMPONENTS: &str = "R8-components";
 
-/// The GUI modules that are the components [`COMPONENTS`] keeps the pieces in: the message family
-/// with its signs, the wrapping labels, the badge with its warning sign and the placeholder with
-/// its error sign.
-pub const COMPONENT_MODULES: &[&str] = &[
-    "gui::widgets::message",
-    "gui::widgets::text",
-    "gui::widgets::badge",
-    "gui::widgets::placeholder",
-];
+/// The GUI modules that are the components [`COMPONENTS`] keeps the pieces in: the wrapping labels and the placeholder with its error sign.
+pub const COMPONENT_MODULES: &[&str] = &["gui::widgets::text", "gui::widgets::placeholder"];
 
 /// The icons of a message's signs, which a page gets from its kind (`message::icon`).
 pub const SIGN_ICONS: &[&str] = &[
@@ -173,6 +166,17 @@ pub const SIGN_ICONS: &[&str] = &[
     "dialog-warning-symbolic",
     "dialog-error-symbolic",
     "dialog-question-symbolic",
+];
+
+/// The style classes of the parts of a component of the UI library, with that component (R8). The
+/// GUI names them nowhere: who gives a label one of them builds the component by hand.
+pub const COMPONENT_CLASSES: &[(&str, &str)] = &[
+    ("st-badge", "badge"),
+    ("st-icon-tile", "icon_tile"),
+    ("st-one-step", "blocks::step"),
+    ("st-row-head", "Row"),
+    ("st-row-title", "Row"),
+    ("st-sign", "sign::sign"),
 ];
 
 /// The calls outside [`COMPONENT_MODULES`] that [`COMPONENTS`] allows, each with its reason:
@@ -1159,8 +1163,8 @@ fn components(adjacency: &[Vec<usize>]) -> Vec<Vec<usize>> {
 
 /// The pieces of a message or a wrapping label that a GUI module outside [`COMPONENT_MODULES`]
 /// builds by hand (R8): a label made to wrap (`set_wrap(true)`, `set_wrap_mode` with a mode that
-/// breaks words or characters, `set_justify`) and a sign's icon by name ([`SIGN_ICONS`]). The
-/// components build them alike everywhere: `text::wrapped`, `message::new` and its family.
+/// breaks words or characters, `set_justify`), a sign's icon by name ([`SIGN_ICONS`]) and the class
+/// of a part of a component ([`COMPONENT_CLASSES`]). The components build them alike everywhere: `text::wrapped`, `message::new` and its family.
 pub fn hand_built(graph: &Graph) -> Vec<Violation> {
     let modules = graph.modules();
     let outside = |module: &Module| {
@@ -1200,6 +1204,22 @@ pub fn hand_built(graph: &Graph) -> Vec<Violation> {
     }
     for literal in literals::literals(graph) {
         let module = &modules[literal.module];
+        let class = COMPONENT_CLASSES
+            .iter()
+            .find(|(class, _)| *class == literal.value);
+        if let Some((class, component)) = class.filter(|_| outside(module)) {
+            found.push(Violation {
+                rule: COMPONENTS,
+                from: module.name.clone(),
+                to: (*class).to_owned(),
+                location: format!("{}:{}", module.file, literal.line),
+                message: format!(
+                    "{} gives a widget the class \"{class}\". Take `sway_things_ui::{component}`, so \
+                     it looks like every other",
+                    module.name
+                ),
+            });
+        }
         if !SIGN_ICONS.contains(&literal.value.as_str()) || !outside(module) {
             continue;
         }

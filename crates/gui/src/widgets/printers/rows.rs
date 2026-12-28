@@ -10,6 +10,8 @@
 use gtk::prelude::*;
 use gtk::subclass::prelude::*;
 use sway_things_core::printers::Printer;
+use sway_things_ui::Row;
+use sway_things_ui::badge::{Look, badge};
 
 use super::{PrinterRow, PrintersPage, set_class, supplies, title_of};
 use crate::i18n::{msg, msg_plural, ntrf, tr, trf};
@@ -97,19 +99,10 @@ impl PrintersPage {
 
     /// A new row for the printer `name`.
     pub(super) fn new_row(&self, name: &str) -> PrinterRow {
-        let title = gtk::Label::new(None);
-        title.set_xalign(0.0);
-        title.set_ellipsize(gtk::pango::EllipsizeMode::End);
-        title.add_css_class("st-row-title");
-        let badge = crate::widgets::badge::badge(
-            tr(msg!("Default")),
-            None,
-            crate::widgets::badge::Look::Outline,
-            false,
-        );
-        let title_line = gtk::Box::new(gtk::Orientation::Horizontal, 8);
-        title_line.append(&title);
-        title_line.append(&badge);
+        let line = Row::item("");
+        line.add_lead(&device_tile("printer-symbolic"));
+        let badge = badge(tr(msg!("Default")), None, Look::Outline);
+        line.set_badges(&[badge.clone().upcast()]);
 
         let status = gtk::Label::new(None);
         status.set_xalign(0.0);
@@ -138,11 +131,7 @@ impl PrintersPage {
         status_line.append(&status);
         status_line.append(&jobs);
 
-        let texts = gtk::Box::new(gtk::Orientation::Vertical, 2);
-        texts.set_hexpand(true);
-        texts.set_valign(gtk::Align::Center);
-        texts.append(&title_line);
-        texts.append(&status_line);
+        line.add_line(&status_line);
 
         let levels = gtk::Box::new(gtk::Orientation::Horizontal, 3);
         levels.set_valign(gtk::Align::Center);
@@ -158,13 +147,13 @@ impl PrintersPage {
             }
         });
 
-        let line = gtk::Box::new(gtk::Orientation::Horizontal, 12);
-        line.add_css_class("st-device-row");
-        line.append(&device_tile("printer-symbolic"));
-        line.append(&texts);
-        line.append(&levels);
-        line.append(&resume);
-        line.append(&crate::widgets::list::chevron());
+        for control in [
+            levels.upcast_ref::<gtk::Widget>(),
+            resume.upcast_ref(),
+            crate::widgets::list::chevron().upcast_ref(),
+        ] {
+            line.controls().append(control);
+        }
         let row = gtk::ListBoxRow::new();
         let trouble = Problem::default();
         row.set_child(Some(&trouble.below(&line, &resume)));
@@ -173,7 +162,7 @@ impl PrintersPage {
         row.set_tooltip_text(Some(tr(msg!("Show the details"))));
         PrinterRow {
             row,
-            title,
+            title: line.title().clone(),
             badge,
             status,
             jobs,

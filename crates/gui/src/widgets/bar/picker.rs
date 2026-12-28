@@ -25,6 +25,7 @@ use super::{Ctx, dialog};
 use crate::i18n::{Msg, msg, tr, trf};
 use crate::widgets::dialog::{confirm, tell, window_of};
 use sway_things_ui::ask::{Weight, choose};
+use sway_things_ui::badge::{Look, badge};
 
 /// The picker's title.
 const TITLE: Msg = msg!("Add an Item to the {lane}");
@@ -316,12 +317,12 @@ fn pick_row(ctx: &Ctx, modules: &Modules, pick: Pick) -> (gtk::ListBoxRow, Strin
         line.set_halign(gtk::Align::Start);
         line.set_margin_top(4);
         for (text, attention) in &badges {
-            line.append(&crate::widgets::badge::badge(
-                text,
-                None,
-                crate::widgets::badge::Look::Outline,
-                *attention,
-            ));
+            let look = if *attention {
+                Look::Attention
+            } else {
+                Look::Outline
+            };
+            line.append(&badge(text, None, look));
         }
         texts.append(&line);
     }

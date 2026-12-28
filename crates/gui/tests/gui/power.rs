@@ -283,6 +283,7 @@ pub(crate) fn check_power_logind() -> Outcome {
         logind.held() == "Do nothing",
         &format!("  held down: {}", logind.held()),
     )?;
+    shoot(&window, "power-logind")?;
     window.destroy();
     Ok(())
 }

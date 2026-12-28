@@ -12,6 +12,7 @@ use gtk::glib;
 use gtk::prelude::*;
 use sway_things_core::bindings::Listing;
 use sway_things_core::sway_config::bindings::{Action, Keymap};
+use sway_things_ui::Row;
 
 use super::{Editor, GdkKeymap, keycaps, parts};
 use crate::i18n::{Msg, msg, tr, trf};
@@ -21,7 +22,7 @@ use crate::widgets::rows::plain_row;
 /// The row, following the model while it is there.
 #[derive(Debug, Clone)]
 pub struct ActionRow {
-    root: gtk::Box,
+    root: Row,
     keys: gtk::Box,
     button: gtk::Button,
     title: &'static str,
@@ -105,7 +106,7 @@ impl ActionRow {
     }
 
     /// The row, to put in a list.
-    pub fn widget(&self) -> &gtk::Box {
+    pub fn widget(&self) -> &Row {
         &self.root
     }
 

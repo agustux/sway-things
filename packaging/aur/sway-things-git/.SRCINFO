@@ -18,6 +18,7 @@ pkgbase = sway-things-git
 	depends = pango
 	depends = sway
 	optdepends = webp-pixbuf-loader: WebP wallpapers
+	optdepends = curl: downloading the Sway Things photos
 	provides = sway-things=0.2.1
 	conflicts = sway-things
 	source = sway-things-git::git+https://github.com/mowi12/sway-things.git

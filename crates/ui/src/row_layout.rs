@@ -37,6 +37,8 @@ mod imp {
         pub(super) growth: Cell<i32>,
         /// Whether the controls below the text are aligned to its start instead of its end.
         pub(super) below_at_start: Cell<bool>,
+        /// Whether the controls stay beside the text however narrow the row is.
+        pub(super) always_beside: Cell<bool>,
         pub(super) spacing: Cell<super::Spacing>,
     }
 
@@ -45,6 +47,7 @@ mod imp {
             Self {
                 growth: Cell::new(0),
                 below_at_start: Cell::new(false),
+                always_beside: Cell::new(false),
                 spacing: Cell::new(super::Spacing {
                     beside: super::SPACING,
                     below: super::STACKED_SPACING,
@@ -180,6 +183,13 @@ impl RowLayout {
         self.layout_changed();
     }
 
+    /// Keeps the controls beside the text however narrow the row is, for a text that is cut off
+    /// instead of wrapped.
+    pub fn set_always_beside(&self, always: bool) {
+        self.imp().always_beside.set(always);
+        self.layout_changed();
+    }
+
     /// The narrowest `widget` can be with its controls beside its text, in pixels.
     pub fn beside_width(&self, widget: &impl IsA<gtk::Widget>) -> i32 {
         Parts::of(widget.upcast_ref(), self.imp()).map_or(0, |parts| parts.beside_width())
@@ -199,6 +209,7 @@ struct Parts {
     controls: gtk::Widget,
     growth: i32,
     spacing: Spacing,
+    always_beside: bool,
 }
 
 /// Where the parts go in a row of a given width.
@@ -221,6 +232,7 @@ impl Parts {
             controls,
             growth: layout.growth.get(),
             spacing: layout.spacing.get(),
+            always_beside: layout.always_beside.get(),
         })
     }
 
@@ -235,9 +247,13 @@ impl Parts {
     }
 
     /// The width the text keeps beside the controls: [`TEXT_WIDTH`], or less if it needs less,
-    /// but never less than its minimum (a stack switcher can't wrap).
+    /// but never less than its minimum (a stack switcher can't wrap). One that is cut off keeps
+    /// only its minimum.
     fn text_beside(&self) -> i32 {
         let (text_minimum, text_natural) = self.text_widths();
+        if self.always_beside {
+            return text_minimum;
+        }
         text_natural.min(TEXT_WIDTH).max(text_minimum)
     }
 

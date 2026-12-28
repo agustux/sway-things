@@ -26,15 +26,16 @@ The look, with its colors, sizes and components, is in `crates/ui`. The building
 
 | Component | Helper | Options |
 | --- | --- | --- |
-| Message | `message::new`, `message::framed` and the rest of [the family](#messages) | a kind and a placement: inline, or framed on a page |
+| Message | `message::new`, `message::framed` and the rest of [the family](#messages) | a kind and a placement: inline, or on a page |
 | Banner above the page | `banners::Banners` | the library's `Message` (`Placement::Banner`): a problem (Error), the include status (Info), the safety net (Warning), the reload (Info) |
 | Note with _Undo_ | `note::Note` | made with the part of the page it is about and what takes the change back; `show` says what happened over the bottom of the page for ten seconds. `note::not_while_risky` greys out what would show one while a risky change waits |
-| Status icon | `message::icon`, `message::set_icon` | the sign of a kind alone, centered on its line; decoration unless it gets a tooltip and an accessible label |
-| Badge | `badge::badge` | outline or accent (a hint for the moment, such as what a drop does); an optional icon; attention (warning outline and icon) |
+| Status icon | `sway_things_ui::sign` (`message::icon`, `message::set_icon`) | the sign of a kind alone, centered on its line; decoration unless it gets a tooltip and an accessible label |
+| Badge | `sway_things_ui::badge::badge` | a `Look`: outline, attention (warning outline and icon), accent (a hint for the moment, such as what a drop does), or on a picture (opaque, so it can be read on any); an optional icon |
 | Note under a row | a setting row's own note in its text column; a page's notes in `message::notes` below the row | plain secondary text or messages; the row of the notes shows only while they say something |
 | Empty state | `placeholder::new`, `placeholder::failed` | a large icon, what is missing and what to do about it, in place of a page's content or of a list; `failed` with the error sign for what can't be read; `set` changes what it says, `add_command` puts a command that helps below it, `replace_in` leaves one that says the same in place |
 | Framed list | `list::section_list`, `list::section` | regular rows (12 / 16 px), or compact ones (6 / 12 px) with `list::compact` for pickers in dialogs |
-| Leading icon of a row | `list::icon_tile`, `list::tile_with` for a `Glyph` | a 32 px tile with 8 px corners and a 16 px icon; app icons are drawn at 32 px without a tile |
+| Row of a list | `Row::item`, `rows::plain_row`, `list::row` | see [Item row](#item-row); `Row::new` for one that isn't a thing but something to set |
+| Leading icon of a row | `sway_things_ui::icon_tile`, `icon_tile::tile_with` for a `Glyph` | a 32 px tile with 8 px corners and a 16 px icon; app icons are drawn at 32 px without a tile |
 | ⋮ menu | `menu::Menu` | items with `item`, or own buttons with `add`; `menu::style_item` styles an item of another popover |
 | Fields | `fields::framed`, `fields::boxed`, `fields::search`, `fields::password`, `fields::drop_down`, `fields::searched_drop_down` | an entry, a number, a search, a password and a drop-down of GTK in the frame of the library. `fields::labeled` puts the label above one for a form |
 | Tabs | `sway_things_ui::tabs`, `tabs::with_actions` | with buttons for the tab shown, `with_actions`: the buttons at the end of the row of tabs, below the tabs at the start when the row is too narrow (a `RowLayout` with `set_below_at_start`) |
@@ -78,7 +79,8 @@ A control changes its shape instead of being swapped for another one. All of the
   as on the corner of a picture.
 - **The row of a setting** (`Row`): its name with small buttons beside it, what it does, the line of a config file, a
   note, badges, and its control at the end, below the texts where it is narrow (`RowLayout`). `set_problem` unfolds what
-  went wrong below it.
+  went wrong below it. `Row::item` is the row of a thing in a list: its name and its state stay on a line each, its
+  controls stay beside them, and `add_lead` puts its icon in front.
 - **Settings that belong together** (`Group`): one row with their values, as a text or as samples of their colors. A
   click unfolds their rows.
 - **Ink** (`Ink`): how much is left, in the color of the ink, lying or standing. One that isn't known is empty.
@@ -214,8 +216,8 @@ A control changes its shape instead of being swapped for another one. All of the
 
 ### Messages that unfold
 
-`Message` replaces the [messages](#messages) below once the pages use `crates/ui`. It has the same kinds and signs, and
-a soft surface in the color of its kind. The text keeps the normal color.
+A [message](#messages) that comes and goes unfolds from what it is about, with a soft surface in the color of its kind.
+The text keeps the normal color.
 
 - **At the row it is about** (`Placement::Row`): an error of one connection, device or setting unfolds below its row,
   never at one spot for the whole page. `Placement::Field` is the same for a field of a form.
@@ -239,9 +241,10 @@ a soft surface in the color of its kind. The text keeps the normal color.
 
 ## Messages
 
-`crates/gui/src/widgets/message.rs` is the one family for everything that tells the user about a state: notes, hints,
-tips, warnings, errors and what succeeded. A message has a kind and a placement; its sign and colors follow from the
-kind, its spacing from the placement.
+`sway_things_ui::Message` is the one family for everything that tells the user about a state: notes, hints, tips,
+warnings, errors and what succeeded. A message has a kind and a placement; its sign and colors follow from the kind, its
+surface and spacing from the placement. The pages take it from `crates/gui/src/widgets/message.rs`, which adds the texts
+of the app: a `Rich` text with its verbatim parts, a label some code already has, a command to copy.
 
 | Kind | Sign | Sign color | Use |
 | --- | --- | --- | --- |
@@ -256,25 +259,28 @@ The accent's ink (`--st-ink`) is the accent made readable on the background.
 
 | Placement | Helper | Look |
 | --- | --- | --- |
-| Inline | `message::new`, `message::wrap` (a label of its own), `message::line` (with buttons) | the sign and the text, 8 px apart, no frame. `message::show_as` and `message::set_kind` switch the kind, for a hint that turns into an error |
-| Framed on a page | `message::framed`, `message::fill`, `message::command` (a text and a command to copy) | a neutral frame (the look's border), 12 px apart |
+| Inline (`Placement::Inline`) | `message::new`, `message::wrap` (a label of its own), `message::line` (with buttons), `message::inline` (blocks) | the sign and the text, 8 px apart, without a surface. `message::show_as` and `set_kind` switch the kind, for a hint that turns into an error |
+| On a page (`Placement::Page`) | `message::framed`, `message::command` (a text and a command to copy) | a surface softly in the color of the kind, between the cards of the page |
+| Below a row, below a field, above the page, over the bottom of the page | `problem::Problem`, `banners::Banners`, `note::Note` | see [Messages that unfold](#messages-that-unfold) |
 
 Every placement shares one anatomy: the sign sits on the first line of the text, also when the text wraps; the content
-follows in `message::blocks`; buttons end the message, centered on it (`message::add_button`), and a tip ends with ✕.
-The content blocks:
+follows (`Message::hold`); buttons end the message, centered on it (`add_button`), and a tip ends with ✕. On a surface
+the buttons are smaller and let its color show through. What a message can hold besides a text is in
+`sway_things_ui::blocks`:
 
+- **Several parts:** `blocks`, one below the other.
 - **Text:** `text::wrapped`, or `text::dim` for secondary text; both take a `Rich` text and show its verbatim parts in
   monospace.
-- **Lines** that belong to the text above, such as what a program does: `message::lines`, indented and close.
-- **Steps:** `message::step` with a marker, `message::steps` to stack them. The marker is a number (`Marker::Number`,
-  for what the user does in order), a sign (`Marker::Sign`, for a check that passed or failed) or a question mark
-  (`Marker::Unknown`, while it isn't known yet); a step's button sits at its end.
+- **Lines** that belong to the text above, such as what a program does: `lines`, indented and close.
+- **Steps:** `step` with a marker, `steps` to stack them. The marker is a number (`Marker::Number`, for what the user
+  does in order), a sign (`Marker::Sign`, for a check that passed or failed) or a question mark (`Marker::Unknown`,
+  while it isn't known yet); a step's button sits at its end.
 - **A command or a line to copy:** `CopyBlock`.
 
 The pieces stay in the family: the architecture rule `R8-components` ([Testing](Testing.md#architecture-tests)) fails
-when a module outside `message`, `text`, `badge` and `placeholder` makes a label wrap by hand or names a sign's icon. A
-gallery that only the GUI tests build shows every kind in every placement and every block, and its contrast is checked
-in light and dark ([GUI Tests](GUI-Tests.md)).
+when a module outside `text` and `placeholder` makes a label wrap by hand or names a sign's icon. A gallery that only
+the GUI tests build shows every kind in every placement and every block, and its contrast is checked in light and dark
+([GUI Tests](GUI-Tests.md)).
 
 ## Construction kits
 
@@ -293,7 +299,8 @@ Some parts hold different content each time, so they share a kit instead of one 
 
 ### Item row
 
-A row of a framed list for a device, an app, a variable or a shortcut, with the padding of setting rows (12 / 16 px):
+`Row::item`: a row of a framed list for a device, an app, a variable or a shortcut, with the padding of setting rows (12
+/ 16 px). The rule `R8-components` fails when a page builds one by hand from the classes of its parts:
 
 - **Leading:** the icon tile, or nothing for text-only items.
 - **Text:** the title with an optional badge; one status line below in secondary text, with a status icon in front when

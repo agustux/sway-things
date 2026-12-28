@@ -52,9 +52,8 @@ flowchart LR
 The core idea: **apply live over IPC, persist to our own state file, generate our own include files, and only ever read
 the user's files.**
 
-The diagram shows what is built. The pages still to come add services and tools the same way (logind over D-Bus; waybar,
-swayidle, swaync and mako through their files); their plans are in the [Feature Catalog](Feature-Catalog.md) and below
-under _planned_.
+The diagram shows the main paths. Every other service and tool is reached the same way, over D-Bus or through files of
+our own ([Backends](Backends.md), [Other tools](State-and-Generated-Files.md#other-tools)).
 
 ## Cargo workspace
 
@@ -110,6 +109,11 @@ Each module starts with a doc comment that says what it is for; this map is wher
 | ui | `Message`, `Unfold`, `Drain`, `Busy` | errors, warnings and notes that unfold from what they are about, with the parts that move in them ([UI Components](UI-Components.md#messages-that-unfold)) |
 | ui | `Check`, `Segments`, `Meter` | a check box whose tick draws itself, two or three options with one highlight that glides between them, and a bar or ring with its value in it |
 | ui | `Switch`, `WaitButton` | a switch and a button that show when the system is still working ([UI Components](UI-Components.md#controls-that-wait)) |
+| ui | `Row`, `RowLayout`, `Group`, `Folding`, `PageHeader`, `Pinned`, `Empty`, `NotePlace` | what a page is made of: rows with their control, groups that unfold, the title, a head that stays in view, a page without content, the note with _Undo_ |
+| ui | `Sidebar`, `Search`, `Scene`, `Pages`, `tabs`, `Swap`, `reveal`, `appear` | the way around the app and what moves on it: pages, tabs and texts that give way to the next one, scrolling to a row that was searched |
+| ui | `Radio`, `Toggle`, `Slider`, `number`, `Field`, `choices`, `Checklist`, `Password`, `Shortcut`, `ColorPicker`, `FontPicker`, `DatePicker`, `loupe`, `TurnButton`, `ask` | the other controls, the pickers and questions |
+| ui | `Reorder`, `Room`, `Places`, `Shelf`, `tile` | what is dragged to another place, and pictures in rows |
+| ui | `Glyph`, `Disc`, `Swatch`, `Ink`, `Code`, `tip` | icons that follow a state, numbers, samples and levels, the text of a file, tooltips |
 | gui | `app`, `args`, `window`, `model`, `stalls` | the application, its argument, the main window, the settings behind it, the log of a blocked main context ([UI Architecture](UI-Architecture.md)) |
 | gui | `widgets` | every building block and custom page, one module each |
 | gui | `theme`, `style`, `icons`, `contrast`, `i18n`, `xkb`, `themes`, `apps`, `editor`, `cell`, `draw` | colors, the style sheet, bundled icons, the runtime contrast check, translations, the XKB names, the installed themes and apps (each read once at startup, off the main context), opening the editor, filling a widget's cells once in its constructor, ending a cairo drawing step |
@@ -151,8 +155,8 @@ component can be shown, tried and tested without a setting, a service or sway.
 
 In `cli`, `ui` and `gui`, cycles are allowed only inside one top-level module, and in the GUI only inside one
 `widgets::<x>`, one per page or building block (`widgets::apps::autostart` and `widgets::apps::dialogs` may use each
-other; `widgets::keyboard` and `widgets::xkb_options`, or `window` and `widgets`, may not). The violations of today are
-listed, each with its repair, in `crates/architecture/baseline.toml`.
+other; `widgets::keyboard` and `widgets::xkb_options`, or `window` and `widgets`, may not). A violation that can't be
+repaired at once is listed, with its reason, in `crates/architecture/baseline.toml`, which is empty today.
 
 ## Participants
 

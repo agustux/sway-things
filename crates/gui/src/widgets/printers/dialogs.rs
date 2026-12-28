@@ -16,6 +16,7 @@ use gtk::prelude::*;
 use sway_things_core::printers::{
     Bus, Cups, Discovered, Discovery, Error, Found, NewPrinter, device_uri, queue_name,
 };
+use sway_things_ui::Row;
 
 use crate::i18n::{Msg, msg, tr, trf};
 use crate::style;
@@ -263,8 +264,6 @@ impl AddDialog {
             row.set_sensitive(!added && !self.state.busy.get());
             return;
         }
-        let title = gtk::Label::new(Some(found.title()));
-        title.add_css_class("st-row-title");
         let mut details = Vec::new();
         if !found.location.is_empty() {
             details.push(found.location.clone());
@@ -277,32 +276,21 @@ impl AddDialog {
             })
             .to_owned(),
         );
-        let subtitle = gtk::Label::new(Some(&details.join(" · ")));
-        subtitle.add_css_class(style::DIM);
-        let text = gtk::Box::new(gtk::Orientation::Vertical, 2);
-        text.set_hexpand(true);
-        text.set_valign(gtk::Align::Center);
-        for label in [&title, &subtitle] {
-            label.set_xalign(0.0);
-            label.set_ellipsize(gtk::pango::EllipsizeMode::End);
-            text.append(label);
-        }
-        let line = gtk::Box::new(gtk::Orientation::Horizontal, 12);
-        line.add_css_class("st-device-row");
-        line.append(&super::rows::device_tile(if found.local {
+        let line = Row::item(found.title());
+        line.add_lead(&super::rows::device_tile(if found.local {
             "printer-symbolic"
         } else {
             "printer-network-symbolic"
         }));
-        line.append(&text);
+        Row::say(line.hint(), &details.join(" · "));
         if added {
             let label = gtk::Label::new(Some(tr(msg!("Added"))));
             label.add_css_class(style::DIM);
-            line.append(&label);
+            line.controls().append(&label);
         } else {
             let sign = gtk::Image::from_icon_name("list-add-symbolic");
             sign.set_accessible_role(gtk::AccessibleRole::Presentation);
-            line.append(&sign);
+            line.controls().append(&sign);
         }
         let row = gtk::ListBoxRow::new();
         row.set_child(Some(&line));

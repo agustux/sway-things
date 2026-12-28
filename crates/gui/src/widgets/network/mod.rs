@@ -36,17 +36,17 @@ use sway_things_core::network::{
     ActiveConnection, AgentEvent, Connection, Device, Error, Network, NetworkManager, SavedNetwork,
     Snapshot,
 };
+use sway_things_ui::message::Placement;
 use sway_things_ui::{Glyph, Switch, WaitButton};
 
 use super::{placeholder, search_button};
 use crate::i18n::{Rich, msg, tr, tr_rich, trf};
 use crate::style;
-use crate::widgets::list::{
-    heading, hint, labels_in, list_row, plain_row, row, section, style_heading,
-};
+use crate::widgets::list::{heading, hint, labels_in, list_row, passive, section, style_heading};
 use crate::widgets::live::follow_changes;
 use crate::widgets::message;
 use crate::widgets::problem::Problem;
+use crate::widgets::rows::plain_row;
 use crate::widgets::system_switch::SystemSwitch;
 
 /// How long to collect a burst of changes before reading the snapshot again.
@@ -133,7 +133,7 @@ mod imp {
     use gtk::subclass::prelude::*;
     use sway_things_core::network::{NetworkManager, Snapshot};
 
-    use sway_things_ui::Busy;
+    use sway_things_ui::{Busy, Row};
 
     use super::dialogs::Opened;
     use super::{NetRow, SystemSwitch, Work};
@@ -149,7 +149,7 @@ mod imp {
         /// The sections.
         pub controls: gtk::Box,
         /// The note about a captive portal.
-        pub portal: gtk::Box,
+        pub portal: sway_things_ui::Message,
         pub portal_open: gtk::Button,
         /// What went wrong with the page as a whole.
         pub error: gtk::Label,
@@ -162,7 +162,7 @@ mod imp {
         pub adapters: gtk::DropDown,
         pub adapter_names: gtk::StringList,
         pub power: SystemSwitch,
-        pub power_subtitle: gtk::Label,
+        pub power_row: Row,
         /// Shown instead of the known and other networks while Wi-Fi is off.
         pub off: gtk::Box,
         /// Whether `off` shows a hardware block; `None` while it is empty.
@@ -618,12 +618,12 @@ impl NetworkPage {
     fn build_portal(&self) {
         let imp = self.imp();
         imp.portal_open.set_label(tr(msg!("Open Login Page")));
-        message::fill(
-            &imp.portal,
-            message::Kind::Info,
-            &crate::widgets::text::wrapped(tr_rich(msg!("This network wants you to sign in"))),
-            &[&imp.portal_open],
-        );
+        imp.portal.set_placement(Placement::Page);
+        imp.portal.set_kind(message::Kind::Info);
+        imp.portal.hold(&crate::widgets::text::wrapped(tr_rich(msg!(
+            "This network wants you to sign in"
+        ))));
+        imp.portal.add_button(&imp.portal_open);
         imp.portal.set_margin_bottom(16);
         imp.portal.set_visible(false);
         let weak = self.downgrade();
@@ -649,18 +649,15 @@ impl NetworkPage {
                 page.adapter_chosen();
             }
         });
-        let adapter_hint = gtk::Label::new(Some(tr(msg!("The Wi-Fi adapter this page shows"))));
-        adapter_hint.add_css_class(style::DIM);
-        imp.adapter_row.set_child(Some(&row(
-            &gtk::Label::new(Some(tr(msg!("Adapter")))),
-            &adapter_hint,
-            &[imp.adapters.upcast_ref()],
+        imp.adapter_row.set_child(Some(&plain_row(
+            tr(msg!("Adapter")),
+            Some(tr(msg!("The Wi-Fi adapter this page shows"))),
+            &imp.adapters,
         )));
-        plain_row(&imp.adapter_row);
+        passive(&imp.adapter_row);
         imp.adapter_row.set_visible(false);
         imp.wifi.append(&imp.adapter_row);
 
-        imp.power_subtitle.add_css_class(style::DIM);
         imp.power
             .widget()
             .update_property(&[gtk::accessible::Property::Label(tr(msg!("Wi-Fi")))]);
@@ -675,15 +672,9 @@ impl NetworkPage {
                 }
             },
         );
-        imp.wifi.append(&list_row(&imp.power.row(&row(
-            &gtk::Label::new(Some(tr(msg!("Wi-Fi")))),
-            &imp.power_subtitle,
-            &[imp.power.widget().upcast_ref()],
-        ))));
-        // Its explanation of a hardware block is longer than a line.
-        imp.power_subtitle
-            .set_ellipsize(gtk::pango::EllipsizeMode::None);
-        crate::widgets::text::wrap(&imp.power_subtitle);
+        imp.power_row.title().set_text(tr(msg!("Wi-Fi")));
+        imp.power_row.controls().append(imp.power.widget());
+        imp.wifi.append(&list_row(&imp.power.row(&imp.power_row)));
     }
 
     /// The last row of the other networks: "Connect to Hidden Network…".

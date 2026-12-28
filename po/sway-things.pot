@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-28 10:03+0100\n"
+"POT-Creation-Date: 2026-12-28 11:04+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -12635,7 +12635,8 @@ msgstr ""
 msgid "Start Now"
 msgstr ""
 
-#: crates/gui/src/widgets/apps/dialogs.rs crates/gui/src/widgets/bar/lanes.rs
+#: crates/gui/src/widgets/apps/dialogs.rs
+#: crates/gui/src/widgets/bar/lanes/menus.rs
 #: crates/gui/src/widgets/environment/variables.rs
 #: crates/gui/src/widgets/network/dialogs.rs
 #: crates/gui/src/widgets/printers/dialogs.rs
@@ -13115,65 +13116,6 @@ msgstr ""
 
 #: crates/gui/src/widgets/bar/lanes.rs
 msgid ""
-"Drag to move it, or onto another item to make one pill of both. Alt+Up and "
-"Alt+Down move it, also into and out of groups. Alt+Left and Alt+Right move "
-"it to the lane beside it. Delete removes it, and Enter opens its settings."
-msgstr ""
-
-#: crates/gui/src/widgets/bar/lanes.rs
-#, rust-format
-msgid "{item}, {position} of {count} in {lane}"
-msgstr ""
-
-#: crates/gui/src/widgets/bar/lanes.rs
-#, rust-format
-msgid "{item}, in group {group}, {position} of {count}"
-msgstr ""
-
-#: crates/gui/src/widgets/bar/lanes.rs
-#, rust-format
-msgid "Group {group} with {count} items, {position} of {total} in {lane}"
-msgstr ""
-
-#: crates/gui/src/widgets/bar/lanes.rs
-#, rust-format
-msgid "{item} moved to {lane}, position {position} of {count}"
-msgstr ""
-
-#: crates/gui/src/widgets/bar/lanes.rs
-#, rust-format
-msgid "{item} moved into group {group}, {position} of {count}"
-msgstr ""
-
-#: crates/gui/src/widgets/bar/lanes.rs
-#, rust-format
-msgid "Removed {item} from the bar"
-msgstr ""
-
-#: crates/gui/src/widgets/bar/lanes.rs
-#, rust-format
-msgid "{first} and {second} are now group {group}, one pill on the bar"
-msgstr ""
-
-#: crates/gui/src/widgets/bar/lanes.rs
-#, rust-format
-msgid "Move to {lane}"
-msgstr ""
-
-#: crates/gui/src/widgets/bar/lanes.rs crates/gui/src/widgets/bar/preview.rs
-msgid "Always shown"
-msgstr ""
-
-#: crates/gui/src/widgets/bar/lanes.rs
-msgid "Shown on hover"
-msgstr ""
-
-#: crates/gui/src/widgets/bar/lanes.rs
-msgid "Drop to group"
-msgstr ""
-
-#: crates/gui/src/widgets/bar/lanes.rs
-msgid ""
 "swaybar doesn't show these items. It shows only the workspaces, the binding "
 "mode and the text of a status command. The items stay saved for Waybar."
 msgstr ""
@@ -13182,30 +13124,6 @@ msgstr ""
 msgid ""
 "Tip: drag an item onto another to combine them into one pill. A group can "
 "also show its other items only on hover."
-msgstr ""
-
-#: crates/gui/src/widgets/bar/lanes.rs
-msgid "Find an Item"
-msgstr ""
-
-#: crates/gui/src/widgets/bar/lanes.rs
-msgid "Menu of the lanes"
-msgstr ""
-
-#: crates/gui/src/widgets/bar/lanes.rs
-msgid "Fold All Groups"
-msgstr ""
-
-#: crates/gui/src/widgets/bar/lanes.rs
-msgid "Unfold All"
-msgstr ""
-
-#: crates/gui/src/widgets/bar/lanes.rs
-msgid "Every group folded"
-msgstr ""
-
-#: crates/gui/src/widgets/bar/lanes.rs
-msgid "Everything unfolded"
 msgstr ""
 
 #: crates/gui/src/widgets/bar/lanes.rs
@@ -13226,165 +13144,250 @@ msgstr ""
 msgid "Add an item to the {lane}"
 msgstr ""
 
-#: crates/gui/src/widgets/bar/lanes.rs
-msgid "Unfold the group"
-msgstr ""
-
-#: crates/gui/src/widgets/bar/lanes.rs
-msgid "Fold the group"
-msgstr ""
-
-#: crates/gui/src/widgets/bar/lanes.rs
-#, rust-format
-msgid "Unfold group {group}"
-msgstr ""
-
-#: crates/gui/src/widgets/bar/lanes.rs
-#, rust-format
-msgid "Fold group {group}"
-msgstr ""
-
-#: crates/gui/src/widgets/bar/lanes.rs
-msgid "Unfold the lane"
-msgstr ""
-
-#: crates/gui/src/widgets/bar/lanes.rs
-msgid "Fold the lane"
-msgstr ""
-
-#: crates/gui/src/widgets/bar/lanes.rs
+#: crates/gui/src/widgets/bar/lanes.rs crates/gui/src/widgets/bar/lanes/rows.rs
 #, rust-format
 msgid "{count} item"
 msgid_plural "{count} items"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/gui/src/widgets/bar/lanes.rs
-msgid "Item menu"
+#: crates/gui/src/widgets/bar/lanes/drag.rs
+msgid "Drop to group"
 msgstr ""
 
-#: crates/gui/src/widgets/bar/lanes.rs
+#: crates/gui/src/widgets/bar/lanes/edit.rs
 #, rust-format
-msgid "Menu of {item}"
+msgid "{item} moved to {lane}, position {position} of {count}"
 msgstr ""
 
-#: crates/gui/src/widgets/bar/lanes.rs
-msgid "A drawer, where the first item always shows and the others on hover"
-msgstr ""
-
-#: crates/gui/src/widgets/bar/lanes.rs
-msgid "One pill that always shows all its items"
-msgstr ""
-
-#: crates/gui/src/widgets/bar/lanes.rs
-msgid "The group's name. Click to change it."
-msgstr ""
-
-#: crates/gui/src/widgets/bar/lanes.rs
+#: crates/gui/src/widgets/bar/lanes/edit.rs
 #, rust-format
-msgid "Name of group {group}"
+msgid "{item} moved into group {group}, {position} of {count}"
 msgstr ""
 
-#: crates/gui/src/widgets/bar/lanes.rs
-msgid "Group menu"
-msgstr ""
-
-#: crates/gui/src/widgets/bar/lanes.rs
+#: crates/gui/src/widgets/bar/lanes/edit.rs
 #, rust-format
-msgid "Menu of group {group}"
+msgid "Removed {item} from the bar"
 msgstr ""
 
-#: crates/gui/src/widgets/bar/lanes.rs
+#: crates/gui/src/widgets/bar/lanes/edit.rs
 #, rust-format
-msgid "Items of group {group}"
+msgid "{first} and {second} are now group {group}, one pill on the bar"
 msgstr ""
 
-#: crates/gui/src/widgets/bar/lanes.rs
-msgid "No items. Drag items here."
+#: crates/gui/src/widgets/bar/lanes/edit.rs
+#, rust-format
+msgid "Add to {group}"
 msgstr ""
 
-#: crates/gui/src/widgets/bar/lanes.rs
-msgid "Right and Left, or Minus and Plus, fold and unfold it."
+#: crates/gui/src/widgets/bar/lanes/edit.rs
+#, rust-format
+msgid "Group With {item}"
 msgstr ""
 
-#: crates/gui/src/widgets/bar/lanes.rs
-msgid "Left and Right, or Minus and Plus, fold and unfold it."
+#: crates/gui/src/widgets/bar/lanes/edit.rs
+#, rust-format
+msgid "Group renamed {group}"
 msgstr ""
 
-#: crates/gui/src/widgets/bar/lanes.rs
+#: crates/gui/src/widgets/bar/lanes/edit.rs
+#, rust-format
+msgid "Group {group} ungrouped. Its items are in the lane again."
+msgstr ""
+
+#: crates/gui/src/widgets/bar/lanes/folding.rs
+msgid "Find an Item"
+msgstr ""
+
+#: crates/gui/src/widgets/bar/lanes/folding.rs
+msgid "Menu of the lanes"
+msgstr ""
+
+#: crates/gui/src/widgets/bar/lanes/folding.rs
+msgid "Fold All Groups"
+msgstr ""
+
+#: crates/gui/src/widgets/bar/lanes/folding.rs
+msgid "Unfold All"
+msgstr ""
+
+#: crates/gui/src/widgets/bar/lanes/folding.rs
+msgid "Every group folded"
+msgstr ""
+
+#: crates/gui/src/widgets/bar/lanes/folding.rs
+msgid "Everything unfolded"
+msgstr ""
+
+#: crates/gui/src/widgets/bar/lanes/folding.rs
+msgid "Unfold the group"
+msgstr ""
+
+#: crates/gui/src/widgets/bar/lanes/folding.rs
+msgid "Fold the group"
+msgstr ""
+
+#: crates/gui/src/widgets/bar/lanes/folding.rs
+#, rust-format
+msgid "Unfold group {group}"
+msgstr ""
+
+#: crates/gui/src/widgets/bar/lanes/folding.rs
+#, rust-format
+msgid "Fold group {group}"
+msgstr ""
+
+#: crates/gui/src/widgets/bar/lanes/folding.rs
+msgid "Unfold the lane"
+msgstr ""
+
+#: crates/gui/src/widgets/bar/lanes/folding.rs
+msgid "Fold the lane"
+msgstr ""
+
+#: crates/gui/src/widgets/bar/lanes/menus.rs
+#, rust-format
+msgid "Move to {lane}"
+msgstr ""
+
+#: crates/gui/src/widgets/bar/lanes/menus.rs
 msgid "Settings…"
 msgstr ""
 
-#: crates/gui/src/widgets/bar/lanes.rs
+#: crates/gui/src/widgets/bar/lanes/menus.rs
 msgid "Group With…"
 msgstr ""
 
-#: crates/gui/src/widgets/bar/lanes.rs
+#: crates/gui/src/widgets/bar/lanes/menus.rs
 msgid "Move Up"
 msgstr ""
 
-#: crates/gui/src/widgets/bar/lanes.rs
+#: crates/gui/src/widgets/bar/lanes/menus.rs
 msgid "Move Down"
 msgstr ""
 
-#: crates/gui/src/widgets/bar/lanes.rs
+#: crates/gui/src/widgets/bar/lanes/menus.rs
 msgid "Make Always Shown"
 msgstr ""
 
-#: crates/gui/src/widgets/bar/lanes.rs
+#: crates/gui/src/widgets/bar/lanes/menus.rs
 msgid "Move Out of the Group"
 msgstr ""
 
-#: crates/gui/src/widgets/bar/lanes.rs crates/gui/src/widgets/bluetooth/mod.rs
+#: crates/gui/src/widgets/bar/lanes/menus.rs
+#: crates/gui/src/widgets/bluetooth/mod.rs
 #: crates/gui/src/widgets/wallpaper/open.rs
 msgid "Rename"
 msgstr ""
 
-#: crates/gui/src/widgets/bar/lanes.rs
+#: crates/gui/src/widgets/bar/lanes/menus.rs
 msgid "Show the Others Only on Hover"
 msgstr ""
 
-#: crates/gui/src/widgets/bar/lanes.rs
+#: crates/gui/src/widgets/bar/lanes/menus.rs
 msgid "Open Toward the Left"
 msgstr ""
 
-#: crates/gui/src/widgets/bar/lanes.rs
+#: crates/gui/src/widgets/bar/lanes/menus.rs
 msgid "Open Toward the Right"
 msgstr ""
 
-#: crates/gui/src/widgets/bar/lanes.rs
+#: crates/gui/src/widgets/bar/lanes/menus.rs
 msgid "Open on Click Instead"
 msgstr ""
 
-#: crates/gui/src/widgets/bar/lanes.rs
+#: crates/gui/src/widgets/bar/lanes/menus.rs
 msgid "Ungroup"
 msgstr ""
 
-#: crates/gui/src/widgets/bar/lanes.rs
+#: crates/gui/src/widgets/bar/lanes/menus.rs
 #, rust-format
 msgid "Remove the Group and Its Item"
 msgid_plural "Remove the Group and Its {count} Items"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/gui/src/widgets/bar/lanes.rs
-#, rust-format
-msgid "Add to {group}"
+#: crates/gui/src/widgets/bar/lanes/rows.rs
+msgid ""
+"Drag to move it, or onto another item to make one pill of both. Alt+Up and "
+"Alt+Down move it, also into and out of groups. Alt+Left and Alt+Right move "
+"it to the lane beside it. Delete removes it, and Enter opens its settings."
 msgstr ""
 
-#: crates/gui/src/widgets/bar/lanes.rs
+#: crates/gui/src/widgets/bar/lanes/rows.rs
 #, rust-format
-msgid "Group With {item}"
+msgid "{item}, {position} of {count} in {lane}"
 msgstr ""
 
-#: crates/gui/src/widgets/bar/lanes.rs
+#: crates/gui/src/widgets/bar/lanes/rows.rs
 #, rust-format
-msgid "Group renamed {group}"
+msgid "{item}, in group {group}, {position} of {count}"
 msgstr ""
 
-#: crates/gui/src/widgets/bar/lanes.rs
+#: crates/gui/src/widgets/bar/lanes/rows.rs
 #, rust-format
-msgid "Group {group} ungrouped. Its items are in the lane again."
+msgid "Group {group} with {count} items, {position} of {total} in {lane}"
+msgstr ""
+
+#: crates/gui/src/widgets/bar/lanes/rows.rs
+#: crates/gui/src/widgets/bar/preview.rs
+msgid "Always shown"
+msgstr ""
+
+#: crates/gui/src/widgets/bar/lanes/rows.rs
+msgid "Shown on hover"
+msgstr ""
+
+#: crates/gui/src/widgets/bar/lanes/rows.rs
+msgid "Item menu"
+msgstr ""
+
+#: crates/gui/src/widgets/bar/lanes/rows.rs
+#, rust-format
+msgid "Menu of {item}"
+msgstr ""
+
+#: crates/gui/src/widgets/bar/lanes/rows.rs
+msgid "A drawer, where the first item always shows and the others on hover"
+msgstr ""
+
+#: crates/gui/src/widgets/bar/lanes/rows.rs
+msgid "One pill that always shows all its items"
+msgstr ""
+
+#: crates/gui/src/widgets/bar/lanes/rows.rs
+msgid "The group's name. Click to change it."
+msgstr ""
+
+#: crates/gui/src/widgets/bar/lanes/rows.rs
+#, rust-format
+msgid "Name of group {group}"
+msgstr ""
+
+#: crates/gui/src/widgets/bar/lanes/rows.rs
+msgid "Group menu"
+msgstr ""
+
+#: crates/gui/src/widgets/bar/lanes/rows.rs
+#, rust-format
+msgid "Menu of group {group}"
+msgstr ""
+
+#: crates/gui/src/widgets/bar/lanes/rows.rs
+#, rust-format
+msgid "Items of group {group}"
+msgstr ""
+
+#: crates/gui/src/widgets/bar/lanes/rows.rs
+msgid "No items. Drag items here."
+msgstr ""
+
+#: crates/gui/src/widgets/bar/lanes/rows.rs
+msgid "Right and Left, or Minus and Plus, fold and unfold it."
+msgstr ""
+
+#: crates/gui/src/widgets/bar/lanes/rows.rs
+msgid "Left and Right, or Minus and Plus, fold and unfold it."
 msgstr ""
 
 #: crates/gui/src/widgets/bar/mod.rs
@@ -15589,12 +15592,6 @@ msgid ""
 "Install dconf, then log in again."
 msgstr ""
 
-#: crates/gui/src/widgets/message.rs crates/gui/src/widgets/note.rs
-#: crates/gui/src/widgets/problem.rs crates/gui/src/widgets/setting_row.rs
-#: crates/gui/src/window.rs
-msgid "Dismiss"
-msgstr ""
-
 #: crates/gui/src/widgets/message.rs
 msgid "Dismiss the tip"
 msgstr ""
@@ -16489,6 +16486,11 @@ msgstr ""
 msgid "Undo"
 msgstr ""
 
+#: crates/gui/src/widgets/note.rs crates/gui/src/widgets/problem.rs
+#: crates/gui/src/widgets/setting_row.rs crates/gui/src/window.rs
+msgid "Dismiss"
+msgstr ""
+
 #: crates/gui/src/widgets/notifications.rs
 msgid "Imported"
 msgstr ""
@@ -16748,19 +16750,11 @@ msgid "Backup & Restore"
 msgstr ""
 
 #: crates/gui/src/widgets/page_view/backup.rs
-msgid "History"
-msgstr ""
-
-#: crates/gui/src/widgets/page_view/backup.rs
 msgid "Show the history"
 msgstr ""
 
 #: crates/gui/src/widgets/page_view/backup.rs
-msgid "Export or import"
-msgstr ""
-
-#: crates/gui/src/widgets/page_view/backup.rs
-msgid "Your settings as one file"
+msgid "History"
 msgstr ""
 
 #: crates/gui/src/widgets/page_view/backup.rs
@@ -16769,6 +16763,14 @@ msgstr ""
 
 #: crates/gui/src/widgets/page_view/backup.rs
 msgid "Import…"
+msgstr ""
+
+#: crates/gui/src/widgets/page_view/backup.rs
+msgid "Export or import"
+msgstr ""
+
+#: crates/gui/src/widgets/page_view/backup.rs
+msgid "Your settings as one file"
 msgstr ""
 
 #: crates/gui/src/widgets/page_view/backup.rs
@@ -16864,15 +16866,15 @@ msgid "Checkup"
 msgstr ""
 
 #: crates/gui/src/widgets/page_view/checkup.rs
+msgid "Reload…"
+msgstr ""
+
+#: crates/gui/src/widgets/page_view/checkup.rs
 msgid "Reload sway"
 msgstr ""
 
 #: crates/gui/src/widgets/page_view/checkup.rs
 msgid "Reads your config and Sway Things’ files again"
-msgstr ""
-
-#: crates/gui/src/widgets/page_view/checkup.rs
-msgid "Reload…"
 msgstr ""
 
 #: crates/gui/src/widgets/page_view/checkup.rs
@@ -17464,11 +17466,11 @@ msgid "Lock Now to Try"
 msgstr ""
 
 #: crates/gui/src/widgets/power/preview.rs
-msgid "Unlock it with your password"
+msgid "Try the lock screen"
 msgstr ""
 
 #: crates/gui/src/widgets/power/preview.rs
-msgid "Try the lock screen"
+msgid "Unlock it with your password"
 msgstr ""
 
 #: crates/gui/src/widgets/printers/actions.rs
@@ -18071,6 +18073,14 @@ msgid ""
 msgstr ""
 
 #: crates/gui/src/widgets/region/time.rs
+msgid "Set time automatically"
+msgstr ""
+
+#: crates/gui/src/widgets/region/time.rs
+msgid "Date & time"
+msgstr ""
+
+#: crates/gui/src/widgets/region/time.rs
 msgid "The system clock isn't available"
 msgstr ""
 
@@ -18086,14 +18096,6 @@ msgstr ""
 
 #: crates/gui/src/widgets/region/time.rs
 msgid "Change the time zone"
-msgstr ""
-
-#: crates/gui/src/widgets/region/time.rs
-msgid "Set time automatically"
-msgstr ""
-
-#: crates/gui/src/widgets/region/time.rs
-msgid "Date & time"
 msgstr ""
 
 #: crates/gui/src/widgets/region/time.rs
@@ -18966,11 +18968,11 @@ msgid "Input volume"
 msgstr ""
 
 #: crates/gui/src/widgets/sound/mod.rs
-msgid "Like speakers or headphones"
+msgid "Connector"
 msgstr ""
 
 #: crates/gui/src/widgets/sound/mod.rs
-msgid "Connector"
+msgid "Like speakers or headphones"
 msgstr ""
 
 #: crates/gui/src/widgets/sound/mod.rs

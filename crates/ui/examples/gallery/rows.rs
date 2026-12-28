@@ -6,9 +6,12 @@
 use gtk::glib;
 use gtk::prelude::*;
 use sway_things_core::command::Color;
-use sway_things_ui::{Group, Ink, Row, Switch, Toggle, TurnButton};
+use sway_things_ui::badge::{Look, badge};
+use sway_things_ui::glyph::Shape;
+use sway_things_ui::icon_tile::{icon_tile, tile_with};
+use sway_things_ui::{Busy, Glyph, Group, Ink, Row, Switch, Toggle, TurnButton};
 
-use super::item::{add_badge, badge, card, row};
+use super::item::{add_badge, card, in_card, label, row};
 
 /// The buttons beside the title come and go with the switch, and the control stays where it is.
 fn changed() -> gtk::Box {
@@ -81,7 +84,11 @@ fn locked() -> gtk::Box {
     }
     add_badge(
         &item,
-        &badge("changes-prevent-symbolic", "Needs sway 1.11", ""),
+        &badge(
+            "Needs sway 1.11",
+            Some("changes-prevent-symbolic"),
+            Look::Outline,
+        ),
     );
     item
 }
@@ -89,6 +96,41 @@ fn locked() -> gtk::Box {
 /// The row of a setting.
 pub fn settings() -> gtk::Box {
     card(&[changed(), failing(), locked()])
+}
+
+/// The things in a list: devices with their icon in front, a name that is cut off, a badge beside
+/// the name, a state of more than a text, and a name alone.
+pub fn things() -> gtk::Box {
+    let printer = Row::item("Brother HL-L2350DW in the hallway on the second floor");
+    printer.add_lead(&icon_tile(&gtk::Image::from_icon_name("printer-symbolic")));
+    printer.set_badges(&[badge("Default", None, Look::Outline).upcast()]);
+    let state = gtk::Box::new(gtk::Orientation::Horizontal, 6);
+    state.append(&Busy::default());
+    state.append(&label("Printing", "st-dim"));
+    printer.add_line(&state);
+    printer.controls().append(&gtk::Button::with_label("Pause"));
+    let headphones = Row::item("Headphones");
+    headphones.add_lead(&icon_tile(&gtk::Image::from_icon_name(
+        "audio-headphones-symbolic",
+    )));
+    Row::say(headphones.hint(), "Connected, battery 80 %");
+    headphones
+        .controls()
+        .append(&gtk::Button::with_label("Disconnect"));
+    let nameless = Row::item("A name without anything to say about it");
+    nameless.add_lead(&icon_tile(&gtk::Image::from_icon_name(
+        "input-mouse-symbolic",
+    )));
+    nameless
+        .controls()
+        .append(&gtk::Button::with_label("Connect"));
+    let network = Row::item("Library");
+    network.add_lead(&tile_with(&Glyph::new(Shape::Signal, 0.75)));
+    Row::say(network.hint(), "Saved, WPA2");
+    network
+        .controls()
+        .append(&gtk::Button::with_label("Connect"));
+    card(&[printer, headphones, network, nameless].map(|row| in_card(&row)))
 }
 
 /// Rows that unfold others.

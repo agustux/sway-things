@@ -7,37 +7,18 @@
 use gtk::glib;
 use gtk::prelude::*;
 
+use sway_things_ui::Row;
+
 use super::SettingRow;
 use crate::model::Model;
-use crate::style;
 
-/// A row of the page's own that looks like a setting row: a title, a subtitle and `control` on
-/// the right.
-pub fn plain_row(title: &str, subtitle: Option<&str>, control: &impl IsA<gtk::Widget>) -> gtk::Box {
-    let texts = gtk::Box::new(gtk::Orientation::Vertical, 3);
-    texts.set_hexpand(true);
-    texts.set_valign(gtk::Align::Center);
-    let title_label = gtk::Label::new(Some(title));
-    title_label.add_css_class("st-row-title");
-    texts.append(&title_label);
-    if let Some(subtitle) = subtitle {
-        let subtitle_label = gtk::Label::new(Some(subtitle));
-        subtitle_label.add_css_class(style::DIM);
-        texts.append(&subtitle_label);
-    }
-    let mut child = texts.first_child();
-    while let Some(widget) = child {
-        if let Some(label) = widget.downcast_ref::<gtk::Label>() {
-            crate::widgets::text::wrap(label);
-        }
-        child = widget.next_sibling();
-    }
-    let content = gtk::Box::new(gtk::Orientation::Horizontal, 24);
-    content.add_css_class("st-plain-row");
-    content.append(&texts);
+/// A row of the page's own, as that of a setting: a title, a subtitle and `control` at the end.
+pub fn plain_row(title: &str, subtitle: Option<&str>, control: &impl IsA<gtk::Widget>) -> Row {
+    let row = Row::new(title);
+    Row::say(row.hint(), subtitle.unwrap_or_default());
     control.as_ref().set_valign(gtk::Align::Center);
-    content.append(control);
-    content
+    row.controls().append(control);
+    row
 }
 
 /// Calls `refresh` now, whenever the model changes and when `row` is pointed at another device.
