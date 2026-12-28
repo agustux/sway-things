@@ -214,7 +214,8 @@ The rules, in `crates/architecture/src/rules.rs`:
   `Registry::builtin()`): code that reads a setting by name uses the constant of the registry module that defines it, so
   a renamed key can't miss a reader. No string literal outside `core::command` spells out a hook (`sway-things hook`,
   `R4-hook-literals`), one violation per module and hook. Literals in code, attributes and macro bodies count; doc
-  comments and test-only items don't.
+  comments and test-only items don't. No text of `core::doctor` spells out a command to run or a line to write
+  (`R4-copied-commands`): it goes into a snippet of the finding, which the app shows with a copy button.
 - **R5, stand-ins** (`R5-stand-ins`): a module `stand_in` is declared behind
   `#[cfg(any(test, feature = "test-support"))]`, so the normal build never has one and the front ends' tests can use it.
 - **R5, blocking**: a call graph over the functions of the three crates finds which ones block. It starts from the
