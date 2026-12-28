@@ -270,11 +270,12 @@
   `status.rs`, read again every three seconds while shown). `bar::shown_while_it_matters` hides a row while what its
   setting depends on is set otherwise, and `PageView::row_or_cause` leads a link to the row that decides it. The rows of
   the bar program and the item lists are built but not shown (`parts::is_hidden`); their widgets stand for them in deep
-  links (`parts::anchors`). In their place the lanes (`lanes.rs`): three `ListBox`es side by side, the same width each;
-  a row is dragged (`DragSource` with the lane and place, `DropTarget` on the lane, and a `Room` where it lands), moved
-  with Alt and the arrows, or from its ⋯ menu; the focus follows a moved row, a move is announced, and a removal shows a
-  note with _Undo_ (`note.rs`). A folded lane or group hides its list; what is folded is kept with the collapsed
-  sections (`Model::set_collapsed`), and `lanes::Folding` holds what a drag or _Find an Item_ opens for the moment,
+  links (`parts::anchors`). In their place the lanes (`lanes.rs`, and in `lanes/` what they draw, the drag, the menus,
+  the folds, the focus and the changes): three `ListBox`es side by side, the same width each; a row is dragged
+  (`DragSource` with the lane and place, `DropTarget` on the lane, and a `Room` where it lands), moved with Alt and the
+  arrows, or from its ⋯ menu; the focus follows a moved row, a move is announced, and a removal shows a note with _Undo_
+  (`note.rs`). A folded lane or group hides its list; what is folded is kept with the collapsed sections
+  (`Model::set_collapsed`), and `lanes::folding::Folding` holds what a drag or _Find an Item_ opens for the moment,
   which is never stored. _Add Item…_ opens the picker (`picker.rs`: a search, the catalog and the templates by category,
   badges for what is missing). An item's dialog (`dialog.rs`) has basic rows per item that fill in the advanced form: a
   field per option of the catalog, numbers checked against their range, drop-downs with waybar's default first, and the

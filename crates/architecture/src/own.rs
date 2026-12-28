@@ -25,8 +25,8 @@ const ICONS: &[&str] = &["go-down-symbolic", "go-up-symbolic"];
 /// The modules of the GUI that build a part of their own, with what it is.
 pub const OWN_PARTS: &[(&str, &str)] = &[
     (
-        "gui::widgets::bar::lanes",
-        "the lanes of the bar, whose rows and groups are dragged from one to another with `Room`",
+        "gui::widgets::bar::lanes::drag",
+        "the rows and groups of the bar's lanes, which are dragged from one to another with `Room`",
     ),
     (
         "gui::widgets::bar::mimic",
