@@ -242,17 +242,18 @@ The rules, in `crates/architecture/src/rules.rs`:
   logic that moved into the core (`system::Details::for_user`). What the analysis can't see is left to the GUI tests'
   watch of the main context ([GUI](GUI-Tests.md#gui)).
 - **R8, components** (`R8-components`): the GUI builds its messages, wrapping labels and controls only with their
-  components ([UI Components](UI-Components.md)). Outside `widgets::message`, `widgets::text`, `widgets::badge` and
+  components ([UI Components](UI-Components.md)). Outside `widgets::message`, `widgets::text` and
   `widgets::placeholder`, no module makes a label wrap (`set_wrap(true)`, `set_wrap_mode` with a mode that breaks words
   or characters, `set_justify`) or names a sign's icon (`help-about-symbolic`, `dialog-information-symbolic`,
   `dialog-warning-symbolic`, `dialog-error-symbolic`, `dialog-question-symbolic`): it takes `text::wrapped` or a message
   of its kind, so every sign has the color and the place of its kind. Method calls are matched by name and the names in
   their arguments, in code and in macro bodies (`calls.rs`); calls that make something other than a label wrap can be
   allowed by name, each with its reason (`COMPONENT_EXCEPTIONS` in `rules.rs`), and an entry that no longer occurs fails
-  its own test. A control of GTK that a component of `crates/ui` stands in for (`REPLACED`: `gtk::Switch`,
-  `gtk::Spinner`, `gtk::AlertDialog` and others) may not be named, and one that a component has inside (`INSIDE`: the
-  password and the search field) may not be made. The baseline lists those the pages still have. `CONTROL_EXCEPTIONS`
-  allows the drawer of the bar's preview, which opens as Waybar's does.
+  its own test. No module names the class of a part of a component either (`COMPONENT_CLASSES`, such as `st-row-title`),
+  because who does builds the component by hand. A control of GTK that a component of `crates/ui` stands in for
+  (`REPLACED`: `gtk::Switch`, `gtk::Spinner`, `gtk::AlertDialog` and others) may not be named, and one that a component
+  has inside (`INSIDE`: the password and the search field) may not be made. The baseline lists those the pages still
+  have. `CONTROL_EXCEPTIONS` allows the drawer of the bar's preview, which opens as Waybar's does.
 - **R9, motion** (`R9-motion`): only `ui::motion` says how long something moves, so everything moves alike and stops
   together when animations are off. Elsewhere in `ui` and `gui`, `set_transition_duration` takes no number, and a
   stylesheet takes its times from the tokens (`var(--st-move)`). A duration in a constant of its own isn't seen.
