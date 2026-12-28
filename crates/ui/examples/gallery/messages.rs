@@ -19,6 +19,7 @@ use sway_things_ui::{Code, Empty, Field, Message, Switch};
 use super::Stage;
 
 use super::item::{add_message, card, content, label, row, section};
+use super::pickers::gradient;
 
 fn text_of(kind: Kind) -> &'static str {
     match kind {
@@ -192,11 +193,11 @@ fn signs() -> gtk::Box {
     let checked = checked.map(|(marker, text)| step(marker, &[wrapped(text).upcast_ref()], None));
     let alone = gtk::Box::new(gtk::Orientation::Horizontal, 12);
     for kind in Kind::ALL {
-        alone.append(&sign(kind));
+        // As one that was something else before.
+        let sign = sign(Kind::Plain);
+        set_sign(&sign, kind);
+        alone.append(&sign);
     }
-    let changing = sign(Kind::Warning);
-    set_sign(&changing, Kind::Success);
-    alone.append(&changing);
     alone.append(&unknown());
     let both = gtk::Box::new(gtk::Orientation::Vertical, 14);
     both.append(&steps(&checked));
@@ -247,21 +248,21 @@ fn form(all: &mut Vec<Message>) -> gtk::Box {
     card
 }
 
-/// A badge on a picture, with more text than there is room for.
-fn on_picture() -> gtk::Overlay {
-    let picture = gtk::Box::new(gtk::Orientation::Vertical, 0);
-    picture.add_css_class("picture");
-    picture.add_css_class("st-swatch");
-    let overlay = gtk::Overlay::new();
-    overlay.set_child(Some(&picture));
-    let badge = badge(
-        "Mountains and lakes",
-        Some("view-grid-symbolic"),
-        Look::Picture,
-    );
-    badge.set_valign(gtk::Align::Start);
-    overlay.add_overlay(&badge);
-    overlay
+/// Badges on pictures: a short one, and one with more text than there is room for.
+fn on_pictures() -> gtk::Box {
+    let line = gtk::Box::new(gtk::Orientation::Horizontal, 14);
+    for (index, text, icon) in [
+        (1, "Default", None),
+        (3, "Mountains and lakes", Some("view-grid-symbolic")),
+    ] {
+        let overlay = gtk::Overlay::new();
+        overlay.set_child(Some(&gradient(index)));
+        let badge = badge(text, icon, Look::Picture);
+        badge.set_valign(gtk::Align::Start);
+        overlay.add_overlay(&badge);
+        line.append(&overlay);
+    }
+    line
 }
 
 fn badges() -> gtk::Box {
@@ -279,7 +280,6 @@ fn badges() -> gtk::Box {
     ));
     line.append(&badge("Default", None, Look::Outline));
     line.append(&badge("Drop to group", None, Look::Accent));
-    line.append(&on_picture());
     line
 }
 
@@ -371,7 +371,10 @@ pub fn page(stage: &Rc<Stage>) -> gtk::Box {
     content.append(&section("Signs", &[signs().upcast_ref()]));
     content.append(&section("Above the page", &[banners.upcast_ref()]));
     content.append(&section("With a command to copy", &[command.upcast_ref()]));
-    content.append(&section("Badges", &[badges().upcast_ref()]));
+    content.append(&section(
+        "Badges",
+        &[badges().upcast_ref(), on_pictures().upcast_ref()],
+    ));
     content.append(&section(
         "Loading, empty and failed",
         &[empties.upcast_ref()],
