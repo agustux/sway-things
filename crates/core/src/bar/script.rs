@@ -238,10 +238,8 @@ pub fn test(
             .unwrap_or_default()
     };
     let mut stdout = collect(stdout);
-    if first_line {
-        if let Some(end) = stdout.find('\n') {
-            stdout.truncate(end + 1);
-        }
+    if first_line && let Some(end) = stdout.find('\n') {
+        stdout.truncate(end + 1);
     }
     let stderr = collect(stderr);
     let json = json.then(|| fields(&stdout));

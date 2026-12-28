@@ -78,10 +78,10 @@ impl BluetoothPage {
                     Action::Forget => bluez.remove(&device.adapter, &device.path).await,
                     Action::Rename => Ok(()),
                 };
-                if action == Action::Pair {
-                    if let Some(page) = weak.upgrade() {
-                        page.close_dialog_of(&device.path);
-                    }
+                if action == Action::Pair
+                    && let Some(page) = weak.upgrade()
+                {
+                    page.close_dialog_of(&device.path);
                 }
                 // A canceled call fails, or ends before the cancel arrives: its result is dropped,
                 // and a pairing doesn't go on to connect.
@@ -98,10 +98,10 @@ impl BluetoothPage {
                 }
             };
             set_running(&weak, &device.path, None);
-            if let Some(page) = weak.upgrade() {
-                if let Err(error) = result {
-                    page.say_problem(&device.path, action.failure(&device.name, &error));
-                }
+            if let Some(page) = weak.upgrade()
+                && let Err(error) = result
+            {
+                page.say_problem(&device.path, action.failure(&device.name, &error));
             }
             refresh(&weak, &bluez).await;
         });

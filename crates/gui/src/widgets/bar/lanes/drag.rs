@@ -278,10 +278,10 @@ pub(super) fn drop_onto(ctx: &Rc<Ctx>, lane: &Rc<Lane>) {
         lane.rest_on(&ctx, resting.as_deref());
         if let (_, Some((widget, class))) = landed {
             widget.add_css_class(class);
-            if class == "st-drop-combine" {
-                if let Some(hint) = widget.downcast_ref::<gtk::ListBoxRow>().and_then(hint_of) {
-                    hint.set_visible(true);
-                }
+            if class == "st-drop-combine"
+                && let Some(hint) = widget.downcast_ref::<gtk::ListBoxRow>().and_then(hint_of)
+            {
+                hint.set_visible(true);
             }
             marked.borrow_mut().push(widget);
         }

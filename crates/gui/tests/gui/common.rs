@@ -418,10 +418,10 @@ pub(crate) fn strings(items: &[&str]) -> Vec<String> {
 
 /// The first button labeled `label` in `widget`.
 pub(crate) fn button_labeled(widget: &gtk::Widget, label: &str) -> Option<gtk::Button> {
-    if let Some(button) = widget.downcast_ref::<gtk::Button>() {
-        if button.label().as_deref() == Some(label) {
-            return Some(button.clone());
-        }
+    if let Some(button) = widget.downcast_ref::<gtk::Button>()
+        && button.label().as_deref() == Some(label)
+    {
+        return Some(button.clone());
     }
     let mut child = widget.first_child();
     while let Some(current) = child {

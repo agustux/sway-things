@@ -334,14 +334,15 @@ fn thumbnail(preset: &Preset) -> (gtk::Overlay, gtk::Box, gtk::DrawingArea) {
     let fill = holder.downgrade();
     clip.add_tick_callback(move |clip, _| {
         let now = clip.width();
-        if now > 0 && width.replace(now) != now {
-            if let Some(holder) = fill.upgrade() {
-                #[expect(
-                    clippy::cast_possible_truncation,
-                    reason = "a widget's width, far below i32::MAX"
-                )]
-                holder.set_size_request((f64::from(now) / SCALE).round() as i32, -1);
-            }
+        if now > 0
+            && width.replace(now) != now
+            && let Some(holder) = fill.upgrade()
+        {
+            #[expect(
+                clippy::cast_possible_truncation,
+                reason = "a widget's width, far below i32::MAX"
+            )]
+            holder.set_size_request((f64::from(now) / SCALE).round() as i32, -1);
         }
         glib::ControlFlow::Continue
     });

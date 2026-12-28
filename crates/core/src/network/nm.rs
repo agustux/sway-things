@@ -441,14 +441,13 @@ impl NetworkManager {
             .collect();
         for connection in &snapshot.connections {
             // A connection that went meanwhile has no name to take.
-            if let Ok(settings) = self.settings(&connection.path).await {
-                if let Some(name) = settings
+            if let Ok(settings) = self.settings(&connection.path).await
+                && let Some(name) = settings
                     .get("connection")
                     .and_then(|c| c.get("interface-name"))
                     .and_then(|value| <&str>::try_from(value).ok())
-                {
-                    names.push(name.to_owned());
-                }
+            {
+                names.push(name.to_owned());
             }
         }
         Ok(names)
@@ -982,10 +981,10 @@ impl NetworkManager {
         let data = OwnedValue::try_from(Value::from(data)).map_err(|e| failure(e.into()))?;
         vpn.insert("data".to_owned(), data);
         // Update replaces the secrets too: the ones NetworkManager keeps go along.
-        if let Ok(mut secrets) = self.secrets(path, "vpn").await {
-            if let Some(kept) = secrets.get_mut("vpn").and_then(|vpn| vpn.remove("secrets")) {
-                vpn.insert("secrets".to_owned(), kept);
-            }
+        if let Ok(mut secrets) = self.secrets(path, "vpn").await
+            && let Some(kept) = secrets.get_mut("vpn").and_then(|vpn| vpn.remove("secrets"))
+        {
+            vpn.insert("secrets".to_owned(), kept);
         }
         self.call(path, SETTINGS_CONNECTION, "Update", &(settings,))
             .await

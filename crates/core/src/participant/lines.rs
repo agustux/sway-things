@@ -134,19 +134,18 @@ fn output_tail(state: &State, displays: SetUpBy) -> Vec<Line> {
             Source::none(),
         ));
     }
-    if displays == (SetUpBy::Kanshi { start: true }) {
-        if let Ok(text) = crate::command::SwayCmd::new("exec")
+    if displays == (SetUpBy::Kanshi { start: true })
+        && let Ok(text) = crate::command::SwayCmd::new("exec")
             .keyword("kanshi")
             .render(Target::Config)
-        {
-            lines.push(Line::plain(text, Source::none()));
-        }
+    {
+        lines.push(Line::plain(text, Source::none()));
     }
     // The picture of another display doesn't take the focus when it starts.
-    if displays.is_kanshi() {
-        if let Ok(text) = crate::outputs::mirror::no_focus_command().render(Target::Config) {
-            lines.push(Line::plain(text, Source::none()));
-        }
+    if displays.is_kanshi()
+        && let Ok(text) = crate::outputs::mirror::no_focus_command().render(Target::Config)
+    {
+        lines.push(Line::plain(text, Source::none()));
     }
     // With kanshi, the hook also has kanshi apply its profile again and places the
     // workspaces after every reload, whatever is stored.

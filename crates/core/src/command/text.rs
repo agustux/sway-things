@@ -62,12 +62,12 @@ impl SwayText {
         let mut out = String::with_capacity(self.0.len() + 2);
         out.push(open);
         for character in self.0.chars() {
-            if let Some(quote) = quote_for(character) {
-                if quote != open {
-                    out.push(open);
-                    out.push(quote);
-                    open = quote;
-                }
+            if let Some(quote) = quote_for(character)
+                && quote != open
+            {
+                out.push(open);
+                out.push(quote);
+                open = quote;
             }
             push_escaped_dollar(&mut out, character);
         }

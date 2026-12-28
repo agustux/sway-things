@@ -254,10 +254,10 @@ pub fn open(ctx: &Rc<Ctx>, anchor: &gtk::Widget) {
     if installed {
         let shown = version.downgrade();
         glib::spawn_future_local(async move {
-            if let Ok(Some(found)) = gio::spawn_blocking(process::version).await {
-                if let Some(label) = shown.upgrade() {
-                    label.set_text(&trf(INSTALLED, &[("version", &found)]));
-                }
+            if let Ok(Some(found)) = gio::spawn_blocking(process::version).await
+                && let Some(label) = shown.upgrade()
+            {
+                label.set_text(&trf(INSTALLED, &[("version", &found)]));
             }
         });
     }

@@ -40,11 +40,11 @@ impl Displays {
             Some(Err(error)),
             Command::Set { key, device, .. } | Command::Reset { key, device, .. },
         ) = (&listed, command)
+            && device.is_some()
+            && is_for_displays(Some(key))
         {
-            if device.is_some() && is_for_displays(Some(key)) {
-                io.error(error.text().translated());
-                return Err(Exit::Failure);
-            }
+            io.error(error.text().translated());
+            return Err(Exit::Failure);
         }
         Ok(Self {
             outputs: listed.and_then(Result::ok),

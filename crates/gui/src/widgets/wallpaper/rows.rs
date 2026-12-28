@@ -218,11 +218,11 @@ pub(super) fn takes_files(
             let ours = gio::spawn_blocking(move || {
                 paths.into_iter().filter(is_ours).collect::<Vec<PathBuf>>()
             });
-            if let (Ok(ours), Some(ui)) = (ours.await, weak.upgrade()) {
-                if !ours.is_empty() {
-                    ui.acts_on(&name);
-                    ui.add_to(&name, &ours);
-                }
+            if let (Ok(ours), Some(ui)) = (ours.await, weak.upgrade())
+                && !ours.is_empty()
+            {
+                ui.acts_on(&name);
+                ui.add_to(&name, &ours);
             }
         });
         true

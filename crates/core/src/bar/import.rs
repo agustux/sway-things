@@ -182,18 +182,18 @@ pub fn read(found: &Found, files: &dyn Files) -> Result<Imported, ImportError> {
     };
     let bar = reader.load(&found.config, 0)?;
     let mut imported = settings(bar, &mut reader.notes);
-    if let Some(style) = &found.style {
-        if let Some(text) = style.to_str() {
-            imported
-                .values
-                .push((keys::EXTRA_CSS, Value::Text(text.to_owned())));
-            imported
-                .values
-                .push((keys::THEME, Value::Choice("plain".to_owned())));
-            imported
-                .values
-                .push((keys::EXTRA_CSS_ON, Value::Bool(true)));
-        }
+    if let Some(style) = &found.style
+        && let Some(text) = style.to_str()
+    {
+        imported
+            .values
+            .push((keys::EXTRA_CSS, Value::Text(text.to_owned())));
+        imported
+            .values
+            .push((keys::THEME, Value::Choice("plain".to_owned())));
+        imported
+            .values
+            .push((keys::EXTRA_CSS_ON, Value::Bool(true)));
     }
     imported.read = reader.read;
     imported.notes.append(&mut reader.notes);

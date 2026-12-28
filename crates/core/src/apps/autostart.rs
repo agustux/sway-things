@@ -461,10 +461,9 @@ fn starts(entry: &DesktopEntry, path: &Path, dirs: &Dirs) -> Starts {
     if let Some(program) = entry
         .string("TryExec")
         .filter(|program| !program.is_empty())
+        && dirs.find_program(&program).is_none()
     {
-        if dirs.find_program(&program).is_none() {
-            return Starts::NotInstalled(program);
-        }
+        return Starts::NotInstalled(program);
     }
     match entry.command(path, &dirs.languages) {
         Ok(args)

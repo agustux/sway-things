@@ -572,10 +572,10 @@ fn relevant(message: &Message, upower_system: &[String]) -> bool {
     if header.member().map(zbus::names::MemberName::as_str) != Some("PropertiesChanged") {
         return true;
     }
-    if let Some(path) = header.path() {
-        if !relevant_path(path.as_str(), upower_system) {
-            return false;
-        }
+    if let Some(path) = header.path()
+        && !relevant_path(path.as_str(), upower_system)
+    {
+        return false;
     }
     let Ok((interface, changed, invalidated)) = message
         .body()

@@ -351,14 +351,13 @@ fn data() -> Vec<String> {
         .iter()
         .filter(|setting| setting.page() == Page::ScreenshotsClipboard)
     {
-        if let Kind::Text { default } = setting.kind() {
-            if let Some(words) = default
+        if let Kind::Text { default } = setting.kind()
+            && let Some(words) = default
                 .split('%')
                 .next()
                 .filter(|words| !words.trim().is_empty())
-            {
-                data.push(words.trim().to_owned());
-            }
+        {
+            data.push(words.trim().to_owned());
         }
     }
     // The apps and autostart entries of this machine, which Apps & Autostart names: names, IDs,
@@ -524,11 +523,11 @@ fn collect(widget: &gtk::Widget, texts: &mut Vec<String>) {
     if widget.find_property("placeholder-text").is_some() {
         push(widget.property::<Option<glib::GString>>("placeholder-text"));
     }
-    if let Some(dropdown) = widget.downcast_ref::<gtk::DropDown>() {
-        if let Some(list) = dropdown.model().and_downcast::<gtk::StringList>() {
-            for index in 0..list.n_items() {
-                push(list.string(index));
-            }
+    if let Some(dropdown) = widget.downcast_ref::<gtk::DropDown>()
+        && let Some(list) = dropdown.model().and_downcast::<gtk::StringList>()
+    {
+        for index in 0..list.n_items() {
+            push(list.string(index));
         }
     }
     let mut child = widget.first_child();

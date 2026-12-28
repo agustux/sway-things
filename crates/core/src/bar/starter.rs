@@ -318,10 +318,9 @@ fn command_starts(words: &[String], depth: usize) -> Start {
             if let Some(at) = arguments
                 .iter()
                 .position(|arg| arg == "-c" || arg.ends_with('c') && arg.starts_with('-'))
+                && let Some(script) = arguments.get(at + 1)
             {
-                if let Some(script) = arguments.get(at + 1) {
-                    return starts(script, depth + 1);
-                }
+                return starts(script, depth + 1);
             }
         }
         "uwsm" => {
@@ -406,10 +405,10 @@ pub(crate) fn names_config(text: &str, path: &Path) -> bool {
                 if iter.next().is_some_and(|next| is_ours(next)) {
                     return true;
                 }
-            } else if let Some(rest) = word.strip_prefix("--config=") {
-                if is_ours(rest) {
-                    return true;
-                }
+            } else if let Some(rest) = word.strip_prefix("--config=")
+                && is_ours(rest)
+            {
+                return true;
             }
         }
     }

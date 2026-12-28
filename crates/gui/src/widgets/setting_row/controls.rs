@@ -175,10 +175,10 @@ pub(super) fn show_value(control: &Control, setting: &Setting, value: &Value) {
             show_number(control, *number);
         }
         (Control::Choice { dropdown, ids }, Value::Choice(id)) => {
-            if let Some(index) = ids.iter().position(|known| known == id) {
-                if let Ok(index) = u32::try_from(index) {
-                    dropdown.set_selected(index);
-                }
+            if let Some(index) = ids.iter().position(|known| known == id)
+                && let Ok(index) = u32::try_from(index)
+            {
+                dropdown.set_selected(index);
             }
         }
         (Control::Color(pick), Value::Color(color)) => pick.show(*color),

@@ -148,12 +148,11 @@ fn key_file_value<'a>(text: &'a str, group: &str, key: &str) -> Option<&'a str> 
             .and_then(|rest| rest.strip_suffix(']'))
         {
             current = name;
-        } else if current == group {
-            if let Some((found, rest)) = line.split_once('=') {
-                if found.trim() == key {
-                    value = Some(rest.trim());
-                }
-            }
+        } else if current == group
+            && let Some((found, rest)) = line.split_once('=')
+            && found.trim() == key
+        {
+            value = Some(rest.trim());
         }
     }
     value
@@ -311,14 +310,14 @@ pub fn preferred(text: &str) -> HashMap<String, Vec<String>> {
             .and_then(|rest| rest.strip_suffix(']'))
         {
             current = name;
-        } else if current == "preferred" {
-            if let Some((key, value)) = line.split_once('=') {
-                let key = key.trim();
-                let key = key
-                    .strip_prefix("org.freedesktop.impl.portal.")
-                    .unwrap_or(key);
-                choices.insert(key.to_owned(), list(value));
-            }
+        } else if current == "preferred"
+            && let Some((key, value)) = line.split_once('=')
+        {
+            let key = key.trim();
+            let key = key
+                .strip_prefix("org.freedesktop.impl.portal.")
+                .unwrap_or(key);
+            choices.insert(key.to_owned(), list(value));
         }
     }
     choices

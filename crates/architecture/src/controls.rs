@@ -112,11 +112,11 @@ impl<'ast> Visit<'ast> for Collector {
 
     fn visit_path(&mut self, path: &'ast syn::Path) {
         let mut segments = path.segments.iter();
-        if segments.next().is_some_and(|first| first.ident == "gtk") {
-            if let Some(name) = segments.next() {
-                let made = segments.next().is_some();
-                self.add(&name.ident, made);
-            }
+        if segments.next().is_some_and(|first| first.ident == "gtk")
+            && let Some(name) = segments.next()
+        {
+            let made = segments.next().is_some();
+            self.add(&name.ident, made);
         }
         visit::visit_path(self, path);
     }

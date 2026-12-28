@@ -385,16 +385,15 @@ impl Cups {
         // CUPS 2.4.10 (Debian 13) keeps the queue of a printer it couldn't add, which would print
         // nowhere; 2.4.20 removes it itself. The name was free before, so the queue is this
         // add's own.
-        if let Err(Error::Failed(_)) = &added {
-            if let Ok(snapshot) = self.snapshot().await {
-                if snapshot.printer(&name).is_some() {
-                    #[allow(
-                        clippy::let_underscore_must_use,
-                        reason = "the add's own error counts; a queue that stays is listed and can be removed by hand"
-                    )]
-                    let _ = self.remove(&name).await;
-                }
-            }
+        if let Err(Error::Failed(_)) = &added
+            && let Ok(snapshot) = self.snapshot().await
+            && snapshot.printer(&name).is_some()
+        {
+            #[allow(
+                clippy::let_underscore_must_use,
+                reason = "the add's own error counts; a queue that stays is listed and can be removed by hand"
+            )]
+            let _ = self.remove(&name).await;
         }
         added.map(|()| name)
     }

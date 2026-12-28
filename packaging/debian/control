@@ -9,7 +9,7 @@ Priority: optional
 Maintainer: Sway Things Maintainers <packaging@sway-things.org>
 Build-Depends:
  appstream,
- cargo,
+ cargo (>= 1.89),
  debhelper-compat (= 13),
  desktop-file-utils,
  gettext,
@@ -17,7 +17,7 @@ Build-Depends:
  libgtk4-layer-shell-dev,
  libpulse-dev,
  pkgconf,
- rustc (>= 1.85),
+ rustc (>= 1.89),
 Rules-Requires-Root: no
 Standards-Version: 4.7.2
 Homepage: https://sway-things.org

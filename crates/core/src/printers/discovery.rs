@@ -239,11 +239,11 @@ impl Discovery {
     /// The next service resolved or signal of Avahi.
     fn poll_event(&mut self, cx: &mut Context<'_>) -> Poll<Event> {
         for i in 0..self.resolving.len() {
-            if let Some(resolving) = self.resolving.get_mut(i) {
-                if let Poll::Ready((key, resolved)) = resolving.as_mut().poll(cx) {
-                    drop(self.resolving.swap_remove(i));
-                    return Poll::Ready(Event::Resolved(key, resolved));
-                }
+            if let Some(resolving) = self.resolving.get_mut(i)
+                && let Poll::Ready((key, resolved)) = resolving.as_mut().poll(cx)
+            {
+                drop(self.resolving.swap_remove(i));
+                return Poll::Ready(Event::Resolved(key, resolved));
             }
         }
         loop {
@@ -291,14 +291,14 @@ impl Discovery {
         if let Some((announcements, _)) = self.announced.get_mut(&name) {
             announcements.insert(announcement);
             // The secure address wins.
-            if let Some(found) = self.found.get_mut(&name) {
-                if is_secure(&kind) && !found.secure {
-                    if let Some(uri) = service_uri(&name, &kind, &domain) {
-                        found.secure = true;
-                        found.uri = uri;
-                        self.pending.push_back(Discovered::Added(found.clone()));
-                    }
-                }
+            if let Some(found) = self.found.get_mut(&name)
+                && is_secure(&kind)
+                && !found.secure
+                && let Some(uri) = service_uri(&name, &kind, &domain)
+            {
+                found.secure = true;
+                found.uri = uri;
+                self.pending.push_back(Discovered::Added(found.clone()));
             }
             return;
         }

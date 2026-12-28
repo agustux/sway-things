@@ -246,12 +246,11 @@ pub fn prepare(state: &State) -> io::Result<()> {
             continue;
         }
         let turns = Collection::pictures(&shown.collection, home.as_deref());
-        if let Some(picture) = choose(&all, &turns, None, shown.collection.order, random()) {
-            if let Err(error) = point(&link, picture) {
-                if result.is_ok() {
-                    result = Err(error);
-                }
-            }
+        if let Some(picture) = choose(&all, &turns, None, shown.collection.order, random())
+            && let Err(error) = point(&link, picture)
+            && result.is_ok()
+        {
+            result = Err(error);
         }
     }
     result
@@ -508,10 +507,10 @@ pub(crate) async fn login(
             continue;
         }
         // Timers are transient: none runs yet at login, and not every collection needs one.
-        if let Some(program) = program.filter(|_| shown.collection.change.has_timer()) {
-            if let Err(error) = schedule(output, shown.collection.change, program).await {
-                failed.push(error);
-            }
+        if let Some(program) = program.filter(|_| shown.collection.change.has_timer())
+            && let Err(error) = schedule(output, shown.collection.change, program).await
+        {
+            failed.push(error);
         }
     }
     failed
@@ -702,10 +701,10 @@ pub async fn reschedule(timers: &[Timer], program: &Path) -> Result<(), CycleErr
     stop_timers(&format!("{UNIT}*.timer")).await;
     let mut result = Ok(());
     for timer in timers {
-        if let Err(error) = schedule(timer.output.as_deref(), timer.change, program).await {
-            if result.is_ok() {
-                result = Err(error);
-            }
+        if let Err(error) = schedule(timer.output.as_deref(), timer.change, program).await
+            && result.is_ok()
+        {
+            result = Err(error);
         }
     }
     result

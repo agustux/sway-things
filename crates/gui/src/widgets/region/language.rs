@@ -605,10 +605,10 @@ fn open_system_dialog(
             let language = value(&languages, &language);
             let formats = value(&formats_choices, &formats);
             let formats = (!formats.is_empty()).then_some(formats.as_str());
-            if let Some(variables) = SystemLocale::wanted(&language, formats) {
-                if let Some(done) = picked.borrow_mut().take() {
-                    done(variables);
-                }
+            if let Some(variables) = SystemLocale::wanted(&language, formats)
+                && let Some(done) = picked.borrow_mut().take()
+            {
+                done(variables);
             }
             window.close();
         }

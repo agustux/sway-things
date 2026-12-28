@@ -379,7 +379,7 @@ fn note_for(model: &Model, shown: &Shown) -> Option<gtk::Widget> {
 
 /// `seconds` in minutes where they are whole minutes, else in seconds.
 fn time(seconds: u64) -> String {
-    if seconds % 60 == 0 {
+    if seconds.is_multiple_of(60) {
         // TRANSLATORS: A time without input, such as "5 min".
         trf(msg!("{minutes} min"), &[("minutes", &(seconds / 60))])
     } else {

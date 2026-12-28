@@ -323,10 +323,10 @@ pub(crate) async fn start(
         }
         None => None,
     };
-    if profiles.path().exists() {
-        if let Ok(fresh) = Profiles::load(profiles.path()) {
-            *profiles = fresh;
-        }
+    if profiles.path().exists()
+        && let Ok(fresh) = Profiles::load(profiles.path())
+    {
+        *profiles = fresh;
     }
     // Noted also when a command failed: the workspaces that did move find their way back.
     let gathered = gather_workspaces(client, programs, profiles).await;
@@ -364,10 +364,10 @@ pub(crate) async fn apply_keeping_focus(
         .map(|open| open.name);
     let windows = pictures_shown(&client.tree().await?);
     let started = apply_unblocked(programs, profiles, outputs).await;
-    if started > 0 {
-        if let Some(focused) = focused {
-            keep_focus(client, &focused, windows + started).await?;
-        }
+    if started > 0
+        && let Some(focused) = focused
+    {
+        keep_focus(client, &focused, windows + started).await?;
     }
     Ok(started)
 }
@@ -402,13 +402,13 @@ async fn keep_focus(
             continue;
         };
         if now.name == workspace_name(&now.output) {
-            if open.iter().any(|open| open.name == focused) {
-                if let Ok(name) = SwayText::new(focused) {
-                    let back = SwayCmd::new("workspace")
-                        .keyword("--no-auto-back-and-forth")
-                        .text(name);
-                    client.run(&back).await?;
-                }
+            if open.iter().any(|open| open.name == focused)
+                && let Ok(name) = SwayText::new(focused)
+            {
+                let back = SwayCmd::new("workspace")
+                    .keyword("--no-auto-back-and-forth")
+                    .text(name);
+                client.run(&back).await?;
             }
             return Ok(());
         }
@@ -595,14 +595,14 @@ fn set_apart(
     }
     // Not onto the display of a picture: the workspace that had the focus may be one of those
     // that just left it.
-    if let Some(focused) = open.iter().find(|open| open.focused) {
-        if apart.iter().any(|display| display.fresh) {
-            commands.push(
-                SwayCmd::new("workspace")
-                    .keyword("--no-auto-back-and-forth")
-                    .text(SwayText::new(&focused.name)?),
-            );
-        }
+    if let Some(focused) = open.iter().find(|open| open.focused)
+        && apart.iter().any(|display| display.fresh)
+    {
+        commands.push(
+            SwayCmd::new("workspace")
+                .keyword("--no-auto-back-and-forth")
+                .text(SwayText::new(&focused.name)?),
+        );
     }
     Ok(commands)
 }
@@ -626,15 +626,15 @@ pub(crate) async fn give_back_workspaces(
 ) -> Result<usize, crate::ipc::IpcError> {
     let outputs = Outputs::new(&client.outputs().await?);
     // Back where it stood among the others.
-    if let Some(((x, y), output)) = place.zip(outputs.find(target)) {
-        if let Ok(name) = SwayText::new(output.name()) {
-            let back = SwayCmd::new("output")
-                .text(name)
-                .keyword("pos")
-                .int(i64::from(x))
-                .int(i64::from(y));
-            client.run(&back).await?;
-        }
+    if let Some(((x, y), output)) = place.zip(outputs.find(target))
+        && let Ok(name) = SwayText::new(output.name())
+    {
+        let back = SwayCmd::new("output")
+            .text(name)
+            .keyword("pos")
+            .int(i64::from(x))
+            .int(i64::from(y));
+        client.run(&back).await?;
     }
     if names.is_empty() {
         return Ok(0);

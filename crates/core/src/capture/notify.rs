@@ -222,10 +222,10 @@ impl Notifier {
                     return None;
                 };
                 if action {
-                    if let Ok((of, key)) = message.body().deserialize::<(u32, String)>() {
-                        if of == id {
-                            return Some(key);
-                        }
+                    if let Ok((of, key)) = message.body().deserialize::<(u32, String)>()
+                        && of == id
+                    {
+                        return Some(key);
                     }
                 } else if message
                     .body()

@@ -264,10 +264,10 @@ fn our_line(
     });
     // The line of Sway Things' file with the name is the setting's then, not this one.
     let at = listing.ours(name).filter(|_| instead.is_none());
-    if let Some(expanded) = at.and_then(|at| listing.expanded.get(at)) {
-        if *expanded != syntax::unquote(value) || value.contains('$') {
-            below.push(trf(EXPANDS_TO, &[("value", expanded)]));
-        }
+    if let Some(expanded) = at.and_then(|at| listing.expanded.get(at))
+        && (*expanded != syntax::unquote(value) || value.contains('$'))
+    {
+        below.push(trf(EXPANDS_TO, &[("value", expanded)]));
     }
     let mut problems = Vec::new();
     if let Some((setting, page)) = instead {

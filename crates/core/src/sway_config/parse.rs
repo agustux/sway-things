@@ -520,10 +520,10 @@ impl Parser<'_> {
                 );
             } else if depth >= MAX_INCLUDE_DEPTH {
                 self.diagnose(file, line, DiagnosticKind::TooDeep);
-            } else if self.load(&real, depth + 1) {
-                if let Some(include) = self.config.includes.get_mut(index) {
-                    include.loaded.push(real);
-                }
+            } else if self.load(&real, depth + 1)
+                && let Some(include) = self.config.includes.get_mut(index)
+            {
+                include.loaded.push(real);
             }
         }
     }

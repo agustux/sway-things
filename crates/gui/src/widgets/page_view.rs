@@ -490,10 +490,10 @@ impl PageView {
                 #[weak]
                 row,
                 move || {
-                    if let Some(control) = row.controls().first() {
-                        if !control.grab_focus() {
-                            control.child_focus(gtk::DirectionType::TabForward);
-                        }
+                    if let Some(control) = row.controls().first()
+                        && !control.grab_focus()
+                    {
+                        control.child_focus(gtk::DirectionType::TabForward);
                     }
                 }
             ),

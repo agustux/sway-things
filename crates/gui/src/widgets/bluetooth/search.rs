@@ -135,13 +135,13 @@ impl BluetoothPage {
         imp.discovery.replace(Some(path.clone()));
         let weak = self.downgrade();
         glib::spawn_future_local(async move {
-            if let Err(error) = bluez.start_discovery(&path).await {
-                if let Some(page) = weak.upgrade() {
-                    page.show_error(&trf(
-                        msg!("Couldn't look for devices: {error}"),
-                        &[("error", &error.text().translated())],
-                    ));
-                }
+            if let Err(error) = bluez.start_discovery(&path).await
+                && let Some(page) = weak.upgrade()
+            {
+                page.show_error(&trf(
+                    msg!("Couldn't look for devices: {error}"),
+                    &[("error", &error.text().translated())],
+                ));
             }
         });
     }

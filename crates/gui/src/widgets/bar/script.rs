@@ -162,10 +162,10 @@ pub fn basic(content: &gtk::Box, form: &Rc<Form>) {
         let window = button.root().and_downcast::<gtk::Window>();
         let chosen = chosen.clone();
         dialog.open(window.as_ref(), gio::Cancellable::NONE, move |file| {
-            if let (Ok(file), Some(program)) = (file, chosen.upgrade()) {
-                if let Some(path) = file.path() {
-                    program.set_text(&path.display().to_string());
-                }
+            if let (Ok(file), Some(program)) = (file, chosen.upgrade())
+                && let Some(path) = file.path()
+            {
+                program.set_text(&path.display().to_string());
             }
         });
     });
@@ -433,10 +433,10 @@ fn report(ran: Result<TestRun, TestError>, interval: Option<u64>, lines: bool) -
         None if lines && !run.timed_out => trf(FIRST_LINE, &[("time", &took)]),
         None => trf(ENDED, &[("time", &took)]),
     });
-    if let Some(interval) = interval {
-        if run.took > Duration::from_secs(interval) {
-            parts.push(trf(SLOW, &[("time", &took), ("interval", &interval)]));
-        }
+    if let Some(interval) = interval
+        && run.took > Duration::from_secs(interval)
+    {
+        parts.push(trf(SLOW, &[("time", &took), ("interval", &interval)]));
     }
     let printed: Vec<&str> = run.stdout.lines().take(20).collect();
     if printed.is_empty() {

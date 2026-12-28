@@ -258,10 +258,10 @@ pub fn bars(config: &SwayConfig, generated: &Path) -> Vec<Bar> {
         if name.eq_ignore_ascii_case("swaybar_command") {
             bars[at].program = args.join(" ");
             bars[at].program_ours = ours;
-        } else if name.eq_ignore_ascii_case("id") {
-            if let Some(id) = args.first() {
-                bars[at].id.clone_from(id);
-            }
+        } else if name.eq_ignore_ascii_case("id")
+            && let Some(id) = args.first()
+        {
+            bars[at].id.clone_from(id);
         }
     }
     bars
@@ -374,10 +374,10 @@ pub fn become_bar(id: &str, mut say: impl FnMut(&Text)) -> Became {
     // waybar's output goes to a log of ours, so the page can say what went wrong.
     let log = log_path().and_then(|path| std::fs::File::create(path).ok());
     let with_log = |command: &mut std::process::Command| {
-        if let Some(log) = &log {
-            if let (Ok(out), Ok(errors)) = (log.try_clone(), log.try_clone()) {
-                command.stdout(out).stderr(errors);
-            }
+        if let Some(log) = &log
+            && let (Ok(out), Ok(errors)) = (log.try_clone(), log.try_clone())
+        {
+            command.stdout(out).stderr(errors);
         }
     };
     let mut waybar = std::process::Command::new("waybar");

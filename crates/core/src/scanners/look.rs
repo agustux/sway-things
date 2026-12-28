@@ -163,13 +163,13 @@ impl Look {
         let mut denied = Vec::new();
         for device in devices.iter().filter(|device| matched.contains(&device.id)) {
             usb_scanners.push(device.name.clone());
-            if let Some(node) = &device.node {
-                if !accessible(node) {
-                    denied.push(Denied {
-                        name: device.name.clone(),
-                        group: group_of(root, node),
-                    });
-                }
+            if let Some(node) = &device.node
+                && !accessible(node)
+            {
+                denied.push(Denied {
+                    name: device.name.clone(),
+                    group: group_of(root, node),
+                });
             }
         }
         Self {

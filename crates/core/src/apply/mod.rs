@@ -1337,13 +1337,13 @@ impl<V: Validate> Applier<V> {
                 .apply_live(setting, changed.device.as_deref(), None, &BTreeMap::new())
                 .await;
             // A risky value from disk isn't offered for a reload: that would skip the safety net.
-            if let Ok(effect) = &effect {
-                if setting.apply() != Apply::Risky {
-                    for member in registry.group(setting) {
-                        let device = changed.device.as_deref();
-                        let was = before.get(member.key(), device).cloned();
-                        self.note(member, device, effect, was);
-                    }
+            if let Ok(effect) = &effect
+                && setting.apply() != Apply::Risky
+            {
+                for member in registry.group(setting) {
+                    let device = changed.device.as_deref();
+                    let was = before.get(member.key(), device).cloned();
+                    self.note(member, device, effect, was);
                 }
             }
             if changed.device.is_none() {

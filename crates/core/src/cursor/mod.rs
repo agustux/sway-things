@@ -199,15 +199,14 @@ fn index_name(files: &impl Files, dir: &Path) -> Option<String> {
     for line in text.lines().map(str::trim) {
         if line.starts_with('[') {
             in_group = line == "[Icon Theme]";
-        } else if in_group {
-            if let Some(name) = line
+        } else if in_group
+            && let Some(name) = line
                 .strip_prefix("Name")
                 .and_then(|rest| rest.trim_start().strip_prefix('='))
-            {
-                let name = name.trim();
-                if !name.is_empty() && !name.chars().any(char::is_control) {
-                    return Some(name.to_owned());
-                }
+        {
+            let name = name.trim();
+            if !name.is_empty() && !name.chars().any(char::is_control) {
+                return Some(name.to_owned());
             }
         }
     }

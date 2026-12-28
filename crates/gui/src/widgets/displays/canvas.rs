@@ -837,15 +837,16 @@ impl Canvas {
     /// Where `tile` is shown: where it is dragged, where it was dropped, or where sway has it.
     fn shown_rect(&self, tile: &Tile) -> Rect {
         let imp = self.imp();
-        if let Some(drag) = imp.drag.borrow().as_ref() {
-            if drag.identifier == tile.identifier && drag.moving {
-                return drag.rect;
-            }
+        if let Some(drag) = imp.drag.borrow().as_ref()
+            && drag.identifier == tile.identifier
+            && drag.moving
+        {
+            return drag.rect;
         }
-        if let Some((dropped, _)) = imp.dropped.borrow().as_ref() {
-            if let Some((_, rect)) = dropped.iter().find(|(id, _)| *id == tile.identifier) {
-                return *rect;
-            }
+        if let Some((dropped, _)) = imp.dropped.borrow().as_ref()
+            && let Some((_, rect)) = dropped.iter().find(|(id, _)| *id == tile.identifier)
+        {
+            return *rect;
         }
         tile.rect
     }
@@ -855,10 +856,10 @@ impl Canvas {
     /// in between. Only the drawing: the layout is what sway reports.
     fn drawn_rect(&self, tile: &Tile) -> Rect {
         // Making room for a tile dragged over a slot.
-        if let Some(drag) = self.imp().drag.borrow().as_ref() {
-            if let Some((_, rect)) = drag.room.iter().find(|(id, _)| *id == tile.identifier) {
-                return *rect;
-            }
+        if let Some(drag) = self.imp().drag.borrow().as_ref()
+            && let Some((_, rect)) = drag.room.iter().find(|(id, _)| *id == tile.identifier)
+        {
+            return *rect;
         }
         let shown = self.shown_rect(tile);
         let scaled = self.imp().scaled.borrow();

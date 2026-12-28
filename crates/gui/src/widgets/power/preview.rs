@@ -258,10 +258,11 @@ fn blurred_for(
     picture: &gdk_pixbuf::Pixbuf,
     strength: u32,
 ) -> gdk_pixbuf::Pixbuf {
-    if let Some((kept_strength, source, blurred)) = kept.borrow().as_ref() {
-        if *kept_strength == strength && source == picture {
-            return blurred.clone();
-        }
+    if let Some((kept_strength, source, blurred)) = kept.borrow().as_ref()
+        && *kept_strength == strength
+        && source == picture
+    {
+        return blurred.clone();
     }
     let Some(blurred) = blur(picture, strength) else {
         return picture.clone();

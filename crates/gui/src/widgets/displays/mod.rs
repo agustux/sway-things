@@ -716,10 +716,10 @@ impl RefreshRates {
             let value = usize::try_from(dropdown.selected())
                 .ok()
                 .and_then(|index| values.borrow().get(index).cloned());
-            if let (Some(row), Some(value)) = (weak_row.upgrade(), value) {
-                if row.value() != Some(Value::Text(value.clone())) {
-                    row.change(Value::Text(value));
-                }
+            if let (Some(row), Some(value)) = (weak_row.upgrade(), value)
+                && row.value() != Some(Value::Text(value.clone()))
+            {
+                row.change(Value::Text(value));
             }
         });
         row.add_control(&rates.dropdown);

@@ -279,10 +279,10 @@ pub fn move_item(
         Place::Member(lane, group, _) => Some(lists.get(lane)?.get(group)?.clone()),
         Place::Lane(..) => None,
     };
-    if let Some(group) = &target_group {
-        if *group == name || contains(modules, &name, group, 0) {
-            return None;
-        }
+    if let Some(group) = &target_group
+        && (*group == name || contains(modules, &name, group, 0))
+    {
+        return None;
     }
     // Take it out.
     match from {
@@ -300,10 +300,11 @@ pub fn move_item(
     match to {
         Place::Lane(lane, index) => {
             let mut index = index;
-            if let Place::Lane(from_lane, from_index) = from {
-                if from_lane == lane && from_index < index {
-                    index -= 1;
-                }
+            if let Place::Lane(from_lane, from_index) = from
+                && from_lane == lane
+                && from_index < index
+            {
+                index -= 1;
             }
             let list = lists.get_mut(lane)?;
             let index = index.min(list.len());

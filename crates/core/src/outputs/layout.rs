@@ -317,10 +317,10 @@ pub fn slot_at(moving: Rect, others: &[Rect], current: Option<Slot>) -> Option<S
                     after,
                     stacked,
                 };
-                if let Some(distance) = reach(slot, 2) {
-                    if best.is_none_or(|(nearest, _)| distance < nearest) {
-                        best = Some((distance, slot));
-                    }
+                if let Some(distance) = reach(slot, 2)
+                    && best.is_none_or(|(nearest, _)| distance < nearest)
+                {
+                    best = Some((distance, slot));
                 }
             }
         }
@@ -449,11 +449,11 @@ fn insert_side_by_side(
             return Some((placed, moved));
         }
         // From another row: its own gap closes after room is made.
-        if !in_row(&origin) {
-            if let Some(closed) = close_gap(&with(placed, &moved), origin) {
-                let (placed, moved) = closed.split_last()?;
-                return Some((*placed, moved.to_vec()));
-            }
+        if !in_row(&origin)
+            && let Some(closed) = close_gap(&with(placed, &moved), origin)
+        {
+            let (placed, moved) = closed.split_last()?;
+            return Some((*placed, moved.to_vec()));
         }
     }
     None
@@ -568,11 +568,9 @@ fn with_stacked(
                     && other.x < rect.right()
                     && rect.x < other.right()
             });
-            if stacked {
-                if let Some(flag) = moves.get_mut(index) {
-                    *flag = true;
-                    more = true;
-                }
+            if stacked && let Some(flag) = moves.get_mut(index) {
+                *flag = true;
+                more = true;
             }
         }
         if !more {
@@ -709,11 +707,12 @@ pub fn is_connected(rects: &[Rect]) -> bool {
     let mut stack = vec![*start];
     while let Some(current) = stack.pop() {
         for (index, rect) in rects.iter().enumerate() {
-            if let Some(reached) = reached.get_mut(index) {
-                if !*reached && touches(current, *rect) {
-                    *reached = true;
-                    stack.push(*rect);
-                }
+            if let Some(reached) = reached.get_mut(index)
+                && !*reached
+                && touches(current, *rect)
+            {
+                *reached = true;
+                stack.push(*rect);
             }
         }
     }

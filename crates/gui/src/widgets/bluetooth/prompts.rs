@@ -17,13 +17,12 @@ impl BluetoothPage {
         let name = self
             .device(&prompt.device)
             .map_or_else(|| prompt.device.clone(), |device| device.name);
-        if let Request::DisplayPasskey { passkey, entered } = prompt.request {
-            if let Some((path, dialog)) = imp.dialog.borrow().as_ref() {
-                if *path == prompt.device {
-                    dialog.set_typed(passkey, entered);
-                    return;
-                }
-            }
+        if let Request::DisplayPasskey { passkey, entered } = prompt.request
+            && let Some((path, dialog)) = imp.dialog.borrow().as_ref()
+            && *path == prompt.device
+        {
+            dialog.set_typed(passkey, entered);
+            return;
         }
         self.close_dialog();
         let window = self.root().and_downcast::<gtk::Window>();
@@ -38,10 +37,10 @@ impl BluetoothPage {
             };
             if !prompt.request.needs_answer() {
                 // Only shown: closing it cancels the pairing.
-                if answer.is_none() {
-                    if let Some(page) = weak.upgrade() {
-                        page.cancel_pairing(&prompt.device);
-                    }
+                if answer.is_none()
+                    && let Some(page) = weak.upgrade()
+                {
+                    page.cancel_pairing(&prompt.device);
                 }
                 return;
             }

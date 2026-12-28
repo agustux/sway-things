@@ -713,10 +713,10 @@ impl PrintersPage {
         let (rows, details) = (imp.rows.borrow(), imp.details.borrow());
         let at_job = details.as_ref().and_then(|details| details.trouble(key));
         let at_printer = rows.get(key).map(|row| row.trouble.clone());
-        if at_job.is_none() {
-            if let Some(details) = details.as_ref() {
-                details.show_error(text);
-            }
+        if at_job.is_none()
+            && let Some(details) = details.as_ref()
+        {
+            details.show_error(text);
         }
         match at_job.or(at_printer) {
             Some(trouble) if text.is_empty() => trouble.clear(),

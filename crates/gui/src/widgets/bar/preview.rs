@@ -350,10 +350,10 @@ impl Preview {
                 if let Some(scrollbar) = scrollbar.upgrade() {
                     scrollbar.set_visible(overflows && !vertical_bar.get());
                 }
-                if wider.replace(overflows) != overflows {
-                    if let Some(caption) = caption.upgrade() {
-                        set_caption(&caption, &caption_text.borrow(), overflows);
-                    }
+                if wider.replace(overflows) != overflows
+                    && let Some(caption) = caption.upgrade()
+                {
+                    set_caption(&caption, &caption_text.borrow(), overflows);
                 }
             });
         }
@@ -775,10 +775,10 @@ fn refresh(ctx: &Rc<Ctx>, class: &str, provider: &gtk::CssProvider, parts: &Part
         modules.text(),
         ctx.present().checked()
     );
-    if let Some((from, caption)) = parts.built.items.borrow().as_ref() {
-        if *from == built_from {
-            return caption.clone();
-        }
+    if let Some((from, caption)) = parts.built.items.borrow().as_ref()
+        && *from == built_from
+    {
+        return caption.clone();
     }
     let mut sentences = Vec::new();
     let mut boxes = Vec::new();

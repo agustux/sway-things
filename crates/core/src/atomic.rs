@@ -165,14 +165,14 @@ impl Drop for Staged {
 ///
 /// Syncs the directory to the disk (`fsync`).
 fn sync_directory(target: &Path) {
-    if let Some(directory) = target.parent() {
-        if let Ok(directory) = File::open(directory) {
-            #[allow(
-                clippy::let_underscore_must_use,
-                reason = "the data is in place already; the sync only makes its new name durable sooner"
-            )]
-            let _ = directory.sync_all();
-        }
+    if let Some(directory) = target.parent()
+        && let Ok(directory) = File::open(directory)
+    {
+        #[allow(
+            clippy::let_underscore_must_use,
+            reason = "the data is in place already; the sync only makes its new name durable sooner"
+        )]
+        let _ = directory.sync_all();
     }
 }
 
