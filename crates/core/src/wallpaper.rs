@@ -33,8 +33,8 @@ mod outlook;
 pub mod photos;
 
 pub use collection::{
-    CHANGE, COLLECTION, Change, Collection, EXTENSIONS, INTERVAL, KEYS, LEFT_OUT, ORDER, Order,
-    PICTURES, expand, home, is_collection_name, is_picture, pictures_in, tilde,
+    CHANGE, COLLECTION, Change, Collection, Contents, EXTENSIONS, INTERVAL, KEYS, LEFT_OUT, ORDER,
+    Order, PICTURES, expand, home, is_collection_name, is_picture, pictures_in, tilde,
 };
 pub use cycle::{
     Cycle, CycleError, Moment, Shown, Timer, current, first_picture, has_timers, is_due, point,

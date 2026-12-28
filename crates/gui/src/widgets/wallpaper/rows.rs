@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
 use gtk::prelude::*;
-use gtk::{gdk, glib};
+use gtk::{gdk, gio, glib};
 use sway_things_core::wallpaper;
 use sway_things_ui::shelf::{Names, Shelf};
 use sway_things_ui::tile::{self, is_picked, pick};
@@ -193,15 +193,23 @@ pub(super) fn takes_files(
             .files()
             .iter()
             .filter_map(gtk::gio::prelude::FileExt::path)
-            .filter(|path| path.is_dir() || wallpaper::is_picture(path))
             .collect();
-        match of(&ui) {
-            Some(name) if !paths.is_empty() => {
-                ui.add_to(&name, &paths);
-                true
+        let Some(name) = of(&ui).filter(|_| !paths.is_empty()) else {
+            return false;
+        };
+        let weak = Rc::downgrade(&ui);
+        glib::spawn_future_local(async move {
+            let is_ours = |path: &PathBuf| wallpaper::is_picture(path) || path.is_dir();
+            let ours = gio::spawn_blocking(move || {
+                paths.into_iter().filter(is_ours).collect::<Vec<PathBuf>>()
+            });
+            if let (Ok(ours), Some(ui)) = (ours.await, weak.upgrade()) {
+                if !ours.is_empty() {
+                    ui.add_to(&name, &ours);
+                }
             }
-            _ => false,
-        }
+        });
+        true
     });
     widget.add_controller(target);
 }

@@ -7,8 +7,8 @@
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
-use gtk::glib;
 use gtk::prelude::*;
+use gtk::{gio, glib};
 use sway_things_core::registry::Value;
 use sway_things_core::registry::wallpaper::{COLOR, FILL};
 use sway_things_core::state::State;
@@ -424,29 +424,39 @@ impl Ui {
             || path.display().to_string(),
             |name| name.to_string_lossy().into_owned(),
         );
-        if !path.exists() {
-            self.warning.set_text(&trf(
-                msg!("{picture} doesn\u{2019}t exist, so the display stays black"),
-                &[("picture", &name)],
-            ));
-            self.warning.set_visible(true);
-            return;
-        }
+        let shown = path.clone();
         let weak = Rc::downgrade(self);
-        when_readable(&path.clone(), move |readable| {
-            let Some(ui) = weak.upgrade() else { return };
-            if readable || ui.checked.borrow().as_ref() != Some(&path) {
+        glib::spawn_future_local(async move {
+            let exists = {
+                let path = path.clone();
+                gio::spawn_blocking(move || path.exists()).await
+            };
+            let warn = move |text: &str| {
+                let ui = weak.upgrade();
+                if let Some(ui) = ui.filter(|ui| ui.checked.borrow().as_ref() == Some(&path)) {
+                    ui.warning.set_text(text);
+                    ui.warning.set_visible(true);
+                }
+            };
+            if matches!(exists, Ok(false)) {
+                warn(&trf(
+                    msg!("{picture} doesn\u{2019}t exist, so the display stays black"),
+                    &[("picture", &name)],
+                ));
                 return;
             }
-            ui.warning.set_text(&trf(
-                msg!(
-                    "{picture} can\u{2019}t be read, so swaybg likely can\u{2019}t show it \
-                     either. Pictures in WebP, AVIF or JPEG XL need an image loader for \
-                     gdk-pixbuf, like webp-pixbuf-loader."
-                ),
-                &[("picture", &name)],
-            ));
-            ui.warning.set_visible(true);
+            when_readable(&shown, move |readable| {
+                if !readable {
+                    warn(&trf(
+                        msg!(
+                            "{picture} can\u{2019}t be read, so swaybg likely can\u{2019}t show it \
+                             either. Pictures in WebP, AVIF or JPEG XL need an image loader for \
+                             gdk-pixbuf, like webp-pixbuf-loader."
+                        ),
+                        &[("picture", &name)],
+                    ));
+                }
+            });
         });
     }
 

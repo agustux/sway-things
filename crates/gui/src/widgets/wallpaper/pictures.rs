@@ -225,7 +225,6 @@ impl Ui {
                     .collect()
             })
             .unwrap_or_default();
-        let home = glib::home_dir();
         let add = |label: &str, name: String, is_there: bool| {
             let item = gtk::Button::with_label(label);
             crate::widgets::menu::style_item(&item);
@@ -244,7 +243,7 @@ impl Ui {
             items.append(&item);
         };
         for collection in &collections {
-            let turns = collection.pictures(Some(&home));
+            let turns = self.turns_of(collection);
             let is_there = turns.iter().any(|other| other == picture);
             add(&collection.name, collection.name.clone(), is_there);
         }

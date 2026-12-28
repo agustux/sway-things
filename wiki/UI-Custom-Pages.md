@@ -55,9 +55,13 @@
     (`images::frame`: a picture of the color under the frame's content, all of them given the new color when it changes,
     since a stylesheet for it would restyle the whole window).
 
-  Folders are listed and thumbnails decoded and scaled off the main loop (`gio::spawn_blocking`; a pixbuf can't leave
-  its thread, so its pixels become a `gdk::MemoryTexture`), once per picture. A picked picture is stored with `~/` for
-  the home folder; picking one, or a color, stops a collection on that output.
+  What the collections hold is read off the main loop each time the page is brought to the model, and kept
+  (`contents::Kept`, with the core's `wallpaper::Contents`: per entry, a picture, a folder with its pictures, or gone).
+  Everything the page says about a collection comes from there, so an edit shows at once and a slow disk holds up
+  nothing; what isn't read yet is missing until then. Folders are listed and thumbnails decoded and scaled off the main
+  loop as well (`gio::spawn_blocking`; a pixbuf can't leave its thread, so its pixels become a `gdk::MemoryTexture`),
+  once per picture. A picked picture is stored with `~/` for the home folder; picking one, or a color, stops a
+  collection on that output.
 - **Keyboard page** (`crates/gui/src/widgets/keyboard.rs`): `PageView` adds the page's own widgets below some rows. The
   XKB rules come from `crates/gui/src/xkb.rs`, read once at startup in `gio::spawn_blocking` while the model loads
   (`xkb::preload`), before the window is built. Below the layouts, a `LayoutList` (a `Reorder` with a row per layout: a

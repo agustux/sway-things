@@ -8,6 +8,7 @@ use super::*;
 use gtk::gdk;
 use gtk::glib::translate::IntoGlib as _;
 use sway_things_core::registry::wallpaper::FOLDER;
+use sway_things_core::wallpaper::PICTURES;
 use sway_things_ui::{Check, Segments, tile};
 
 pub(crate) fn check_wallpaper() -> Vec<(String, Outcome)> {
@@ -51,6 +52,10 @@ pub(crate) fn check_wallpaper() -> Vec<(String, Outcome)> {
         (
             "wallpaper: quick edits of a collection all count".to_owned(),
             check_quick_edits(),
+        ),
+        (
+            "wallpaper: the pictures of a folder come and go with it".to_owned(),
+            check_folder_of_collection(),
         ),
         (
             "wallpaper: a collection gets another name".to_owned(),
@@ -729,6 +734,48 @@ fn check_quick_edits() -> Outcome {
         page.listed("collection.pictures") == "c" && page.listed("collection.left_out").is_empty(),
         &format!("  left: {}", page.listed("collection.pictures")),
     )?;
+    page.window.destroy();
+    Ok(())
+}
+
+/// The pictures of a folder in a collection show once it was read, also one that came later. They
+/// leave with the folder, and come back with it.
+fn check_folder_of_collection() -> Outcome {
+    let page = Collections::new("")?;
+    let folder = page.pictures.path().join("Lakes");
+    std::fs::create_dir(&folder).map_err(|error| error.to_string())?;
+    write_png(&folder.join("d.png"))?;
+    let entries = |entries: &[&Path]| {
+        let entries = entries.iter().map(|path| path.display().to_string());
+        Value::List(entries.collect())
+    };
+    let model = &page.fixture.model;
+    model.set(PICTURES, Some("Nature"), entries(&[&folder]));
+    page.wait()?;
+    page.open_nature()?;
+    let shows = |count: usize| {
+        let there = run_until(Duration::from_secs(5), || page.members().len() == count);
+        let found = page.members().len();
+        ensure(there, &format!("  {found} pictures instead of {count}"))
+    };
+    shows(1)?;
+    write_png(&folder.join("e.png"))?;
+    let single = page.pictures.path().join("a.png");
+    model.set(PICTURES, Some("Nature"), entries(&[&folder, &single]));
+    shows(3)?;
+
+    let remove = page.named("Remove from Collection");
+    // That of the folder, which is above the pictures, and that of the picture on its own.
+    ensure(
+        remove.len() == 2,
+        &format!("  {} buttons to take something out", remove.len()),
+    )?;
+    remove.first().ok_or("  no button")?.emit_clicked();
+    shows(1)?;
+    page.wait()?;
+    let undo = button_labeled(page.window.upcast_ref(), "Undo").ok_or("  no way to undo it")?;
+    undo.emit_clicked();
+    shows(3)?;
     page.window.destroy();
     Ok(())
 }

@@ -30,8 +30,8 @@
 //!
 //! This module holds what the parts share: the state of the page ([`Ui`]) and the small widget
 //! helpers. The parts are `preview`, `stage` (the area its tiles stand in), `pictures`,
-//! `collections`, `open` (one of them), `options`, `rows`, `colors`, `notices`, and `images`, which
-//! reads the pictures off the main thread.
+//! `collections`, `open` (one of them), `options`, `rows`, `colors`, `notices`, and `contents` and
+//! `images`, which read the collections and the pictures off the main thread.
 
 use std::cell::{Cell, RefCell};
 use std::path::PathBuf;
@@ -55,6 +55,7 @@ use sway_things_core::participant::Done;
 
 mod collections;
 mod colors;
+mod contents;
 mod images;
 mod notices;
 mod open;
@@ -223,6 +224,8 @@ struct Ui {
     /// The Collections tab: the rows of the collections, or the open one.
     views: Scene,
     rows: collections::Rows,
+    /// What the collections hold on the disk.
+    kept: contents::Kept,
     editor: open::Open,
     /// The Sway Things wallpaper photos.
     photos: photos::Photos,
@@ -300,6 +303,7 @@ impl Ui {
             folders: pictures::Folders::new(),
             views: Scene::default(),
             rows: collections::Rows::new(&photos),
+            kept: contents::Kept::default(),
             editor: open::Open::new(ui),
             photos,
             colors,
@@ -530,6 +534,7 @@ impl Ui {
         part("wallpaper collections", || self.refresh_collections(target));
         part("wallpaper colors", || self.refresh_colors(target));
         self.syncing.set(false);
+        self.read_contents();
     }
 
     /// The outputs to show: the connected ones that show a wallpaper (on, and not showing another
