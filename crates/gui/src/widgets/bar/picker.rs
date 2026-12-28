@@ -14,12 +14,11 @@
 
 use std::rc::Rc;
 
-use gtk::glib;
 use gtk::prelude::*;
-use serde_json::{Map, Value as Json};
+use gtk::{gio, glib};
 use sway_things_core::bar::catalog::{self, Category, Module, Need, Works};
 use sway_things_core::bar::templates::{self, TEMPLATES, Template};
-use sway_things_core::bar::{Modules, tilde};
+use sway_things_core::bar::{Modules, WaybarFiles, tilde};
 
 use super::lanes::{self, lane_name};
 use super::{Ctx, dialog};
@@ -418,15 +417,25 @@ fn add_template(
         choose_main(ctx, anchor, key, template);
         return;
     }
-    let Some(definition) = install(ctx, anchor, template) else {
-        return;
-    };
-    let name = lanes::free_name(ctx, &template.module_name());
-    if let Some(Ok(mut modules)) = ctx.model().bar().modules() {
-        modules.set(&name, definition);
-        ctx.model().bar().set_modules(modules);
+    let (ctx, anchor) = (Rc::clone(ctx), anchor.clone());
+    glib::spawn_future_local(async move {
+        let Some(files) = install(&ctx, &anchor, template).await else {
+            return;
+        };
+        let name = lanes::free_name(&ctx, &template.module_name());
+        if let Some(Ok(mut modules)) = ctx.model().bar().modules() {
+            modules.set(&name, template.definition(&files));
+            ctx.model().bar().set_modules(modules);
+        }
+        added(&ctx, key, template, &name);
+    });
+}
+
+/// Puts the item `name` of `template` in lane `key`, unless it is in the bar, and says so.
+fn added(ctx: &Rc<Ctx>, key: &'static str, template: &Template, name: &str) {
+    if !lanes::taken(ctx, name) {
+        lanes::add_item(ctx, key, name);
     }
-    lanes::add_item(ctx, key, &name);
     let text = trf(
         ADDED,
         &[("item", &tr(template.title)), ("lane", &lane_name(key))],
@@ -467,52 +476,46 @@ fn choose_main(
             let (Some(ctx), Some(anchor)) = (weak.upgrade(), shown.upgrade()) else {
                 return;
             };
-            let Some(main) = answer.and_then(|at| agents.get(at)) else {
+            let Some(main) = answer.and_then(|at| agents.get(at).copied()) else {
                 return;
             };
-            let (Some(_), Some(files)) = (
-                install(&ctx, &anchor, template),
-                ctx.model().bar().waybar_files(),
-            ) else {
-                return;
-            };
-            let Some(Ok(mut modules)) = ctx.model().bar().modules() else {
-                return;
-            };
-            let definitions = template.definitions(&files, main);
-            let name = template.module_name();
-            for (part, definition) in definitions {
-                modules.set(&part, definition);
-            }
-            ctx.model().bar().set_modules(modules);
-            if !lanes::taken(&ctx, &name) {
-                lanes::add_item(&ctx, key, &name);
-            }
-            let text = trf(
-                ADDED,
-                &[("item", &tr(template.title)), ("lane", &lane_name(key))],
-            );
-            ctx.announce(&text);
+            glib::spawn_future_local(async move {
+                let Some(files) = install(&ctx, &anchor, template).await else {
+                    return;
+                };
+                let Some(Ok(mut modules)) = ctx.model().bar().modules() else {
+                    return;
+                };
+                for (part, definition) in template.definitions(&files, main) {
+                    modules.set(&part, definition);
+                }
+                ctx.model().bar().set_modules(modules);
+                added(&ctx, key, template, &template.module_name());
+            });
         },
     );
 }
 
-/// Copies `template`'s script, if it has one; its module's definition, or `None` if the script
-/// couldn't be copied (said in a dialog).
-fn install(ctx: &Ctx, anchor: &gtk::Widget, template: &Template) -> Option<Map<String, Json>> {
+/// Copies `template`'s script off the main loop, if it has one; the files of waybar, or `None` if
+/// the script couldn't be copied (said in a dialog).
+async fn install(
+    ctx: &Ctx,
+    anchor: &gtk::Widget,
+    template: &'static Template,
+) -> Option<WaybarFiles> {
     let (files, status) = (ctx.model().bar().waybar_files()?, ctx.model().status()?);
-    let installed = status
-        .write_access()
-        .map_err(|read_only| read_only.text().translated())
-        .and_then(|access| {
-            template
-                .install(&files, &access)
-                .map_err(|error| error.text().translated())
-        });
+    let installed = match status.write_access() {
+        Err(read_only) => Err(read_only.text()),
+        Ok(access) => {
+            let files = files.clone();
+            let copied = gio::spawn_blocking(move || template.install(&files, &access)).await;
+            copied.ok()?.map_err(|error| error.text())
+        }
+    };
     let window = anchor.root().and_downcast::<gtk::Window>();
     match installed {
         Err(error) => {
-            tell(window.as_ref(), tr(TEMPLATE_FAILED), &error);
+            tell(window.as_ref(), tr(TEMPLATE_FAILED), &error.translated());
             return None;
         }
         Ok(templates::Installed::Kept(path)) => {
@@ -524,7 +527,7 @@ fn install(ctx: &Ctx, anchor: &gtk::Widget, template: &Template) -> Option<Map<S
         }
         Ok(_) => {}
     }
-    Some(template.definition(&files))
+    Some(files)
 }
 
 #[cfg(test)]
