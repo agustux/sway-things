@@ -110,7 +110,8 @@ position = "1920,0"
   ([Apps and autostart](Backends-Desktop-Integration.md#apps-and-autostart)).
 - **App preferences** (accent source, safety-net timeout, editor command, …) live under `[app]` and are ordinary
   registry entries.
-- **Export / import (planned):** `settings.toml` (plus overlays) _is_ the export format.
+- **Export and import:** `settings.toml` (plus overlays) _is_ the export format. The commands are `export` and `import`
+  ([Command Line](Command-Line.md)), and the page About has both.
 - **History:** before a save replaces anything, both files as they are on disk go to `history/` as one snapshot, also if
   they were changed outside in the meantime. A snapshot is named after its time in UTC (`YYYYMMDDTHHMMSSZ`, written and
   read with `jiff`), with a counter (`-02`) for more than one in a second. A snapshot equal to the newest one is
@@ -271,8 +272,8 @@ kanshi ([Outputs](Outputs.md)), mako and swaync ([Notifications](Backends-Sessio
 ([Bar](Backends-Bar.md#bar)), wlsunset and gammastep
 ([Brightness and night light](Backends-Session-Tools.md#brightness-and-night-light)), swayidle and swaylock
 ([Idle and lock](Backends-Session-Tools.md#idle-and-lock)) and the environment.d file
-([Environment](Backends-Desktop-Integration.md#environment)) are built; the other rows are the plan for the pages still
-to come.
+([Environment](Backends-Desktop-Integration.md#environment)), and how each program lets us set something without
+touching the user's files.
 
 | Tool | Include support | Strategy |
 | --- | --- | --- |
