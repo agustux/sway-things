@@ -4,7 +4,7 @@
 //! “Options” of a collection: when its picture changes, and in which order. The interval keeps its
 //! place while it doesn't count, so nothing moves.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use gtk::glib;
@@ -18,7 +18,7 @@ use crate::i18n::{msg, tr, trf};
 use crate::style;
 
 /// The longest interval, in minutes: 30 days.
-const LONGEST: i64 = 30 * 24 * 60;
+const LONGEST: i32 = 30 * 24 * 60;
 
 /// How many minutes the units of an interval have.
 const UNITS: [i64; 3] = [1, 60, 24 * 60];
@@ -31,6 +31,8 @@ pub(super) struct Options {
     interval: gtk::Box,
     field: gtk::SpinButton,
     unit: gtk::DropDown,
+    /// How many minutes the unit has that `field` counts.
+    counted: Cell<i64>,
     order: Segments,
     /// The collection they are of.
     of: RefCell<String>,
@@ -69,8 +71,8 @@ impl Options {
             )
         };
         let change = crate::widgets::fields::drop_down(&titles);
-        let field = gtk::SpinButton::with_range(1.0, 999.0, 1.0);
-        field.set_width_chars(3);
+        let field = gtk::SpinButton::with_range(1.0, f64::from(LONGEST), 1.0);
+        field.set_width_chars(5);
         field.update_property(&[gtk::accessible::Property::Label(tr(msg!("Interval")))]);
         let unit = crate::widgets::fields::drop_down(&[
             tr(msg!("minutes")),
@@ -115,6 +117,7 @@ impl Options {
             interval,
             field,
             unit,
+            counted: Cell::new(1),
             order,
             of: RefCell::default(),
         });
@@ -153,7 +156,14 @@ impl Options {
             interval,
             move |_| interval()
         ));
-        self.unit.connect_selected_notify(move |_| interval());
+        self.unit.connect_selected_notify(glib::clone!(
+            #[weak(rename_to = options)]
+            self,
+            move |_| {
+                options.count_in_unit();
+                interval();
+            }
+        ));
         self.order.connect_picked(move |_, picked| {
             let order = if picked == 0 { "shuffle" } else { "in_order" };
             set(ORDER, &|_| Some(Value::Choice(order.to_owned())));
@@ -162,8 +172,22 @@ impl Options {
 
     /// The interval of the controls, in minutes.
     fn minutes(&self) -> i64 {
-        let unit = UNITS.get(index_of(self.unit.selected())).unwrap_or(&1);
-        (i64::from(self.field.value_as_int()) * unit).min(LONGEST)
+        (i64::from(self.field.value_as_int()) * self.counted.get()).min(i64::from(LONGEST))
+    }
+
+    /// Has the field count in the unit that is picked, for the same time as before: 30 minutes
+    /// must not become 30 hours.
+    fn count_in_unit(&self) {
+        let unit = *UNITS.get(index_of(self.unit.selected())).unwrap_or(&1);
+        let minutes = self.minutes();
+        if self.counted.replace(unit) != unit {
+            self.show_count(in_unit(minutes, unit));
+        }
+    }
+
+    fn show_count(&self, count: i64) {
+        let count = i32::try_from(count).unwrap_or(1);
+        self.field.set_value(f64::from(count));
     }
 
     /// Shows the settings of `collection`, while [`Ui::syncing`] is set.
@@ -186,7 +210,7 @@ impl Options {
         }
         self.interval.set_sensitive(change == "interval");
         if let Change::Every(period) = collection.change {
-            self.show_interval(i64::try_from(period.as_secs() / 60).unwrap_or(LONGEST));
+            self.show_interval(i64::try_from(period.as_secs() / 60).unwrap_or(i64::from(LONGEST)));
         } else if self.field.value_as_int() == 1 && self.unit.selected() == 0 {
             self.show_interval(30);
         }
@@ -203,7 +227,27 @@ impl Options {
         let largest = (0u32..3).zip(UNITS).rfind(|(_, unit)| minutes % unit == 0);
         let (index, unit) = largest.unwrap_or((0, 1));
         self.unit.set_selected(index);
-        self.field
-            .set_value(f64::from(i32::try_from(minutes / unit).unwrap_or(999)));
+        self.counted.set(unit);
+        self.show_count(minutes / unit);
+    }
+}
+
+/// `minutes` as a whole number of a unit of `unit` minutes: the nearest one, and at least one.
+fn in_unit(minutes: i64, unit: i64) -> i64 {
+    ((minutes + unit / 2) / unit).max(1)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::in_unit;
+
+    #[test]
+    fn another_unit_keeps_the_time_as_near_as_it_can() {
+        let (hour, day) = (60, 24 * 60);
+        assert_eq!(in_unit(30, hour), 1);
+        assert_eq!(in_unit(90, hour), 2);
+        assert_eq!(in_unit(2 * hour, 1), 120);
+        assert_eq!(in_unit(3 * day, hour), 72);
+        assert_eq!(in_unit(5, day), 1);
     }
 }

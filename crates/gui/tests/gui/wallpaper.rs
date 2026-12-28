@@ -62,6 +62,10 @@ pub(crate) fn check_wallpaper() -> Vec<(String, Outcome)> {
             check_search_leads(),
         ),
         (
+            "wallpaper: another unit keeps the interval".to_owned(),
+            check_interval_unit(),
+        ),
+        (
             "wallpaper: a collection is sorted and leaves pictures out".to_owned(),
             check_open_collection(),
         ),
@@ -1018,6 +1022,60 @@ fn check_search_leads() -> Outcome {
         options.is_drawable() && focused(options.upcast_ref()),
         "  the open collection hides Options",
     )?;
+    page.window.destroy();
+    Ok(())
+}
+
+/// Another unit of the interval keeps the time: 30 minutes become an hour, not 30 hours.
+fn check_interval_unit() -> Outcome {
+    // The page offers an interval where a systemd user manager runs, which its socket tells. It is
+    // there only while the page is built, so nothing asks a manager for a timer.
+    let runtime = std::env::var_os("XDG_RUNTIME_DIR").ok_or("  no XDG_RUNTIME_DIR")?;
+    let socket = Path::new(&runtime).join("systemd").join("private");
+    let ours = !socket.exists();
+    if ours {
+        let dir = Path::new(&runtime).join("systemd");
+        std::fs::create_dir_all(dir).map_err(|error| error.to_string())?;
+        std::fs::write(&socket, "").map_err(|error| error.to_string())?;
+    }
+    let page = Collections::new(
+        "change = \"interval\"\ninterval = 120\n\n[wallpaper]\n\
+         collection = \"Nature\"\n",
+    );
+    if ours {
+        std::fs::remove_file(&socket).map_err(|error| error.to_string())?;
+    }
+    let page = page?;
+    let options = all::<gtk::MenuButton>(&page.row("Nature")?)
+        .into_iter()
+        .find(|button| button.label().as_deref() == Some("Options"))
+        .ok_or("  no options")?;
+    let popover = options.popover().ok_or("  Options opens nothing")?;
+    let field = all::<gtk::SpinButton>(popover.upcast_ref())
+        .into_iter()
+        .next()
+        .ok_or("  no field for the interval")?;
+    let unit = field
+        .ancestor(gtk::Box::static_type())
+        .and_then(|boxed| boxed.next_sibling())
+        .and_downcast::<gtk::DropDown>()
+        .ok_or("  no unit")?;
+    let shows = |count: i32, picked: u32, what: &str| {
+        ensure(
+            field.value_as_int() == count && unit.selected() == picked,
+            &format!(
+                "  {what}: {} of unit {}",
+                field.value_as_int(),
+                unit.selected()
+            ),
+        )
+    };
+    shows(2, 1, "120 minutes")?;
+    unit.set_selected(0);
+    shows(120, 0, "2 hours in minutes")?;
+    field.set_value(30.0);
+    unit.set_selected(1);
+    shows(1, 1, "30 minutes in hours")?;
     page.window.destroy();
     Ok(())
 }

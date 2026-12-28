@@ -44,7 +44,8 @@
     opens, and a new one is named in it with the form of _New Collection…_ (`naming`). Pictures and folders dropped on a
     collection join it.
   - _Options_ of a collection (`options`): when the picture changes, the interval, which is off rather than gone while
-    it doesn't count, and the order. Without a systemd user manager, only _At login_ and _Never_ are there.
+    it doesn't count, and the order. Another unit keeps the time, to the nearest whole number of it. Without a systemd
+    user manager, only _At login_ and _Never_ are there.
   - An open collection (`open`): the name, which a click changes (`Model::rename_collection` stores the settings under
     the new name and points the displays at it, all in one step; that of the photos stays), _Options_, _Add Pictures…_,
     and _Add Folder…_ and _Delete Collection…_ in the ⋮ menu; its folders, each with a button that takes it out, but not
