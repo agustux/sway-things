@@ -14,7 +14,7 @@ use sway_things_core::apply::{Applier, ApplyError};
 use sway_things_core::include::{ReadOnly, WriteAccess};
 use sway_things_core::outputs::mirror::Mirror;
 use sway_things_core::outputs::profiles::Profile;
-use sway_things_core::outputs::workspaces;
+use sway_things_core::outputs::{DisplaysError, workspaces};
 use sway_things_core::registry::Value;
 use sway_things_core::sway_outputs::{Displays, Output};
 
@@ -35,6 +35,8 @@ pub(super) enum DisplaysOp {
     /// Makes a display number `number` of those connected now; the one that had it gets the
     /// number of this one.
     SetNumber { display: String, number: usize },
+    /// Numbers the displays connected now from left to right again.
+    ResetNumbers,
     /// While kanshi sets up the displays: has the stored values of the displays follow the
     /// combination connected now ([`outputs::Session::follow_combination`](sway_things_core::outputs::Session::follow_combination)).
     FollowCombination,
@@ -99,6 +101,19 @@ impl DisplaysController {
             display: display.to_owned(),
             number,
         }));
+    }
+
+    /// Whether the numbers of the displays connected now were chosen by the user.
+    pub fn has_own_numbers(&self) -> bool {
+        let core = self.model.imp().core.borrow();
+        core.as_ref().is_some_and(|core| {
+            !workspaces::order(core.profiles.as_ref(), &core.outputs).is_empty()
+        })
+    }
+
+    /// Numbers the displays connected now from left to right again.
+    pub fn reset_numbers(&self) {
+        self.model.queue(Op::Displays(DisplaysOp::ResetNumbers));
     }
 
     /// The display each display of the connected combination mirrors, by name. `None` without
@@ -283,17 +298,13 @@ impl Model {
                 }
             }
             DisplaysOp::SetNumber { display, number } => {
-                let changed = applier
-                    .sessions_mut()
-                    .displays()
-                    .set_number(&display, number)
-                    .await;
-                if let Err(error) = changed {
-                    self.emit_problem(&trf(
-                        msg!("The number of the display wasn\u{2019}t changed: {error}"),
-                        &[("error", &error.text().translated())],
-                    ));
-                }
+                let mut sessions = applier.sessions_mut();
+                let changed = sessions.displays().set_number(&display, number).await;
+                self.say_number_failed(changed);
+            }
+            DisplaysOp::ResetNumbers => {
+                let changed = applier.sessions_mut().displays().reset_numbers().await;
+                self.say_number_failed(changed);
             }
             DisplaysOp::FixPlacement { workspace, display } => {
                 let placed = match access {
@@ -303,13 +314,26 @@ impl Model {
                         .map_err(|error| error.text().translated()),
                     Err(read_only) => Err(explained(&read_only)),
                 };
-                if let Err(error) = placed {
-                    self.emit_problem(&trf(
-                        msg!("The workspaces weren\u{2019}t placed: {error}"),
-                        &[("error", &error)],
-                    ));
-                }
+                self.say_not_placed(placed);
             }
+        }
+    }
+
+    fn say_number_failed(&self, changed: Result<bool, DisplaysError>) {
+        if let Err(error) = changed {
+            self.emit_problem(&trf(
+                msg!("The number of the display wasn\u{2019}t changed: {error}"),
+                &[("error", &error.text().translated())],
+            ));
+        }
+    }
+
+    fn say_not_placed(&self, placed: Result<(), String>) {
+        if let Err(error) = placed {
+            self.emit_problem(&trf(
+                msg!("The workspaces weren\u{2019}t placed: {error}"),
+                &[("error", &error)],
+            ));
         }
     }
 }

@@ -812,19 +812,45 @@ impl Session {
         name: &str,
         number: usize,
     ) -> Result<bool, DisplaysError> {
-        use crate::outputs::workspaces::{Order, Rule, numbered, order, renumbered};
+        self.change_order(live, |now, _| {
+            crate::outputs::workspaces::renumbered(now, name, number)
+        })
+        .await
+    }
+
+    /// Forgets the numbers chosen for the displays connected now, which are numbered from left to
+    /// right again; saved at once. Workspaces that are placed by the numbers follow. Says whether
+    /// anything changed.
+    ///
+    /// # Errors
+    ///
+    /// Those of [`Session::set_number`].
+    pub async fn reset_numbers(&mut self, live: &mut Live<'_>) -> Result<bool, DisplaysError> {
+        self.change_order(live, |_, chosen| (!chosen.is_empty()).then(Vec::new))
+            .await
+    }
+
+    /// Has `change` say the order of the numbers of the displays connected now, from the one now and
+    /// the one chosen, or `None` to leave it. Says whether it changed.
+    async fn change_order(
+        &mut self,
+        live: &mut Live<'_>,
+        change: impl FnOnce(&[String], &[String]) -> Option<Vec<String>>,
+    ) -> Result<bool, DisplaysError> {
+        use crate::outputs::workspaces::{Order, Rule, numbered, order};
         self.open_profiles(live);
         let (Some(client), Some(profiles)) = (live.client.as_deref_mut(), self.profiles.as_ref())
         else {
             return Err(DisplaysError::NoSession { key: ENABLED });
         };
         let outputs = Outputs::new(&client.outputs().await.map_err(DisplaysError::Ipc)?);
-        let now: Vec<String> = numbered(&outputs, &order(Some(profiles), &outputs))
+        let chosen = order(Some(profiles), &outputs);
+        let now: Vec<String> = numbered(&outputs, &chosen)
             .into_iter()
             .filter(|output| output.is_connected())
             .map(|output| output.identifier().to_owned())
             .collect();
-        let Some(order) = renumbered(&now, name, number) else {
+        let Some(order) = change(&now, &chosen) else {
             return Ok(false);
         };
         let theirs = self.is_theirs(&outputs);
@@ -889,7 +915,7 @@ impl Session {
             }
         });
         change(&mut profile);
-        profiles.remember(profile);
+        profiles.replace(profile);
         let path = profiles.path().to_owned();
         profiles
             .save_unblocked()
@@ -1053,6 +1079,15 @@ impl<'a> DisplaySync<'a> {
         self.session.set_number(&mut self.live, name, number).await
     }
 
+    /// Numbers the displays from left to right again: [`Session::reset_numbers`].
+    ///
+    /// # Errors
+    ///
+    /// Those of [`Session::reset_numbers`].
+    pub async fn reset_numbers(&mut self) -> Result<bool, DisplaysError> {
+        self.session.reset_numbers(&mut self.live).await
+    }
+
     /// [`Session::place_now`].
     ///
     /// # Errors
@@ -1156,6 +1191,20 @@ mod tests {
         let names = ["A B 1", "A B 2"];
         let order = stored.of(&names).unwrap().order().to_vec();
         assert_eq!(order, ["A B 2", "A B 1"]);
+        let mut reset = || {
+            let mut live = Live {
+                client: Some(&mut client),
+                state: &mut state,
+                waiting: &mut waiting,
+                pending: None,
+                generated: dir.path(),
+            };
+            block_on(session.reset_numbers(&mut live)).unwrap()
+        };
+        assert!(reset());
+        assert!(!reset(), "nothing is chosen any more");
+        let after = Profiles::load(&dir.path().join("displays.toml")).unwrap();
+        assert_eq!(after.of(&names).unwrap().order(), [] as [&str; 0]);
         // What is remembered of the displays later leaves the numbers as they are.
         let outputs = crate::sway_outputs::Outputs::from_reply(TWO);
         stored.remember(crate::outputs::profiles::Profile::capture(&outputs).unwrap());

@@ -49,7 +49,8 @@ new mode, a rotation and switching an output off go through the safety net.
   the settings of a display, with two or more connected, gives it another one, and the display that had it gets its
   number. The tiles, the tabs, _Identify_ and the Workspaces page show these numbers, and the workspaces go by them with
   _Order of the displays: By number_. They are remembered per combination of displays, like the arrangement, also where
-  a kanshi profile of the user's own sets the displays up.
+  a kanshi profile of the user's own sets the displays up. The arrow beside the numbers goes back to those from left to
+  right.
 - **Names:** tiles, tabs and the question after a risky change use the short name. The whole one, with the model and the
   connector, is in their tooltips.
 - **While a risky change waits** (a new mode, a rotation, a display switched off), another value of the same setting for

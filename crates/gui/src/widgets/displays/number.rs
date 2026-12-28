@@ -10,8 +10,7 @@ use std::rc::Rc;
 use gtk::glib;
 use gtk::prelude::*;
 use sway_things_core::sway_outputs::Output;
-use sway_things_ui::Row;
-use sway_things_ui::Segments;
+use sway_things_ui::{Row, Segments, TurnButton};
 
 use crate::i18n::{msg, tr};
 use crate::model::Model;
@@ -22,6 +21,8 @@ use crate::widgets::list::list_row;
 pub struct NumberRow {
     item: gtk::ListBoxRow,
     numbers: Segments,
+    /// Goes back to the numbers from left to right, while others were chosen.
+    reset: TurnButton,
     /// How many numbers there are.
     count: Rc<Cell<usize>>,
     /// The display the row is for.
@@ -47,7 +48,26 @@ impl NumberRow {
         numbers.update_property(&[gtk::accessible::Property::Label(tr(msg!(
             "Number of the display"
         )))]);
+        let reset = TurnButton::back();
+        reset.add_css_class("flat");
+        reset.set_valign(gtk::Align::Center);
+        reset.set_there(false);
+        let title = tr(msg!("Number the displays from left to right"));
+        reset.set_tooltip_text(Some(title));
+        reset.update_property(&[gtk::accessible::Property::Label(title)]);
+        row.controls().append(&reset);
         row.controls().append(&numbers);
+        reset.connect_clicked(glib::clone!(
+            #[weak]
+            model,
+            #[weak]
+            numbers,
+            move |_| {
+                // The button goes with the numbers chosen.
+                numbers.child_focus(gtk::DirectionType::TabForward);
+                model.displays().reset_numbers();
+            }
+        ));
         let item = list_row(&row);
         let target: Rc<RefCell<Option<String>>> = Rc::default();
         numbers.connect_picked(glib::clone!(
@@ -65,6 +85,7 @@ impl NumberRow {
         Self {
             item,
             numbers,
+            reset,
             count: Rc::default(),
             target,
         }
@@ -93,6 +114,7 @@ impl NumberRow {
         let Some(place) = place else {
             return;
         };
+        self.reset.set_there(model.displays().has_own_numbers());
         if self.count.replace(displays.len()) == displays.len() {
             self.numbers.show(Some(place));
         } else {

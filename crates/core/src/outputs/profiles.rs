@@ -692,6 +692,19 @@ impl Profiles {
         true
     }
 
+    /// Has the combination of `profile` be as it says, also where it says nothing any more, unlike
+    /// [`Profiles::remember`].
+    pub fn replace(&mut self, profile: Profile) {
+        let known = self
+            .list
+            .iter_mut()
+            .find(|known| known.combination() == profile.combination());
+        match known {
+            Some(known) => *known = profile,
+            None => self.list.push(profile),
+        }
+    }
+
     /// Forgets how the displays of the combination `names` were set up here, with their
     /// pictures; the numbers and a placement of its workspaces stay, so the pages keep them. Says
     /// whether anything was forgotten.

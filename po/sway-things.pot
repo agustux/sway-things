@@ -15109,6 +15109,10 @@ msgstr ""
 msgid "Number of the display"
 msgstr ""
 
+#: crates/gui/src/widgets/displays/number.rs
+msgid "Number the displays from left to right"
+msgstr ""
+
 #. TRANSLATORS: A display in the tabs of displays: its number and name.
 #: crates/gui/src/widgets/displays/picker.rs
 #, rust-format

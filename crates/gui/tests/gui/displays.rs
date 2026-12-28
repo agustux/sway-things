@@ -4,7 +4,7 @@
 //! The Displays page and the Workspaces map against a stand-in that reports outputs.
 
 use super::*;
-use sway_things_ui::{Disc, Places, Segments};
+use sway_things_ui::{Disc, Places, Segments, TurnButton};
 /// A desk: two monitors side by side, the left one with the focus, and a laptop panel that is
 /// off.
 pub(crate) const DESK_OUTPUTS: &str = r#"[
@@ -653,6 +653,22 @@ pub(crate) fn check_display_number() -> Outcome {
             .any(|(name, number, ..)| name == "DP-5" && *number == 1),
         &format!("  the tiles say {shown:?}"),
     )?;
+    let reset = "Number the displays from left to right";
+    let reset = all::<TurnButton>(&content)
+        .into_iter()
+        .find(|button| button.tooltip_text().as_deref() == Some(reset))
+        .ok_or("  no way back to the numbers from left to right")?;
+    ensure(reset.is_there(), "  the way back isn't offered")?;
+    reset.emit_clicked();
+    wait_for_model(&fixture.model)?;
+    let back = run_until(Duration::from_secs(5), || {
+        (number(LEFT), number(RIGHT), number(PANEL)) == (Some(1), Some(2), Some(3))
+            && !reset.is_there()
+    });
+    ensure(back, "  the numbers aren't back")?;
+    numbers.pick(1);
+    wait_for_model(&fixture.model)?;
+    settle(&window)?;
     window.destroy();
     let window = open(&fixture, Page::Wallpaper)?;
     let content = window.content().ok_or("  no content pane")?;
