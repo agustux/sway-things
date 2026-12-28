@@ -217,9 +217,16 @@ not gone.
   would have come.
 - **Rows:** each folder and each collection is a row of pictures that goes on sideways. “Show All” has all of them, and
   the way back leads to the same row.
+- **The collection in use** says so beside its name. The others have a _Use_ button in their row, gray while they have
+  no pictures.
+- **The tabs stay where they are** when one is picked, so a second click never meets a picture. A lower tab leaves room
+  below it.
+- **A search** for a setting leads to what stands for it: for a collection's, to the Collections tab and _Options_ of
+  the collection in use, else of the first one.
 - **A collection:** its settings are behind _Options_ in its row. In “Show All”, its name can be changed, dragging sorts
   the pictures while they come in order, and a picture without its tick is left out until it gets the tick back.
-- **Adding:** the + on a picture of a folder puts it into a collection. Files can be dropped on a collection as well.
+- **Adding:** the + on a picture of a folder puts it into a collection, or into a new one, whose name it asks for in its
+  menu. Files can be dropped on a collection as well.
 - **Without the include line,** everything that changes something is gray and says why. The folders and collections can
   still be looked through.
 - **What went wrong** is said where one clicked: below the row, the open collection or the displays.

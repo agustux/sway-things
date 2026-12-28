@@ -46,6 +46,22 @@ pub(crate) fn check_wallpaper() -> Vec<(String, Outcome)> {
             check_collections(),
         ),
         (
+            "wallpaper: a collection says that it is in use, or offers it".to_owned(),
+            check_use(),
+        ),
+        (
+            "wallpaper: a new collection gets its name where a picture is added".to_owned(),
+            check_new_from_picture(),
+        ),
+        (
+            "wallpaper: the tabs stay where they are clicked".to_owned(),
+            check_tabs_stay(),
+        ),
+        (
+            "wallpaper: a search leads to the part for the setting".to_owned(),
+            check_search_leads(),
+        ),
+        (
             "wallpaper: a collection is sorted and leaves pictures out".to_owned(),
             check_open_collection(),
         ),
@@ -543,12 +559,23 @@ impl Collections {
 
     /// Goes to the tab at `at`: the pictures, the collections or the colors.
     fn pick_tab(&self, at: usize) -> Outcome {
-        all::<Segments>(&self.content)
-            .iter()
-            .find(|tabs| tabs.has_css_class("st-tabs"))
-            .ok_or("  no tabs")?
-            .pick(at);
+        self.tabs()?.pick(at);
         settle(&self.window)
+    }
+
+    fn tabs(&self) -> Result<Segments, String> {
+        all::<Segments>(&self.content)
+            .into_iter()
+            .find(|tabs| tabs.has_css_class("st-tabs"))
+            .ok_or_else(|| "  no tabs".to_owned())
+    }
+
+    /// The buttons with a menu that are called `tooltip`.
+    fn named_menus(&self, tooltip: &str) -> Vec<gtk::MenuButton> {
+        all::<gtk::MenuButton>(&self.content)
+            .into_iter()
+            .filter(|button| button.tooltip_text().as_deref() == Some(tooltip))
+            .collect()
     }
 
     fn named(&self, tooltip: &str) -> Vec<gtk::Button> {
@@ -846,9 +873,164 @@ fn check_collection_name() -> Outcome {
     Ok(())
 }
 
+/// The collection in use says so, another one offers to be used, and one without pictures says why
+/// it can't be.
+fn check_use() -> Outcome {
+    let page = Collections::new("[collection.Empty]\npictures = []\n")?;
+    // Whether the row says that it is in use, and its button.
+    let state = |name: &str| -> Result<(bool, Option<gtk::Button>), String> {
+        let row = page.row(name)?;
+        let says = all::<gtk::Label>(&row)
+            .iter()
+            .any(|label| label.is_drawable() && label.text() == "In use");
+        let button = button_labeled(&row, "Use").filter(WidgetExt::is_drawable);
+        Ok((says, button))
+    };
+    let (says, button) = state("Nature")?;
+    ensure(!says, "  it is in use already")?;
+    button.ok_or("  no button to use it")?.emit_clicked();
+    page.wait()?;
+    ensure(
+        page.stored("wallpaper.collection", None) == Some(Value::Text("Nature".to_owned())),
+        "  it isn't used",
+    )?;
+    let (says, button) = state("Nature")?;
+    ensure(says && button.is_none(), "  it doesn't say that it is used")?;
+    let (says, button) = state("Evening")?;
+    ensure(!says && button.is_some(), "  the other one isn't offered")?;
+    let empty = state("Empty")?.1.ok_or("  no button for the empty one")?;
+    ensure(!empty.is_sensitive(), "  one without pictures can be used")?;
+    let reason = reason_on(empty.upcast_ref());
+    ensure(
+        reason.as_deref() == Some("Add pictures to the collection first"),
+        &format!("  it says {reason:?}"),
+    )?;
+    page.window.destroy();
+    Ok(())
+}
+
+/// _New Collection…_ in the menu of a picture asks for the name there, and the collection starts
+/// with the picture.
+fn check_new_from_picture() -> Outcome {
+    let page = Collections::new("")?;
+    let folder = page.pictures.path().display().to_string();
+    let setting = Registry::builtin()
+        .get("app.wallpaper_folder")
+        .ok_or("  no wallpaper folder")?;
+    page.fixture
+        .model
+        .set(setting.key(), None, Value::Text(folder));
+    page.wait()?;
+    page.pick_tab(0)?;
+    let is_listed = || !page.named_menus("Add to Collection").is_empty();
+    ensure(
+        run_until(Duration::from_secs(5), is_listed),
+        "  the pictures of the folder aren't listed",
+    )?;
+    let menus = page.named_menus("Add to Collection");
+    let add = menus.first().ok_or("  no way to add a picture")?;
+    add.popup();
+    settle(&page.window)?;
+    let popover = add.popover().ok_or("  no menu")?;
+    button_labeled(popover.upcast_ref(), "New Collection…")
+        .ok_or("  no new collection")?
+        .emit_clicked();
+    settle(&page.window)?;
+    let entry = all::<gtk::Entry>(popover.upcast_ref())
+        .into_iter()
+        .next()
+        .ok_or("  it doesn't ask for the name")?;
+    let create = button_labeled(popover.upcast_ref(), "Create").ok_or("  no Create")?;
+    entry.set_text("Nature");
+    ensure(!create.is_sensitive(), "  a name can be taken twice")?;
+    entry.set_text("Lakes");
+    create.emit_clicked();
+    page.wait()?;
+    let count = match page.stored("collection.pictures", Some("Lakes")) {
+        Some(Value::List(entries)) => entries.len(),
+        _ => 0,
+    };
+    ensure(count == 1, &format!("  it has {count} pictures"))?;
+    ensure(!popover.is_visible(), "  the menu stays open")?;
+    page.window.destroy();
+    Ok(())
+}
+
+/// In a page that is scrolled, a click on a tab leaves the tabs where they are, whether the next
+/// one is higher or lower.
+fn check_tabs_stay() -> Outcome {
+    let page = Collections::new("")?;
+    let tabs = page.tabs()?;
+    let area = tabs
+        .ancestor(gtk::ScrolledWindow::static_type())
+        .and_downcast::<gtk::ScrolledWindow>()
+        .ok_or("  nothing scrolls")?;
+    page.window.set_default_size(900, 500);
+    settle(&page.window)?;
+    let place = area.vadjustment();
+    let top = || tabs.compute_bounds(&area).map(|bounds| bounds.y().round());
+    // As far down as the page goes, where a lower one has the least room.
+    place.set_value(place.upper());
+    settle(&page.window)?;
+    ensure(place.value() > 0.0, "  the page doesn't scroll")?;
+    let before = top();
+    for at in [2, 0, 1, 2, 1] {
+        page.pick_tab(at)?;
+        ensure(
+            top() == before,
+            &format!("  tab {at}: from {before:?} to {:?}", top()),
+        )?;
+    }
+    page.window.destroy();
+    Ok(())
+}
+
+/// A search for a setting of a collection leads to its tab and the button it is behind, in the
+/// row of the collection in use.
+fn check_search_leads() -> Outcome {
+    let page = Collections::new("[wallpaper]\ncollection = \"Nature\"\n")?;
+    page.pick_tab(0)?;
+    let lead = |key: &str| -> Outcome {
+        let link = Link::parse(key, Registry::builtin()).map_err(|error| error.to_string())?;
+        page.window.open_link(&link);
+        settle(&page.window)
+    };
+    let focused = |widget: &gtk::Widget| {
+        run_until(Duration::from_secs(5), || {
+            gtk::prelude::GtkWindowExt::focus(&page.window)
+                .is_some_and(|focus| focus == *widget || focus.is_ancestor(widget))
+        })
+    };
+    lead("collection.order")?;
+    ensure(page.tabs()?.picked() == Some(1), "  another tab is shown")?;
+    let options = all::<gtk::MenuButton>(&page.row("Nature")?)
+        .into_iter()
+        .find(|button| button.label().as_deref() == Some("Options"))
+        .ok_or("  no options")?;
+    ensure(focused(options.upcast_ref()), "  Options isn't marked")?;
+    lead("app.wallpaper_folder")?;
+    ensure(page.tabs()?.picked() == Some(0), "  the folder isn't shown")?;
+    // From the open collection it goes back to the rows.
+    page.pick_tab(1)?;
+    page.open_nature()?;
+    lead("collection.change")?;
+    ensure(
+        options.is_drawable() && focused(options.upcast_ref()),
+        "  the open collection hides Options",
+    )?;
+    page.window.destroy();
+    Ok(())
+}
+
 /// Whatever is picked, the tabs below the displays stay where they are.
 fn check_nothing_moves() -> Outcome {
     let page = Collections::new("")?;
+    // To where the pictures are: what is clicked out of sight would be scrolled to.
+    let area = page.tabs()?.ancestor(gtk::ScrolledWindow::static_type());
+    let area = area.and_downcast::<gtk::ScrolledWindow>();
+    let down = area.ok_or("  nothing scrolls")?.vadjustment();
+    down.set_value(down.upper());
+    settle(&page.window)?;
     let place = || {
         let row = page.row("Nature").ok()?;
         let bounds = row.compute_bounds(&page.window)?;

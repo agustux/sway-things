@@ -3,7 +3,8 @@
 
 //! Pages of which one is shown. The old one fades out, then the new one fades in a small step from
 //! the side of its tab. The height goes along from one to the other, so what is below never jumps.
-//! If the next page is too high to be seen, the area around it scrolls along. Pages that expand,
+//! If the next page is too high to be seen, the area around it scrolls along, unless the pages
+//! [stay in place](Pages::set_still). Pages that expand,
 //! such as those of a window, keep the height they got.
 
 use gtk::glib;
@@ -60,6 +61,10 @@ mod imp {
         /// What stays in view above the pages, such as their tabs.
         pub head: glib::WeakRef<gtk::Widget>,
         follow: RefCell<Option<Follow>>,
+        /// Whether the area around stays where it is when another page is shown.
+        pub still: Cell<bool>,
+        /// The height that takes, for a page that is lower.
+        least: Cell<i32>,
         /// Whether the last layout has the final height.
         laid_out: Cell<bool>,
         pub ticker: Ticker,
@@ -77,6 +82,8 @@ mod imp {
                 strength: Cell::new(1.0),
                 head: glib::WeakRef::new(),
                 follow: RefCell::default(),
+                still: Cell::default(),
+                least: Cell::default(),
                 laid_out: Cell::default(),
                 ticker: Ticker::default(),
             }
@@ -135,6 +142,8 @@ mod imp {
                 return (0, 0, -1, -1);
             };
             let (minimum, natural, _, _) = page.measure(orientation, for_size);
+            let least = self.least.get();
+            let (minimum, natural) = (minimum.max(least), natural.max(least));
             if !self.changes() {
                 return (minimum, natural, -1, -1);
             }
@@ -275,7 +284,12 @@ mod imp {
             self.forward.set(index > old);
             self.old.replace(Some(Old::Page(old)));
             self.laid_out.set(false);
-            self.follow.replace(self.way_to(index));
+            if self.still.get() {
+                self.follow.take();
+                self.least.set(self.height_in_place(height));
+            } else {
+                self.follow.replace(self.way_to(index));
+            }
             if !pages.is_mapped() || !motion::enabled(&*pages) {
                 self.arrive();
                 if self.follow.borrow().is_some() {
@@ -346,6 +360,22 @@ mod imp {
                 pages.upcast_ref(),
                 height,
             )
+        }
+
+        /// How high the pages, now `height` high, must be at least for the area around to stay where
+        /// it is: with less, it would end above and scroll back.
+        #[expect(clippy::cast_possible_truncation, reason = "a height in pixels")]
+        fn height_in_place(&self, height: i32) -> i32 {
+            let area = self.obj().ancestor(gtk::ScrolledWindow::static_type());
+            let Some(area) = area.and_downcast::<gtk::ScrolledWindow>() else {
+                return 0;
+            };
+            let place = area.vadjustment();
+            if place.value() < 1.0 {
+                return 0;
+            }
+            let below = place.upper() - place.value() - place.page_size();
+            height - below.floor() as i32
         }
 
         /// Scrolls as far as the last layout has room for.
@@ -436,6 +466,12 @@ impl Pages {
     /// Keeps `head`, such as the tabs, in view when the area around scrolls for a higher page.
     pub fn set_head(&self, head: &impl IsA<gtk::Widget>) {
         self.imp().head.set(Some(head.as_ref()));
+    }
+
+    /// Has the area around stay where it is when another page is shown, for pages with something
+    /// below the tabs that a second click must not hit. A lower page then leaves room below it.
+    pub fn set_still(&self, still: bool) {
+        self.imp().still.set(still);
     }
 
     /// Whether a page gives way to another now.

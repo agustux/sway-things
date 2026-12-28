@@ -16,6 +16,7 @@ use sway_things_core::wallpaper::{
     self, COLLECTION, Change, Collection, KEYS, LEFT_OUT, Order, PICTURES,
 };
 
+use super::naming::name_form;
 use super::options::Options;
 use super::pictures::picture_filter;
 use super::rows::{Row, picture_tile, takes_files};
@@ -27,6 +28,7 @@ use crate::widgets::note::{self, Note};
 use crate::widgets::setting_row::tilde;
 use sway_things_ui::Scene;
 use sway_things_ui::ask::Weight;
+use sway_things_ui::badge::{self, badge};
 use sway_things_ui::shelf::Shelf;
 use sway_things_ui::tile::picks_one;
 
@@ -38,15 +40,33 @@ pub(super) struct Rows {
     empty: gtk::Label,
     /// The row that offers the photos to download, while their collection isn't there.
     offer: Option<gtk::Box>,
+    /// Makes a new one.
+    pub(super) new: gtk::MenuButton,
     /// The row of each collection, in order.
-    shown: RefCell<Vec<Listed>>,
+    pub(super) shown: RefCell<Vec<Listed>>,
 }
 
 /// A collection with its row.
-struct Listed {
-    name: String,
+pub(super) struct Listed {
+    pub(super) name: String,
     row: Rc<Row>,
     options: Rc<Options>,
+    /// Shows it on the edited output, which it doesn't yet.
+    use_it: gtk::Button,
+    /// Says that the edited output shows it.
+    in_use: gtk::Box,
+}
+
+impl Listed {
+    /// What stands for the setting `key` in the row.
+    pub(super) fn part_for(&self, key: &str) -> gtk::Widget {
+        match key {
+            PICTURES | LEFT_OUT => self.row.all.clone().upcast(),
+            COLLECTION if self.use_it.get_visible() => self.use_it.clone().upcast(),
+            COLLECTION => self.row.tiles.clone().upcast(),
+            _ => self.options.button.clone().upcast(),
+        }
+    }
 }
 
 impl Rows {
@@ -67,6 +87,7 @@ impl Rows {
         Self {
             overview,
             list,
+            new: gtk::MenuButton::new(),
             empty,
             offer,
             shown: RefCell::default(),
@@ -77,67 +98,16 @@ impl Rows {
 impl Ui {
     /// _New Collection…_: a name, then _Create_.
     pub(super) fn collection_actions(self: &Rc<Self>) -> gtk::MenuButton {
-        let button = gtk::MenuButton::new();
+        let button = self.rows.new.clone();
         button.set_label(tr(msg!("New Collection…")));
-        let popover = gtk::Popover::new();
-        let content = gtk::Box::new(gtk::Orientation::Vertical, 8);
-        content.set_margin_top(6);
-        content.set_margin_bottom(6);
-        content.set_margin_start(6);
-        content.set_margin_end(6);
-        let entry = gtk::Entry::new();
-        entry.set_placeholder_text(Some(tr(msg!("Name, e.g. Nature"))));
-        entry.update_property(&[gtk::accessible::Property::Label(tr(msg!(
-            "Name of the collection"
-        )))]);
-        let hint = label(style::DIM);
-        let create = gtk::Button::with_label(tr(msg!("Create")));
-        create.add_css_class("suggested-action");
-        create.set_sensitive(false);
-        content.append(&crate::widgets::fields::framed(&entry));
-        content.append(&hint);
-        content.append(&create);
-        popover.set_child(Some(&content));
+        let form = name_form(self, |ui, name| {
+            ui.trouble.acts_at(&ui.rows.empty);
+            ui.model.set(PICTURES, Some(&name), Value::List(Vec::new()));
+            ui.keep_height(true);
+            ui.open.replace(Some(name));
+        });
+        let popover = gtk::Popover::builder().child(&form).build();
         button.set_popover(Some(&popover));
-
-        let weak = Rc::downgrade(self);
-        let check = move |entry: &gtk::Entry| -> Option<String> {
-            let ui = weak.upgrade()?;
-            let name = entry.text().trim().to_owned();
-            let free = ui.is_free_name(&name);
-            // Nothing is wrong with a name that isn't there yet.
-            let problem = free.err().filter(|_| !name.is_empty());
-            hint.set_text(problem.unwrap_or_default());
-            free.is_ok().then_some(name)
-        };
-        let check = Rc::new(check);
-        entry.connect_changed({
-            let check = Rc::clone(&check);
-            let create = create.clone();
-            move |entry| create.set_sensitive(check(entry).is_some())
-        });
-        let weak = Rc::downgrade(self);
-        let make = {
-            let entry = entry.clone();
-            let popover = popover.clone();
-            move || {
-                let (Some(ui), Some(name)) = (weak.upgrade(), check(&entry)) else {
-                    return;
-                };
-                popover.popdown();
-                entry.set_text("");
-                ui.trouble.acts_at(&ui.rows.empty);
-                ui.model.set(PICTURES, Some(&name), Value::List(Vec::new()));
-                ui.keep_height(true);
-                ui.open.replace(Some(name));
-            }
-        };
-        let make = Rc::new(make);
-        entry.connect_activate({
-            let make = Rc::clone(&make);
-            move |_| make()
-        });
-        create.connect_clicked(move |_| make());
         button
     }
 
@@ -179,7 +149,7 @@ impl Ui {
     }
 
     /// Goes back to the rows, to that of the collection that was open.
-    fn close_collection(self: &Rc<Self>) {
+    pub(super) fn close_collection(self: &Rc<Self>) {
         let left = self.open.take();
         self.photos.clear_failures();
         self.keep_height(false);
@@ -197,8 +167,31 @@ impl Ui {
     /// The row of the collection `name`.
     fn collection_row(self: &Rc<Self>, name: &str) -> Listed {
         let options = Options::new(&Rc::downgrade(self));
+        let use_it = gtk::Button::with_label(tr(msg!("Use")));
+        use_it.set_valign(gtk::Align::Center);
+        use_it.update_property(&[gtk::accessible::Property::Label(&trf(
+            msg!("Use the collection {name}"),
+            &[("name", &name)],
+        ))]);
+        let using = self.guards.around(&[use_it.upcast_ref()]);
         let button = self.guards.around(&[options.button.upcast_ref()]);
-        let row = Rc::new(Row::new(name, &[button.upcast_ref()]));
+        let row = Rc::new(Row::new(name, &[using.upcast_ref(), button.upcast_ref()]));
+        let in_use = badge(tr(msg!("In use")), None, badge::Look::Outline);
+        in_use.add_css_class("st-wallpaper-in-use");
+        in_use.set_valign(gtk::Align::Center);
+        row.name.append(&in_use);
+        let weak = Rc::downgrade(self);
+        let of = name.to_owned();
+        let next = options.button.downgrade();
+        use_it.connect_clicked(move |_| {
+            let Some(ui) = weak.upgrade() else { return };
+            // The button goes once the collection is used.
+            if let Some(next) = next.upgrade() {
+                next.grab_focus();
+            }
+            ui.acts_on(&of);
+            ui.set(COLLECTION, Value::Text(of.clone()));
+        });
         row.empty.set_text(tr(msg!(
             "No pictures yet. Drop some here, or open “Show All”."
         )));
@@ -228,6 +221,8 @@ impl Ui {
             name: name.to_owned(),
             row,
             options,
+            use_it,
+            in_use,
         }
     }
 
@@ -303,7 +298,10 @@ impl Ui {
         self.open.replace(open.clone());
 
         self.place_rows(&names);
-        for Listed { name, row, options } in self.rows.shown.borrow().iter() {
+        for listed in self.rows.shown.borrow().iter() {
+            let Listed {
+                name, row, options, ..
+            } = listed;
             let collection = Collection::load(&state, name);
             let pictures = self.turns_of(&collection);
             let is_read = self.is_read(&collection);
@@ -317,7 +315,14 @@ impl Ui {
             row.empty.set_visible(is_read && pictures.is_empty());
             // An empty one has nothing to show, but “Show All” is where pictures are added.
             row.all.set_sensitive(true);
-            let shown = current.as_deref().filter(|_| in_use.as_ref() == Some(name));
+            let is_in_use = in_use.as_ref() == Some(name);
+            listed.in_use.set_visible(is_in_use);
+            listed.use_it.set_visible(!is_in_use);
+            let has_none = is_read && pictures.is_empty();
+            listed.use_it.set_sensitive(!has_none);
+            let why = has_none.then(|| tr(msg!("Add pictures to the collection first")));
+            listed.use_it.set_tooltip_text(why);
+            let shown = current.as_deref().filter(|_| is_in_use);
             row.mark(shown.and_then(|shown| row.position(shown)));
         }
         if let Some(offer) = &self.rows.offer {

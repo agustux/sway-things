@@ -61,6 +61,18 @@ mod parts;
 mod reset;
 mod system_details;
 
+/// Shows the part of a page that stands for the setting with a key, and returns it.
+struct PartFinder(Box<FindPart>);
+
+/// The function of a [`PartFinder`].
+type FindPart = dyn Fn(&str) -> Option<gtk::Widget>;
+
+impl std::fmt::Debug for PartFinder {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter.write_str("PartFinder")
+    }
+}
+
 mod imp {
     use std::cell::{OnceCell, RefCell};
 
@@ -93,6 +105,8 @@ mod imp {
         /// The widgets that stand for the rows a page doesn't show, by key: where a deep link
         /// to one of them points.
         pub(super) anchors: RefCell<Vec<(&'static str, gtk::Widget)>>,
+        /// On a page without rows, what shows and finds the part that stands for a setting.
+        pub(super) finder: RefCell<Option<super::PartFinder>>,
         /// On Keyboard Shortcuts, what finds the row of the binding whose keys are a setting of
         /// another page.
         pub(super) bindings: RefCell<Option<crate::widgets::shortcuts::Finder>>,
@@ -382,6 +396,20 @@ impl PageView {
     /// and deep links find them.
     pub fn set_rows(&self, rows: Vec<SettingRow>) {
         self.imp().rows.replace(rows);
+    }
+
+    /// Has `find` show and return the part that stands for a setting, by its key, for a page
+    /// without rows: search and deep links lead there.
+    pub fn set_finder(&self, find: impl Fn(&str) -> Option<gtk::Widget> + 'static) {
+        self.imp().finder.replace(Some(PartFinder(Box::new(find))));
+    }
+
+    /// Points to the part that stands for the setting with `key` on a page without rows.
+    pub fn point_to_part(&self, key: &str) {
+        let finder = self.imp().finder.borrow();
+        if let Some(part) = finder.as_ref().and_then(|find| (find.0)(key)) {
+            self.point_to_widget(&part);
+        }
     }
 
     /// The row of the setting with `key`, if the page shows one: the rows of an input type

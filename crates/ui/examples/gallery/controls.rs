@@ -134,7 +134,11 @@ pub fn device_tabs() -> gtk::Box {
 
 /// Tabs that share their row with a button.
 fn tabs_beside() -> gtk::Box {
-    let pages = ["What is in the folder", "What was put together"].map(|text| {
+    let texts = [
+        "What is in the folder",
+        "What was put together:\nEvening\nForests\nLakes\nMountains\nNature\nWinter",
+    ];
+    let pages = texts.map(|text| {
         let text = label(text, "st-dim");
         text.set_xalign(0.0);
         text.set_margin_top(12);
@@ -144,6 +148,8 @@ fn tabs_beside() -> gtk::Box {
         ("Pictures", pages[0].upcast_ref()),
         ("Collections", pages[1].upcast_ref()),
     ]);
+    // The area around stays where it is when another one is picked.
+    pages.set_still(true);
     tabs.set_hexpand(true);
     let line = gtk::Box::new(gtk::Orientation::Horizontal, 12);
     line.append(&tabs);

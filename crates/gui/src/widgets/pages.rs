@@ -100,8 +100,9 @@ pub fn build_page(page: Page, model: Option<&Model>, services: &Services) -> Pag
         }
         Page::Wallpaper => match model {
             Some(model) if model.error().is_none() => {
-                let body = super::wallpaper_page(model);
+                let (body, find) = super::wallpaper_page(model);
                 let view = PageView::new(tr(page.title()), tr(page.description()), &body);
+                view.set_finder(find);
                 view.add_page_reset(model, page);
                 view
             }
