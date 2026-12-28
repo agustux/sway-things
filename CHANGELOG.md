@@ -2,6 +2,86 @@
 
 All notable changes to Sway Things, written for users. git-cliff drafts each section from the Conventional Commits.
 
+## 0.14.0 (2026-12-28)
+
+Sway Things has a look and motion of its own, the same on every desktop; Wallpaper shows pictures and collections in
+rows, with a way back to the picture before; Bar keeps its preview in view and folds its groups; displays have numbers
+you choose; and Qt apps get their look from Apps Look & Feel.
+
+### A look of its own
+
+- **A GTK theme and your `gtk.css` no longer change the app.** It follows your system font and text size, light or dark,
+  and the wish for more contrast. The accent color stays sway's focus color, or a blue. Your settings stay as they are,
+  and the look of your other apps doesn't change.
+- **Motion:** sections unfold, pages fade in, and what you drag makes room. All of it can be interrupted, and none of it
+  runs while animations are off.
+- **Switches wait for the system.** Bluetooth, Wi-Fi, VPN, printers and the time service show a ring until the change is
+  done. A second click cancels it or takes it back.
+- **Errors show at the row they are about**, no longer at the top of the page.
+- **_Reset Page_ acts at once** and offers _Undo_ for ten seconds. Notes with _Undo_ show over the bottom of the page.
+- **Sliders** carry their value on the handle. A double click or a digit types an exact one.
+- **Colors, fonts, dates, times and emoji** have pickers of their own. A color can be picked from the screen.
+- **Arrow keys** only move the highlight in a list of choices. Enter picks.
+- **Narrow windows** keep the icons of the sidebar beside the page. A click on one spreads out the whole list.
+
+### Pages
+
+- **Wallpaper:**
+  - Folders and collections are rows of pictures that go on sideways. _Show All_ opens one of them.
+  - A click on a picture of a collection shows it. The collection goes on taking turns from there.
+  - A collection can be put in order, by dragging or with Alt and the arrow keys, and pictures can be left out of it
+    without touching the files. Its settings are in _Options_, where _Change picture_ can also be _Never_.
+  - _Previous Picture_ goes back, also in random order, and the page says when the next picture comes.
+  - A collection says that it is in use, or has a _Use_ button. A new one gets its name in the menu of the + on a
+    picture.
+- **Bar:**
+  - The preview stays in view while the page scrolls. Four sections take the place of six, and rows that change nothing
+    for your bar are left out.
+  - Lanes and groups fold, and stay folded the next time. _Find an Item_ opens the ones that hold what you look for.
+- **Displays:** with two or more displays, each has a _Number_ you can choose, remembered for each combination of
+  displays. An arrow beside it goes back to numbers from left to right. Tabs use short names, and the tiles stand out in
+  light mode too.
+- **Workspaces:**
+  - The map shows the displays as screens with their workspaces on them. A click moves a workspace to the next display,
+    and it can be dragged to any other. If that makes the placement _Fixed_, a note offers _Undo_.
+  - _Order of the displays_ places the workspaces from left to right, from right to left or by number.
+  - Keys for workspaces 11 to 20, and keys that move a workspace to another display. Both are off by default, and the
+    page lists which of your own shortcuts they would replace.
+- **Apps Look & Feel:** _Qt apps_ sets the look of Qt apps: like GTK apps, following the style, or with qt5ct, qt6ct or
+  Kvantum. It marks what isn't installed, gives the command that installs it, and applies after the next login.
+- **Sound:** the microphone of a Bluetooth headset has a _Test_ button, and the meter of a microphone shows only its
+  sound, not a constant offset.
+- **Windows:** the colors of all kinds of windows are in one section.
+- **Environment:** a variable of yours that a setting can write now keeps working until you use that setting. Its line
+  names the setting.
+
+### App
+
+- The search finds pages by more words, such as “monitor” or “resolution” for Displays and “volume” for Sound.
+- **Gray rows say why**, and name a setting that is on the same page.
+- The dialogs of a shortcut and a gesture point out errors only after something was entered.
+- Rows with several values name them where they could be mixed up, such as “Above: 0 px · Below: 0 px”.
+- **An older `sway-things` that is still installed** no longer goes unnoticed. While sway runs its hooks with it, the
+  app and `sway-things doctor` name its version.
+
+### Bug reports
+
+- Several quick changes one after the other are all kept. Before, a later one could undo the first.
+- waybar no longer runs twice where `waybar.service` is enabled. The service's waybar is the bar then, and the Bar page
+  and `sway-things doctor` say how to turn the service off.
+- Workspaces stand on the right displays after login also where the sway config starts kanshi again.
+- A download of the Sway Things photos that hangs gives up after 30 seconds, and the page can be used again.
+- The folder of the downloaded photos can't be taken out of its collection by accident.
+- Keyboard Shortcuts no longer damages the name of a workspace when you change the keys that lead to it.
+- One environment variable that isn't allowed no longer makes all the others disappear.
+- Changing the unit of a collection's interval keeps the time. Before, 30 minutes became 30 hours.
+- What a newer version remembered about the displays stays when an older one saves them. This works from 0.14.0 on.
+- A sway config whose variables grow very long no longer keeps the app busy for many seconds.
+
+### Packages
+
+- No new requirements. qt5ct, qt6ct and Kvantum are optional.
+
 ## 0.13.0 (2026-12-17)
 
 Wallpaper offers the Sway Things photos to download, on a calmer page; the focused window takes its color from the
