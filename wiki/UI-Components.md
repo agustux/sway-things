@@ -121,9 +121,9 @@ A control changes its shape instead of being swapped for another one. All of the
 - **Everything to press**: when Tab reaches it, an outline comes closer until it is around it. Rows of a list have
   theirs inside and without a movement, as the arrow keys go through them quickly.
 - **A drop-down** (`choices`): the text of the button fades into the new one, its width goes along, and the arrow turns
-  while the list is open. The list is as wide as its longest text and opens to the side of the window that has more
-  room, as a menu does with `open_inward`. `Swap` is that text alone, which the buttons of a color and of a font use
-  too.
+  while the list is open. The list opens with the focus on the choice in effect, so the arrow keys go on from there. The
+  list is as wide as its longest text and opens to the side of the window that has more room, as a menu does with
+  `open_inward`. `Swap` is that text alone, which the buttons of a color and of a font use too.
 - **Choices with pictures** (`choices::previews`): a picture before each text, on the button and in the list, such as
   the arrow of a cursor theme. `choices::side_by_side` makes one of several. In the list all texts start at the same
   place, also that of a choice without a picture.

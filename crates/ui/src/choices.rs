@@ -28,6 +28,42 @@ pub fn choices(dropdown: &gtk::DropDown) {
     dropdown.set_factory(Some(&button(dropdown, None)));
     dropdown.set_list_factory(Some(&rows(dropdown, None)));
     appear_below(dropdown);
+    open_at_choice(dropdown);
+}
+
+/// Has the list of `dropdown` open with the focus on the choice in effect, so the arrow keys go on
+/// from there. GTK puts it on the first one.
+fn open_at_choice(dropdown: &gtk::DropDown) {
+    let popover = std::iter::successors(dropdown.first_child(), gtk::Widget::next_sibling)
+        .find_map(|part| part.downcast::<gtk::Popover>().ok());
+    let Some(popover) = popover else { return };
+    popover.connect_map(glib::clone!(
+        #[weak]
+        dropdown,
+        move |popover| {
+            // Once the list has its rows and GTK gave it the focus. A search field keeps its own.
+            glib::idle_add_local_once(glib::clone!(
+                #[weak]
+                dropdown,
+                #[weak]
+                popover,
+                move || {
+                    let at = dropdown.selected();
+                    let list = list_in(popover.upcast_ref());
+                    let is_there = at != gtk::INVALID_LIST_POSITION && popover.is_mapped();
+                    if let Some(list) = list.filter(|_| is_there && !dropdown.enables_search()) {
+                        list.scroll_to(at, gtk::ListScrollFlags::FOCUS, None);
+                    }
+                }
+            ));
+        }
+    ));
+}
+
+/// The list anywhere in `whole`.
+fn list_in(whole: &gtk::Widget) -> Option<gtk::ListView> {
+    std::iter::successors(whole.first_child(), gtk::Widget::next_sibling)
+        .find_map(|child| child.clone().downcast().ok().or_else(|| list_in(&child)))
 }
 
 /// Makes the picture of a choice from its text. It is asked again each time the choice is shown.
