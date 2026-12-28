@@ -467,7 +467,7 @@ async fn remember_new_combination(
         return Ok(NewDisplay::Nothing);
     }
     profiles.remember(profile);
-    if profiles.save().is_err() {
+    if profiles.save_unblocked().await.is_err() {
         return Ok(NewDisplay::NotRemembered);
     }
     // kanshi applies the new profile, which runs the hooks of the workspaces and the pictures;

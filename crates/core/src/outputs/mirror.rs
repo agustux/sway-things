@@ -332,7 +332,8 @@ pub(crate) async fn start(
     let gathered = gather_workspaces(client, programs, profiles).await;
     if !matches!(gathered, Ok(0)) {
         let path = profiles.path().to_owned();
-        best_effort(profiles.save(), problems, |error| not_saved(&path, &error));
+        let saved = profiles.save_unblocked().await;
+        best_effort(saved, problems, |error| not_saved(&path, &error));
     }
     gathered?;
     let found = Outputs::new(&client.outputs().await?);
