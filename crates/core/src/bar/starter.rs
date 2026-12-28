@@ -517,21 +517,9 @@ pub fn handover(starter: &Starter, files: &WaybarFiles) -> Option<String> {
             let program =
                 crate::delegate::find_program("waybar", std::env::var_os("PATH").as_deref())
                     .unwrap_or_else(|| PathBuf::from("/usr/bin/waybar"));
-            let unit_path = |path: &Path| {
-                let home = std::env::var_os("HOME").map(PathBuf::from);
-                match home
-                    .as_deref()
-                    .and_then(|home| path.strip_prefix(home).ok())
-                {
-                    Some(relative) => format!("%h/{}", relative.display()),
-                    None => path.display().to_string(),
-                }
-            };
-            Some(format!(
-                "[Service]\nExecStart=\nExecStart={} -c {} -s {}",
-                program.display(),
-                unit_path(&files.config()),
-                unit_path(&files.style())
+            Some(crate::systemd::starting(
+                &program,
+                &[("-c", &files.config()), ("-s", &files.style())],
             ))
         }
     }

@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 //! Asking the systemd user manager: `systemctl --user` with an argument array, never a shell,
-//! and never waiting for long.
+//! and never waiting for long. And the drop-ins the user writes for a unit.
 
+use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use futures_lite::FutureExt;
@@ -26,6 +27,30 @@ pub(crate) async fn output(args: &[&str]) -> Option<String> {
         None
     };
     run.or(timeout).await
+}
+
+/// Whether a systemd user session answers and has the unit `name`.
+pub(crate) async fn is_loaded(name: &str) -> bool {
+    let load = output(&["show", "--property=LoadState", "--value", name]).await;
+    load.as_deref().map(str::trim) == Some("loaded")
+}
+
+/// The drop-in that has a unit start `program` with `options`, each with its file, in place of what
+/// the unit itself starts. A file in the home directory is written with `%h`.
+pub(crate) fn starting(program: &Path, options: &[(&str, &Path)]) -> String {
+    let home = std::env::var_os("HOME").map(PathBuf::from);
+    let mut line = format!("ExecStart={}", program.display());
+    for (option, file) in options {
+        let in_home = home
+            .as_deref()
+            .and_then(|home| file.strip_prefix(home).ok());
+        let file = in_home.map_or_else(
+            || file.display().to_string(),
+            |relative| format!("%h/{}", relative.display()),
+        );
+        line = format!("{line} {option} {file}");
+    }
+    format!("[Service]\nExecStart=\n{line}")
 }
 
 /// Runs `systemctl --user <args>` and waits for it, at most ten seconds.
