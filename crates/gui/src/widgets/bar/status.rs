@@ -727,16 +727,15 @@ impl Status {
         enabled: Option<process::Enabled>,
     ) {
         self.note(
-            trf_rich(
-                msg!(
-                    "waybar runs as a systemd service. Point it at the files of Sway \
-                     Things with a drop-in: run {command} and add:"
-                ),
-                &[("command", &process::UNIT_EDIT)],
-            ),
+            tr(msg!(
+                "waybar runs as a systemd service. Point it at the files of Sway Things with a \
+                 drop-in, which this command opens:"
+            )),
             true,
         );
+        self.copyable(CopyKind::Command, process::UNIT_EDIT);
         if let Some(text) = process::handover(starter, files) {
+            self.dim(tr(msg!("Write these lines into it, then log in again:")));
             self.copyable(CopyKind::Line, &text);
         }
         let commands = process::unit_commands(enabled);

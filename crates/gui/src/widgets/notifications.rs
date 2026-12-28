@@ -38,7 +38,7 @@ use super::shortcuts::ActionRow;
 use super::system_switch::{Answer, SystemSwitch};
 use crate::i18n::{msg, tr, trf, trf_rich};
 use crate::model::Model;
-use crate::widgets::message;
+use crate::widgets::{CopyBlock, message};
 
 /// How often the page reads the daemon while it is on screen: for changes that send no signal
 /// (mako 1.9's modes) and a daemon that was started or ended meanwhile.
@@ -495,7 +495,7 @@ fn notes(
         if chosen.is_some() {
             push!(text, "\n{}", tr(msg!("Start with sway, below")));
         }
-        notes.push(note(message::Kind::Warning, &text, None, &[]));
+        notes.push(note(message::Kind::Warning, &text, &[], &[]));
     }
     let Some(files) = files else {
         return notes;
@@ -518,7 +518,7 @@ fn notes(
                      like this instead, or remove the line that starts it and choose it under \
                      “Start with sway”:"
             )),
-            Some(&command),
+            &[CopyBlock::command(&command).widget().upcast_ref()],
             &[],
         ));
     }
@@ -541,7 +541,7 @@ fn notes(
                 ),
                 &[("version", &server.version)],
             ),
-            None,
+            &[],
             &[],
         ));
     }
@@ -568,19 +568,19 @@ fn mako_note(files: &Files) -> Option<gtk::Widget> {
         Inclusion::NoConfig if files.may_create_mako_config() => return None,
         Inclusion::NoConfig => trf(
             msg!(
-                "mako reads {file}, which doesn't exist, and Sway Things doesn't create it while mako runs with a config of its own or a system-wide one exists. For these settings and Do Not Disturb to reach mako, create it with this line, then run makoctl reload:"
+                "mako reads {file}, which doesn't exist, and Sway Things doesn't create it while mako runs with a config of its own or a system-wide one exists. For these settings and Do Not Disturb to reach mako, create it with this line:"
             ),
             &[("file", &shown)],
         ),
         Inclusion::Malformed => trf(
             msg!(
-                "{file} names the file of Sway Things in a way mako refuses, and with it the whole config. Write the line like this, after your own options and before the first [section], then run makoctl reload:"
+                "{file} names the file of Sway Things in a way mako refuses, and with it the whole config. Write the line like this, after your own options and before the first [section]:"
             ),
             &[("file", &shown)],
         ),
         Inclusion::Missing | Inclusion::InSection => trf(
             msg!(
-                "For these settings and Do Not Disturb to reach mako, add this line to {file}, after your own options and before the first [section], then run makoctl reload:"
+                "For these settings and Do Not Disturb to reach mako, add this line to {file}, after your own options and before the first [section]:"
             ),
             &[("file", &shown)],
         ),
@@ -601,7 +601,14 @@ fn mako_note(files: &Files) -> Option<gtk::Widget> {
     Some(note(
         message::Kind::Warning,
         &text,
-        Some(&files.mako_include_line()),
+        &[
+            CopyBlock::line(&files.mako_include_line())
+                .widget()
+                .upcast_ref(),
+            crate::widgets::text::wrapped(tr(msg!("Then have mako read it with this command:")))
+                .upcast_ref(),
+            CopyBlock::command(mako::RELOAD).widget().upcast_ref(),
+        ],
         &[],
     ))
 }
@@ -626,7 +633,7 @@ fn offer(model: &Model) -> gtk::Widget {
                 "No notification daemon runs, and none is installed. Install one, such as mako, \
                  then start it here."
             )),
-            None,
+            &[],
             &[],
         );
     };
@@ -647,7 +654,7 @@ fn offer(model: &Model) -> gtk::Widget {
             Value::Choice(daemon.program().to_owned())
         )
     ));
-    note(message::Kind::Warning, text, None, &[&button])
+    note(message::Kind::Warning, text, &[], &[&button])
 }
 
 /// _Import My swaync Config_: the user's config as a starting point.
@@ -683,23 +690,20 @@ fn import_note(model: &Model, files: &Files) -> gtk::Widget {
             }
         }
     ));
-    note(message::Kind::Info, &text, None, &[&button])
+    note(message::Kind::Info, &text, &[], &[&button])
 }
 
-/// A note of `kind` about the page: `text`, the line `copy` in a block to copy, and `buttons`.
+/// A note of `kind` about the page: `text`, what is `below` it, and `buttons`.
 fn note(
     kind: message::Kind,
     text: impl Into<crate::i18n::Rich>,
-    copy: Option<&str>,
+    below: &[&gtk::Widget],
     buttons: &[&gtk::Button],
 ) -> gtk::Widget {
     let label = crate::widgets::text::wrapped(text);
     label.set_selectable(true);
-    let copy = copy.map(crate::widgets::CopyBlock::line);
     let mut parts: Vec<&gtk::Widget> = vec![label.upcast_ref()];
-    if let Some(copy) = &copy {
-        parts.push(copy.widget().upcast_ref());
-    }
+    parts.extend(below);
     message::framed(kind, &message::blocks(&parts), buttons).upcast()
 }
 

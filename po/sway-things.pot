@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-28 21:14+0100\n"
+"POT-Creation-Date: 2026-12-28 21:15+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -14050,10 +14050,13 @@ msgid ""
 msgstr ""
 
 #: crates/gui/src/widgets/bar/status.rs
-#, rust-format
 msgid ""
 "waybar runs as a systemd service. Point it at the files of Sway Things with "
-"a drop-in: run {command} and add:"
+"a drop-in, which this command opens:"
+msgstr ""
+
+#: crates/gui/src/widgets/bar/status.rs
+msgid "Write these lines into it, then log in again:"
 msgstr ""
 
 #: crates/gui/src/widgets/bar/status.rs
@@ -16609,8 +16612,7 @@ msgstr ""
 msgid ""
 "mako reads {file}, which doesn't exist, and Sway Things doesn't create it "
 "while mako runs with a config of its own or a system-wide one exists. For "
-"these settings and Do Not Disturb to reach mako, create it with this line, "
-"then run makoctl reload:"
+"these settings and Do Not Disturb to reach mako, create it with this line:"
 msgstr ""
 
 #: crates/gui/src/widgets/notifications.rs
@@ -16618,15 +16620,14 @@ msgstr ""
 msgid ""
 "{file} names the file of Sway Things in a way mako refuses, and with it the "
 "whole config. Write the line like this, after your own options and before "
-"the first [section], then run makoctl reload:"
+"the first [section]:"
 msgstr ""
 
 #: crates/gui/src/widgets/notifications.rs
 #, rust-format
 msgid ""
 "For these settings and Do Not Disturb to reach mako, add this line to "
-"{file}, after your own options and before the first [section], then run "
-"makoctl reload:"
+"{file}, after your own options and before the first [section]:"
 msgstr ""
 
 #: crates/gui/src/widgets/notifications.rs
@@ -16634,6 +16635,10 @@ msgstr ""
 msgid ""
 "The file of Sway Things lands in {target}, where the folder of mako's config "
 "points"
+msgstr ""
+
+#: crates/gui/src/widgets/notifications.rs
+msgid "Then have mako read it with this command:"
 msgstr ""
 
 #: crates/gui/src/widgets/notifications.rs

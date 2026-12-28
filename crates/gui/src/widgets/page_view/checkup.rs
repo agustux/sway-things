@@ -5,7 +5,7 @@
 //! `sway-things doctor`, run each time the section shows and with _Check Again_.
 //!
 //! A summary line comes first, then only the warnings and problems by the doctor's sections, each
-//! with what can be done about it here: _Regenerate_ a generated file that is missing or out of
+//! with the commands and lines its hint speaks of in blocks to copy, and with what can be done about it here: _Regenerate_ a generated file that is missing or out of
 //! date, _Overwrite…_ one changed outside, _Show Instructions_ while the include line is
 //! missing, and for a line of the user's config a ⋮ menu with _Go to Setting_, _Open in Editor_
 //! and _Copy Line_. The ok findings wait behind _Show all checks_. Then _Reload sway_ and
@@ -318,6 +318,11 @@ impl Ui {
         }
         if let Some(hint) = &finding.hint {
             text.append(&crate::widgets::text::styled(hint.rich(), &[style::DIM]));
+        }
+        for snippet in &finding.snippets {
+            let block = crate::widgets::CopyBlock::of(snippet);
+            block.widget().set_margin_top(4);
+            text.append(block.widget());
         }
         let row = gtk::Box::new(gtk::Orientation::Horizontal, 12);
         row.append(&icon);
