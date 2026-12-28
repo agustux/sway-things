@@ -115,11 +115,12 @@ with.
 `20-output.conf` then has no per-output lines, a comment, the startup guard (always with kanshi), and `exec kanshi` when
 the user's sway config doesn't start kanshi (`kanshi::started_by`, not counting our files) and no kanshi started
 elsewhere (a systemd unit) runs; a kanshi our own line started keeps being started. `displays.toml` starts with our
-header and a file without it is never written over; one that can't be read isn't either: the displays are set up from
-our sway lines meanwhile, and the app says why. `hook displays` has kanshi apply its profile again and then makes sure a
-display is on. The app looks again before each change and when displays come and go (at most every two seconds) and
-writes the files when the answer changes; `doctor` compares against the same and checks no conflicts of per-output
-settings meanwhile.
+header and a file without it is never written over. What a newer version wrote there and this one doesn't know stays
+when it saves, per combination and per display (`profiles/unknown.rs`). One that can't be read isn't written over
+either: the displays are set up from our sway lines meanwhile, and the app says why. `hook displays` has kanshi apply
+its profile again and then makes sure a display is on. The app looks again before each change and when displays come and
+go (at most every two seconds) and writes the files when the answer changes; `doctor` compares against the same and
+checks no conflicts of per-output settings meanwhile.
 
 ### The user's own kanshi profiles
 

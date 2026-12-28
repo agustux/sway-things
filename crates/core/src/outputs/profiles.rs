@@ -38,6 +38,8 @@ use std::path::{Path, PathBuf};
 use sha2::{Digest, Sha256};
 use toml_edit::{DocumentMut, Item, Table, value};
 
+mod unknown;
+
 use super::mirror::{Mirror, Scaling};
 use super::workspaces::Placing;
 use super::{ENABLED, MODE, POSITION, SCALE, TRANSFORM};
@@ -775,7 +777,8 @@ impl Profiles {
         blocking::unblock(move || saving.save()).await
     }
 
-    /// Saves the profiles to the file they were loaded from, atomically.
+    /// Saves the profiles to the file they were loaded from, atomically. What the file has that
+    /// this version doesn't know stays ([`unknown`]).
     ///
     /// # Errors
     ///
@@ -785,17 +788,17 @@ impl Profiles {
     ///
     /// Writes the profiles, synced to the disk.
     pub fn save(&self) -> io::Result<()> {
-        match std::fs::read_to_string(&self.path) {
+        let old = match std::fs::read_to_string(&self.path) {
             Ok(old) if !old.starts_with(HEADER) => {
                 return Err(io::Error::new(
                     io::ErrorKind::AlreadyExists,
                     "it wasn't written by Sway Things, so it is left alone",
                 ));
             }
-            Ok(_) => {}
-            Err(error) if error.kind() == io::ErrorKind::NotFound => {}
+            Ok(old) => old.parse().unwrap_or_default(),
+            Err(error) if error.kind() == io::ErrorKind::NotFound => DocumentMut::new(),
             Err(error) => return Err(error),
-        }
+        };
         let mut document = DocumentMut::new();
         document.insert("version", value(VERSION));
         let mut tables = toml_edit::ArrayOfTables::new();
@@ -823,6 +826,7 @@ impl Profiles {
             tables.push(table);
         }
         document.insert("profile", Item::ArrayOfTables(tables));
+        unknown::keep(&old, &mut document);
         atomic::write(&self.path, &format!("{HEADER}\n{document}"))
     }
 }
