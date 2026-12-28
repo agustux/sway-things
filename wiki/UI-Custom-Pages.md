@@ -41,7 +41,8 @@
   `Model::show_picture` on the edited output, which gets the collection first if it shows another. The rows stay while
   the collections change, and only what is new in them is drawn.
   - The + on the corner of a picture of a folder adds it to a collection, or to a new one. Its menu is made when it
-    opens. Pictures and folders dropped on a collection join it.
+    opens, and a new one is named in it with the form of _New Collection…_ (`naming`). Pictures and folders dropped on a
+    collection join it.
   - _Options_ of a collection (`options`): when the picture changes, the interval, which is off rather than gone while
     it doesn't count, and the order. Without a systemd user manager, only _At login_ and _Never_ are there.
   - An open collection (`open`): the name, which a click changes (`Model::rename_collection` stores the settings under

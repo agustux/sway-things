@@ -16,6 +16,7 @@ use sway_things_core::wallpaper::{
     self, COLLECTION, Change, Collection, KEYS, LEFT_OUT, Order, PICTURES,
 };
 
+use super::naming::name_form;
 use super::options::Options;
 use super::pictures::picture_filter;
 use super::rows::{Row, picture_tile, takes_files};
@@ -79,65 +80,14 @@ impl Ui {
     pub(super) fn collection_actions(self: &Rc<Self>) -> gtk::MenuButton {
         let button = gtk::MenuButton::new();
         button.set_label(tr(msg!("New Collection…")));
-        let popover = gtk::Popover::new();
-        let content = gtk::Box::new(gtk::Orientation::Vertical, 8);
-        content.set_margin_top(6);
-        content.set_margin_bottom(6);
-        content.set_margin_start(6);
-        content.set_margin_end(6);
-        let entry = gtk::Entry::new();
-        entry.set_placeholder_text(Some(tr(msg!("Name, e.g. Nature"))));
-        entry.update_property(&[gtk::accessible::Property::Label(tr(msg!(
-            "Name of the collection"
-        )))]);
-        let hint = label(style::DIM);
-        let create = gtk::Button::with_label(tr(msg!("Create")));
-        create.add_css_class("suggested-action");
-        create.set_sensitive(false);
-        content.append(&crate::widgets::fields::framed(&entry));
-        content.append(&hint);
-        content.append(&create);
-        popover.set_child(Some(&content));
+        let form = name_form(self, |ui, name| {
+            ui.trouble.acts_at(&ui.rows.empty);
+            ui.model.set(PICTURES, Some(&name), Value::List(Vec::new()));
+            ui.keep_height(true);
+            ui.open.replace(Some(name));
+        });
+        let popover = gtk::Popover::builder().child(&form).build();
         button.set_popover(Some(&popover));
-
-        let weak = Rc::downgrade(self);
-        let check = move |entry: &gtk::Entry| -> Option<String> {
-            let ui = weak.upgrade()?;
-            let name = entry.text().trim().to_owned();
-            let free = ui.is_free_name(&name);
-            // Nothing is wrong with a name that isn't there yet.
-            let problem = free.err().filter(|_| !name.is_empty());
-            hint.set_text(problem.unwrap_or_default());
-            free.is_ok().then_some(name)
-        };
-        let check = Rc::new(check);
-        entry.connect_changed({
-            let check = Rc::clone(&check);
-            let create = create.clone();
-            move |entry| create.set_sensitive(check(entry).is_some())
-        });
-        let weak = Rc::downgrade(self);
-        let make = {
-            let entry = entry.clone();
-            let popover = popover.clone();
-            move || {
-                let (Some(ui), Some(name)) = (weak.upgrade(), check(&entry)) else {
-                    return;
-                };
-                popover.popdown();
-                entry.set_text("");
-                ui.trouble.acts_at(&ui.rows.empty);
-                ui.model.set(PICTURES, Some(&name), Value::List(Vec::new()));
-                ui.keep_height(true);
-                ui.open.replace(Some(name));
-            }
-        };
-        let make = Rc::new(make);
-        entry.connect_activate({
-            let make = Rc::clone(&make);
-            move |_| make()
-        });
-        create.connect_clicked(move |_| make());
         button
     }
 

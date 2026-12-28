@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-28 11:58+0100\n"
+"POT-Creation-Date: 2026-12-28 11:59+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -19171,19 +19171,8 @@ msgid ""
 msgstr ""
 
 #: crates/gui/src/widgets/wallpaper/collections.rs
+#: crates/gui/src/widgets/wallpaper/pictures.rs
 msgid "New Collection…"
-msgstr ""
-
-#: crates/gui/src/widgets/wallpaper/collections.rs
-msgid "Name, e.g. Nature"
-msgstr ""
-
-#: crates/gui/src/widgets/wallpaper/collections.rs
-msgid "Name of the collection"
-msgstr ""
-
-#: crates/gui/src/widgets/wallpaper/collections.rs
-msgid "Create"
 msgstr ""
 
 #: crates/gui/src/widgets/wallpaper/collections.rs
@@ -19308,6 +19297,18 @@ msgstr ""
 
 #: crates/gui/src/widgets/wallpaper/mod.rs
 msgid "Default · sway draws no wallpaper, so the display stays black"
+msgstr ""
+
+#: crates/gui/src/widgets/wallpaper/naming.rs
+msgid "Name, e.g. Nature"
+msgstr ""
+
+#: crates/gui/src/widgets/wallpaper/naming.rs
+msgid "Name of the collection"
+msgstr ""
+
+#: crates/gui/src/widgets/wallpaper/naming.rs
+msgid "Create"
 msgstr ""
 
 #: crates/gui/src/widgets/wallpaper/notices.rs
@@ -19508,14 +19509,6 @@ msgstr ""
 
 #: crates/gui/src/widgets/wallpaper/pictures.rs
 msgid "Add to Collection"
-msgstr ""
-
-#: crates/gui/src/widgets/wallpaper/pictures.rs
-msgid "New collection"
-msgstr ""
-
-#: crates/gui/src/widgets/wallpaper/pictures.rs
-msgid "New Collection"
 msgstr ""
 
 #: crates/gui/src/widgets/wallpaper/pictures.rs

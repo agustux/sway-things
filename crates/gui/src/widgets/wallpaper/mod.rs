@@ -59,6 +59,7 @@ mod colors;
 mod contents;
 mod images;
 mod lock;
+mod naming;
 mod notices;
 mod open;
 mod options;

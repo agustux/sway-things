@@ -221,7 +221,8 @@ not gone.
   below it.
 - **A collection:** its settings are behind _Options_ in its row. In “Show All”, its name can be changed, dragging sorts
   the pictures while they come in order, and a picture without its tick is left out until it gets the tick back.
-- **Adding:** the + on a picture of a folder puts it into a collection. Files can be dropped on a collection as well.
+- **Adding:** the + on a picture of a folder puts it into a collection, or into a new one, whose name it asks for in its
+  menu. Files can be dropped on a collection as well.
 - **Without the include line,** everything that changes something is gray and says why. The folders and collections can
   still be looked through.
 - **What went wrong** is said where one clicked: below the row, the open collection or the displays.

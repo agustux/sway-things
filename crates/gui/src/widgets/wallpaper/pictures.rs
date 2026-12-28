@@ -22,6 +22,7 @@ use sway_things_ui::{Scene, appear};
 
 use super::colors::solid;
 use super::images::frame;
+use super::naming::name_form;
 use super::open::back_button;
 use super::rows::{Row, picture_tile, shape_for_row};
 use super::{Listing, Look, MAX_PICTURES, PER_ROW, Ui, grid, index, one_line, shaped};
@@ -252,8 +253,9 @@ impl Ui {
                     .collect()
             })
             .unwrap_or_default();
-        let add = |label: &str, name: String, is_there: bool| {
-            let item = gtk::Button::with_label(label);
+        let add = |name: &str, is_there: bool| {
+            let item = gtk::Button::with_label(name);
+            let name = name.to_owned();
             crate::widgets::menu::style_item(&item);
             item.set_sensitive(!is_there);
             let weak = Rc::downgrade(self);
@@ -273,17 +275,29 @@ impl Ui {
         for collection in &collections {
             let turns = self.turns_of(collection);
             let is_there = turns.iter().any(|other| other == picture);
-            add(&collection.name, collection.name.clone(), is_there);
+            add(&collection.name, is_there);
         }
-        let taken = |name: &String| collections.iter().any(|one| one.name == *name);
-        let new = tr(msg!("New collection")).to_owned();
-        let numbered = (2..).map(|number| format!("{new} {number}"));
-        let free = std::iter::once(new.clone())
-            .chain(numbered)
-            .find(|name| !taken(name));
-        if let Some(name) = free {
-            add(tr(msg!("New Collection")), name, false);
-        }
+        let new = gtk::Button::with_label(tr(msg!("New Collection…")));
+        crate::widgets::menu::style_item(&new);
+        let weak = Rc::downgrade(self);
+        let path = picture.to_path_buf();
+        let (menu, place) = (popover.downgrade(), place.downgrade());
+        // The name is asked for in the menu's place, beside the picture it is about.
+        new.connect_clicked(move |_| {
+            let (Some(ui), Some(menu)) = (weak.upgrade(), menu.upgrade()) else {
+                return;
+            };
+            let (path, place) = (path.clone(), place.clone());
+            let form = name_form(&ui, move |ui, name| {
+                if let Some(place) = place.upgrade() {
+                    ui.trouble.acts_at(&place);
+                    ui.add_to(&name, std::slice::from_ref(&path));
+                }
+            });
+            menu.set_child(Some(&form));
+            form.child_focus(gtk::DirectionType::TabForward);
+        });
+        items.append(&new);
         popover
     }
 

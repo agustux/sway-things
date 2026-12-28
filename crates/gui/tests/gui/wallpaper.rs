@@ -46,6 +46,10 @@ pub(crate) fn check_wallpaper() -> Vec<(String, Outcome)> {
             check_collections(),
         ),
         (
+            "wallpaper: a new collection gets its name where a picture is added".to_owned(),
+            check_new_from_picture(),
+        ),
+        (
             "wallpaper: the tabs stay where they are clicked".to_owned(),
             check_tabs_stay(),
         ),
@@ -558,6 +562,14 @@ impl Collections {
             .ok_or_else(|| "  no tabs".to_owned())
     }
 
+    /// The buttons with a menu that are called `tooltip`.
+    fn named_menus(&self, tooltip: &str) -> Vec<gtk::MenuButton> {
+        all::<gtk::MenuButton>(&self.content)
+            .into_iter()
+            .filter(|button| button.tooltip_text().as_deref() == Some(tooltip))
+            .collect()
+    }
+
     fn named(&self, tooltip: &str) -> Vec<gtk::Button> {
         all::<gtk::Button>(&self.content)
             .into_iter()
@@ -849,6 +861,53 @@ fn check_collection_name() -> Outcome {
         name.is_drawable() && name.text() == "Lakes",
         "  it isn't open any more",
     )?;
+    page.window.destroy();
+    Ok(())
+}
+
+/// _New Collection…_ in the menu of a picture asks for the name there, and the collection starts
+/// with the picture.
+fn check_new_from_picture() -> Outcome {
+    let page = Collections::new("")?;
+    let folder = page.pictures.path().display().to_string();
+    let setting = Registry::builtin()
+        .get("app.wallpaper_folder")
+        .ok_or("  no wallpaper folder")?;
+    page.fixture
+        .model
+        .set(setting.key(), None, Value::Text(folder));
+    page.wait()?;
+    page.pick_tab(0)?;
+    let is_listed = || !page.named_menus("Add to Collection").is_empty();
+    ensure(
+        run_until(Duration::from_secs(5), is_listed),
+        "  the pictures of the folder aren't listed",
+    )?;
+    let menus = page.named_menus("Add to Collection");
+    let add = menus.first().ok_or("  no way to add a picture")?;
+    add.popup();
+    settle(&page.window)?;
+    let popover = add.popover().ok_or("  no menu")?;
+    button_labeled(popover.upcast_ref(), "New Collection…")
+        .ok_or("  no new collection")?
+        .emit_clicked();
+    settle(&page.window)?;
+    let entry = all::<gtk::Entry>(popover.upcast_ref())
+        .into_iter()
+        .next()
+        .ok_or("  it doesn't ask for the name")?;
+    let create = button_labeled(popover.upcast_ref(), "Create").ok_or("  no Create")?;
+    entry.set_text("Nature");
+    ensure(!create.is_sensitive(), "  a name can be taken twice")?;
+    entry.set_text("Lakes");
+    create.emit_clicked();
+    page.wait()?;
+    let count = match page.stored("collection.pictures", Some("Lakes")) {
+        Some(Value::List(entries)) => entries.len(),
+        _ => 0,
+    };
+    ensure(count == 1, &format!("  it has {count} pictures"))?;
+    ensure(!popover.is_visible(), "  the menu stays open")?;
     page.window.destroy();
     Ok(())
 }
