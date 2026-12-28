@@ -243,7 +243,7 @@ impl Page {
             Self::Keyboard => msg!("Layouts, switching shortcut, key repeat and XKB options"),
             Self::CursorTablet => msg!("Cursor theme, size and visibility"),
             Self::Displays => msg!("Arrange outputs, resolution, scale and profiles"),
-            Self::Sound => msg!("Devices, volume and per-application levels"),
+            Self::Sound => msg!("Devices, volume and per-app levels"),
             Self::Bluetooth => msg!("Turn Bluetooth on and off, find and connect devices"),
             Self::Network => msg!("Wi-Fi networks, wired and VPN connections"),
             Self::PrintersScanners => {

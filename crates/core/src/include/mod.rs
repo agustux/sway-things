@@ -300,19 +300,16 @@ impl IncludeStatus {
             .join(", ");
         match &self.inclusion {
             Inclusion::Active if self.is_last() => {
-                Text::new(msg!("Sway Things is enabled: {places} includes its files."))
-                    .arg("places", places)
+                Text::new(msg!("{places} includes the files of Sway Things.")).arg("places", places)
             }
             Inclusion::Active => {
                 let after = self.after().len();
                 Text::count(
                     msg_plural!(
-                        "Sway Things is enabled: {places} includes its files. {count} of your \
-                         config lines comes after them and wins where it sets the same thing as \
-                         Sway Things.",
-                        "Sway Things is enabled: {places} includes its files. {count} of your \
-                         config lines come after them and win where they set the same thing as \
-                         Sway Things."
+                        "{places} includes the files of Sway Things. {count} of your config lines \
+                         comes after them and wins where it sets the same thing.",
+                        "{places} includes the files of Sway Things. {count} of your config lines \
+                         come after them and win where they set the same thing."
                     ),
                     after,
                 )
@@ -320,7 +317,7 @@ impl IncludeStatus {
                 .arg("count", after)
             }
             Inclusion::Partial { missing } => Text::new(msg!(
-                "Not enabled yet: your config includes only some of the Sway Things files \
+                "Not set up yet. Your config includes only some of the Sway Things files \
                  ({places}). Not included: {missing}. Use this line instead:"
             ))
             .arg("places", places)
@@ -340,7 +337,7 @@ impl IncludeStatus {
                     "\n",
                 );
                 Text::new(msg!(
-                    "Not enabled yet: Sway Things can't follow part of your config:\n\n{lines}\n\n\
+                    "Not set up yet. Sway Things can't follow part of your config:\n\n{lines}\n\n\
                      If the Sway Things line is in there, add it to {config} instead:"
                 ))
                 .text("lines", lines)

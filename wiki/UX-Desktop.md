@@ -37,7 +37,7 @@ click away in the binding's dialog.
     its place, an unbind of the user's removes it, a keycode binding of the same key wins (the keyboard's keymap tells),
     or a `--locked` binding runs only on the lock screen next to one without it;
   - a **lock** when it can't be changed here: a line read after Sway Things' file, a mode whose name can't be written
-    back, keys that need quotes, a key of a media key group (_Part of the volume keys, switched on below._). The keys of
+    back, keys that need quotes, a key of a media key group (_Part of the volume keys, turned on below._). The keys of
     the terminal, the launcher and Screenshots & Clipboard have no lock: they are changed here only;
   - _Removed_ and the keys struck through for a binding of the user's that Sway Things removes;
   - a round **↶ button** (_Back to Your Config's Binding_) on a binding of the user's that Sway Things changed or

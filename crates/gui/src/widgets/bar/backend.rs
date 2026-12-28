@@ -371,13 +371,13 @@ fn what_happens(ctx: &Ctx, target: &str, installed: bool) -> String {
             )
         }
         "waybar" if !installed => tr(msg!(
-            "Waybar isn't installed yet: install the waybar package. Until then, the bar can't \
-             start; everything set here stays saved."
+            "Waybar isn't installed yet. Install the waybar package, because the bar can't start \
+             until then. Everything set here stays saved."
         ))
         .to_owned(),
         "waybar" => tr(msg!(
             "Waybar shows your items, look and placement. Sway Things starts it with its own \
-             files; your own Waybar config stays as it is."
+             files. Your own Waybar config stays as it is."
         ))
         .to_owned(),
         _ => tr(msg!(

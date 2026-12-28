@@ -63,7 +63,7 @@ measurement's lines.
 - Deep links: a link opens its page, a link to a setting tints its row, focuses its control and the tint goes again, one
   to a member of a folded group unfolds the group first, and one to a row hidden for want of devices only opens the
   page.
-- Welcome: without the include line the window opens on the welcome screen with the line, _Look around first_ and
+- Welcome: without the include line the window opens on the welcome screen with the line, _Look Around First_ and
   opening a page lead to the pages with the banner, whose button leads back, its spinner turns again after coming back
   (compared on the drawn pixels, with animations on: a spinner's animation doesn't restart by itself, so the screen puts
   in a new one each time it is shown), the welcome screen and the banner go away once the line is there, and a banner
@@ -96,7 +96,7 @@ measurement's lines.
   light and dark.
 - Indicators: a stored value has a reset button and a machine toggle (which moves it to the host overlay; the reset
   removes it), a line before the include shows _Overridden_ and one after it _Your config wins_, both with the ⋮ menu
-  showing file:line and the line, _Let my config win_ hands the setting back to the config, a risky reset shows the
+  showing file:line and the line, _Let My Config Win_ hands the setting back to the config, a risky reset shows the
   safety-net banner and is removed on Keep, a device's own value resets to the value of all mice, _Reset Page_ removes
   all but risky values, names those in its note, and _Undo_ puts the others back, an unsupported setting shows its
   requirement as a badge, and the page with the indicators is checked for contrast in light and dark.

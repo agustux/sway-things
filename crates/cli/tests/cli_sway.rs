@@ -101,7 +101,7 @@ fn the_command_line_changes_a_setting_end_to_end() -> Result<()> {
     );
     // Only SwayFX knows the directive.
     assert_eq!(
-        out.contains("  problem  sway --validate rejects 90-effects.conf;"),
+        out.contains("  problem  sway --validate rejects 90-effects.conf,"),
         !swayfx,
         "{out}"
     );

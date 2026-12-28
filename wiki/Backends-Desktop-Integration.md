@@ -25,7 +25,7 @@ by default is a switch that starts on (`enable-animations` is _Animations_, not 
   is missing. GTK 4.22 and later read every key only from the portal, so Accessibility shows the same note, worded for
   its settings; libadwaita still reads high contrast from GSettings without one.
 
-- **After each change** (set, reset, "Let my config win", a settings file changed on disk) the `Applier` copies the
+- **After each change** (set, reset, "Let My Config Win", a settings file changed on disk) the `Applier` copies the
   settings of the changed directive: a stored value is written, and once nothing is stored the key is reset to its
   schema default. A key that can't be written (no schema, locked) is reported with the change (`not_copied`), which is
   made anyway; the CLI prints a warning.

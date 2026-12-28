@@ -42,7 +42,7 @@ impl AppPicker {
         hint.set_max_width_chars(40);
         hint.add_css_class(style::DIM);
         let entry = gtk::Entry::new();
-        entry.set_placeholder_text(Some(tr(msg!("app_id or class, e.g. foot"))));
+        entry.set_placeholder_text(Some(tr(msg!("app_id or class, for example foot"))));
         entry.set_hexpand(true);
         entry.update_property(&[gtk::accessible::Property::Label(tr(msg!(
             "app_id or class of the app"

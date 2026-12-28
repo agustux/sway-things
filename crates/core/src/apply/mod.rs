@@ -785,7 +785,7 @@ impl<V: Validate> Applier<V> {
         Ok(moved)
     }
 
-    /// "Let my config win": removes the stored values of the setting in `report`, so the user's
+    /// "Let My Config Win": removes the stored values of the setting in `report`, so the user's
     /// own config decides it, and sends the user's value to the session. One line of the user's
     /// sets every setting of a directive (the five colors of `client.focused`), so they are all
     /// removed together.

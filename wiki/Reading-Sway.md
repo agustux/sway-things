@@ -251,7 +251,7 @@ the config or the settings files changed on disk.
   [Apps and autostart](Backends-Desktop-Integration.md#apps-and-autostart). Bindings have their own conflict detection,
   see [Key bindings](#key-bindings).
 
-Actions on a conflict: **Open in editor at line** (see [Editor](#editor)), **Copy line**, **Let my config win**.
+Actions on a conflict: **Open in editor at line** (see [Editor](#editor)), **Copy line**, **Let My Config Win**.
 `Applier::let_config_win` removes the stored values of the setting's directive (every setting of a group, since the
 user's line sets all of them) and sends the user's value from the report, so nothing reloads; without a line of the
 user's, sway's default. If a value of the group can't be read from the line, nothing is sent and the caller reloads

@@ -342,7 +342,7 @@ impl SettingRow {
         let content = gtk::Box::new(gtk::Orientation::Vertical, 0);
         content.append(&details);
         content.append(&gtk::Separator::new(gtk::Orientation::Horizontal));
-        imp.let_config_win.set_label(tr(msg!("Let my config win")));
+        imp.let_config_win.set_label(tr(msg!("Let My Config Win")));
         let open = gtk::Button::with_label(tr(msg!("Open Config in Editor")));
         let copy = gtk::Button::with_label(tr(msg!("Copy Line")));
         for button in [&imp.let_config_win, &open, &copy] {

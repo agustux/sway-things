@@ -22,7 +22,7 @@ Settings of input devices (Mouse & Touchpad, Keyboard) apply to all devices of a
   all devices of the type.
 - **Keyboard layouts:** below the _Layouts_ row, a row per layout: a drag handle, its name, a drop-down of its variants
   and ✕. Drag a layout by its handle, and the others make room. Or press Alt+↑ / Alt+↓ on its row to move it and Delete
-  to remove it. The last layout can't be removed. _Add layout…_ opens a search over the layouts and their variants
+  to remove it. The last layout can't be removed. _Add Layout…_ opens a search over the layouts and their variants
   (name, language, country); picking a variant adds the layout with it. A layout and its variant change together, as one
   change through the safety net. _Active layout_ switches the layout in use now (only in a session), and _Try it_ is a
   field to type in.

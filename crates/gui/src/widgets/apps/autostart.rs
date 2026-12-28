@@ -418,7 +418,7 @@ fn our_line(index: usize, entry: &Entry, writable: bool) -> Line {
     let status = tr(if entry.on {
         msg!("Starts at login")
     } else {
-        msg!("Switched off")
+        msg!("Turned off")
     })
     .to_owned();
     match &entry.item {
@@ -548,7 +548,7 @@ fn starts_text(entry: &XdgEntry, runs: bool) -> String {
         ))
         .to_owned(),
         Starts::Hidden => match entry.place {
-            Place::Ours => tr(msg!("Switched off here")).to_owned(),
+            Place::Ours => tr(msg!("Turned off here")).to_owned(),
             Place::User => tr(msg!("Turned off by your own file with Hidden=true")).to_owned(),
             Place::System => tr(msg!("Turned off by the system with Hidden=true")).to_owned(),
         },

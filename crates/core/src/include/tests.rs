@@ -162,9 +162,8 @@ fn the_line_is_found_in_an_included_file() {
     );
     assert_eq!(
         status.message().english(),
-        "Sway Things is enabled: ~/.config/sway/config.d/50-things.conf:2 includes its files. 3 \
-         of your config lines come after them and win where they set the same thing as Sway \
-         Things."
+        "~/.config/sway/config.d/50-things.conf:2 includes the files of Sway Things. 3 of your \
+         config lines come after them and win where they set the same thing."
     );
 }
 
@@ -181,7 +180,7 @@ fn lines_after_the_include_are_listed() {
     assert!(last.is_last());
     assert_eq!(
         last.message().english(),
-        "Sway Things is enabled: ~/.config/sway/config:2 includes its files."
+        "~/.config/sway/config:2 includes the files of Sway Things."
     );
 }
 
@@ -243,7 +242,7 @@ fn an_include_of_some_files_is_partial() {
         status("include ~/.config/sway/sway-things/[1-4]*.conf\n")
             .message()
             .english(),
-        "Not enabled yet: your config includes only some of the Sway Things files \
+        "Not set up yet. Your config includes only some of the Sway Things files \
          (~/.config/sway/config:1). Not included: 50-bindings.conf, 70-autostart.conf, \
          75-bar.conf, 80-hooks.conf, 90-effects.conf. Use this line instead:\n\n    \
          include ~/.config/sway/sway-things/*.conf"
@@ -277,7 +276,7 @@ fn an_include_that_cannot_be_followed_is_unknown() {
     assert!(status.write_access().is_err());
     assert_eq!(
         status.message().english(),
-        "Not enabled yet: Sway Things can't follow part of your config:\n\n    \
+        "Not set up yet. Sway Things can't follow part of your config:\n\n    \
          ~/.config/sway/config:2: include $(hostname).conf (the path needs a command to be \
          run)\n\nIf the Sway Things line is in there, add it to ~/.config/sway/config \
          instead:\n\n    include ~/.config/sway/sway-things/*.conf"

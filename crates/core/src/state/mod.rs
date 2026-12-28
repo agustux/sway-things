@@ -261,7 +261,7 @@ impl ProblemKind {
             .arg("key", key)
             .arg("device", device),
             Self::OneAtATime { key } => Text::new(msg!(
-                "{key} is only set for one display, below display.\"<name>\""
+                "{key} is only set for one display, below `display.\"<name>\"`"
             ))
             .arg("key", key),
             Self::InvalidOutput { output } => {
@@ -1060,14 +1060,14 @@ impl StateError {
                 Text::new(msg!("there is no snapshot {id}")).arg("id", id)
             }
             Self::OneAtATime { key } => Text::new(msg!(
-                "{key} is set for one display at a time; name it with --device"
+                "{key} is set for one display at a time, so name it with --device"
             ))
             .arg("key", key),
             Self::NotPerCollection { key } => {
                 Text::new(msg!("{key} isn't a setting of a collection")).arg("key", key)
             }
             Self::NoCollection { key } => Text::new(msg!(
-                "{key} is a setting of a collection; name it with --collection"
+                "{key} is a setting of a collection, so name it with --collection"
             ))
             .arg("key", key),
             Self::InvalidCollection { collection } => {
@@ -1078,7 +1078,7 @@ impl StateError {
                 Text::new(msg!("{key} isn't a setting of a workspace")).arg("key", key)
             }
             Self::NoWorkspace { key } => Text::new(msg!(
-                "{key} is a setting of a workspace; name it with --workspace"
+                "{key} is a setting of a workspace, so name it with --workspace"
             ))
             .arg("key", key),
             Self::InvalidWorkspace { workspace } => {
@@ -1089,7 +1089,8 @@ impl StateError {
                 Text::new(msg!("{key} isn't a setting of an app")).arg("key", key)
             }
             Self::NoApp { key } => {
-                Text::new(msg!("{key} is a setting of an app; name it with --app")).arg("key", key)
+                Text::new(msg!("{key} is a setting of an app, so name it with --app"))
+                    .arg("key", key)
             }
             Self::InvalidApp { app } => {
                 Text::new(msg!("{app} can't be the app_id or class of an app"))
@@ -1102,7 +1103,7 @@ impl StateError {
                 Text::new(msg!("the file isn't a settings file: {error}")).arg("error", message)
             }
             Self::ImportVersion { found } => Text::new(msg!(
-                "the file is of version {version}, which this Sway Things doesn't know; update \
+                "the file is of version {version}, which this Sway Things doesn't know, so update \
                  Sway Things to import it"
             ))
             .arg("version", found),

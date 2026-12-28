@@ -32,7 +32,7 @@ use crate::i18n::{Msg, msg, tr, trf};
 use crate::model::measure::part;
 
 /// A preview item that opens its settings.
-pub(super) const OPENS: Msg = msg!("{item}: {value}. Opens its settings");
+pub(super) const OPENS: Msg = msg!("{item}: {value}. Opens its settings.");
 /// The summary of a lane.
 const LANE: Msg = msg!("{lane}: {items}.");
 /// An item with what it shows.

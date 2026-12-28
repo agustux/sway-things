@@ -467,7 +467,7 @@ impl<V: Validate> Checkup<'_, V> {
                 )
                 .with_hint(msg!(
                     "The value stays stored and is a comment in the generated file. It takes \
-                     effect on a compositor that supports it; reset the setting to remove it."
+                     effect on a compositor that supports it. Reset the setting to remove it."
                 ))
                 .for_setting(key, source.device.as_deref()),
             );
@@ -696,7 +696,7 @@ fn validated(
         Code::FileInvalid,
         Severity::Problem,
         Text::new(msg!(
-            "sway --validate rejects {name}; sway reports errors for it at every start."
+            "sway --validate rejects {name}, so sway reports errors for it at every start."
         ))
         .arg("name", name),
     )
@@ -732,7 +732,7 @@ fn gsettings_hint(error: &GSettingsError) -> Msg {
              writes the value when sway starts or reloads."
         ),
         GSettingsError::WrongType { .. } | GSettingsError::Rejected { .. } => msg!(
-            "The installed schema doesn't take this value; it may be older than Sway Things \
+            "The installed schema doesn't take this value. It may be older than Sway Things \
              expects. Pick another value or reset the setting."
         ),
     }
@@ -812,11 +812,11 @@ fn diagnostic_finding(diagnostic: &Diagnostic) -> Finding {
             msg!("{place}: a block is still open at the end of the file.").into()
         }
         DiagnosticKind::BlockTooDeep => msg!(
-            "{place}: blocks are nested too deeply; this one was skipped with everything in it."
+            "{place}: blocks are nested too deeply, so this one was skipped with all it holds."
         )
         .into(),
         DiagnosticKind::TooBig => {
-            msg!("{place}: the config is too big; the rest wasn't read.").into()
+            msg!("{place}: the config is too big, so the rest wasn't read.").into()
         }
     };
     let finding = Finding::new(
