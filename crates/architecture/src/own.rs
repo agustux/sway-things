@@ -40,6 +40,10 @@ pub const OWN_PARTS: &[(&str, &str)] = &[
         "gui::widgets::bar::preview",
         "the strip of the desktop the sample bar stands in",
     ),
+    (
+        "gui::widgets::beneath",
+        "the place of the page below the banners, beneath which it scrolls away",
+    ),
     ("gui::widgets::bluetooth", "the Bluetooth page"),
     (
         "gui::widgets::clamp",

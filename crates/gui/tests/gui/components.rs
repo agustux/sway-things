@@ -1101,6 +1101,35 @@ fn check_pinned() -> Outcome {
         (top(&rows[0]) + 340.0).abs() < 1.0,
         "  the rest doesn't scroll as far as the page",
     )?;
+    // The row that scrolls away goes on beneath the head, which still gets the clicks.
+    let below = f64::from(top(&head)) + 60.0;
+    let at = |y: f64| area.pick(150.0, y, gtk::PickFlags::DEFAULT);
+    let is_in = |found: Option<gtk::Widget>, widget: &gtk::Button| {
+        found.is_some_and(|found| found == *widget || found.is_ancestor(widget))
+    };
+    ensure(
+        is_in(at(below - 2.0), &head) && !is_in(at(below + 2.0), &head),
+        "  the rest beneath the head gets its clicks",
+    )?;
+    let edge = rows
+        .iter()
+        .find(|row| f64::from(top(row)) < below && f64::from(top(row)) + 50.0 > below)
+        .ok_or("  no row is at the edge of the head")?;
+    ensure(
+        is_in(at(below + 2.0), edge),
+        "  the row is cut off below the head",
+    )?;
+    // A touchpad scrolls by parts of a pixel.
+    let mut places = Vec::new();
+    for value in [500.25, 500.5, 500.75, 501.0, 501.5, 502.0] {
+        area.vadjustment().set_value(value);
+        wait_for_paint(&window)?;
+        places.push(top(&head));
+    }
+    ensure(
+        places.iter().all(|place| (place - places[0]).abs() < 0.01),
+        &format!("  the head trembles while the rest scrolls: {places:?}"),
+    )?;
     // The page would scroll it to its edge, behind the head.
     rows[4].grab_focus();
     let out = run_until(Duration::from_secs(5), || top(&rows[4]) >= 60.0);

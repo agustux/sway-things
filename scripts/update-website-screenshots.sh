@@ -56,8 +56,7 @@ for id in "${ids[@]}"; do
   done
 done
 
-# GTK rounds only the top corners of a window. The website rounds the rest in CSS, a README can't, so the bottom
-# corners get the top ones' transparency, mirrored.
+# The website rounds the corners in CSS, a README can't, so the pictures have round corners themselves.
 if [[ ! -d website/node_modules/sharp ]]; then
   echo "error: sharp is missing, run npm ci in website/ first" >&2
   exit 1
@@ -66,19 +65,15 @@ node -e '
   const sharp = require("./website/node_modules/sharp");
   (async () => {
     for (const file of process.argv.slice(1)) {
-      const { data, info } = await sharp(file).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
-      const { width, height, channels } = info;
-      const alpha = (x, y) => (y * width + x) * channels + 3;
-      const radius = Math.min(16, width, height);
-      for (let y = 0; y < radius; y++) {
-        for (let x = 0; x < radius; x++) {
-          const bottom = height - 1 - y;
-          const right = width - 1 - x;
-          data[alpha(x, bottom)] = Math.min(data[alpha(x, bottom)], data[alpha(x, y)]);
-          data[alpha(right, bottom)] = Math.min(data[alpha(right, bottom)], data[alpha(right, y)]);
-        }
-      }
-      await sharp(data, { raw: { width, height, channels } }).png({ compressionLevel: 9 }).toFile(file);
+      const { width, height } = await sharp(file).metadata();
+      const size = "width=\"" + width + "\" height=\"" + height + "\"";
+      const shape = "<svg " + size + "><rect " + size + " rx=\"12\"/></svg>";
+      const rounded = await sharp(file)
+        .ensureAlpha()
+        .composite([{ input: Buffer.from(shape), blend: "dest-in" }])
+        .png({ compressionLevel: 9 })
+        .toBuffer();
+      require("fs").writeFileSync(file, rounded);
     }
   })().catch((error) => {
     console.error(error);

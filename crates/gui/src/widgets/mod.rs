@@ -9,6 +9,7 @@ pub(crate) mod app_picker;
 mod apps;
 pub(crate) mod banners;
 mod bar;
+pub(crate) mod beneath;
 mod bluetooth;
 mod brightness;
 mod capture;

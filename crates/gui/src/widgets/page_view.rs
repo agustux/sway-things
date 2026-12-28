@@ -135,6 +135,11 @@ mod imp {
             self.scroller
                 .set_policy(gtk::PolicyType::Automatic, gtk::PolicyType::Automatic);
             self.scroller.set_child(Some(&clamp));
+            // It passes beneath the banners, and the window clips it there.
+            self.scroller.set_overflow(gtk::Overflow::Visible);
+            if let Some(viewport) = self.scroller.child() {
+                viewport.set_overflow(gtk::Overflow::Visible);
+            }
             crate::cell::init(&self.clamp, clamp);
             let notes = super::super::note::place(&self.scroller);
             notes.set_parent(&*self.obj());

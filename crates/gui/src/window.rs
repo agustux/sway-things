@@ -17,6 +17,7 @@ use crate::i18n::{msg, msg_plural, ntrf, tr, trf};
 use crate::model::Model;
 use crate::names;
 use crate::widgets::banners::text_of;
+use crate::widgets::beneath::Beneath;
 use crate::widgets::dialog::confirm;
 use crate::widgets::{
     BluetoothBus, Endpoints, GeneratedWindow, NetworkBus, OPEN_LINK, PageView, PrintService,
@@ -213,8 +214,9 @@ impl Window {
     fn build_content(&self) {
         let imp = self.imp();
         let content = imp.sidebar.content();
-        content.append(&imp.banners.stack());
-        content.append(&imp.scene);
+        // Scrolled away, a page is still seen beneath the round corners of a banner.
+        imp.scene.set_overflow(gtk::Overflow::Visible);
+        content.append(&Beneath::new(&imp.banners.stack(), &imp.scene));
         let view = imp.sidebar.view();
         view.set_least(NARROW_WIDTH);
         // A page scrolls sideways where it is narrower than its content, but beside the whole

@@ -55,7 +55,7 @@ Sway Things gives sway what you know from a desktop settings app:
 
 It doesn't pull in a desktop environment, and it leaves your hand-written config alone.
 
-> **Status: 0.13.0.** Every page below is released. Before 1.0, settings and the command line may still change. The
+> **Status: 0.14.0.** Every page below is released. Before 1.0, settings and the command line may still change. The
 > [changelog](CHANGELOG.md) lists what each release brought.
 
 <p align="center">
@@ -144,7 +144,7 @@ Sway Things covers it all in one window:
 
 - **Windows:** focus colors with presets like Catppuccin or Nord, gaps, borders, SwayFX blur, shadows and rounded
   corners
-- **Apps Look & Feel:** light or dark style, GTK theme, icons, fonts
+- **Apps Look & Feel:** light or dark style, GTK theme, icons, fonts, the look of Qt apps
 - **Bar:** waybar or swaybar, items from a picker, a preview over your wallpaper, templates
 
 ### Desktop
@@ -206,6 +206,7 @@ Everything else depends on the page. A page whose tools are missing tells you ho
   wf-recorder or wl-screenrec to record.
 - **Keyboard Shortcuts:** SwayOSD for its on-screen display.
 - **Notifications:** mako, swaync or dunst.
+- **Apps Look & Feel:** qt5ct, qt6ct or Kvantum for the look of Qt apps.
 - **Apps & Autostart:** dex, where nothing else starts the XDG autostart entries.
 
 ### System services, all optional

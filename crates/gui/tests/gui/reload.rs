@@ -15,6 +15,10 @@ pub(crate) fn check_reload() -> Vec<(String, Outcome)> {
             "reload: a setting for the next login has its badge".to_owned(),
             check_relogin_badge(),
         ),
+        (
+            "reload: the page passes beneath the banner".to_owned(),
+            check_page_beneath(),
+        ),
     ]
 }
 
@@ -36,6 +40,70 @@ pub(crate) fn reload_waits(sway: &FakeSway) -> Result<(Fixture, Window), String>
     wait_for_model(&fixture.model)?;
     settle(&window)?;
     Ok((fixture, window))
+}
+
+/// Scrolled, a card is seen beside the round corners of the banner and in the room below it, as if
+/// it went on beneath the banner, which still gets the clicks.
+pub(crate) fn check_page_beneath() -> Outcome {
+    let sway = laptop();
+    let (_fixture, window) = reload_waits(&sway)?;
+    let page = window
+        .content()
+        .and_then(|content| find::<gtk::ScrolledWindow>(&content))
+        .ok_or("  the page has no scrolled window")?
+        .vadjustment();
+    page.set_value(page.page_size() / 2.0);
+    wait_for_paint(&window)?;
+    let banner = all::<sway_things_ui::Message>(window.upcast_ref())
+        .into_iter()
+        .find(|message| message.has_css_class("banner") && message.open())
+        .ok_or("  no open banner")?;
+    let frame = all::<gtk::Widget>(banner.upcast_ref())
+        .into_iter()
+        .find(|part| part.has_css_class("st-frame"))
+        .and_then(|frame| frame.compute_bounds(&window))
+        .ok_or("  the banner has no frame")?;
+    let (left, bottom) = (frame.x() + 1.0, frame.y() + frame.height());
+    let colors = pixels_at(
+        &window,
+        &[
+            (left, bottom - 1.0),
+            (left, bottom + 2.0),
+            (left, bottom + 10.0),
+        ],
+    )?;
+    ensure(
+        page.value() > 0.0 && colors.iter().all(|color| Some(color) == colors.last()),
+        &format!("  the card ends before the banner: {colors:?}"),
+    )?;
+    let middle = f64::from(frame.x() + frame.width() / 2.0);
+    let clicked = window.pick(middle, f64::from(bottom - 2.0), gtk::PickFlags::DEFAULT);
+    ensure(
+        clicked.is_some_and(|clicked| clicked.is_ancestor(&banner)),
+        "  the page beneath the banner gets its clicks",
+    )?;
+    window.destroy();
+    Ok(())
+}
+
+/// The colors `window` is drawn with at `points`.
+fn pixels_at(window: &Window, points: &[(f32, f32)]) -> Result<Vec<[u8; 4]>, String> {
+    let node = render_drawn(window)?;
+    let renderer = window.renderer().ok_or("  the window has no renderer")?;
+    points
+        .iter()
+        .map(|(x, y)| {
+            let place = gtk::graphene::Rect::new(x.floor(), y.floor(), 1.0, 1.0);
+            let mut color = [0; 4];
+            let texture = renderer.render_texture(&node, Some(&place));
+            ensure(
+                (texture.width(), texture.height()) == (1, 1),
+                "  a pixel isn't one pixel",
+            )?;
+            texture.download(&mut color, 4);
+            Ok(color)
+        })
+        .collect()
 }
 
 /// A change for the config only shows the banner; a change for the next login doesn't count;

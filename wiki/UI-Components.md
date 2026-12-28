@@ -192,8 +192,8 @@ A control changes its shape instead of being swapped for another one. All of the
   touchpad, Shift and the wheel, and the arrow keys move it. A button at each end is there only while there is more that
   way, and goes on by what is seen. `bring` scrolls to a picture.
 - **What stays in view** (`Pinned`): the head of a page, such as a preview, stays at the top while the rest scrolls away
-  below it. A head that takes more than a quarter of the page scrolls along. What gets the focus is never left behind
-  it.
+  beneath it. It needs a background of its own. A head that takes more than a quarter of the page scrolls along. What
+  gets the focus is never left behind it.
 - **What opens over the page** (`appear`): menus and lists of choices fade in with a slight movement. A window of its
   own (`st-question`, `st-dialog`) fades in as a whole, where it is.
 
