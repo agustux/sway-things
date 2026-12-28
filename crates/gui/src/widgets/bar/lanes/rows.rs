@@ -19,6 +19,7 @@ use crate::i18n::{Msg, msg, msg_plural, ntrf, tr, trf};
 use crate::widgets::bar::preview::{group_title, item_missing, item_sample, item_title, spoken};
 use crate::widgets::bar::{Ctx, dialog};
 use crate::widgets::{RowLayout, message};
+use sway_things_ui::badge::{self, Look};
 
 /// How to move a row, for its tooltip and accessible description.
 const HOW_TO_MOVE: Msg = msg!(
@@ -163,12 +164,7 @@ impl Lane {
             texts.append(&label);
         }
         // Shown below the name while an item is dragged over the middle of this one.
-        let hint = crate::widgets::badge::badge(
-            tr(DROP_TO_GROUP),
-            None,
-            crate::widgets::badge::Look::Accent,
-            false,
-        );
+        let hint = badge::badge(tr(DROP_TO_GROUP), None, Look::Accent);
         if let Some(label) = label_in(hint.upcast_ref()) {
             label.set_ellipsize(gtk::pango::EllipsizeMode::End);
         }

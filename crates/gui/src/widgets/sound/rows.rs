@@ -350,9 +350,6 @@ impl SoundPage {
 
     /// A row for the card with the server's `index`.
     pub(super) fn new_card_row(&self, index: u32) -> CardRow {
-        let name = gtk::Label::new(None);
-        let detail = gtk::Label::new(Some(tr(msg!("Connectors and sound quality"))));
-        detail.add_css_class(style::DIM);
         let choice = crate::widgets::fields::drop_down(&[]);
         choice.set_valign(gtk::Align::Center);
         shorten_names(&choice);
@@ -363,10 +360,14 @@ impl SoundPage {
             }
         });
         let problem = Problem::default();
-        let line = row(&name, &detail, &[choice.upcast_ref()]);
+        let line = row(
+            "",
+            tr(msg!("Connectors and sound quality")),
+            &[choice.upcast_ref()],
+        );
         CardRow {
             row: list_row(&problem.below(&line, &choice)),
-            name,
+            name: line.title().clone(),
             choice,
             profiles: RefCell::default(),
             problem,

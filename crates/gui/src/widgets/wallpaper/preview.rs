@@ -24,6 +24,7 @@ use crate::widgets::dialog::{is_confirmed, window_of};
 use crate::widgets::setting_row::tilde;
 use sway_things_ui::Disc;
 use sway_things_ui::ask::Weight;
+use sway_things_ui::badge;
 
 /// The size of a screen whose size isn't known, in pixels.
 const SCREEN: (i32, i32) = (1920, 1080);
@@ -228,16 +229,8 @@ impl Ui {
             (None, _) => {}
         }
         if let Look::Collection(name, _) = self.look(shows) {
-            let label = gtk::Label::new(Some(&name));
-            label.set_ellipsize(gtk::pango::EllipsizeMode::End);
-            let icon = gtk::Image::from_icon_name("view-grid-symbolic");
-            icon.set_accessible_role(gtk::AccessibleRole::Presentation);
-            let badge = gtk::Box::new(gtk::Orientation::Horizontal, 4);
-            badge.add_css_class("st-wallpaper-badge");
-            badge.set_halign(gtk::Align::Start);
+            let badge = badge::badge(&name, Some("view-grid-symbolic"), badge::Look::Picture);
             badge.set_valign(gtk::Align::Start);
-            badge.append(&icon);
-            badge.append(&label);
             screen.add_overlay(&badge);
         }
         let name = match output {

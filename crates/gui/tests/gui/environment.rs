@@ -5,6 +5,7 @@
 //! and edits one and refuses what would break the login, and the check of the portals.
 
 use super::*;
+use sway_things_ui::Row;
 
 /// Stored: a switch on and a variable of the user's.
 pub(crate) const STORED_ENVIRONMENT: &str = "version = 1\n\n[environment]\n\
@@ -33,10 +34,10 @@ pub(crate) fn check_environment() -> Vec<(String, Outcome)> {
 }
 
 /// The lines of the list of variables on the open page, with their texts.
-fn variable_rows(window: &Window) -> Vec<(gtk::Box, String)> {
+fn variable_rows(window: &Window) -> Vec<(Row, String)> {
     window
         .content()
-        .map(|content| all::<gtk::Box>(&content))
+        .map(|content| all::<Row>(&content))
         .unwrap_or_default()
         .into_iter()
         .filter(|row| row.has_css_class("st-environment-row"))

@@ -18,6 +18,7 @@ use crate::i18n::{Rich, msg, tr, tr_rich, trf, trf_rich};
 use crate::style;
 use crate::widgets::values;
 use sway_things_core::registry::Setting;
+use sway_things_ui::badge::{self, Look};
 
 /// The note under the line: where the value comes from, or why it can't be changed. For one
 /// `device` without a value of its own, that it is the value of all devices of the type.
@@ -109,8 +110,12 @@ pub(super) fn conflict_line(report: &Report) -> Option<(Conflict, &UserLine)> {
 /// A badge under the line: an icon and a text. One that needs attention is marked as such, with
 /// the warning sign unless it has an icon of its own.
 pub(super) fn badge(icon: Option<&str>, text: &str, attention: bool) -> gtk::Box {
-    let badge =
-        crate::widgets::badge::badge(text, icon, crate::widgets::badge::Look::Outline, attention);
+    let look = if attention {
+        Look::Attention
+    } else {
+        Look::Outline
+    };
+    let badge = badge::badge(text, icon, look);
     badge.set_margin_top(2);
     badge
 }
@@ -319,7 +324,6 @@ impl SettingRow {
         let imp = self.imp();
         let details = gtk::Box::new(gtk::Orientation::Vertical, 4);
         details.add_css_class("st-conflict-details");
-        imp.conflict_title.add_css_class("st-row-title");
         imp.conflict_place.add_css_class("monospace");
         imp.conflict_place.add_css_class(style::DIM);
         imp.conflict_line.add_css_class("monospace");

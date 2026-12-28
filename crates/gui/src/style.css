@@ -278,15 +278,6 @@ st-page .st-wallpaper-screen st-disc {
 
 /* The name on a picture: of the collection on a display tile, or Default; opaque, so the
    text keeps its contrast on any picture */
-st-page .st-wallpaper-badge {
-  margin: 6px;
-  padding: 2px 8px;
-  border-radius: 999px;
-  font-size: 0.8em;
-  background-color: var(--st-overlay);
-  color: var(--st-text);
-}
-
 /* Tabs with the buttons of the tab shown (tabs.rs): one framed box, the pages below its row of
    tabs and buttons, with one line below both */
 box.st-tabs {
@@ -675,27 +666,6 @@ dropdown.st-app-dropdown > button {
   margin: 0 2px 2px 4px;
 }
 
-st-page list.st-autostart-list > row {
-  padding: 0;
-}
-
-.st-autostart-row,
-.st-environment-row,
-.st-portals-row,
-.st-device-row {
-  padding: 12px 16px;
-}
-
-list.st-compact .st-device-row {
-  padding: 6px 12px;
-}
-
-/* The tile an item row starts with */
-.st-icon-tile {
-  border-radius: var(--st-control-radius);
-  background-color: var(--st-control);
-}
-
 /* Environment: the list of variables like the autostart list. */
 .st-environment {
   margin-bottom: 14px;
@@ -707,10 +677,6 @@ list.st-compact .st-device-row {
 
 .st-environment-heading {
   margin: 8px 4px 0 4px;
-}
-
-st-page list.st-environment-list > row {
-  padding: 0;
 }
 
 /* Printers & Scanners: a line per device, its icon on a tile, its name with a badge, its state in

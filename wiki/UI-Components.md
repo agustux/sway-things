@@ -30,11 +30,12 @@ The look, with its colors, sizes and components, is in `crates/ui`. The building
 | Banner above the page | `banners::Banners` | the library's `Message` (`Placement::Banner`): a problem (Error), the include status (Info), the safety net (Warning), the reload (Info) |
 | Note with _Undo_ | `note::Note` | made with the part of the page it is about and what takes the change back; `show` says what happened over the bottom of the page for ten seconds. `note::not_while_risky` greys out what would show one while a risky change waits |
 | Status icon | `message::icon`, `message::set_icon` | the sign of a kind alone, centered on its line; decoration unless it gets a tooltip and an accessible label |
-| Badge | `badge::badge` | outline or accent (a hint for the moment, such as what a drop does); an optional icon; attention (warning outline and icon) |
+| Badge | `sway_things_ui::badge::badge` | a `Look`: outline, attention (warning outline and icon), accent (a hint for the moment, such as what a drop does), or on a picture (opaque, so it can be read on any); an optional icon |
 | Note under a row | a setting row's own note in its text column; a page's notes in `message::notes` below the row | plain secondary text or messages; the row of the notes shows only while they say something |
 | Empty state | `placeholder::new`, `placeholder::failed` | a large icon, what is missing and what to do about it, in place of a page's content or of a list; `failed` with the error sign for what can't be read; `set` changes what it says, `add_command` puts a command that helps below it, `replace_in` leaves one that says the same in place |
 | Framed list | `list::section_list`, `list::section` | regular rows (12 / 16 px), or compact ones (6 / 12 px) with `list::compact` for pickers in dialogs |
-| Leading icon of a row | `list::icon_tile`, `list::tile_with` for a `Glyph` | a 32 px tile with 8 px corners and a 16 px icon; app icons are drawn at 32 px without a tile |
+| Row of a list | `Row::item`, `rows::plain_row`, `list::row` | see [Item row](#item-row); `Row::new` for one that isn't a thing but something to set |
+| Leading icon of a row | `sway_things_ui::icon_tile`, `icon_tile::tile_with` for a `Glyph` | a 32 px tile with 8 px corners and a 16 px icon; app icons are drawn at 32 px without a tile |
 | ⋮ menu | `menu::Menu` | items with `item`, or own buttons with `add`; `menu::style_item` styles an item of another popover |
 | Fields | `fields::framed`, `fields::boxed`, `fields::search`, `fields::password`, `fields::drop_down`, `fields::searched_drop_down` | an entry, a number, a search, a password and a drop-down of GTK in the frame of the library. `fields::labeled` puts the label above one for a form |
 | Tabs | `sway_things_ui::tabs`, `tabs::with_actions` | with buttons for the tab shown, `with_actions`: the buttons at the end of the row of tabs, below the tabs at the start when the row is too narrow (a `RowLayout` with `set_below_at_start`) |
@@ -78,7 +79,8 @@ A control changes its shape instead of being swapped for another one. All of the
   as on the corner of a picture.
 - **The row of a setting** (`Row`): its name with small buttons beside it, what it does, the line of a config file, a
   note, badges, and its control at the end, below the texts where it is narrow (`RowLayout`). `set_problem` unfolds what
-  went wrong below it.
+  went wrong below it. `Row::item` is the row of a thing in a list: its name and its state stay on a line each, its
+  controls stay beside them, and `add_lead` puts its icon in front.
 - **Settings that belong together** (`Group`): one row with their values, as a text or as samples of their colors. A
   click unfolds their rows.
 - **Ink** (`Ink`): how much is left, in the color of the ink, lying or standing. One that isn't known is empty.
@@ -272,9 +274,9 @@ The content blocks:
 - **A command or a line to copy:** `CopyBlock`.
 
 The pieces stay in the family: the architecture rule `R8-components` ([Testing](Testing.md#architecture-tests)) fails
-when a module outside `message`, `text`, `badge` and `placeholder` makes a label wrap by hand or names a sign's icon. A
-gallery that only the GUI tests build shows every kind in every placement and every block, and its contrast is checked
-in light and dark ([GUI Tests](GUI-Tests.md)).
+when a module outside `message`, `text` and `placeholder` makes a label wrap by hand or names a sign's icon. A gallery
+that only the GUI tests build shows every kind in every placement and every block, and its contrast is checked in light
+and dark ([GUI Tests](GUI-Tests.md)).
 
 ## Construction kits
 
@@ -293,7 +295,8 @@ Some parts hold different content each time, so they share a kit instead of one 
 
 ### Item row
 
-A row of a framed list for a device, an app, a variable or a shortcut, with the padding of setting rows (12 / 16 px):
+`Row::item`: a row of a framed list for a device, an app, a variable or a shortcut, with the padding of setting rows (12
+/ 16 px). The rule `R8-components` fails when a page builds one by hand from the classes of its parts:
 
 - **Leading:** the icon tile, or nothing for text-only items.
 - **Text:** the title with an optional badge; one status line below in secondary text, with a status icon in front when

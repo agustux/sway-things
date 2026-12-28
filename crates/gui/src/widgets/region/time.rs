@@ -12,16 +12,21 @@ use gtk::glib;
 use gtk::prelude::*;
 use sway_things_core::region::zones::{LocalTime, Zone};
 use sway_things_core::region::{Bus, Change, Clock, Error, Timedate, geo};
-use sway_things_ui::Switch;
+use sway_things_ui::{Row, Switch};
 
-use super::{Help, subtitle};
-use crate::i18n::{msg, tr, trf};
-use crate::widgets::list::{heading, list_row, row, section};
+use super::Help;
+use crate::i18n::{Msg, msg, tr, trf};
+use crate::widgets::list::{heading, list_row, section};
 use crate::widgets::live::follow_changes;
 use crate::widgets::placeholder;
 use crate::widgets::problem::Trouble;
 use crate::widgets::system_switch::{Answer, SystemSwitch};
 use sway_things_ui::Empty;
+
+/// The titles of the rows.
+const ZONE_TITLE: Msg = msg!("Time zone");
+const NTP_TITLE: Msg = msg!("Set time automatically");
+const TIME_TITLE: Msg = msg!("Date & time");
 
 /// How long to collect a burst of changes before reading timedated again.
 const THROTTLE: Duration = Duration::from_millis(100);
@@ -40,11 +45,11 @@ struct Inner {
     list: gtk::ListBox,
     /// Shown instead of the list while timedated isn't there.
     missing: Empty,
-    zone_subtitle: gtk::Label,
+    zone_row: Row,
     zone_button: gtk::Button,
     ntp: SystemSwitch,
-    ntp_subtitle: gtk::Label,
-    time_subtitle: gtk::Label,
+    ntp_row: Row,
+    time_row: Row,
     time_button: gtk::Button,
     help: Help,
     timedate: RefCell<Option<Timedate>>,
@@ -95,11 +100,11 @@ impl TimeSection {
         let inner = Inner {
             list,
             missing,
-            zone_subtitle: subtitle(),
+            zone_row: Row::new(tr(ZONE_TITLE)),
             zone_button: gtk::Button::with_label(tr(msg!("Change…"))),
             ntp: SystemSwitch::default(),
-            ntp_subtitle: subtitle(),
-            time_subtitle: subtitle(),
+            ntp_row: Row::new(tr(NTP_TITLE)),
+            time_row: Row::new(tr(TIME_TITLE)),
             time_button: gtk::Button::with_label(tr(msg!("Set…"))),
             help: Help::new(),
             timedate: RefCell::default(),
@@ -120,18 +125,14 @@ impl TimeSection {
 
     fn build(&self, content: &gtk::Box) {
         let inner = &self.inner;
-        let zone_title = tr(msg!("Time zone"));
         inner.zone_button.set_valign(gtk::Align::Center);
         inner
             .zone_button
             .update_property(&[gtk::accessible::Property::Label(tr(msg!(
                 "Change the time zone"
             )))]);
-        inner.list.append(&list_row(&row(
-            &gtk::Label::new(Some(zone_title)),
-            &inner.zone_subtitle,
-            &[inner.zone_button.upcast_ref()],
-        )));
+        inner.zone_row.controls().append(&inner.zone_button);
+        inner.list.append(&list_row(&inner.zone_row));
         let weak = Rc::downgrade(&self.inner);
         inner.zone_button.connect_clicked(move |button| {
             if let Some(inner) = weak.upgrade() {
@@ -139,16 +140,12 @@ impl TimeSection {
             }
         });
 
-        let ntp_title = tr(msg!("Set time automatically"));
         inner
             .ntp
             .widget()
-            .update_property(&[gtk::accessible::Property::Label(ntp_title)]);
-        inner.list.append(&list_row(&inner.ntp.row(&row(
-            &gtk::Label::new(Some(ntp_title)),
-            &inner.ntp_subtitle,
-            &[inner.ntp.widget().upcast_ref()],
-        ))));
+            .update_property(&[gtk::accessible::Property::Label(tr(NTP_TITLE))]);
+        inner.ntp_row.controls().append(inner.ntp.widget());
+        inner.list.append(&list_row(&inner.ntp.row(&inner.ntp_row)));
         let changes = Rc::downgrade(&self.inner);
         let done = Rc::downgrade(&self.inner);
         inner.ntp.connect(
@@ -161,18 +158,14 @@ impl TimeSection {
             },
         );
 
-        let time_title = tr(msg!("Date & time"));
         inner.time_button.set_valign(gtk::Align::Center);
         inner
             .time_button
             .update_property(&[gtk::accessible::Property::Label(tr(msg!(
                 "Set the date and time"
             )))]);
-        inner.list.append(&list_row(&row(
-            &gtk::Label::new(Some(time_title)),
-            &inner.time_subtitle,
-            &[inner.time_button.upcast_ref()],
-        )));
+        inner.time_row.controls().append(&inner.time_button);
+        inner.list.append(&list_row(&inner.time_row));
         let weak = Rc::downgrade(&self.inner);
         inner.time_button.connect_clicked(move |button| {
             if let Some(inner) = weak.upgrade() {
@@ -347,7 +340,7 @@ impl TimeSection {
                 None => zone.place(),
             }
         };
-        inner.zone_subtitle.set_text(&zone_text);
+        inner.zone_row.hint().set_text(&zone_text);
         inner.zone_button.set_sensitive(!busy);
 
         inner.ntp.show(clock.ntp);
@@ -367,7 +360,7 @@ impl TimeSection {
         } else {
             tr(msg!("Not synchronized yet"))
         };
-        inner.ntp_subtitle.set_text(ntp_text);
+        inner.ntp_row.hint().set_text(ntp_text);
         inner.time_button.set_sensitive(!busy && !clock.ntp);
         inner.time_button.set_tooltip_text(
             clock
@@ -392,8 +385,8 @@ impl TimeSection {
             .and_then(|now| now.format("%x %X"))
             .map(|text| text.to_string())
             .unwrap_or_default();
-        if inner.time_subtitle.text() != text {
-            inner.time_subtitle.set_text(&text);
+        if inner.time_row.hint().text() != text {
+            inner.time_row.hint().set_text(&text);
         }
     }
 
@@ -481,7 +474,7 @@ impl TimeSection {
 
     /// The text of the time zone row, for tests.
     pub fn zone_text(&self) -> String {
-        self.inner.zone_subtitle.text().to_string()
+        self.inner.zone_row.hint().text().to_string()
     }
 
     /// The switch of automatic time, for tests.
@@ -497,7 +490,7 @@ impl TimeSection {
 
     /// The text under automatic time, for tests.
     pub fn ntp_text(&self) -> String {
-        self.inner.ntp_subtitle.text().to_string()
+        self.inner.ntp_row.hint().text().to_string()
     }
 
     /// The button that sets the clock, for tests.

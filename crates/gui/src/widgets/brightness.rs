@@ -25,11 +25,12 @@ use gtk::glib;
 use gtk::prelude::*;
 use sway_things_core::brightness::ddc::{self, Access, Level, Monitor};
 use sway_things_core::brightness::{self, Device, Kind, Logind};
+use sway_things_ui::Row;
 
 use super::list::{self, list_row, section_list};
 use crate::i18n::{Msg, msg, tr, trf};
-use crate::style;
 use crate::widgets::message;
+use crate::widgets::rows::plain_row;
 use sway_things_ui::{Segments, Slider};
 
 /// How long after the last move of a slider what is read doesn't move it back.
@@ -343,17 +344,15 @@ fn access_notice(access: Access) -> gtk::Box {
 }
 
 /// A row with `title` and the slider `scale` with its percent.
-fn slider_row(title: &str, subtitle: &str, slider: &Slider) -> gtk::Box {
-    let title = gtk::Label::new(Some(title));
-    let subtitle = gtk::Label::new(Some(subtitle));
-    subtitle.add_css_class(style::DIM);
-    subtitle.set_visible(!subtitle.text().is_empty());
+fn slider_row(title: &str, subtitle: &str, slider: &Slider) -> Row {
     let icon = gtk::Image::from_icon_name("display-brightness-symbolic");
     icon.set_accessible_role(gtk::AccessibleRole::Presentation);
     let line = gtk::Box::new(gtk::Orientation::Horizontal, 6);
     line.append(&icon);
     line.append(slider);
-    list::row(&title, &subtitle, &[line.upcast_ref()])
+    let row = plain_row(title, Some(subtitle), &line);
+    row.set_growth(SLIDER_GROWTH);
+    row
 }
 
 /// A slider named `name` from `min` to 100 percent. While `auto` is set the light has no level of
@@ -397,6 +396,9 @@ struct BacklightRow {
     busy: Cell<bool>,
 }
 
+/// How much wider than its minimum a slider gets when there is room, in pixels.
+const SLIDER_GROWTH: i32 = 80;
+
 /// The control of a backlight row.
 enum Control {
     /// A slider in percent, and whether the light sets its level by itself.
@@ -414,9 +416,6 @@ impl BacklightRow {
         } else {
             tr(msg!("Keyboard backlight"))
         };
-        let subtitle = gtk::Label::new(None);
-        subtitle.add_css_class(style::DIM);
-        subtitle.set_visible(false);
         let (control, widget) = if !screen && device.max <= 3 {
             // As Fn+Space cycles: off, auto, then the steps.
             let steps: Vec<String> = (1..=device.max).map(|step| step.to_string()).collect();
@@ -452,8 +451,11 @@ impl BacklightRow {
             line.append(&slider);
             (Control::Slider(slider, auto), line.upcast::<gtk::Widget>())
         };
-        let title_label = gtk::Label::new(Some(title));
-        let content = list::row(&title_label, &subtitle, &[&widget]);
+        let content = plain_row(title, None, &widget);
+        if let Control::Slider(..) = control {
+            content.set_growth(SLIDER_GROWTH);
+        }
+        let subtitle = content.hint().clone();
         let row = Rc::new(Self {
             item: list_row(&content),
             device: RefCell::new(device.clone()),

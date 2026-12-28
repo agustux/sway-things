@@ -55,7 +55,7 @@ impl Default for Problem {
 
 impl Problem {
     /// `line` with this below it, about `control`.
-    pub fn below(&self, line: &gtk::Box, control: &impl IsA<gtk::Widget>) -> gtk::Box {
+    pub fn below(&self, line: &impl IsA<gtk::Widget>, control: &impl IsA<gtk::Widget>) -> gtk::Box {
         self.message.set_about(control);
         let row = gtk::Box::new(gtk::Orientation::Vertical, 0);
         row.append(line);

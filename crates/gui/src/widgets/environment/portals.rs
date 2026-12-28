@@ -30,8 +30,8 @@ use sway_things_core::registry::environment::{PASS_SESSION_VARIABLES, PORTAL_CON
 use super::{DIRS, dialog_window, tilde};
 use crate::i18n::{Msg, msg, tr, trf, trf_rich};
 use crate::model::Model;
-use crate::style;
 use crate::widgets::message;
+use crate::widgets::rows::plain_row;
 use crate::widgets::{CopyBlock, CopyKind, list};
 
 // Messages used inside `glib::clone!` blocks, which xgettext can't look into: they are marked
@@ -46,21 +46,14 @@ const CHECK_AGAIN: Msg = msg!("Check Again");
 const READY: Msg = msg!("Ready for screen sharing, screenshots and file pickers");
 /// The row, following `model` until it is gone.
 pub fn row(model: &Model) -> gtk::Widget {
-    let title = gtk::Label::new(Some(tr(PORTALS)));
-    title.add_css_class("st-row-title");
-    let status = gtk::Label::new(Some(tr(CHECKING)));
-    status.add_css_class(style::DIM);
-    crate::widgets::text::wrap(&status);
-    status.set_ellipsize(gtk::pango::EllipsizeMode::None);
     let details = gtk::Button::with_mnemonic(tr(msg!("_Details")));
-    details.set_valign(gtk::Align::Center);
     details.add_css_class("st-portals-details");
-    let content = list::row(&title, &status, &[details.upcast_ref()]);
-    content.add_css_class("st-portals-row");
+    let row = plain_row(tr(PORTALS), Some(tr(CHECKING)), &details);
+    let status = row.hint();
     let section = list::section_list(tr(PORTALS));
     section.add_css_class("st-environment-list");
     section.set_margin_bottom(12);
-    section.append(&list::list_row(&content));
+    section.append(&list::list_row(&row));
 
     let found: Rc<RefCell<Option<Check>>> = Rc::new(RefCell::new(None));
     let dialog: Rc<RefCell<Option<gtk::Box>>> = Rc::new(RefCell::new(None));

@@ -18,6 +18,7 @@ use gtk::prelude::*;
 use sway_things_core::command::input::InputType;
 use sway_things_core::devices::Device;
 use sway_things_core::registry::Setting;
+use sway_things_ui::Row;
 
 use super::SettingRow;
 use super::layout_list::{LAYOUTS, LayoutList};
@@ -173,18 +174,18 @@ fn active_layout(model: &Model, row: &SettingRow) -> gtk::Widget {
     .upcast()
 }
 
+/// How much wider than its minimum the field to type in gets when there is room, in pixels.
+const TRY_IT_WIDTH: i32 = 240;
+
 /// _Try it_: a field to type in with the layouts and options in effect.
 fn try_it() -> gtk::Widget {
     let entry = gtk::Entry::new();
     entry.set_placeholder_text(Some(tr(msg!("Type here to try the keyboard"))));
     entry.set_hexpand(true);
     entry.update_property(&[gtk::accessible::Property::Label("Try it")]);
-    let content = gtk::Box::new(gtk::Orientation::Horizontal, 24);
-    content.add_css_class("st-plain-row");
-    let title = gtk::Label::new(Some(tr(msg!("Try it"))));
-    title.add_css_class("st-row-title");
-    title.set_xalign(0.0);
-    content.append(&title);
-    content.append(&crate::widgets::fields::framed(&entry));
-    content.upcast()
+    let row = Row::new(tr(msg!("Try it")));
+    row.set_growth(TRY_IT_WIDTH);
+    row.controls()
+        .append(&crate::widgets::fields::framed(&entry));
+    row.upcast()
 }

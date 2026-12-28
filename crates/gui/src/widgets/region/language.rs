@@ -22,6 +22,7 @@ use sway_things_core::region::{Bus, Error};
 use sway_things_core::registry::region::{FORMATS, LANGUAGE};
 use sway_things_core::registry::{Registry, Value};
 use sway_things_core::scanners::look::Family;
+use sway_things_ui::Row;
 
 use super::Help;
 use crate::i18n::{msg, tr, trf};
@@ -451,32 +452,26 @@ fn add_notice(family: Family) -> gtk::Box {
 }
 
 /// The row of the preview: a title and a line per format, and the labels of the values.
-fn preview_row() -> (gtk::Box, Vec<gtk::Label>) {
-    let root = gtk::Box::new(gtk::Orientation::Vertical, 6);
-    root.set_margin_top(10);
-    root.set_margin_bottom(10);
-    let title = gtk::Label::new(Some(tr(msg!("Preview"))));
-    title.set_xalign(0.0);
-    title.add_css_class("st-row-title");
-    root.append(&title);
+fn preview_row() -> (Row, Vec<gtk::Label>) {
+    let row = Row::new(tr(msg!("Preview")));
     let grid = gtk::Grid::new();
     grid.set_column_spacing(16);
     grid.set_row_spacing(4);
     let mut values = Vec::new();
     for (index, line) in PREVIEW_LINES.iter().enumerate() {
-        let row = i32::try_from(index).unwrap_or_default();
+        let place = i32::try_from(index).unwrap_or_default();
         let name = gtk::Label::new(Some(tr(*line)));
         name.set_xalign(0.0);
         name.add_css_class(style::DIM);
         let value = gtk::Label::new(None);
         value.set_selectable(true);
         crate::widgets::text::wrap(&value);
-        grid.attach(&name, 0, row, 1, 1);
-        grid.attach(&value, 1, row, 1, 1);
+        grid.attach(&name, 0, place, 1, 1);
+        grid.attach(&value, 1, place, 1, 1);
         values.push(value);
     }
-    root.append(&grid);
-    (root, values)
+    row.add_line(&grid);
+    (row, values)
 }
 
 /// Fills the preview's labels from `keywords` (`locale -k`), or says it isn't known.

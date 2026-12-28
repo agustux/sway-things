@@ -18,12 +18,14 @@ use gtk::prelude::*;
 use sway_things_core::power::Bus;
 use sway_things_core::power::logind::{self, Action, Actions, Event, Logind};
 
-use super::{note, subtitle};
+use super::note;
 use crate::i18n::{msg, tr, tr_rich, trf, trf_rich};
+use crate::style;
 use crate::widgets::CopyBlock;
 use crate::widgets::group_row::MEMBER;
-use crate::widgets::list::{heading, list_row, row, section};
+use crate::widgets::list::{heading, list_row, section};
 use crate::widgets::message;
+use crate::widgets::rows::plain_row;
 use sway_things_ui::Check;
 
 /// What the section last read.
@@ -430,11 +432,7 @@ fn pickers(read: &Read) -> (gtk::Grid, Vec<Picker>) {
 
 /// A row named `title` with the label of a value at its end.
 fn value_row(title: &str) -> (gtk::ListBoxRow, gtk::Label) {
-    let value = subtitle();
-    let item = list_row(&row(
-        &gtk::Label::new(Some(title)),
-        &gtk::Label::new(None),
-        &[value.upcast_ref()],
-    ));
-    (item, value)
+    let value = gtk::Label::new(None);
+    value.add_css_class(style::DIM);
+    (list_row(&plain_row(title, None, &value)), value)
 }

@@ -48,7 +48,7 @@ impl SystemSwitch {
     }
 
     /// `line`, which holds the switch, with the place for what went wrong below it.
-    pub fn row(&self, line: &gtk::Box) -> gtk::Box {
+    pub fn row(&self, line: &impl IsA<gtk::Widget>) -> gtk::Box {
         self.problem.below(line, &self.switch)
     }
 

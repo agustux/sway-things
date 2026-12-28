@@ -22,7 +22,7 @@ use sway_things_core::power::{
     Battery, Bus, Error, PowerProfiles, Profile, Profiles, State, Upower,
 };
 use sway_things_core::registry::{Registry, Value};
-use sway_things_ui::{Meter, Segments, Switch};
+use sway_things_ui::{Meter, Row, Segments, Switch};
 
 use self::idle::IdleSection;
 use self::lock_screen::LockScreenSection;
@@ -30,9 +30,10 @@ use self::logind::LogindSection;
 use crate::i18n::{msg, msg_plural, ntrf, tr, tr_rich, trf, trf_rich};
 use crate::model::Model;
 use crate::style;
-use crate::widgets::list::{heading, hint, list_row, row, section, set_hint, set_rich_hint};
+use crate::widgets::list::{heading, hint, list_row, section, set_hint, set_rich_hint};
 use crate::widgets::live::follow_changes;
 use crate::widgets::message;
+use crate::widgets::rows::plain_row;
 use crate::widgets::system_switch::{Answer, SystemSwitch};
 
 /// How long to collect a burst of changes before reading a daemon again.
@@ -227,13 +228,6 @@ impl LockScreenPage {
     }
 }
 
-/// A label for the subtitle of a row.
-fn subtitle() -> gtk::Label {
-    let label = gtk::Label::new(None);
-    label.add_css_class(style::DIM);
-    label
-}
-
 /// A label for a note or an error under a section, hidden until it has a text.
 fn note(error: bool) -> gtk::Label {
     let label = crate::widgets::text::wrapped("");
@@ -312,25 +306,20 @@ impl ProfileSection {
         hint(&missing);
         let modes = gtk::Box::new(gtk::Orientation::Horizontal, 0);
         modes.set_valign(gtk::Align::Center);
-        let description = subtitle();
-        list.append(&list_row(&row(
-            &gtk::Label::new(Some(tr(msg!("Power mode")))),
-            &description,
-            &[modes.upcast_ref()],
-        )));
+        let mode_row = plain_row(tr(msg!("Power mode")), None, &modes);
+        let description = mode_row.hint().clone();
+        list.append(&list_row(&mode_row));
         let aware = SystemSwitch::default();
         let aware_title = tr(msg!("Save power on battery"));
         aware
             .widget()
             .update_property(&[gtk::accessible::Property::Label(aware_title)]);
-        let aware_subtitle = subtitle();
-        aware_subtitle.set_text(tr(msg!(
-            "Lowers the power use by itself while the computer runs on battery"
-        )));
-        let aware_row = list_row(&aware.row(&row(
-            &gtk::Label::new(Some(aware_title)),
-            &aware_subtitle,
-            &[aware.widget().upcast_ref()],
+        let aware_row = list_row(&aware.row(&plain_row(
+            aware_title,
+            Some(tr(msg!(
+                "Lowers the power use by itself while the computer runs on battery"
+            ))),
+            aware.widget(),
         )));
         list.append(&aware_row);
         let inner = Rc::new(ProfileInner {
@@ -723,23 +712,17 @@ impl BatterySection {
         section(&list, &title);
         root.append(&list);
 
-        let charge = subtitle();
         let level = Meter::new();
         level.set_valign(gtk::Align::Center);
         level.set_size_request(160, -1);
         level.update_property(&[gtk::accessible::Property::Label(tr(msg!("Charge")))]);
-        list.append(&list_row(&row(
-            &gtk::Label::new(Some(tr(msg!("Charge")))),
-            &charge,
-            &[level.upcast_ref()],
-        )));
+        let charge_row = plain_row(tr(msg!("Charge")), None, &level);
+        let charge = charge_row.hint().clone();
+        list.append(&list_row(&charge_row));
 
-        let health = subtitle();
-        let health_row = list_row(&row(
-            &gtk::Label::new(Some(tr(msg!("Health")))),
-            &health,
-            &[],
-        ));
+        let health_row = Row::new(tr(msg!("Health")));
+        let health = health_row.hint().clone();
+        let health_row = list_row(&health_row);
         list.append(&health_row);
 
         let limit = SystemSwitch::default();
@@ -747,17 +730,15 @@ impl BatterySection {
         limit
             .widget()
             .update_property(&[gtk::accessible::Property::Label(limit_title)]);
-        let limit_subtitle = subtitle();
         let edit = gtk::Button::with_label(tr(msg!("Change…")));
         edit.set_valign(gtk::Align::Center);
         edit.update_property(&[gtk::accessible::Property::Label(tr(msg!(
             "Change the charge limit"
         )))]);
-        let limit_row = list_row(&limit.row(&row(
-            &gtk::Label::new(Some(limit_title)),
-            &limit_subtitle,
-            &[edit.upcast_ref(), limit.widget().upcast_ref()],
-        )));
+        let limit_row = plain_row(limit_title, None, &edit);
+        limit_row.controls().append(limit.widget());
+        let limit_subtitle = limit_row.hint().clone();
+        let limit_row = list_row(&limit.row(&limit_row));
         list.append(&limit_row);
         let limit_note = note(false);
         root.append(&limit_note);

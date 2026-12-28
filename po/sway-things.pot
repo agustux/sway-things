@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-28 10:17+0100\n"
+"POT-Creation-Date: 2026-12-28 10:54+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -16751,19 +16751,11 @@ msgid "Backup & Restore"
 msgstr ""
 
 #: crates/gui/src/widgets/page_view/backup.rs
-msgid "History"
-msgstr ""
-
-#: crates/gui/src/widgets/page_view/backup.rs
 msgid "Show the history"
 msgstr ""
 
 #: crates/gui/src/widgets/page_view/backup.rs
-msgid "Export or import"
-msgstr ""
-
-#: crates/gui/src/widgets/page_view/backup.rs
-msgid "Your settings as one file"
+msgid "History"
 msgstr ""
 
 #: crates/gui/src/widgets/page_view/backup.rs
@@ -16772,6 +16764,14 @@ msgstr ""
 
 #: crates/gui/src/widgets/page_view/backup.rs
 msgid "Import…"
+msgstr ""
+
+#: crates/gui/src/widgets/page_view/backup.rs
+msgid "Export or import"
+msgstr ""
+
+#: crates/gui/src/widgets/page_view/backup.rs
+msgid "Your settings as one file"
 msgstr ""
 
 #: crates/gui/src/widgets/page_view/backup.rs
@@ -16867,15 +16867,15 @@ msgid "Checkup"
 msgstr ""
 
 #: crates/gui/src/widgets/page_view/checkup.rs
+msgid "Reload…"
+msgstr ""
+
+#: crates/gui/src/widgets/page_view/checkup.rs
 msgid "Reload sway"
 msgstr ""
 
 #: crates/gui/src/widgets/page_view/checkup.rs
 msgid "Reads your config and Sway Things’ files again"
-msgstr ""
-
-#: crates/gui/src/widgets/page_view/checkup.rs
-msgid "Reload…"
 msgstr ""
 
 #: crates/gui/src/widgets/page_view/checkup.rs
@@ -17467,11 +17467,11 @@ msgid "Lock Now to Try"
 msgstr ""
 
 #: crates/gui/src/widgets/power/preview.rs
-msgid "Unlock it with your password"
+msgid "Try the lock screen"
 msgstr ""
 
 #: crates/gui/src/widgets/power/preview.rs
-msgid "Try the lock screen"
+msgid "Unlock it with your password"
 msgstr ""
 
 #: crates/gui/src/widgets/printers/actions.rs
@@ -18074,6 +18074,14 @@ msgid ""
 msgstr ""
 
 #: crates/gui/src/widgets/region/time.rs
+msgid "Set time automatically"
+msgstr ""
+
+#: crates/gui/src/widgets/region/time.rs
+msgid "Date & time"
+msgstr ""
+
+#: crates/gui/src/widgets/region/time.rs
 msgid "The system clock isn't available"
 msgstr ""
 
@@ -18089,14 +18097,6 @@ msgstr ""
 
 #: crates/gui/src/widgets/region/time.rs
 msgid "Change the time zone"
-msgstr ""
-
-#: crates/gui/src/widgets/region/time.rs
-msgid "Set time automatically"
-msgstr ""
-
-#: crates/gui/src/widgets/region/time.rs
-msgid "Date & time"
 msgstr ""
 
 #: crates/gui/src/widgets/region/time.rs
@@ -18969,11 +18969,11 @@ msgid "Input volume"
 msgstr ""
 
 #: crates/gui/src/widgets/sound/mod.rs
-msgid "Like speakers or headphones"
+msgid "Connector"
 msgstr ""
 
 #: crates/gui/src/widgets/sound/mod.rs
-msgid "Connector"
+msgid "Like speakers or headphones"
 msgstr ""
 
 #: crates/gui/src/widgets/sound/mod.rs

@@ -26,6 +26,7 @@ use sway_things_core::apps::autostart::{
 };
 use sway_things_core::registry::Value;
 use sway_things_ui::Folding;
+use sway_things_ui::Row;
 use sway_things_ui::Switch;
 
 use super::dialogs::{self, Details};
@@ -307,32 +308,19 @@ fn fill(list: &gtk::ListBox, lines: Vec<Line>, model: &Model) -> Vec<Open> {
 
 /// The row of `line`, and what a click on it opens.
 fn build(line: Line, model: &Model) -> (gtk::ListBoxRow, Open) {
-    let content = gtk::Box::new(gtk::Orientation::Horizontal, 12);
+    let content = Row::item(&line.title);
     content.add_css_class("st-autostart-row");
-    content.append(&icon_of(&line.icon));
-    let texts = gtk::Box::new(gtk::Orientation::Vertical, 2);
-    texts.set_hexpand(true);
-    texts.set_valign(gtk::Align::Center);
-    let title = gtk::Label::new(Some(&line.title));
-    title.set_xalign(0.0);
-    title.set_ellipsize(gtk::pango::EllipsizeMode::End);
-    title.add_css_class("st-row-title");
+    content.add_lead(&icon_of(&line.icon));
     if line.command {
-        title.add_css_class("monospace");
-        title.set_tooltip_text(Some(&line.title));
+        content.title().add_css_class("monospace");
+        content.title().set_tooltip_text(Some(&line.title));
     }
-    texts.append(&title);
-    let subtitle = gtk::Label::new(Some(&line.subtitle));
-    subtitle.set_xalign(0.0);
-    subtitle.set_ellipsize(gtk::pango::EllipsizeMode::End);
-    subtitle.add_css_class(style::DIM);
-    texts.append(&subtitle);
-    content.append(&texts);
+    Row::say(content.hint(), &line.subtitle);
     let mut said = vec![line.subtitle.clone()];
     if let Some(problem) = &line.problem {
         let sign = message::icon(message::Kind::Warning);
         sign.set_tooltip_text(Some(problem));
-        content.append(&sign);
+        content.controls().append(&sign);
         said.push(problem.clone());
     }
     match line.control {
@@ -358,7 +346,7 @@ fn build(line: Line, model: &Model) -> (gtk::ListBoxRow, Open) {
                     glib::Propagation::Proceed
                 }
             ));
-            content.append(&switch);
+            content.controls().append(&switch);
         }
         Control::Lock(reason) => {
             let lock = gtk::Image::from_icon_name("changes-prevent-symbolic");
@@ -366,7 +354,7 @@ fn build(line: Line, model: &Model) -> (gtk::ListBoxRow, Open) {
             lock.add_css_class(style::DIM);
             lock.set_valign(gtk::Align::Center);
             lock.set_tooltip_text(Some(&reason));
-            content.append(&lock);
+            content.controls().append(&lock);
             said.push(reason);
         }
         Control::None => {}

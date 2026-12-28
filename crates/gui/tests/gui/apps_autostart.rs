@@ -7,6 +7,7 @@
 //! light and dark.
 
 use super::*;
+use sway_things_ui::Row;
 
 /// The user's config of the Apps & Autostart checks: the terminal's keys, a variable and two
 /// exec lines.
@@ -43,10 +44,10 @@ pub(crate) fn check_apps() -> Vec<(String, Outcome)> {
 }
 
 /// The lines of the autostart list on the open page, with their texts.
-fn autostart_rows(window: &Window) -> Vec<(gtk::Box, String)> {
+fn autostart_rows(window: &Window) -> Vec<(Row, String)> {
     window
         .content()
-        .map(|content| all::<gtk::Box>(&content))
+        .map(|content| all::<Row>(&content))
         .unwrap_or_default()
         .into_iter()
         .filter(|row| row.has_css_class("st-autostart-row"))
@@ -64,7 +65,7 @@ fn texts(widget: &gtk::Widget) -> String {
 }
 
 /// The line of `rows` that shows `text`.
-fn line_with(rows: &[(gtk::Box, String)], text: &str) -> Result<(gtk::Box, String), String> {
+fn line_with(rows: &[(Row, String)], text: &str) -> Result<(Row, String), String> {
     rows.iter()
         .find(|(_, shown)| shown.contains(text))
         .cloned()
@@ -118,7 +119,7 @@ fn check_autostart_list() -> Outcome {
     let rows = autostart_rows(&window);
     let (applet, shown) = line_with(&rows, "nm-applet --indicator")?;
     ensure(shown.contains("Command added here"), &format!("  {shown}"))?;
-    let switch_of = |line: &gtk::Box| {
+    let switch_of = |line: &Row| {
         all::<Switch>(line.upcast_ref())
             .into_iter()
             .next()

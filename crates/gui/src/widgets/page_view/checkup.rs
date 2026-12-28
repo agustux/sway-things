@@ -26,6 +26,7 @@ use sway_things_core::ipc::Compositor;
 use sway_things_core::registry::{ConfigFile, Msg, Page};
 use sway_things_core::system::Details;
 use sway_things_ui::Folding;
+use sway_things_ui::Row;
 
 use super::Section;
 use super::about::read_details;
@@ -35,6 +36,7 @@ use crate::style;
 use crate::widgets::Services;
 use crate::widgets::list::list_row;
 use crate::widgets::message;
+use crate::widgets::rows::plain_row;
 use sway_things_ui::Busy;
 
 /// The label of the button that copies the report.
@@ -81,17 +83,11 @@ pub(super) fn checkup_section(model: &Model, body: &gtk::Box, services: &Service
     let icon = message::icon(message::Kind::Plain);
     let busy = Busy::default();
     busy.set_valign(gtk::Align::Center);
-    let summary = gtk::Label::new(None);
-    summary.set_hexpand(true);
-    crate::widgets::text::wrap(&summary);
-    summary.add_css_class("st-row-title");
     let again = gtk::Button::with_label(tr(msg!("Check Again")));
-    again.set_valign(gtk::Align::Center);
-    let top = gtk::Box::new(gtk::Orientation::Horizontal, 12);
-    top.append(&icon);
-    top.append(&busy);
-    top.append(&summary);
-    top.append(&again);
+    let top = plain_row("", None, &again);
+    top.add_lead(&icon);
+    top.add_lead(&busy);
+    let summary = top.title().clone();
     list.append(&list_row(&top));
 
     let (reload_box, reload) = reload_row();
@@ -129,25 +125,14 @@ pub(super) fn checkup_section(model: &Model, body: &gtk::Box, services: &Service
 }
 
 /// The _Reload sway_ row and its button.
-fn reload_row() -> (gtk::Box, gtk::Button) {
-    let title = gtk::Label::new(Some(tr(msg!("Reload sway"))));
-    title.set_xalign(0.0);
-    title.add_css_class("st-row-title");
-    let subtitle = gtk::Label::new(Some(tr(msg!(
-        "Reads your config and Sway Things’ files again"
-    ))));
-    crate::widgets::text::wrap(&subtitle);
-    subtitle.add_css_class(style::DIM);
-    let text = gtk::Box::new(gtk::Orientation::Vertical, 2);
-    text.set_hexpand(true);
-    text.append(&title);
-    text.append(&subtitle);
+fn reload_row() -> (Row, gtk::Button) {
     let button = gtk::Button::with_label(tr(msg!("Reload…")));
-    button.set_valign(gtk::Align::Center);
     button.update_property(&[gtk::accessible::Property::Label(tr(msg!("Reload sway")))]);
-    let row = gtk::Box::new(gtk::Orientation::Horizontal, 12);
-    row.append(&text);
-    row.append(&button);
+    let row = plain_row(
+        tr(msg!("Reload sway")),
+        Some(tr(msg!("Reads your config and Sway Things’ files again"))),
+        &button,
+    );
     (row, button)
 }
 

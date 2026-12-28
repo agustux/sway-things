@@ -14,6 +14,7 @@ use gtk::{gio, glib};
 use sway_things_core::registry::wallpaper::{FOLDER, IMAGE};
 use sway_things_core::registry::{Registry, Value};
 use sway_things_core::wallpaper::{self, Collection, EXTENSIONS};
+use sway_things_ui::badge;
 use sway_things_ui::shelf::Shelf;
 use sway_things_ui::tile::{pick, picks_one};
 use sway_things_ui::{Scene, appear};
@@ -453,9 +454,7 @@ impl Ui {
         }
         let origin = self.fallback_origin(target);
         // The name on the picture, as a collection's on a display tile.
-        let badge = gtk::Label::new(Some(tr(msg!("Default"))));
-        badge.add_css_class("st-wallpaper-badge");
-        badge.set_halign(gtk::Align::Start);
+        let badge = badge::badge(tr(msg!("Default")), None, badge::Look::Picture);
         badge.set_valign(gtk::Align::End);
         frame.add_overlay(&badge);
         let tile = shaped(&frame, &origin);

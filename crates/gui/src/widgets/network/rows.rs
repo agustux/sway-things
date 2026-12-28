@@ -16,7 +16,6 @@ use super::actions::switch_row;
 use super::text::{first_address, hex, security_text, signal_label, vpn_kind};
 use super::{NetRow, NetworkPage, Work, update_menu};
 use crate::i18n::{msg, tr, trf};
-use crate::style;
 use crate::widgets::list::{arrange, list_row, remove_row, row, set_hint, tile_with};
 use crate::widgets::problem::Problem;
 use crate::widgets::system_switch::SystemSwitch;
@@ -121,7 +120,7 @@ impl NetworkPage {
             .widget()
             .set_sensitive(snapshot.wifi_hardware_enabled);
         let current = networks.iter().find(|n| n.active.is_some());
-        imp.power_subtitle.set_text(
+        imp.power_row.hint().set_text(
             &if !snapshot.wifi_enabled || !snapshot.wifi_hardware_enabled {
                 tr(msg!("Off")).to_owned()
             } else {
@@ -261,9 +260,6 @@ impl NetworkPage {
         let signal = Glyph::new(Shape::Signal, 0.0);
         let tile = tile_with(&signal);
         tile.set_accessible_role(gtk::AccessibleRole::Img);
-        let name = gtk::Label::new(None);
-        let status = gtk::Label::new(None);
-        status.add_css_class(style::DIM);
         let button = WaitButton::new(tr(msg!("Connect")));
         button.set_visible(!switched);
         let weak = self.downgrade();
@@ -309,15 +305,15 @@ impl NetworkPage {
         let menu = more.button.clone();
 
         let line = row(
-            &name,
-            &status,
+            "",
+            "",
             &[
                 button.upcast_ref(),
                 switch.widget().upcast_ref(),
                 menu.upcast_ref(),
             ],
         );
-        line.prepend(&tile);
+        line.add_lead(&tile);
         let (content, problem) = if switched {
             (switch.row(&line), switch.problem().clone())
         } else {
@@ -328,8 +324,8 @@ impl NetworkPage {
             row: list_row(&content),
             signal,
             tile,
-            name,
-            status,
+            name: line.title().clone(),
+            status: line.hint().clone(),
             button,
             switch,
             problem,

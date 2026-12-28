@@ -28,7 +28,6 @@ use self::language::LanguageSection;
 use self::time::TimeSection;
 use crate::i18n::{msg, tr};
 use crate::model::Model;
-use crate::style;
 use crate::widgets::message;
 use crate::widgets::{CopyBlock, SettingRow};
 
@@ -235,13 +234,6 @@ impl Help {
             String::new()
         }
     }
-}
-
-/// A dim label for the subtitle of a row.
-fn subtitle() -> gtk::Label {
-    let label = gtk::Label::new(None);
-    label.add_css_class(style::DIM);
-    label
 }
 
 /// A modal dialog over `parent` named `title`, and the box for its content. `resizable` for a

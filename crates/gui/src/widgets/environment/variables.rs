@@ -23,6 +23,7 @@ use sway_things_core::registry::environment::{
     VARIABLES, VariableError, check_name, check_variable, split, warning,
 };
 use sway_things_core::registry::{Registry, Value};
+use sway_things_ui::Row;
 
 use super::{BASE, Listing, dialog_window, load_base};
 use crate::i18n::{Msg, msg, tr, trf};
@@ -215,7 +216,7 @@ fn clear(list: &gtk::ListBox) {
     }
 }
 
-/// A row with `title` (a variable's name, in monospace), the lines of `below` under it, and
+/// A row with `title` (a variable's name, in monospace), up to two lines of `below` under it, and
 /// `controls` at its end.
 fn line_row(
     title: &str,
@@ -223,33 +224,23 @@ fn line_row(
     problem: Option<&str>,
     controls: &[gtk::Widget],
 ) -> gtk::ListBoxRow {
-    let content = gtk::Box::new(gtk::Orientation::Horizontal, 12);
-    content.add_css_class("st-environment-row");
-    let texts = gtk::Box::new(gtk::Orientation::Vertical, 2);
-    texts.set_hexpand(true);
-    texts.set_valign(gtk::Align::Center);
-    let heading = gtk::Label::new(Some(title));
-    heading.set_xalign(0.0);
-    heading.set_ellipsize(gtk::pango::EllipsizeMode::End);
-    heading.add_css_class("st-row-title");
-    heading.add_css_class("monospace");
-    texts.append(&heading);
-    for text in below {
-        let label = crate::widgets::text::dim(text);
-        texts.append(&label);
+    let line = Row::new(title);
+    line.add_css_class("st-environment-row");
+    line.title().add_css_class("monospace");
+    for (label, text) in [line.hint(), line.note()].into_iter().zip(below) {
+        Row::say(label, text);
     }
-    content.append(&texts);
     let mut said = below.to_vec();
     if let Some(problem) = problem {
         let sign = message::icon(message::Kind::Warning);
         sign.set_tooltip_text(Some(problem));
-        content.append(&sign);
+        line.controls().append(&sign);
         said.push(problem.to_owned());
     }
     for control in controls {
-        content.append(control);
+        line.controls().append(control);
     }
-    let row = list::list_row(&content);
+    let row = list::list_row(&line);
     row.update_property(&[
         gtk::accessible::Property::Label(title),
         gtk::accessible::Property::Description(&said.join(". ")),

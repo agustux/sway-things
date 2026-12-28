@@ -7,7 +7,6 @@ mod accessibility;
 pub(crate) mod app_opacity;
 pub(crate) mod app_picker;
 mod apps;
-pub(crate) mod badge;
 pub(crate) mod banners;
 mod bar;
 mod bluetooth;
