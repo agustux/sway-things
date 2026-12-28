@@ -177,7 +177,8 @@ The numbered workspaces you reach with `$mod+1` … `$mod+0`, and where they are
 - **The map:** below the rows, a screen per display in the order of their numbers, each with its number, its name and
   the workspaces it holds. A click on a number sends it to the next display, dragging puts it on another one, which
   lights up. The number glides there and the others make room; either makes the placement _Fixed_, starting from what
-  the rule gave. With one display there is nothing to arrange, and the map says so.
+  the rule gave. If that changed the rule, a note offers _Undo_, which brings the rule and the places back. With one
+  display there is nothing to arrange, and the map says so.
 - **Applied:** open workspaces move at once. sway only adds to the displays it knows for a workspace, so the ones that
   aren't open follow with the next reload: the change waits for it like other settings, with the reload banner.
 - **When displays come and go:** every workspace gets the other displays after its own, by their numbers

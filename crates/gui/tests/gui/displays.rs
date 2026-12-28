@@ -725,6 +725,7 @@ pub(crate) fn check_workspace_map() -> Outcome {
             ],
         &format!("  the cards are {cards:?}"),
     )?;
+    let before = cards;
     let map = widget::<Places>(&window)?;
     let one = map.button(0).ok_or_else(|| "  no button 1".to_owned())?;
     one.grab_focus();
@@ -751,6 +752,25 @@ pub(crate) fn check_workspace_map() -> Outcome {
     ensure(
         focus.as_ref() == Some(one.upcast_ref()),
         &format!("  the focus is on {focus:?}, not on 1"),
+    )?;
+    // The click changed the rule too, so it can be undone.
+    let content = window.content().ok_or("  no content pane")?;
+    let note = open_note(&content).ok_or("  nothing offers to undo it")?;
+    button_labeled(note.upcast_ref(), "Undo")
+        .ok_or("  the note has no Undo")?
+        .emit_clicked();
+    wait_for_model(&fixture.model)?;
+    let undone = run_until(Duration::from_secs(5), || {
+        workspace_places(&window).is_ok_and(|now| now == before)
+    });
+    ensure(undone, "  1 didn't go back")?;
+    let rule = fixture
+        .model
+        .state()
+        .and_then(|state| state.get("workspaces.placement", None).cloned());
+    ensure(
+        rule == Some(Value::Choice("round_robin".to_owned())),
+        &format!("  the rule is {rule:?}"),
     )?;
     window.destroy();
 

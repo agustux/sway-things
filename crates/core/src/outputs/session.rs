@@ -798,6 +798,33 @@ impl Session {
         }
     }
 
+    /// Has the placement of the workspaces of the combination in `before` be the one from before it
+    /// was fixed, saved at once. The rule, whose change places them, is a setting like any other.
+    ///
+    /// # Errors
+    ///
+    /// [`DisplaysError::Write`] for `displays.toml`.
+    pub async fn restore_fixed(
+        &mut self,
+        live: &Live<'_>,
+        before: &crate::outputs::workspaces::Chosen,
+    ) -> Result<(), DisplaysError> {
+        self.open_profiles(live);
+        let Some(profiles) = self.profiles.as_mut() else {
+            return Ok(());
+        };
+        let names: Vec<&str> = before.displays.iter().map(String::as_str).collect();
+        let Some(profile) = profiles.of_mut(&names) else {
+            return Ok(());
+        };
+        profile.set_workspaces(before.fixed.clone());
+        let path = profiles.path().to_owned();
+        profiles
+            .save_unblocked()
+            .await
+            .map_err(|source| DisplaysError::Write { path, source })
+    }
+
     /// Makes the display `name` number `number` of those connected now, and gives its number to the
     /// one that had this one; remembered for the combination, saved at once. Workspaces
     /// that are placed by the numbers follow. Says whether anything changed.
@@ -1086,6 +1113,18 @@ impl<'a> DisplaySync<'a> {
     /// Those of [`Session::reset_numbers`].
     pub async fn reset_numbers(&mut self) -> Result<bool, DisplaysError> {
         self.session.reset_numbers(&mut self.live).await
+    }
+
+    /// [`Session::restore_fixed`].
+    ///
+    /// # Errors
+    ///
+    /// Those of [`Session::restore_fixed`].
+    pub async fn restore_fixed(
+        &mut self,
+        before: &super::workspaces::Chosen,
+    ) -> Result<(), DisplaysError> {
+        self.session.restore_fixed(&self.live, before).await
     }
 
     /// [`Session::place_now`].

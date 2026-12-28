@@ -483,6 +483,36 @@ pub fn fixed(
         .unwrap_or_default()
 }
 
+/// What was chosen for the placement of the workspaces at one time, to go back to.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Chosen {
+    /// The rule as stored; `None` for the default.
+    pub rule: Option<Value>,
+    /// The displays connected, by name.
+    pub displays: Vec<String>,
+    /// Their fixed placement; empty for none.
+    pub fixed: BTreeMap<String, String>,
+}
+
+impl Chosen {
+    /// What `state` and `profiles` say for the displays of `outputs` connected now.
+    pub fn now(
+        state: &State,
+        profiles: Option<&super::profiles::Profiles>,
+        outputs: &Outputs,
+    ) -> Self {
+        Self {
+            rule: state.get(keys::PLACEMENT, None).cloned(),
+            displays: outputs
+                .iter()
+                .filter(|output| output.is_connected())
+                .map(|output| output.identifier().to_owned())
+                .collect(),
+            fixed: fixed(profiles, outputs),
+        }
+    }
+}
+
 /// Puts the workspaces on the displays connected now as the rule and count stored in `state`
 /// say, with the fixed placement of the combination from `profiles`: for `sway-things hook
 /// workspaces`, which runs when sway starts or reloads and when kanshi applied a profile, and

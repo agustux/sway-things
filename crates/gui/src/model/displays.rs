@@ -16,6 +16,7 @@ use sway_things_core::outputs::mirror::Mirror;
 use sway_things_core::outputs::profiles::Profile;
 use sway_things_core::outputs::{DisplaysError, workspaces};
 use sway_things_core::registry::Value;
+use sway_things_core::registry::workspaces::PLACEMENT;
 use sway_things_core::sway_outputs::{Displays, Output};
 
 use super::{KanshiLook, Model, Op, SessionOp, explained};
@@ -37,6 +38,8 @@ pub(super) enum DisplaysOp {
     SetNumber { display: String, number: usize },
     /// Numbers the displays connected now from left to right again.
     ResetNumbers,
+    /// Puts back the placement and its rule from before a workspace was put on a display.
+    UnfixPlacement(workspaces::Chosen),
     /// While kanshi sets up the displays: has the stored values of the displays follow the
     /// combination connected now ([`outputs::Session::follow_combination`](sway_things_core::outputs::Session::follow_combination)).
     FollowCombination,
@@ -114,6 +117,24 @@ impl DisplaysController {
     /// Numbers the displays connected now from left to right again.
     pub fn reset_numbers(&self) {
         self.model.queue(Op::Displays(DisplaysOp::ResetNumbers));
+    }
+
+    /// What is chosen for the placement now, for [`DisplaysController::unfix_placement`]. `None`
+    /// before the settings are loaded.
+    pub fn chosen_placement(&self) -> Option<workspaces::Chosen> {
+        let core = self.model.imp().core.borrow();
+        let core = core.as_ref()?;
+        Some(workspaces::Chosen::now(
+            &core.state,
+            core.profiles.as_ref(),
+            &core.outputs,
+        ))
+    }
+
+    /// Takes [`DisplaysController::fix_placement`] back, to what was chosen `before`.
+    pub fn unfix_placement(&self, before: workspaces::Chosen) {
+        self.model
+            .queue(Op::Displays(DisplaysOp::UnfixPlacement(before)));
     }
 
     /// The display each display of the connected combination mirrors, by name. `None` without
@@ -316,6 +337,13 @@ impl Model {
                 };
                 self.say_not_placed(placed);
             }
+            DisplaysOp::UnfixPlacement(before) => {
+                let placed = match access {
+                    Ok(access) => unfix(applier, &before, &access).await,
+                    Err(read_only) => Err(explained(&read_only)),
+                };
+                self.say_not_placed(placed);
+            }
         }
     }
 
@@ -336,4 +364,24 @@ impl Model {
             ));
         }
     }
+}
+
+/// Puts back the fixed placement and the rule in `before`; the change of the rule places the
+/// workspaces.
+async fn unfix(
+    applier: &mut Applier,
+    before: &workspaces::Chosen,
+    access: &WriteAccess,
+) -> Result<(), String> {
+    let restored = {
+        let mut sessions = applier.sessions_mut();
+        sessions.displays().restore_fixed(before).await
+    };
+    restored.map_err(|error| error.text().translated())?;
+    let changed = match &before.rule {
+        Some(rule) => applier.set(PLACEMENT, None, rule.clone(), access).await,
+        None => applier.reset(PLACEMENT, None, access).await,
+    };
+    changed.map_err(|error| error.text().translated())?;
+    Ok(())
 }

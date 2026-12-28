@@ -15,18 +15,20 @@
 //! [`DisplaysController::placement`]: crate::model::DisplaysController::placement
 //! [`DisplaysController::fix_placement`]: crate::model::DisplaysController::fix_placement
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::BTreeMap;
 use std::rc::Rc;
 
 use gtk::glib;
 use gtk::prelude::*;
 use sway_things_core::outputs::names;
+use sway_things_core::outputs::workspaces::{Chosen, Rule};
 use sway_things_ui::Places;
 use sway_things_ui::places::Thing;
 
 use super::Place;
 use super::displays::short_label;
+use super::note::Note;
 use crate::i18n::{msg, tr, trf};
 use crate::model::Model;
 use crate::style;
@@ -40,6 +42,10 @@ pub struct WorkspaceMap {
     /// The displays of the places, by their names in the settings.
     displays: Rc<RefCell<Vec<String>>>,
     note: gtk::Label,
+    /// What was chosen before a click on a number that makes the rule fixed, until it is.
+    before: Rc<RefCell<Option<Chosen>>>,
+    /// Whether the note offers to undo that.
+    can_undo: Rc<Cell<bool>>,
 }
 
 impl WorkspaceMap {
@@ -48,14 +54,20 @@ impl WorkspaceMap {
         let places = Places::new();
         places.set_hint(tr(msg!("Click to send it to the next display, or drag it")));
         let displays: Rc<RefCell<Vec<String>>> = Rc::default();
+        let before: Rc<RefCell<Option<Chosen>>> = Rc::default();
         places.connect_moved(glib::clone!(
             #[weak]
             model,
             #[strong]
             displays,
+            #[strong]
+            before,
             move |workspace, place| {
                 let display = displays.borrow().get(place).cloned();
                 if let Some(display) = display {
+                    if !is_fixed(&model) && before.borrow().is_none() {
+                        before.replace(model.displays().chosen_placement());
+                    }
                     model.displays().fix_placement(workspace, &display);
                 }
             }
@@ -76,6 +88,8 @@ impl WorkspaceMap {
             places,
             displays,
             note,
+            before,
+            can_undo: Rc::default(),
         };
         map.update(model);
         let weak = map.root.downgrade();
@@ -85,6 +99,7 @@ impl WorkspaceMap {
             // says that it changed once more when it is done.
             if weak.upgrade().is_some() && !model.is_busy() {
                 shown.update(model);
+                shown.offer_undo(model);
             }
         })));
         map.root.connect_destroy(glib::clone!(
@@ -102,6 +117,24 @@ impl WorkspaceMap {
     /// The widget to show.
     pub fn widget(&self) -> &gtk::Box {
         &self.root
+    }
+
+    /// Offers to undo what a click on a number changed besides its place: the rule, once it became
+    /// fixed. The offer goes with that rule.
+    fn offer_undo(&self, model: &Model) {
+        let is_fixed = is_fixed(model);
+        let before = self.before.take();
+        if let Some(before) = before.filter(|_| is_fixed) {
+            self.can_undo.set(true);
+            let undo = glib::clone!(
+                #[weak]
+                model,
+                move || model.displays().unfix_placement(before.clone())
+            );
+            Note::new(&self.root, undo).show(tr(msg!("The placement is fixed now")));
+        } else if !is_fixed && self.can_undo.replace(false) {
+            super::note::close(self.root.upcast_ref());
+        }
     }
 
     /// Shows the placement of `model` for the displays connected now.
@@ -157,6 +190,12 @@ impl WorkspaceMap {
             place.restore(focus.map(Cast::upcast));
         }
     }
+}
+
+/// Whether the workspaces stay where the user put them.
+fn is_fixed(model: &Model) -> bool {
+    let state = model.state();
+    state.is_some_and(|state| Rule::of(&state) == Rule::Fixed)
 }
 
 /// The displays that take workspaces, by their numbers: the name in the settings, and the number and
