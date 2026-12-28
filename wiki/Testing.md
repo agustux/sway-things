@@ -362,6 +362,10 @@ The [stats page](Website.md#repository-stats) charts the coverage and the mutant
 The report is assigned to the maintainer, who triages it as soon as possible after it opens. A missed mutant is a lead
 for a test, not a target, so each finding is checked in the code at the run's commit, not by its name alone.
 
+The report keeps the issue type Maintenance and the label `area:ci` the workflow gives it, and gets no Effort and no
+milestone. It only collects its sub-issues, which have their own: a milestone on both would count the same work twice,
+and how much work it is shows only after the triage.
+
 - **Worth a test:** logic that runs without a daemon, a program or a display: readers and parsers, checks of values,
   layouts, descriptions and texts, file formats, and loops whose mutants time out or hit a limit where no test reaches
   the loop. The mutants are tested only with the tests that run anywhere, so a test against a stand-in in the containers
@@ -378,7 +382,7 @@ for a test, not a target, so each finding is checked in the code at the run's co
   mutant fail. It gets `area:core` and its page's label, the next milestone and an Effort, and is linked to the report
   as a sub-issue.
 - **A problem of the measurement itself**, a job that crashed, a part without results or changed lines that were missed,
-  is a Bug of its own, also a sub-issue.
+  is a Bug of its own, also a sub-issue, with a milestone and an Effort like any other issue.
 - **The triage comment** on the report names the sub-issues with a few words each, any problem of the measurement, and
   what this triage skipped.
 
