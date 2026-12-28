@@ -55,7 +55,7 @@ pub(super) fn note(view: &SettingView, setting: &Setting, device: Option<&str>) 
         }
         _ => {}
     }
-    // The setting this one needs ("Turn on Blur first"). What the compositor lacks is a badge,
+    // The setting this one needs (Turn on “Blur” first). What the compositor lacks is a badge,
     // and the include line is explained once for the whole window, not on every row.
     if let Some(Locked::Needs(text)) = &view.locked {
         parts.push(text.rich());

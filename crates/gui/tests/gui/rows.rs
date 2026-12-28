@@ -9,6 +9,10 @@ pub(crate) fn check_setting_rows() -> Vec<(String, Outcome)> {
     let mut results = vec![
         ("rows: one per setting".to_owned(), check_rows()),
         (
+            "rows: a gray one names a reason that is on the page".to_owned(),
+            check_reasons(),
+        ),
+        (
             "rows: a change reaches the settings".to_owned(),
             check_change(),
         ),
@@ -451,7 +455,7 @@ pub(crate) fn check_dependency() -> Outcome {
         "blur passes can be changed with blur off",
     )?;
     ensure(
-        passes.note().as_deref() == Some("Turn on Blur first"),
+        passes.note().as_deref() == Some("Turn on “Blur” first"),
         &format!("  blur passes say {:?}", passes.note()),
     )?;
     let (_, blur) = switch(&window, "effects.blur")?;
@@ -488,4 +492,64 @@ pub(crate) fn check_failed() -> Outcome {
     ensure(gaps.error().is_some(), "the refused change shows no error")?;
     window.destroy();
     Ok(())
+}
+
+/// Every gray row says why, and the setting it names is there to be found on its page.
+pub(crate) fn check_reasons() -> Outcome {
+    let bar = |program: &str| format!("version = 1\n\n[bar]\nbackend = \"{program}\"\n");
+    // Each bar program leaves out other rows; every other page is looked at once.
+    let states = [
+        ("version = 1\n".to_owned(), Page::ALL.to_vec()),
+        (bar("waybar"), vec![Page::Bar]),
+        (bar("swaybar"), vec![Page::Bar]),
+    ];
+    let mut wrong = Vec::new();
+    for (stored, pages) in states {
+        let fixture = fixture(SWAYFX, &stored, "", true)?;
+        for page in pages {
+            let window = open(&fixture, page)?;
+            let content = window.content().ok_or("  no content pane")?;
+            let shown = |within: &gtk::Widget| -> Vec<gtk::Label> {
+                let mut labels = all::<gtk::Label>(within);
+                labels.retain(gtk::prelude::WidgetExt::is_mapped);
+                labels
+            };
+            for row in rows(&content) {
+                let gray = !row.is_sensitive()
+                    || row.controls().iter().any(|control| !control.is_sensitive());
+                let Some(setting) = row.setting().filter(|_| gray && row.is_mapped()) else {
+                    continue;
+                };
+                let key = setting.key();
+                let reason = row.locked().unwrap_or_default();
+                // What a missing program locks, a message of the page explains once for all rows.
+                let installs = |label: &gtk::Label| label.text().contains("Install ");
+                if reason.is_empty() && shown(&content).iter().any(installs) {
+                    continue;
+                }
+                let says = |label: &gtk::Label| label.text().contains(&reason);
+                if reason.is_empty() || !shown(row.upcast_ref()).iter().any(says) {
+                    wrong.push(format!("  {key} is gray and doesn't say why"));
+                    continue;
+                }
+                // The first name in quotes is the setting's; a card may show it with its value.
+                let Some((name, _)) = reason
+                    .split_once('“')
+                    .and_then(|(_, rest)| rest.split_once('”'))
+                else {
+                    continue;
+                };
+                let found = shown(&content).iter().any(|label| {
+                    let text = label.text();
+                    !label.is_ancestor(&row)
+                        && (text == name || text.starts_with(&format!("{name}:")))
+                });
+                if !found {
+                    wrong.push(format!("  {key}: {name:?} isn't on the page"));
+                }
+            }
+            window.destroy();
+        }
+    }
+    ensure(wrong.is_empty(), &wrong.join("\n"))
 }

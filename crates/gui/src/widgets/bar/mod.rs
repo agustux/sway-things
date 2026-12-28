@@ -649,6 +649,7 @@ fn sizes(ctx: &Rc<Ctx>) -> gtk::Widget {
     texts.set_hexpand(true);
     texts.append(&title);
     texts.append(&subtitle);
+    texts.append(&reason(ctx, keys::HEIGHT));
     let sizes = Segments::new(&SIZES.each_ref().map(|size| tr(size.title)));
     sizes.set_valign(gtk::Align::Center);
     sizes.update_property(&[gtk::accessible::Property::Label(tr(msg!("Size")))]);
@@ -689,6 +690,24 @@ fn sizes(ctx: &Rc<Ctx>) -> gtk::Widget {
         sizes.set_sensitive(ctx.locked(keys::HEIGHT).is_none() && ctx.writable());
     });
     line.upcast()
+}
+
+/// Why the part for setting `key` is gray, as its row says it, while it is.
+fn reason(ctx: &Rc<Ctx>, key: &'static str) -> gtk::Label {
+    let label = gtk::Label::new(None);
+    crate::widgets::text::wrap(&label);
+    label.set_xalign(0.0);
+    label.add_css_class(crate::style::DIM);
+    label.add_css_class("st-row-detail");
+    let (weak, shown) = (Rc::downgrade(ctx), label.clone());
+    follow(ctx.model(), &label, move || {
+        let Some(ctx) = weak.upgrade() else { return };
+        // Without the include line, the window says so once.
+        let why = ctx.locked(key).filter(|_| ctx.writable());
+        shown.set_visible(why.is_some());
+        shown.set_text(why.as_deref().unwrap_or_default());
+    });
+    label
 }
 
 /// The height and the text size in pixels the bar has now, if both are set.

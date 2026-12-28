@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-28 13:38+0100\n"
+"POT-Creation-Date: 2026-12-28 14:15+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -5272,6 +5272,10 @@ msgid ""
 "stay as they are. swaybar is set up in Sway Things' sway include."
 msgstr ""
 
+#: crates/core/src/registry/bar.rs
+msgid "Set up a bar first"
+msgstr ""
+
 #: crates/core/src/registry/bar.rs crates/core/src/registry/page.rs
 msgid "waybar"
 msgstr ""
@@ -5664,9 +5668,7 @@ msgid "Blur behind the bar"
 msgstr ""
 
 #: crates/core/src/registry/bar.rs
-msgid ""
-"Blurs what shows through a transparent background, not between islands. Only "
-"with the bar above floating windows."
+msgid "Blurs what shows through a transparent background, not between islands"
 msgstr ""
 
 #: crates/core/src/registry/bar.rs crates/core/src/registry/effects.rs
@@ -12169,7 +12171,13 @@ msgstr ""
 
 #: crates/core/src/view.rs
 #, rust-format
-msgid "Turn on {title} first"
+msgid "Turn on “{title}” first"
+msgstr ""
+
+#. TRANSLATORS: The name of a choice in a sentence, in quotes.
+#: crates/core/src/view.rs
+#, rust-format
+msgid "“{choice}”"
 msgstr ""
 
 #. TRANSLATORS: Two choices of a setting, or a list of them and one more.
@@ -12180,22 +12188,22 @@ msgstr ""
 
 #: crates/core/src/view.rs
 #, rust-format
-msgid "Only when {title} isn't {choices}"
+msgid "Only when “{title}” isn't {choices}"
 msgstr ""
 
 #: crates/core/src/view.rs
 #, rust-format
-msgid "Only with {title}: {choices}"
+msgid "Only with “{title}” set to {choices}"
 msgstr ""
 
 #: crates/core/src/view.rs
 #, rust-format
-msgid "Only with {title} above {limit}"
+msgid "Only with “{title}” above {limit}"
 msgstr ""
 
 #: crates/core/src/view.rs
 #, rust-format
-msgid "Only with {title} set"
+msgid "Only with “{title}” set"
 msgstr ""
 
 #: crates/core/src/wallpaper/cycle.rs

@@ -17,7 +17,7 @@ Every setting is **defined once** in `crates/core/src/registry/`. Everything els
 | Generator output | the render function builds the commands, the mapping names the generated file |
 | Conflict detection | the sway directive and block context the setting maps to; the read function gives the value of a user's line |
 | Version and fork gating | `min_sway(…)`, `swayfx_only(…)` |
-| Dependencies | `depends_on("effects.blur", When::On)`: the row is locked with the reason ("Turn on Blur first") while the other setting's value in effect doesn't meet the condition (on, one of some choices, above a number) |
+| Dependencies | `depends_on("effects.blur", When::On)`: the row is locked with the reason (Turn on “Blur” first) while the other setting's value in effect doesn't meet the condition (on, one of some choices, above a number). If the other setting is locked for the same kind of reason, its reason shows, so the row names what to change first. `first("none", …)` on a setting gives its own words for one of its choices, where the page has no row of its title |
 | Scope | global / per-host / per-device / per-output / per-collection / per-workspace / per-app (decides the host-overlay default); `host_by_default()` sends a per-device value for a whole type to the host overlay too, for values that name something of the machine (an output) |
 | Unit | `unit(Unit::Seconds)`: shown after the value where it stands alone, as in a group's summary ("3 s", with a space as in the SI) |
 | GSettings copy | `gsettings(INTERFACE, "cursor-theme")`: the value is copied there for the apps that read GSettings; a setting without a sway directive lives there only, see [GSettings](Backends-Desktop-Integration.md#gsettings) |

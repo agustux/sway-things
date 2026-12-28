@@ -308,6 +308,7 @@ pub(super) fn settings() -> Vec<Setting> {
                 "Waybar gets a config and stylesheet of its own from Sway Things, and yours stay \
                  as they are. swaybar is set up in Sway Things' sway include."
             ))
+            .first("none", msg!("Set up a bar first"))
             .apply(Apply::ToolReload)
             .keywords(&[
                 msg!("waybar"),
@@ -514,8 +515,7 @@ pub(super) fn settings() -> Vec<Setting> {
             .section(PLACE)
             .title(msg!("Blur behind the bar"))
             .subtitle(msg!(
-                "Blurs what shows through a transparent background, not between islands. Only with \
-                 the bar above floating windows."
+                "Blurs what shows through a transparent background, not between islands"
             ))
             .keywords(&[msg!("frosted glass"), msg!("transparency")])
             .swayfx_only(fx)
