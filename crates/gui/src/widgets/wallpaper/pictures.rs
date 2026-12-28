@@ -5,6 +5,7 @@
 //! each of its subfolders, and the folder's button to choose another.
 
 use std::cell::RefCell;
+use std::io;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
@@ -20,9 +21,10 @@ use super::colors::solid;
 use super::images::frame;
 use super::open::back_button;
 use super::rows::{Row, picture_tile, shape_for_row};
-use super::{Listing, Look, MAX_PICTURES, PER_ROW, Ui, grid, index, label, one_line, shaped};
-use crate::i18n::{msg, msg_plural, ntrf, tr, trf};
+use super::{Listing, Look, MAX_PICTURES, PER_ROW, Ui, grid, index, one_line, shaped};
+use crate::i18n::{Msg, msg, msg_plural, ntrf, tr, trf};
 use crate::style;
+use crate::widgets::message;
 use crate::widgets::setting_row::tilde;
 
 /// The rows of the folders, or all pictures of the one that is open.
@@ -30,8 +32,10 @@ pub(super) struct Folders {
     scene: Scene,
     overview: gtk::Box,
     list: gtk::Box,
-    /// Why the folder can't be read, or that it has no pictures.
-    problem: gtk::Label,
+    /// Why the folder can't be read, with the button to choose another.
+    problem: gtk::Box,
+    why: gtk::Label,
+    choose: gtk::Button,
     /// The row of each subfolder after that of the folder itself (`None`).
     pub(super) rows: RefCell<Vec<(Option<String>, Rc<Row>)>>,
     page: gtk::Box,
@@ -46,13 +50,16 @@ pub(super) struct Folders {
 
 impl Folders {
     pub(super) fn new() -> Self {
-        let problem = label(style::DIM);
+        let why = crate::widgets::text::wrapped("");
+        let problem = message::inline(message::Kind::Warning, &why);
         problem.set_visible(false);
         Self {
             scene: Scene::default(),
             overview: gtk::Box::new(gtk::Orientation::Vertical, 14),
             list: gtk::Box::new(gtk::Orientation::Vertical, 22),
             problem,
+            why,
+            choose: gtk::Button::with_label(tr(CHOOSE_FOLDER)),
             rows: RefCell::default(),
             page: gtk::Box::new(gtk::Orientation::Vertical, 14),
             back: back_button(tr(msg!("All Folders"))),
@@ -69,7 +76,7 @@ impl Ui {
     /// folder.
     pub(super) fn picture_actions(self: &Rc<Self>) -> gtk::MenuButton {
         let content = gtk::Box::new(gtk::Orientation::Vertical, 0);
-        let choose = gtk::Button::with_label(tr(msg!("Choose Folder…")));
+        let choose = gtk::Button::with_label(tr(CHOOSE_FOLDER));
         let reset = gtk::Button::new();
         for button in [&choose, &reset] {
             button.add_css_class("flat");
@@ -113,7 +120,16 @@ impl Ui {
     pub(super) fn pictures_tab(self: &Rc<Self>) -> Scene {
         let folders = &self.folders;
         folders.overview.append(&folders.list);
+        folders.choose.set_valign(gtk::Align::Center);
+        let choose = self.guards.around(&[folders.choose.upcast_ref()]);
+        message::add_button(&folders.problem, &choose);
         folders.overview.append(&folders.problem);
+        let weak = Rc::downgrade(self);
+        folders.choose.connect_clicked(move |button| {
+            if let Some(ui) = weak.upgrade() {
+                ui.choose_folder(button);
+            }
+        });
         let head = gtk::Box::new(gtk::Orientation::Horizontal, 8);
         head.append(&folders.back);
         head.append(&folders.name);
@@ -317,21 +333,16 @@ impl Ui {
             if ui.listed.borrow().as_ref().map(|(listed, _)| listed) != Some(&folder) {
                 return;
             }
-            match listed {
-                Ok(Ok(pictures)) => {
-                    ui.listed.replace(Some((folder, pictures)));
-                    ui.fill_folders();
-                    ui.lock();
-                }
-                Ok(Err(error)) => {
-                    ui.folders.problem.set_text(&trf(
-                        msg!("{folder} can't be read: {error}"),
-                        &[("folder", &tilde(&folder)), ("error", &error)],
-                    ));
-                    ui.folders.problem.set_visible(true);
-                }
-                Err(_) => {}
+            let Ok(listed) = listed else { return };
+            if let Err(error) = &listed {
+                ui.folders.why.set_text(&why_unread(&folder, error));
+                ui.folders.problem.set_visible(true);
             }
+            // The default can be picked without the folder.
+            let pictures = listed.unwrap_or_default();
+            ui.listed.replace(Some((folder, pictures)));
+            ui.fill_folders();
+            ui.lock();
         });
     }
 
@@ -495,6 +506,8 @@ impl Ui {
     }
 }
 
+const CHOOSE_FOLDER: Msg = msg!("Choose Folder…");
+
 /// The widget name of the _Default_ tile.
 const DEFAULT: &str = "st-wallpaper-default";
 
@@ -524,17 +537,31 @@ pub(super) fn picture_filter() -> gtk::FileFilter {
     filter
 }
 
+/// Why the pictures of `folder` can't be listed, after `error`.
+fn why_unread(folder: &Path, error: &io::Error) -> String {
+    let folder = tilde(folder);
+    match error.kind() {
+        io::ErrorKind::NotFound => trf(msg!("{folder} doesn't exist"), &[("folder", &folder)]),
+        io::ErrorKind::PermissionDenied => trf(
+            msg!("You don't have permission to read {folder}"),
+            &[("folder", &folder)],
+        ),
+        _ => trf(
+            msg!("{folder} can't be read: {error}"),
+            &[("folder", &folder), ("error", error)],
+        ),
+    }
+}
+
 /// The pictures of `folder` and of its subfolders, one level down, each with the name of its
 /// subfolder; at most [`MAX_PICTURES`] of each.
-pub(super) fn list_folder(folder: &Path) -> Result<Listing, String> {
-    let mut pictures: Listing = wallpaper::pictures_in(folder)
-        .map_err(|error| error.to_string())?
+pub(super) fn list_folder(folder: &Path) -> io::Result<Listing> {
+    let mut pictures: Listing = wallpaper::pictures_in(folder)?
         .into_iter()
         .take(MAX_PICTURES)
         .map(|picture| (None, picture))
         .collect();
-    let mut subfolders: Vec<PathBuf> = std::fs::read_dir(folder)
-        .map_err(|error| error.to_string())?
+    let mut subfolders: Vec<PathBuf> = std::fs::read_dir(folder)?
         .filter_map(Result::ok)
         .map(|entry| entry.path())
         .filter(|path| {

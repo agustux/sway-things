@@ -70,6 +70,10 @@ pub(crate) fn check_wallpaper() -> Vec<(String, Outcome)> {
             check_locked(),
         ),
         (
+            "wallpaper: a folder that is missing leads to another one".to_owned(),
+            check_missing_folder(),
+        ),
+        (
             "wallpaper: a tool of the config is managed externally".to_owned(),
             check_wallpaper_notice(),
         ),
@@ -550,6 +554,13 @@ impl Collections {
             .collect()
     }
 
+    /// The button with `label` on the page, not one of a menu that is closed.
+    fn drawn(&self, label: &str) -> Option<gtk::Button> {
+        all::<gtk::Button>(&self.content)
+            .into_iter()
+            .find(|button| button.is_drawable() && button.label().as_deref() == Some(label))
+    }
+
     fn row(&self, name: &str) -> Result<gtk::Widget, String> {
         row_of(&self.content, name).ok_or_else(|| format!("  no row for {name}"))
     }
@@ -872,7 +883,7 @@ fn reason_on(widget: &gtk::Widget) -> Option<String> {
 /// pictures of a collection can still be looked at.
 fn check_locked() -> Outcome {
     const REASON: &str = "Add the include line to change settings";
-    let page = Collections::with("", false)?;
+    let page = Collections::with("[app]\nwallpaper_folder = \"/nonexistent\"\n", false)?;
     let is_locked = |name: &str, widget: &gtk::Widget| {
         ensure(!widget.is_sensitive(), &format!("  {name} can be used"))?;
         let reason = reason_on(widget);
@@ -909,6 +920,9 @@ fn check_locked() -> Outcome {
         "  no way back",
     )?;
 
+    page.pick_tab(0)?;
+    let choose = page.drawn("Choose Folder…").ok_or("  no other folder")?;
+    is_locked("Choose Folder…", choose.upcast_ref())?;
     page.pick_tab(2)?;
     is_locked("Other Color…", menu("Other Color…")?.upcast_ref())?;
     let color = all::<gtk::FlowBoxChild>(&page.content)
@@ -916,6 +930,42 @@ fn check_locked() -> Outcome {
         .find(WidgetExt::is_drawable)
         .ok_or("  no colors")?;
     is_locked("a color", color.upcast_ref())?;
+    page.window.destroy();
+    Ok(())
+}
+
+/// The texts of the messages that show in `widget`.
+fn messages(widget: &gtk::Widget) -> Vec<String> {
+    all::<gtk::Label>(widget)
+        .into_iter()
+        .filter(|label| {
+            let mut around = std::iter::successors(label.parent(), WidgetExt::parent).take(2);
+            label.is_drawable() && around.any(|one| one.has_css_class("st-message"))
+        })
+        .map(|label| label.text().into())
+        .collect()
+}
+
+/// A wallpaper folder that isn't there is said in plain words, with the button to choose another.
+/// The default can still be picked.
+fn check_missing_folder() -> Outcome {
+    let page = Collections::new("[app]\nwallpaper_folder = \"/nonexistent\"\n")?;
+    page.pick_tab(0)?;
+    let said = messages(&page.content);
+    ensure(
+        said == ["/nonexistent doesn't exist"],
+        &format!("  it says {said:?}"),
+    )?;
+    let choose = page.drawn("Choose Folder…");
+    ensure(
+        choose.is_some_and(|button| button.is_sensitive()),
+        "  no way to another folder",
+    )?;
+    let tiles = all::<gtk::FlowBoxChild>(&page.row("nonexistent")?);
+    ensure(
+        tiles.len() == 1 && tiles[0].widget_name() == DEFAULT_TILE,
+        "  the default can't be picked",
+    )?;
     page.window.destroy();
     Ok(())
 }

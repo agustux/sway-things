@@ -222,6 +222,7 @@ not gone.
 - **Adding:** the + on a picture of a folder puts it into a collection. Files can be dropped on a collection as well.
 - **Without the include line,** everything that changes something is gray and says why. The folders and collections can
   still be looked through.
+- **A wallpaper folder that is missing** is named, with _Choose Folder…_ beside it. The _Default_ tile stays.
 
 ## Brightness & Night Light
 

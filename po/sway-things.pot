@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-28 10:02+0100\n"
+"POT-Creation-Date: 2026-12-28 10:03+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -19500,10 +19500,6 @@ msgid "All Folders"
 msgstr ""
 
 #: crates/gui/src/widgets/wallpaper/pictures.rs
-msgid "Choose Folder…"
-msgstr ""
-
-#: crates/gui/src/widgets/wallpaper/pictures.rs
 #, rust-format
 msgid "Use {folder}"
 msgstr ""
@@ -19521,16 +19517,30 @@ msgid "New Collection"
 msgstr ""
 
 #: crates/gui/src/widgets/wallpaper/pictures.rs
-#, rust-format
-msgid "{folder} can't be read: {error}"
-msgstr ""
-
-#: crates/gui/src/widgets/wallpaper/pictures.rs
 msgid "Choose the Wallpaper Folder"
 msgstr ""
 
 #: crates/gui/src/widgets/wallpaper/pictures.rs
+msgid "Choose Folder…"
+msgstr ""
+
+#: crates/gui/src/widgets/wallpaper/pictures.rs
 msgid "Images"
+msgstr ""
+
+#: crates/gui/src/widgets/wallpaper/pictures.rs
+#, rust-format
+msgid "{folder} doesn't exist"
+msgstr ""
+
+#: crates/gui/src/widgets/wallpaper/pictures.rs
+#, rust-format
+msgid "You don't have permission to read {folder}"
+msgstr ""
+
+#: crates/gui/src/widgets/wallpaper/pictures.rs
+#, rust-format
+msgid "{folder} can't be read: {error}"
 msgstr ""
 
 #: crates/gui/src/widgets/wallpaper/preview.rs
