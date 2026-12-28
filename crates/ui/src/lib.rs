@@ -53,6 +53,7 @@
 mod appear;
 pub mod ask;
 pub mod badge;
+pub mod blocks;
 mod busy;
 mod check;
 mod checklist;
@@ -102,6 +103,7 @@ mod segments;
 pub mod shelf;
 pub mod shortcut;
 pub mod sidebar;
+pub mod sign;
 mod slider;
 mod still;
 pub mod style;

@@ -9,9 +9,11 @@ use std::rc::Rc;
 use gtk::glib;
 use gtk::prelude::*;
 use sway_things_ui::badge::{Look, badge};
+use sway_things_ui::blocks::{Marker, blocks, lines, step, steps};
 use sway_things_ui::code::Language;
 use sway_things_ui::copy_button::Names;
 use sway_things_ui::message::{Kind, Placement};
+use sway_things_ui::sign::{set_sign, sign, unknown};
 use sway_things_ui::{Code, Empty, Field, Message, Switch};
 
 use super::Stage;
@@ -115,6 +117,96 @@ fn above_page(all: &mut Vec<Message>) -> gtk::Box {
         all.push(message);
     }
     column
+}
+
+/// Every kind without a surface of its own, as in a dialog.
+fn inline() -> gtk::Box {
+    let column = gtk::Box::new(gtk::Orientation::Vertical, 10);
+    for kind in Kind::ALL {
+        let message = Message::holding(kind, Placement::Inline, &wrapped(text_of(kind)));
+        if kind == Kind::Info {
+            message.add_button(&button("Open in Editor"));
+        }
+        column.append(&message);
+    }
+    padded(&column)
+}
+
+/// `inside` in a card, with the space of a row around it.
+fn padded(inside: &gtk::Box) -> gtk::Box {
+    inside.set_margin_top(12);
+    inside.set_margin_bottom(12);
+    inside.set_margin_start(16);
+    inside.set_margin_end(16);
+    card(std::slice::from_ref(inside))
+}
+
+/// What a message holds besides a text: a command, lines and steps.
+fn holding() -> gtk::Box {
+    let column = gtk::Box::new(gtk::Orientation::Vertical, 8);
+    let missing = blocks(&[
+        wrapped("Install ddcutil to change the brightness of external displays.").upcast_ref(),
+        command("sudo zypper install ddcutil").upcast_ref(),
+    ]);
+    column.append(&Message::holding(Kind::Info, Placement::Page, &missing));
+    let numbered = [
+        "Remove the lines from your sway config.",
+        "Reload sway.",
+        "Come back here.",
+    ];
+    let numbered: Vec<gtk::Box> = (1..)
+        .zip(numbered)
+        .map(|(number, text)| {
+            let next = (number == 1).then(|| button("Open in Editor"));
+            step(
+                Marker::Number(number),
+                &[wrapped(text).upcast_ref()],
+                next.as_ref().map(Cast::upcast_ref),
+            )
+        })
+        .collect();
+    let does = lines(&[
+        wrapped("Locks the screen after 5 minutes").upcast_ref(),
+        wrapped("Turns the displays off after 10 minutes").upcast_ref(),
+    ]);
+    let own = blocks(&[
+        wrapped("Your sway config starts swayidle itself:").upcast_ref(),
+        does.upcast_ref(),
+        steps(&numbered).upcast_ref(),
+    ]);
+    column.append(&Message::holding(Kind::Warning, Placement::Page, &own));
+    column
+}
+
+/// What was checked, each with its sign, and the signs alone.
+fn signs() -> gtk::Box {
+    let checked = [
+        (
+            Marker::Sign(Kind::Success),
+            "xdg-desktop-portal is installed",
+        ),
+        (Marker::Sign(Kind::Warning), "No output chooser is set up"),
+        (Marker::Sign(Kind::Error), "The portal doesn't answer"),
+        (Marker::Unknown, "Whether apps can share the screen"),
+    ];
+    let checked = checked.map(|(marker, text)| step(marker, &[wrapped(text).upcast_ref()], None));
+    let alone = gtk::Box::new(gtk::Orientation::Horizontal, 12);
+    for kind in Kind::ALL {
+        alone.append(&sign(kind));
+    }
+    let changing = sign(Kind::Warning);
+    set_sign(&changing, Kind::Success);
+    alone.append(&changing);
+    alone.append(&unknown());
+    let both = gtk::Box::new(gtk::Orientation::Vertical, 14);
+    both.append(&steps(&checked));
+    both.append(&alone);
+    padded(&both)
+}
+
+/// A text that wraps.
+fn wrapped(text: &str) -> gtk::Label {
+    label(text, "st-said")
 }
 
 /// A form with a field that is wrong.
@@ -271,6 +363,12 @@ pub fn page(stage: &Rc<Stage>) -> gtk::Box {
         "Between the cards of a page",
         &[pages.upcast_ref()],
     ));
+    content.append(&section("In a row or a dialog", &[inline().upcast_ref()]));
+    content.append(&section(
+        "With a command, lines and steps",
+        &[holding().upcast_ref()],
+    ));
+    content.append(&section("Signs", &[signs().upcast_ref()]));
     content.append(&section("Above the page", &[banners.upcast_ref()]));
     content.append(&section("With a command to copy", &[command.upcast_ref()]));
     content.append(&section("Badges", &[badges().upcast_ref()]));

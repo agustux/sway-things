@@ -37,8 +37,12 @@
   border-radius: var(--st-control-radius);
 }
 
-.st-ui st-message .st-body {
+.st-ui st-message .st-body,
+.st-ui st-message .st-lead {
   border-spacing: 10px;
+}
+
+.st-ui st-message .st-body {
   padding: 8px 8px 8px 12px;
 }
 
@@ -46,16 +50,71 @@
   padding: 8px 12px 8px 8px;
 }
 
-.st-ui st-message .st-body > label {
+.st-ui st-message .st-lead > label {
   padding: 3px 0;
 }
 
+.st-ui st-message .st-lead > .st-blocks {
+  margin: 3px 0;
+}
+
+/* The sign of a kind (src/sign.rs), also alone as a status icon */
+.st-ui .st-sign {
+  -gtk-icon-size: 16px;
+  color: var(--st-dim);
+}
+
+.st-ui .st-sign.info,
+.st-ui .st-sign.tip {
+  color: var(--st-info);
+}
+
+.st-ui .st-sign.success {
+  color: var(--st-success);
+}
+
+.st-ui .st-sign.warning {
+  color: var(--st-warning);
+}
+
+.st-ui .st-sign.error {
+  color: var(--st-error);
+}
+
 /* On the first line of the text, as large as it. */
-.st-ui st-message .st-sign {
+.st-ui st-message .st-lead > .st-sign {
   -gtk-icon-size: 1.15em;
   color: var(--st-sign);
-  min-height: 1.35em;
   padding: 3px 0;
+}
+
+/* What a message holds (src/blocks.rs) */
+.st-ui .st-blocks,
+.st-ui .st-steps {
+  border-spacing: 8px;
+}
+
+.st-ui .st-sublines {
+  border-spacing: 4px;
+  margin-left: 12px;
+}
+
+.st-ui .st-sublines:dir(rtl) {
+  margin-left: 0;
+  margin-right: 12px;
+}
+
+.st-ui .st-one-step,
+.st-ui .st-one-step > box {
+  border-spacing: 8px;
+}
+
+.st-ui .st-step-body {
+  border-spacing: 6px;
+}
+
+.st-ui .st-one-step .st-mark {
+  min-width: 16px;
 }
 
 @keyframes st-land {
@@ -64,7 +123,7 @@
   }
 }
 
-.st-ui st-message.open .st-sign {
+.st-ui st-message.open:not(.still) .st-lead > .st-sign {
   animation: st-land var(--st-move) ease-out;
 }
 
@@ -72,20 +131,21 @@
   border-color: transparent;
 }
 
-.st-ui st-message.plain .st-body > label {
+.st-ui st-message.plain .st-lead > label {
   color: var(--st-dim);
 }
 
-.st-ui st-message .st-body button {
+.st-ui st-message .st-buttons > button,
+.st-ui .st-one-step > button {
   min-height: 20px;
   padding: 3px 12px;
 }
 
-.st-ui st-message .st-body > box {
+.st-ui st-message .st-buttons {
   border-spacing: 6px;
 }
 
-.st-ui st-message .st-body button.st-close {
+.st-ui st-message .st-body > button.st-close {
   min-width: 20px;
   padding: 3px;
 }
@@ -94,6 +154,31 @@
 .st-ui st-drain {
   color: var(--st-sign);
   min-height: 3px;
+}
+
+/* In a row or a dialog: its text lines up with what is around */
+.st-ui st-message.inline .st-frame {
+  background-color: transparent;
+  border: none;
+  border-radius: 0;
+}
+
+.st-ui st-message.inline .st-body,
+.st-ui st-message.inline .st-lead {
+  border-spacing: 8px;
+}
+
+.st-ui st-message.inline .st-body {
+  padding: 0;
+}
+
+.st-ui st-message.inline .st-lead > label,
+.st-ui st-message.inline .st-lead > .st-sign {
+  padding: 0;
+}
+
+.st-ui st-message.inline .st-lead > .st-blocks {
+  margin: 0;
 }
 
 /* Below the row it is about */
@@ -107,8 +192,12 @@
   border-color: transparent;
 }
 
-.st-ui st-message.at-field .st-body {
+.st-ui st-message.at-field .st-body,
+.st-ui st-message.at-field .st-lead {
   border-spacing: 6px;
+}
+
+.st-ui st-message.at-field .st-body {
   padding: 3px 0 0;
 }
 
@@ -141,7 +230,7 @@
   margin: 8px 16px 20px;
 }
 
-.st-ui st-message.note.plain .st-body > label {
+.st-ui st-message.note.plain .st-lead > label {
   color: var(--st-text);
 }
 

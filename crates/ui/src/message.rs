@@ -13,63 +13,15 @@ use gtk::glib;
 use gtk::prelude::*;
 use gtk::subclass::prelude::*;
 
-/// What a message is about.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub enum Kind {
-    /// A note without a sign.
-    #[default]
-    Plain,
-    /// Worth knowing; nothing is wrong.
-    Info,
-    /// A suggestion.
-    Tip,
-    /// Something worked or is as it should be.
-    Success,
-    /// Something may not work as the user expects.
-    Warning,
-    /// Something failed.
-    Error,
-}
-
-impl Kind {
-    /// Every kind.
-    pub const ALL: [Self; 6] = [
-        Self::Plain,
-        Self::Info,
-        Self::Tip,
-        Self::Success,
-        Self::Warning,
-        Self::Error,
-    ];
-
-    /// Its style class.
-    pub fn class(self) -> &'static str {
-        match self {
-            Self::Plain => "plain",
-            Self::Info => "info",
-            Self::Tip => "tip",
-            Self::Success => "success",
-            Self::Warning => "warning",
-            Self::Error => "error",
-        }
-    }
-
-    /// The icon of its sign, if it has one.
-    pub fn icon(self) -> Option<&'static str> {
-        match self {
-            Self::Plain => None,
-            Self::Info => Some("help-about-symbolic"),
-            Self::Tip => Some("dialog-information-symbolic"),
-            Self::Success => Some("object-select-symbolic"),
-            Self::Warning => Some("dialog-warning-symbolic"),
-            Self::Error => Some("dialog-error-symbolic"),
-        }
-    }
-}
+use crate::sign;
+pub use crate::sign::Kind;
 
 /// Where a message stands.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Placement {
+    /// In a row, a dialog or below a control, without a surface of its own.
+    #[default]
+    Inline,
     /// In a card, below the row it is about.
     Row,
     /// Below a field of a form.
@@ -83,8 +35,19 @@ pub enum Placement {
 }
 
 impl Placement {
+    /// Every placement.
+    pub const ALL: [Self; 6] = [
+        Self::Inline,
+        Self::Row,
+        Self::Field,
+        Self::Page,
+        Self::Banner,
+        Self::Note,
+    ];
+
     fn class(self) -> &'static str {
         match self {
+            Self::Inline => "inline",
             Self::Row => "at-row",
             Self::Field => "at-field",
             Self::Page => "on-page",
@@ -106,6 +69,7 @@ mod imp {
 
     use super::Kind;
     use crate::drain::Drain;
+    use crate::sign;
     use crate::unfold::Unfold;
 
     /// Gives `widget` the focus without scrolling to it, and says whether it took it.
@@ -134,6 +98,10 @@ mod imp {
         pub kind: Cell<Kind>,
         pub sign: gtk::Image,
         pub text: gtk::Label,
+        /// What it holds in place of the text.
+        pub content: RefCell<Option<gtk::Widget>>,
+        /// The sign and what it says. They stand in the middle of a higher button together.
+        pub lead: gtk::Box,
         pub buttons: gtk::Box,
         pub close: gtk::Button,
         pub drain: Drain,
@@ -173,13 +141,14 @@ mod imp {
             self.sign
                 .set_accessible_role(gtk::AccessibleRole::Presentation);
             self.sign.add_css_class("st-sign");
-            self.sign.set_valign(gtk::Align::Start);
+            sign::align(&self.sign, &self.text);
             self.text.set_wrap(true);
             self.text.set_wrap_mode(gtk::pango::WrapMode::WordChar);
             self.text.set_natural_wrap_mode(gtk::NaturalWrapMode::None);
             self.text.set_xalign(0.0);
             self.text.set_hexpand(true);
-            self.text.set_valign(gtk::Align::Center);
+            self.text.set_valign(gtk::Align::Start);
+            self.buttons.add_css_class("st-buttons");
             self.buttons.set_valign(gtk::Align::Center);
             self.buttons.set_visible(false);
             self.close.set_icon_name("window-close-symbolic");
@@ -196,15 +165,18 @@ mod imp {
                 }
             ));
             self.drain.set_visible(false);
+            self.lead.add_css_class("st-lead");
+            self.lead.set_hexpand(true);
+            self.lead.set_valign(gtk::Align::Center);
+            self.lead.append(&self.sign);
+            self.lead.append(&self.text);
             let body = gtk::Box::new(gtk::Orientation::Horizontal, 0);
             body.add_css_class("st-body");
-            body.append(&self.sign);
-            body.append(&self.text);
+            body.append(&self.lead);
             body.append(&self.buttons);
             body.append(&self.close);
             let frame = gtk::Box::new(gtk::Orientation::Vertical, 0);
             frame.add_css_class("st-frame");
-            frame.set_overflow(gtk::Overflow::Hidden);
             frame.append(&body);
             frame.append(&self.drain);
             let unfold = Unfold::new(&frame);
@@ -245,6 +217,13 @@ mod imp {
     impl Message {
         fn is_open(&self) -> bool {
             self.open.get()
+        }
+
+        /// The label with its text: the first one of what it holds, else its own.
+        pub fn label(&self) -> gtk::Label {
+            let content = self.content.borrow();
+            let first = content.as_ref().and_then(sign::first_label);
+            first.unwrap_or_else(|| self.text.clone())
         }
 
         fn set_open(&self, open: bool) {
@@ -303,9 +282,9 @@ mod imp {
             let Some(control) = self.about.upgrade().filter(|_| open) else {
                 return;
             };
-            control.update_relation(&[gtk::accessible::Relation::DescribedBy(&[self
-                .text
-                .upcast_ref()])]);
+            let text = self.label();
+            control
+                .update_relation(&[gtk::accessible::Relation::DescribedBy(&[text.upcast_ref()])]);
             self.described.replace(Some(control.downgrade()));
         }
     }
@@ -321,14 +300,67 @@ glib::wrapper! {
         @implements gtk::Accessible, gtk::Buildable, gtk::ConstraintTarget, gtk::Orientable;
 }
 
+impl Default for Message {
+    fn default() -> Self {
+        Self::new(Kind::default(), Placement::default(), "")
+    }
+}
+
 impl Message {
     /// A message of `kind` at `placement` with `text`.
     pub fn new(kind: Kind, placement: Placement, text: &str) -> Self {
         let message: Self = glib::Object::new();
-        message.add_css_class(placement.class());
+        message.set_placement(placement);
         message.imp().text.set_text(text);
         message.set_kind(kind);
         message
+    }
+
+    /// A message of `kind` at `placement` that holds `content`: a label, or
+    /// [`blocks`](crate::blocks::blocks). It shows from the start.
+    pub fn holding(kind: Kind, placement: Placement, content: &impl IsA<gtk::Widget>) -> Self {
+        let message = Self::new(kind, placement, "");
+        message.hold(content);
+        message
+    }
+
+    /// Holds `content` in place of its text, and shows from the start.
+    pub fn hold(&self, content: &impl IsA<gtk::Widget>) {
+        let imp = self.imp();
+        let content = content.upcast_ref::<gtk::Widget>();
+        match imp.content.replace(Some(content.clone())) {
+            Some(old) => imp.lead.remove(&old),
+            None => imp.lead.remove(&imp.text),
+        }
+        content.set_hexpand(true);
+        content.set_valign(gtk::Align::Start);
+        imp.lead.append(content);
+        if let Some(label) = sign::first_label(content) {
+            sign::align(&imp.sign, &label);
+        }
+        self.add_css_class("still");
+        self.set_open(true);
+    }
+
+    /// Changes where it stands.
+    pub fn set_placement(&self, placement: Placement) {
+        for other in Placement::ALL {
+            self.remove_css_class(other.class());
+        }
+        self.add_css_class(placement.class());
+        // Without a surface nothing around it leaves room for the ring of a focused button.
+        let overflow = if placement == Placement::Inline {
+            gtk::Overflow::Visible
+        } else {
+            gtk::Overflow::Hidden
+        };
+        let imp = self.imp();
+        if let Some(unfold) = imp.unfold.get() {
+            unfold.set_overflow(overflow);
+            if let Some(frame) = unfold.first_child() {
+                frame.set_overflow(overflow);
+            }
+        }
     }
 
     /// Says `text` as a message of `kind`: unfolds it if needed, and screen readers hear it.
@@ -358,9 +390,9 @@ impl Message {
         imp.sign.set_visible(kind.icon().is_some());
     }
 
-    /// Its text.
+    /// Its text, or the first one of what it holds.
     pub fn text(&self) -> String {
-        self.imp().text.text().into()
+        self.imp().label().text().into()
     }
 
     /// Changes the text without telling screen readers, for a part that counts.
