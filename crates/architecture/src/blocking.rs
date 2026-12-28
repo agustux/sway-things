@@ -38,10 +38,11 @@
 //! called on `self` (`self.f()`, as `Self::f`), and one called on a field of `self` whose type the
 //! struct names as a type of the workspace (`self.state.save()`, as `State::save`). A use of a
 //! static calls its initializer: its path, or its name alone when written in upper case
-//! (`APPS.with(..)`), which a local never is. Other method calls (`x.f()`, `self.field.f()` of a
-//! field of another type, such as `Option<State>`) are not followed: without types their receiver
-//! is unknown. Calls inside macro bodies that parse as expressions (`format!`, `glib::clone!`)
-//! count.
+//! (`APPS.with(..)`), which a local never is. On any other receiver (`x.f()`, `self.field.f()` of a
+//! field of another type, such as `Option<State>`) the type is unknown, so a method call goes by its
+//! name and how many arguments it gets: it blocks if every such method of the crates the caller can
+//! use does. One whose name a method that doesn't block has as well is missed. Calls inside macro
+//! bodies that parse as expressions (`format!`, `glib::clone!`) count.
 //!
 //! A function **blocks** when its body uses a primitive or calls a function that blocks. What runs
 //! in the closure (or the function) given to `gio::spawn_blocking`, `blocking::unblock` or
@@ -56,6 +57,7 @@ use syn::visit::{self, Visit};
 use syn::{Attribute, Expr, ImplItem, Item, TraitItem};
 
 use crate::graph::{self, Graph, Named};
+use crate::rules::{CORE, crate_of};
 
 /// Something that waits, the start of every chain of blocking calls.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -102,6 +104,16 @@ const PRIMITIVE_FUNCTIONS: &[(&str, Primitive)] =
 /// The real file system behind the sway config parser's `Files`: its module and its name.
 const DISK: (&str, &str) = ("core::sway_config::files", "Disk");
 
+/// Names of methods the standard library has as well, so a call on a value of an unknown type says
+/// nothing: `OpenOptions::write`.
+const OF_STD: &[&str] = &["write"];
+
+/// Whether code of the crate `caller` can hold a value of a type of the crate `other`: the core and
+/// the UI library stand alone.
+fn reaches(caller: &str, other: &str) -> bool {
+    caller == other || (other == CORE && caller != "ui") || (other == "ui" && caller == "gui")
+}
+
 /// The crates whose `block_on` runs a future to its end on the calling thread.
 const EXECUTORS: &[&str] = &[
     "async_io",
@@ -122,6 +134,9 @@ pub enum Target {
     Primitive(Primitive),
     /// A function: its module and path inside it, the key of [`Analysis::by_key`].
     Function(usize, Vec<String>),
+    /// A method called on a value of an unknown type: its name, how many arguments it gets, and the
+    /// nodes it may be, once all are known.
+    Method(String, usize, Vec<usize>),
 }
 
 /// One use of a primitive or a function in a body.
@@ -161,6 +176,8 @@ pub struct Function {
     pub location: String,
     /// Whether it is an `async fn`.
     pub is_async: bool,
+    /// How many arguments it takes besides `self`, if it is a method.
+    pub arguments: Option<usize>,
     /// What it is: a function, a method of a trait impl, or the initializer of a static.
     pub origin: Origin,
     /// Whether its doc comment has a `# Blocking` section.
@@ -205,11 +222,30 @@ impl Analysis {
         for (index, function) in functions.iter().enumerate() {
             by_key.entry(function.key.clone()).or_default().push(index);
         }
-        // Drop the uses that name no node: a type's constructor, a variant, a constant.
-        for function in &mut functions {
-            function.uses.retain(|used| match &used.target {
+        let mut methods: BTreeMap<(String, usize), Vec<usize>> = BTreeMap::new();
+        for (index, function) in functions.iter().enumerate() {
+            if let (Some(arguments), Some(name)) = (function.arguments, function.key.1.last()) {
+                let key = (name.clone(), arguments);
+                methods.entry(key).or_default().push(index);
+            }
+        }
+        let crates: Vec<&str> = functions
+            .iter()
+            .map(|function| crate_of(&graph.modules()[function.module]))
+            .collect();
+        // Drop the uses that name no node: a type's constructor, a variant, a constant, a method of
+        // the standard library.
+        for (caller, function) in functions.iter_mut().enumerate() {
+            function.uses.retain_mut(|used| match &mut used.target {
                 Target::Primitive(_) => true,
                 Target::Function(module, path) => by_key.contains_key(&(*module, path.clone())),
+                Target::Method(name, arguments, nodes) => {
+                    let named = methods.get(&(name.clone(), *arguments));
+                    let named = named.filter(|_| !OF_STD.contains(&name.as_str()));
+                    let named = named.into_iter().flatten().copied();
+                    nodes.extend(named.filter(|&node| reaches(crates[caller], crates[node])));
+                    !nodes.is_empty()
+                }
             });
         }
         let mut callers = vec![Vec::new(); functions.len()];
@@ -269,14 +305,28 @@ impl Analysis {
         }
     }
 
+    /// The functions a target may call: none for a primitive, several for a method of an unknown
+    /// type.
+    pub fn nodes<'a>(&'a self, target: &'a Target) -> &'a [usize] {
+        match target {
+            Target::Primitive(_) => &[],
+            Target::Function(module, path) => self
+                .by_key
+                .get(&(*module, path.clone()))
+                .map_or(&[], Vec::as_slice),
+            Target::Method(_, _, nodes) => nodes,
+        }
+    }
+
     /// Whether a target is a primitive or a function that blocks.
     pub fn target_blocks(&self, target: &Target) -> bool {
         match target {
             Target::Primitive(_) => true,
-            Target::Function(module, path) => self
-                .by_key
-                .get(&(*module, path.clone()))
-                .is_some_and(|nodes| nodes.iter().any(|&node| self.blocking[node].is_some())),
+            Target::Function(..) => self.nodes(target).iter().any(|&node| self.blocks(node)),
+            // Of an unknown type: only if the method of every type with one by this name blocks.
+            Target::Method(_, _, nodes) => {
+                !nodes.is_empty() && nodes.iter().all(|&node| self.blocks(node))
+            }
         }
     }
 
@@ -292,6 +342,9 @@ impl Analysis {
             Target::Function(module, path) => {
                 format!("{}::{}", graph.modules()[*module].name, path.join("::"))
             }
+            Target::Method(name, _, nodes) => nodes
+                .first()
+                .map_or_else(|| name.clone(), |&node| self.functions[node].name.clone()),
         }
     }
 
@@ -300,12 +353,9 @@ impl Analysis {
         let mut parts = vec![self.target_name(graph, target)];
         let mut seen = BTreeSet::new();
         let mut current = target.clone();
-        while let Target::Function(module, path) = &current {
-            let Some(node) = self
-                .by_key
-                .get(&(*module, path.clone()))
-                .and_then(|nodes| nodes.iter().copied().find(|&node| self.blocks(node)))
-            else {
+        loop {
+            let mut nodes = self.nodes(&current).iter().copied();
+            let Some(node) = nodes.find(|&node| self.blocks(node)) else {
                 break;
             };
             if !seen.insert(node) {
@@ -474,6 +524,9 @@ fn node(
             graph::line(signature.ident.span())
         ),
         is_async: signature.asyncness.is_some(),
+        arguments: signature
+            .receiver()
+            .map(|_| signature.inputs.len().saturating_sub(1)),
         origin,
         documented: documented(attrs),
         uses: body_uses(graph, fields, module, owner, |body| {
@@ -552,6 +605,7 @@ fn initializer(
             graph::line(ident.span())
         ),
         is_async: false,
+        arguments: None,
         origin: Origin::Static,
         documented: documented(attrs),
         uses: body_uses(graph, fields, module, None, |body| body.visit_expr(init)),
@@ -825,10 +879,13 @@ impl<'ast> Visit<'ast> for Body<'_> {
             }
             _ => None,
         };
-        if let Some((owner, mut path)) = receiver {
+        let target = if let Some((owner, mut path)) = receiver {
             path.push(method);
-            self.push(Target::Function(owner, path), call.method.span());
-        }
+            Target::Function(owner, path)
+        } else {
+            Target::Method(method, call.args.len(), Vec::new())
+        };
+        self.push(target, call.method.span());
         visit::visit_expr_method_call(self, call);
     }
 

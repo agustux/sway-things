@@ -948,8 +948,7 @@ fn primitives_block() -> Result {
 }
 
 #[test]
-fn blocking_follows_path_calls_and_calls_on_self_and_its_fields_but_no_other_method_calls() -> Result
-{
+fn blocking_follows_path_calls_and_calls_on_self_and_its_fields() -> Result {
     let graph = graph(&[
         ("lib.rs", "mod a; mod b; mod c;"),
         (
@@ -970,7 +969,6 @@ fn blocking_follows_path_calls_and_calls_on_self_and_its_fields_but_no_other_met
             "use crate::a::scan as list;\n\
              pub fn by_import() { list(); }\n\
              pub fn by_type() { let _ = crate::a::Folder::new(); }\n\
-             pub fn by_method(folder: &crate::a::Folder) { folder.pictures(); }\n\
              pub fn by_value() { let _ = [1].iter().map(crate::a::Folder::new); }\n\
              pub fn shadowed() { let scan = 1; let _ = scan; }",
         ),
@@ -985,6 +983,7 @@ fn blocking_follows_path_calls_and_calls_on_self_and_its_fields_but_no_other_met
             "core::a::Folder::open",
             "core::a::Folder::pictures",
             "core::a::Folder::shown",
+            "core::a::Folder::title",
             "core::a::Inner::pictures",
             "core::a::scan",
             "core::b::by_import",
@@ -992,6 +991,65 @@ fn blocking_follows_path_calls_and_calls_on_self_and_its_fields_but_no_other_met
             "core::b::by_value",
             "core::c::exempt"
         ])
+    );
+    Ok(())
+}
+
+#[test]
+fn a_call_on_an_unknown_type_blocks_if_every_method_by_its_name_does() -> Result {
+    let core = [(
+        "lib.rs",
+        "pub fn scan() { let _ = std::fs::read_dir(\"/x\"); }\n\
+         pub struct Folder;\nimpl Folder {\n\
+         pub fn pictures(&self, home: &str) { scan(); }\n\
+         pub fn save(&self) { scan(); }\n\
+         pub fn size(&self) { scan(); }\n\
+         pub fn write(&self, text: &str) { scan(); } }\n\
+         pub struct Other;\nimpl Other {\n\
+         pub fn pictures(&self) {}\n\
+         pub fn save(&self) { scan(); }\n\
+         pub fn size(&self) {} }\n\
+         pub fn by_all(folder: &Folder) { folder.save(); }\n\
+         pub fn by_arguments(folder: &Folder) { folder.pictures(\"~\"); }\n\
+         pub fn by_a_closure(all: &[Folder]) { all.iter().for_each(|one| one.save()); }\n\
+         pub fn other_arguments(other: &Other) { other.pictures(); }\n\
+         pub fn ambiguous(folder: &Folder) { folder.size(); }\n\
+         pub fn of_std(options: &mut OpenOptions) { options.write(true); }",
+    )];
+    // The core can't have a value of the GUI's `Page`, so its `save` says nothing about the core's.
+    let gui = [(
+        "lib.rs",
+        "pub struct Page;\nimpl Page { pub fn save(&self) {} }\n\
+         pub fn ambiguous(page: &Page) { page.save(); }\n\
+         pub fn by_arguments(folder: &sway_things_core::Folder) { folder.pictures(\"~\"); }",
+    )];
+    let graph = core_and_gui(&core, &gui)?;
+    assert_eq!(
+        blocking(&graph, &[]),
+        names(&[
+            "core::Folder::pictures",
+            "core::Folder::save",
+            "core::Folder::size",
+            "core::Folder::write",
+            "core::Other::save",
+            "core::by_a_closure",
+            "core::by_all",
+            "core::by_arguments",
+            "core::scan",
+            "gui::by_arguments"
+        ])
+    );
+    // The GUI may only call it off the main context.
+    let reported: Vec<(String, String)> = calls(&graph)
+        .into_iter()
+        .map(|(_, from, to)| (from, to))
+        .collect();
+    assert_eq!(
+        reported,
+        [(
+            "gui::by_arguments".to_owned(),
+            "core::Folder::pictures".to_owned()
+        )]
     );
     Ok(())
 }
