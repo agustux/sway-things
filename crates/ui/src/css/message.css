@@ -135,10 +135,19 @@
   color: var(--st-dim);
 }
 
-.st-ui st-message .st-buttons > button,
+.st-ui st-message:not(.inline) .st-buttons > button,
 .st-ui .st-one-step > button {
   min-height: 20px;
   padding: 3px 12px;
+}
+
+/* The surface shows through, so a button has the color of its message, not a gray of its own. */
+.st-ui st-message .st-buttons > button,
+.st-ui st-message .st-one-step > button,
+.st-ui st-message .st-body > button.st-close {
+  --st-control: color-mix(in srgb, var(--st-text) 12%, transparent);
+  --st-hover: color-mix(in srgb, var(--st-text) 18%, transparent);
+  --st-pressed: color-mix(in srgb, var(--st-text) 25%, transparent);
 }
 
 .st-ui st-message .st-buttons {

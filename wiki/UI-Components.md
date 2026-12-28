@@ -264,8 +264,9 @@ The accent's ink (`--st-ink`) is the accent made readable on the background.
 | Below a row, below a field, above the page, over the bottom of the page | `problem::Problem`, `banners::Banners`, `note::Note` | see [Messages that unfold](#messages-that-unfold) |
 
 Every placement shares one anatomy: the sign sits on the first line of the text, also when the text wraps; the content
-follows (`Message::hold`); buttons end the message, centered on it (`add_button`), and a tip ends with ✕. What a message
-can hold besides a text is in `sway_things_ui::blocks`:
+follows (`Message::hold`); buttons end the message, centered on it (`add_button`), and a tip ends with ✕. On a surface
+the buttons are smaller and let its color show through. What a message can hold besides a text is in
+`sway_things_ui::blocks`:
 
 - **Several parts:** `blocks`, one below the other.
 - **Text:** `text::wrapped`, or `text::dim` for secondary text; both take a `Rich` text and show its verbatim parts in
