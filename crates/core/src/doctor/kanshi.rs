@@ -5,9 +5,12 @@
 //! file of ours, the order of the user's profiles and what the copies of them can't take care
 //! of.
 
+use std::path::Path;
+
 use super::{Checkup, Code, Finding, Severity};
 use crate::command::Hook;
 use crate::generate::Validate;
+use crate::hook_program::{HookProgram, NAME};
 use crate::i18n::Text;
 use crate::msg;
 
@@ -19,15 +22,15 @@ pub(super) fn files() -> Option<crate::outputs::kanshi::KanshiFiles> {
 
 impl<V: Validate> Checkup<'_, V> {
     /// Whether sway and kanshi can run `sway-things`: the generated config and kanshi's profiles
-    /// run it by name for the hooks (the display guard, the workspaces, the pictures), so it
-    /// must be in a directory of `path` (`$PATH`). One that isn't the program `this` (the one
-    /// running now) is another build, which may not know the hooks of this one.
+    /// run it by name for the hooks (the display guard, the workspaces, the pictures), so
+    /// `found` must be there. One of another version than this one, or, seen from a `sway-things`
+    /// itself, another build than the program `this` running now, may not know its hooks.
     pub(super) fn hook_program(
-        path: Option<&std::ffi::OsStr>,
-        this: Option<&std::path::Path>,
+        found: Option<&HookProgram>,
+        this: Option<&Path>,
         findings: &mut Vec<Finding>,
     ) {
-        let Some(found) = crate::delegate::find_program("sway-things", path) else {
+        let Some(found) = found else {
             findings.push(
                 Finding::new(
                     Code::HookProgram,
@@ -45,37 +48,38 @@ impl<V: Validate> Checkup<'_, V> {
             );
             return;
         };
-        let same = |one: &std::path::Path, other: &std::path::Path| match (
-            one.canonicalize(),
-            other.canonicalize(),
-        ) {
+        let same = |one: &Path, other: &Path| match (one.canonicalize(), other.canonicalize()) {
             (Ok(one), Ok(other)) => one == other,
             _ => one == other,
         };
-        // Only told apart from a `sway-things` itself: the app is another program.
-        let Some(this) =
-            this.filter(|this| this.file_name().is_some_and(|name| name == "sway-things"))
-        else {
-            return;
+        let message = if let Some(version) = found.other_version() {
+            Text::new(msg!(
+                "sway and kanshi run version {version} of sway-things ({found}) for the hooks, but \
+                 this is version {this_version}. Settings that one of them doesn't know may not \
+                 work or get lost."
+            ))
+            .arg("version", version)
+            .arg("found", found.path.display())
+            .arg("this_version", env!("CARGO_PKG_VERSION"))
+        } else {
+            // Only told apart from a `sway-things` itself: the app is another program.
+            let this = this.filter(|this| this.file_name().is_some_and(|name| name == NAME));
+            let Some(this) = this.filter(|this| !same(&found.path, this)) else {
+                return;
+            };
+            Text::new(msg!(
+                "sway and kanshi run {found} for the hooks, not this build ({this}). An older one \
+                 doesn't know every hook, so workspaces may not be placed and pictures may not \
+                 start after a reload."
+            ))
+            .arg("found", found.path.display())
+            .arg("this", this.display())
         };
-        if !same(&found, this) {
-            findings.push(
-                Finding::new(
-                    Code::HookProgram,
-                    Severity::Warning,
-                    Text::new(msg!(
-                        "sway and kanshi run {found} for the hooks, not this build ({this}). An \
-                         older one doesn't know every hook, so workspaces may not be placed and \
-                         pictures may not start after a reload."
-                    ))
-                    .arg("found", found.display())
-                    .arg("this", this.display()),
-                )
-                .with_hint(msg!(
-                    "Install this build, or put its folder first in $PATH before sway starts."
-                )),
-            );
-        }
+        findings.push(
+            Finding::new(Code::HookProgram, Severity::Warning, message).with_hint(msg!(
+                "Install this build, or put its folder first in $PATH before sway starts."
+            )),
+        );
     }
 
     /// What keeps kanshi from bringing back the remembered combinations: its config without

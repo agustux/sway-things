@@ -9,6 +9,7 @@ use gtk::glib;
 use gtk::prelude::*;
 use gtk::subclass::prelude::*;
 use sway_things_core::apply::{Pending, Whole};
+use sway_things_core::hook_program::HookProgram;
 use sway_things_core::live::Until;
 use sway_things_core::registry::{ConfigFile, Link, Page, Registry};
 
@@ -22,6 +23,7 @@ use crate::widgets::{
     RELOAD_SWAY, SHOW_BINDING, SHOW_GENERATED, SHOW_INSTRUCTIONS, ScanService, Sidebar,
     SoundServer, Welcome, pickers,
 };
+use sway_things_ui::Message;
 use sway_things_ui::ask::Weight;
 use sway_things_ui::message::Kind;
 
@@ -37,6 +39,7 @@ mod imp {
     use gtk::glib;
     use gtk::subclass::prelude::*;
     use sway_things_core::apply::Countdown;
+    use sway_things_core::hook_program::HookProgram;
     use sway_things_core::registry::Page;
 
     use crate::model::Model;
@@ -64,6 +67,10 @@ mod imp {
         pub status_button: gtk::Button,
         /// Whether the user dismissed the note that the line isn't last.
         pub note_dismissed: Cell<bool>,
+        /// The `sway-things` that runs the hooks, as looked up last.
+        pub hook_program: RefCell<Option<HookProgram>>,
+        /// The version of it whose banner the user dismissed.
+        pub hooks_dismissed: RefCell<Option<String>>,
         /// The page open last, to go back to from the welcome screen.
         pub last_page: Cell<Option<Page>>,
         /// Where the pages find the services of the system.
@@ -169,6 +176,7 @@ impl Window {
         self.build_actions();
         self.build_safety_net(model);
         self.build_reload(model);
+        self.build_hooks();
         crate::theme::follow(model);
 
         imp.welcome.set_model(model);
@@ -511,6 +519,65 @@ impl Window {
         if let Some(old) = imp.safety_tick.replace(Some(tick)) {
             old.remove();
         }
+    }
+
+    /// The banner that another version of `sway-things` runs the hooks, until it is dismissed.
+    fn build_hooks(&self) {
+        let banner = &self.imp().banners.hooks;
+        banner.set_closable(tr(msg!("Dismiss")));
+        banner.connect_dismissed(glib::clone!(
+            #[weak(rename_to = window)]
+            self,
+            move |_| {
+                let imp = window.imp();
+                let program = imp.hook_program.borrow();
+                let version = program.as_ref().and_then(HookProgram::other_version);
+                imp.hooks_dismissed.replace(version.map(str::to_owned));
+            }
+        ));
+    }
+
+    /// Says in a banner if `program`, the `sway-things` sway finds for its hooks, is another
+    /// version than the app: it may drop settings it doesn't know. Nothing while no hook runs.
+    pub fn set_hook_program(&self, program: Option<HookProgram>) {
+        let imp = self.imp();
+        let version = program.as_ref().and_then(HookProgram::other_version);
+        let runs = || {
+            let model = imp.model.get();
+            model.is_some_and(|model| {
+                model.status().is_some_and(|status| status.is_active()) && model.runs_hooks()
+            })
+        };
+        let text = version
+            .filter(|version| imp.hooks_dismissed.borrow().as_deref() != Some(*version))
+            .filter(|_| runs())
+            .zip(program.as_ref())
+            .map(|(version, program)| {
+                trf(
+                    msg!(
+                        "Sway runs {program} in version {version}, but this app is version \
+                         {app_version}. Settings that one of them doesn't know may not work or \
+                         get lost. Install the same version of both."
+                    ),
+                    &[
+                        ("program", &program.path.display()),
+                        ("version", &version),
+                        ("app_version", &env!("CARGO_PKG_VERSION")),
+                    ],
+                )
+            });
+        let banner = &imp.banners.hooks;
+        match text {
+            Some(text) if !banner.open() => banner.say(Kind::Warning, &text),
+            Some(text) => banner.set_text(&text),
+            None => banner.set_open(false),
+        }
+        imp.hook_program.replace(program);
+    }
+
+    /// The banner that another version runs the hooks.
+    pub fn hooks_banner(&self) -> &Message {
+        &self.imp().banners.hooks
     }
 
     /// The banner for changes that wait for a reload of sway, with its button that asks first.

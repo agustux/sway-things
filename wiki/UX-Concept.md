@@ -297,6 +297,9 @@ line is little to ask for it. On first run (or whenever the line is missing) it 
   users see what the app would manage before they enable it, and it works as a viewer of their config.
 - **Line not last:** once enabled, if some of the user's lines come after the include, a banner says how many and that
   they win where they set the same thing; it can be dismissed.
+- **Another version runs the hooks:** while a hook runs, a banner names the `sway-things` that sway finds, its version
+  and the app's, since one may drop settings it doesn't know. It goes once both are the same version. Dismissed, it
+  stays away until the version changes or the app starts again.
 
   ```text
   ┌ ⓘ Not set up yet. Add one line to your sway config to change settings. ┐

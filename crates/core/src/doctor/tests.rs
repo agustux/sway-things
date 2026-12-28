@@ -13,6 +13,7 @@ use super::{
 use crate::generate::tests::{SWAY_1_10, SWAYFX_0_5, TOUCHPAD};
 use crate::generate::{ConfigError, Locations, Outcome, Report, Validate};
 use crate::gsettings::{GSettingsError, GSettingsStore, NoGSettings};
+use crate::hook_program::HookProgram;
 use crate::i18n::Text;
 use crate::include::{IncludeStatus, WriteAccess};
 use crate::ipc::Compositor;
@@ -379,7 +380,7 @@ fn the_program_the_hooks_run_is_checked() {
     let hooks = |path: &std::path::Path, this: &std::path::Path| {
         let mut findings = Vec::new();
         super::Checkup::<Validator>::hook_program(
-            Some(path.as_os_str()),
+            HookProgram::find(Some(path.as_os_str())).as_ref(),
             Some(this),
             &mut findings,
         );
@@ -406,6 +407,30 @@ fn the_program_the_hooks_run_is_checked() {
     // The one running is the one in `$PATH`; the app is another program and isn't compared.
     assert_eq!(hooks(&build, &this).len(), 0);
     assert_eq!(hooks(&bin, &build.join("sway-things-gui")).len(), 0);
+}
+
+#[test]
+fn another_version_that_runs_the_hooks_is_named_also_in_the_app() {
+    let installed = |version: &str| HookProgram {
+        path: "/usr/bin/sway-things".into(),
+        version: Some(version.to_owned()),
+    };
+    let app = std::path::Path::new("/opt/bin/sway-things-gui");
+    let hooks = |found: &HookProgram| {
+        let mut findings = Vec::new();
+        super::Checkup::<Validator>::hook_program(Some(found), Some(app), &mut findings);
+        findings
+    };
+    let old = hooks(&installed("0.1.0"));
+    assert_eq!(old.len(), 1);
+    assert_eq!(old[0].severity, Severity::Warning);
+    let message = old[0].message.english();
+    assert!(
+        message.contains("version 0.1.0 of sway-things (/usr/bin/sway-things)")
+            && message.contains(env!("CARGO_PKG_VERSION")),
+        "{message}"
+    );
+    assert_eq!(hooks(&installed(env!("CARGO_PKG_VERSION"))).len(), 0);
 }
 
 #[test]

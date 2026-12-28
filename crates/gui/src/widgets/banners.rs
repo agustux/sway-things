@@ -1,8 +1,9 @@
 // SPDX-FileCopyrightText: 2026 Sway Things contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! The messages above the page: a risky change that waits, the state of the include line, changes
-//! that wait for a reload of sway, and problems that aren't one setting's.
+//! The messages above the page: a risky change that waits, the state of the include line, another
+//! version that runs the hooks, changes that wait for a reload of sway, and problems that aren't
+//! one setting's.
 
 use gtk::prelude::*;
 use sway_things_ui::Message;
@@ -17,6 +18,8 @@ pub struct Banners {
     pub safety: Message,
     /// Why everything is read-only, or that some of the user's lines win.
     pub status: Message,
+    /// Another version of `sway-things` runs the hooks of sway.
+    pub hooks: Message,
     /// Changes wait for a reload of sway.
     pub reload: Message,
     /// Something failed that isn't one setting's.
@@ -29,6 +32,7 @@ impl Default for Banners {
         Self {
             safety: banner(Kind::Warning),
             status: banner(Kind::Info),
+            hooks: banner(Kind::Warning),
             reload: banner(Kind::Info),
             problem: banner(Kind::Error),
         }
@@ -40,7 +44,13 @@ impl Banners {
     pub fn stack(&self) -> Clamp {
         let stack = gtk::Box::new(gtk::Orientation::Vertical, 0);
         stack.add_css_class("st-banners");
-        for banner in [&self.safety, &self.status, &self.reload, &self.problem] {
+        for banner in [
+            &self.safety,
+            &self.status,
+            &self.hooks,
+            &self.reload,
+            &self.problem,
+        ] {
             stack.append(banner);
         }
         Clamp::for_page(&stack)

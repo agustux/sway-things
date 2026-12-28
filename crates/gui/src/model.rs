@@ -670,6 +670,12 @@ impl Model {
         ))
     }
 
+    /// Whether sway or kanshi runs `sway-things` for a hook with the current settings.
+    pub fn runs_hooks(&self) -> bool {
+        self.generated_files()
+            .is_some_and(|files| generate::run_hooks(&files, self.imp().displays.get()))
+    }
+
     /// What Sway Things writes to each generated file for the current settings, and the file as
     /// it is on disk, read now on a thread of its own, so the window never waits for the disk.
     /// Nothing is written. `None` if the settings couldn't be loaded.
