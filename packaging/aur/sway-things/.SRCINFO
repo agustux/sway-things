@@ -20,6 +20,6 @@ pkgbase = sway-things
 	optdepends = curl: downloading the Sway Things photos
 	conflicts = sway-things-git
 	source = https://github.com/mowi12/sway-things/releases/download/v0.14.0/sway-things-0.14.0.tar.xz
-	sha256sums = 9138610364d5e0fd84dd931e4982148b889003ae398dcddd0b454ca54a479a78
+	sha256sums = 5a92695349c6011289807661023110e9bd2215e3880ed9ef283f68c101d7e317
 
 pkgname = sway-things

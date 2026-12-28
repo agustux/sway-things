@@ -289,8 +289,8 @@ website serves it as `/install` and `/install.sh`, see [Website](Website.md)).
   - It conflicts with `sway-things-git`; `depends`, `optdepends` and `arch` are the same.
   - **The checksum:** the tarball contains the committed `PKGBUILD`, so that file can't hold the tarball's checksum.
     `scripts/make-tarball.sh` writes a copy next to the tarball with the version and the checksum, and the release
-    publishes it; the README downloads it from the latest release. After a release, the committed file takes the
-    published one ([Releasing](Releasing.md)), until then it names the new version with the previous checksum.
+    publishes it; the README downloads it from the latest release. After a release, the committed file takes its
+    checksum ([Releasing](Releasing.md)), until then it names the new version with the previous checksum.
   - `scripts/bump-version.sh` sets `pkgver`, resets `pkgrel` to 1 and writes the `.SRCINFO`.
 - The `-git` `PKGBUILD` follows the Arch Rust and VCS package guidelines:
   - `prepare()` runs `cargo fetch --locked --target host-tuple`; everything after it is offline and locked (`--frozen`).
