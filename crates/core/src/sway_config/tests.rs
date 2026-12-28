@@ -713,6 +713,19 @@ fn short_lines_that_stand_for_long_text_stop_at_the_text_limit() {
 }
 
 #[test]
+fn millions_of_short_arguments_stop_at_the_text_limit() {
+    // $a holds more words with each line, so the text of all lines stays far below 64 MiB.
+    let main = format!("set $a a b\n{}", "set $a $a $a\n".repeat(20));
+    let config = parsed(&main);
+    assert!(matches!(
+        kinds(&config).as_slice(),
+        [(_, DiagnosticKind::TooBig)]
+    ));
+    let arguments: usize = config.directives.iter().map(|line| line.args.len()).sum();
+    assert!(arguments < 2 * 1024 * 1024, "{arguments} arguments");
+}
+
+#[test]
 fn variables_that_double_stop_at_the_line_limit() {
     // Each line doubles $a: 40 of them would need a terabyte. The line that gets longer than
     // 8 MiB ends the config.

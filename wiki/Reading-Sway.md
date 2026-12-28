@@ -152,12 +152,13 @@ from the rules registry of xkeyboard-config. It only reads.
   config and every included file; a file is read no further than that, so a file that never ends can't fill the memory),
   a line once its variables are replaced (8 MiB; a variable holds a line, so lines that each use it twice would double
   it every time), and the text of all lines with their block prefixes and variables replaced plus the paths of their
-  includes (64 MiB; otherwise each line could copy a long variable or block line). Too many directives, a line too long
-  or too much text end the config; a file too big and includes or blocks too deep are skipped; each with a diagnostic.
-  Every step within these limits is linear in the length of its input. Property tests feed the parser arbitrary bytes
-  and compare its line splitting with the port of sway's parser that the command builders are tested against. A
-  cargo-fuzz target feeds it configs with their includes in memory and checks that it ends within its limits without a
-  panic (see [Testing](Testing.md)).
+  includes (64 MiB; otherwise each line could copy a long variable or block line; an argument counts 32 bytes more than
+  its text, since each is a string of its own), and a glob pattern (4096 characters, as long as a path can be). Too many
+  directives, a line too long or too much text end the config; a file too big and includes or blocks too deep are
+  skipped; each with a diagnostic. Every step within these limits is linear in the length of its input. Property tests
+  feed the parser arbitrary bytes and compare its line splitting with the port of sway's parser that the command
+  builders are tested against. A cargo-fuzz target feeds it configs with their includes in memory and checks that it
+  ends within its limits without a panic (see [Testing](Testing.md)).
 - **Only regular files:** the main config and every included file are read only if they are regular files once symbolic
   links are followed (sway follows them too). A directory, device (`/dev/zero`), FIFO or socket isn't even opened and
   gets a diagnostic, because reading it might never end and opening a FIFO waits for a writer; sway itself would read
