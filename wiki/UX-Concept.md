@@ -101,10 +101,10 @@ a look of its own, calm and flat, and takes its accent color from sway. How its 
   the one the app is on) changes size under the pointer with each one, and a change while the button is down would move
   what the pointer is on.
 - **Grouped rows:** settings that are values of one directive (the five colors of `client.focused`) share one row with
-  the group's title (_Focused window_), a compact summary of their values (a swatch per color, else the values), the
-  directive once in monospace (while _Show sway directives_ is on) and a chevron. It starts folded; a click, `Enter` or
-  `Space` unfolds the members' rows, indented below it, which don't repeat the directive. A link to a member unfolds its
-  group first.
+  the group's title (_Focused window_), a compact summary of their values (a swatch per color, else the values, named
+  where they could be mixed up: _Above: 0 px · Below: 4 px_), the directive once in monospace (while _Show sway
+  directives_ is on) and a chevron. It starts folded; a click, `Enter` or `Space` unfolds the members' rows, indented
+  below it, which don't repeat the directive. A link to a member unfolds its group first.
 
 ## Pages
 

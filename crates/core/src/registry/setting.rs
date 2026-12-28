@@ -236,6 +236,7 @@ pub struct Setting {
     key: &'static str,
     kind: Kind,
     title: Msg,
+    short: Option<Msg>,
     subtitle: Option<Msg>,
     keywords: &'static [Msg],
     page: Page,
@@ -287,6 +288,7 @@ impl Setting {
             key,
             kind,
             title: Msg::new(""),
+            short: None,
             subtitle: None,
             keywords: &[],
             page,
@@ -445,6 +447,11 @@ impl Setting {
     /// The title of the row.
     pub fn title(&self) -> Msg {
         self.title
+    }
+
+    /// What it is called beside the title of its group ([`SettingBuilder::short`]).
+    pub fn short(&self) -> Option<Msg> {
+        self.short
     }
 
     /// The explanation under the title.
@@ -684,6 +691,13 @@ impl SettingBuilder {
     /// Sets the title of the row: American English, marked with [`msg!`](crate::msg).
     pub fn title(mut self, title: Msg) -> Self {
         self.0.title = title;
+        self
+    }
+
+    /// Names the value in the summary of its [group](SettingBuilder::group), where the title says
+    /// more than is needed beside the group's: “Above” for “Margin above” in “Margins”.
+    pub fn short(mut self, short: Msg) -> Self {
+        self.0.short = Some(short);
         self
     }
 

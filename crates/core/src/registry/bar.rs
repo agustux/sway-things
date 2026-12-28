@@ -255,9 +255,10 @@ fn color(setting: super::SettingBuilder) -> super::SettingBuilder {
         .depends_on(THEME, When::OneOf(&["custom"]))
 }
 
-fn margin(key: &'static str, title: super::Msg) -> Setting {
+fn margin(key: &'static str, title: super::Msg, short: super::Msg) -> Setting {
     waybar_only(Setting::integer(key, Page::Bar, 0, 0, 500), PLACE)
         .title(title)
+        .short(short)
         .group("bar.margins", msg!("Margins"))
         .slider(0.0, 64.0, 1.0)
         .unit(super::Unit::Pixels)
@@ -541,10 +542,10 @@ pub(super) fn settings() -> Vec<Setting> {
                 read_blur,
             )
             .build(),
-        margin(MARGIN_TOP, msg!("Margin above")),
-        margin(MARGIN_RIGHT, msg!("Margin right")),
-        margin(MARGIN_BOTTOM, msg!("Margin below")),
-        margin(MARGIN_LEFT, msg!("Margin left")),
+        margin(MARGIN_TOP, msg!("Margin above"), msg!("Above")),
+        margin(MARGIN_RIGHT, msg!("Margin right"), msg!("Right")),
+        margin(MARGIN_BOTTOM, msg!("Margin below"), msg!("Below")),
+        margin(MARGIN_LEFT, msg!("Margin left"), msg!("Left")),
         waybar_only(Setting::text(EXTRA_CSS, Page::Bar, ""), msg!("Advanced"))
             .title(msg!("Your own stylesheet"))
             .subtitle(msg!(

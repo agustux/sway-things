@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-28 14:15+0100\n"
+"POT-Creation-Date: 2026-12-28 14:16+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -5681,11 +5681,19 @@ msgid "Margin above"
 msgstr ""
 
 #: crates/core/src/registry/bar.rs
+msgid "Above"
+msgstr ""
+
+#: crates/core/src/registry/bar.rs
 msgid "Margin right"
 msgstr ""
 
 #: crates/core/src/registry/bar.rs
 msgid "Margin below"
+msgstr ""
+
+#: crates/core/src/registry/bar.rs
+msgid "Below"
 msgstr ""
 
 #: crates/core/src/registry/bar.rs
@@ -10627,6 +10635,10 @@ msgid "Hide borders at the display edge"
 msgstr ""
 
 #: crates/core/src/registry/windows.rs
+msgid "Hide borders"
+msgstr ""
+
+#: crates/core/src/registry/windows.rs
 msgid "edges"
 msgstr ""
 
@@ -10636,6 +10648,10 @@ msgstr ""
 
 #: crates/core/src/registry/windows.rs
 msgid "Hide the title bar of a lone tab"
+msgstr ""
+
+#: crates/core/src/registry/windows.rs
+msgid "Hide lone tabs"
 msgstr ""
 
 #: crates/core/src/registry/windows.rs
@@ -15495,7 +15511,7 @@ msgstr ""
 
 #: crates/gui/src/widgets/group_row.rs
 #, rust-format
-msgid "{setting} {value}"
+msgid "{setting}: {value}"
 msgstr ""
 
 #: crates/gui/src/widgets/keyboard.rs

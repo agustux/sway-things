@@ -10,7 +10,8 @@ use gtk::glib;
 use gtk::prelude::*;
 use gtk::subclass::prelude::*;
 use sway_things_core::command::Color;
-use sway_things_core::registry::{Kind, SettingGroup, Value};
+use sway_things_core::registry::{Kind, SettingGroup, Unit, Value};
+use sway_things_core::view::Locked;
 use sway_things_ui::Group;
 
 use super::SettingRow;
@@ -155,21 +156,17 @@ impl GroupRow {
         self.shown()
             .set_directive(line.filter(|_| shows_directives(model)));
 
-        let texts: Vec<String> = views
+        let values: Vec<MemberValue> = views
             .iter()
-            .map(|(setting, view)| super::values::value_text(setting, &view.value))
-            .collect();
-        let named: Vec<String> = views
-            .iter()
-            .zip(&texts)
-            .map(|((setting, _), text)| {
-                // TRANSLATORS: A setting and its value, such as "Width 2", for screen readers.
-                trf(
-                    msg!("{setting} {value}"),
-                    &[("setting", &tr(setting.title())), ("value", text)],
-                )
+            .map(|(setting, view)| MemberValue {
+                title: tr(setting.title()),
+                short: setting.short().map(tr),
+                text: super::values::value_text(setting, &view.value),
+                unit: setting.unit(),
+                matters: !matches!(view.locked, Some(Locked::Needs(_))),
             })
             .collect();
+        let named: Vec<String> = values.iter().map(MemberValue::named).collect();
         self.button()
             .update_property(&[gtk::accessible::Property::Description(&named.join(", "))]);
         if views
@@ -185,16 +182,113 @@ impl GroupRow {
                 .collect();
             self.shown().set_colors(&colors);
         } else {
-            self.shown().set_values(&texts.join(" · "));
+            self.shown().set_values(&summary(&values));
         }
     }
 }
 
+/// What the row of a group says of a member.
+struct MemberValue {
+    title: &'static str,
+    /// Its name beside the title of the group, where it always needs one.
+    short: Option<&'static str>,
+    /// Its value in words.
+    text: String,
+    unit: Option<Unit>,
+    /// Whether it changes anything, as the others are set.
+    matters: bool,
+}
+
+impl MemberValue {
+    /// "Width: 2 px".
+    fn named(&self) -> String {
+        // TRANSLATORS: A setting and its value, such as "Width: 2 px".
+        trf(
+            msg!("{setting}: {value}"),
+            &[
+                ("setting", &self.short.unwrap_or(self.title)),
+                ("value", &self.text),
+            ],
+        )
+    }
+}
+
+/// The values of a group in a line: "Default · 24 px". Several in the same unit have their names,
+/// "Above: 0 px · Below: 4 px", since nothing else tells them apart, and so has one with a short name. One that changes nothing now is
+/// left out, unless that is true of all.
+fn summary(values: &[MemberValue]) -> String {
+    let matter = values.iter().any(|value| value.matters);
+    let shown: Vec<&MemberValue> = values
+        .iter()
+        .filter(|value| value.matters || !matter)
+        .collect();
+    let texts: Vec<String> = shown
+        .iter()
+        .map(|value| {
+            let alike = shown.iter().filter(|other| other.unit == value.unit);
+            if value.short.is_some() || (value.unit.is_some() && alike.count() > 1) {
+                value.named()
+            } else {
+                value.text.clone()
+            }
+        })
+        .collect();
+    texts.join(" · ")
+}
+
 #[cfg(test)]
 mod tests {
-    use sway_things_core::registry::{Registry, Value};
+    use sway_things_core::registry::{Registry, Unit, Value};
 
+    use super::{MemberValue, summary};
     use crate::widgets::values::value_text;
+
+    #[test]
+    fn a_summary_says_which_value_is_which() {
+        let value = |title, text: &str, unit, matters| MemberValue {
+            title,
+            short: None,
+            text: text.to_owned(),
+            unit,
+            matters,
+        };
+        let px = Some(Unit::Pixels);
+        let margins = |matters| {
+            [
+                value("Top", "0 px", px, matters),
+                value("Bottom", "4 px", px, matters),
+            ]
+        };
+        assert_eq!(summary(&margins(true)), "Top: 0 px · Bottom: 4 px");
+        // Without a bar none of them counts, but the row still says what is set.
+        assert_eq!(summary(&margins(false)), "Top: 0 px · Bottom: 4 px");
+        let theme = [
+            value("Theme", "Default", None, true),
+            value("Size", "24 px", px, true),
+        ];
+        assert_eq!(summary(&theme), "Default · 24 px");
+        // A choice and a switch say nothing without a name.
+        let mut edges = [
+            value("Hide borders at the display edge", "Never", None, true),
+            value("Hide the title bar of a lone tab", "Off", None, true),
+        ];
+        edges[0].short = Some("Hide borders");
+        edges[1].short = Some("Hide lone tabs");
+        assert_eq!(summary(&edges), "Hide borders: Never · Hide lone tabs: Off");
+        // The size counts only for “Custom”.
+        let size = |matters| {
+            [
+                value("Smallest size", "Sway decides", None, true),
+                value("Width", "75 px", px, matters),
+                value("Height", "50 px", px, matters),
+            ]
+        };
+        assert_eq!(summary(&size(false)), "Sway decides");
+        assert_eq!(
+            summary(&size(true)),
+            "Sway decides · Width: 75 px · Height: 50 px"
+        );
+    }
 
     #[test]
     fn a_number_shows_its_unit_after_a_space() {

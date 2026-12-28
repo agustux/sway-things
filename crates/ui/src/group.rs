@@ -82,6 +82,10 @@ mod imp {
                 texts.append(label);
             }
             self.values.add_css_class("st-dim");
+            // Several values with their names are long: they take more lines in a narrow window.
+            self.values.set_wrap(true);
+            self.values.set_xalign(1.0);
+            self.values.set_justify(gtk::Justification::Right);
             let line = gtk::Box::new(gtk::Orientation::Horizontal, 12);
             for part in [
                 texts.upcast_ref::<gtk::Widget>(),
