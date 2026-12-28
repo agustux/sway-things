@@ -3,11 +3,10 @@
 
 //! Tooltips with our look, which can say the shortcut too, and keys as they look on a keyboard.
 
+use gtk::pango;
 use gtk::prelude::*;
-use gtk::{glib, pango};
 
-use crate::motion;
-use crate::{Toggle, appear};
+use crate::appear;
 
 /// How wide a text gets before it wraps, in characters.
 const WIDE: i32 = 44;
@@ -59,58 +58,4 @@ pub fn keys(names: &[&str]) -> gtk::Box {
         keys.append(&key);
     }
     keys
-}
-
-/// A filter that is on or off, whose tick opens beside its name. In CSS it is `button.st-chip`.
-pub fn chip(name: &str) -> Toggle {
-    let tick = crate::check::Tick::default();
-    tick.add_css_class("st-copied");
-    let opens = gtk::Revealer::builder()
-        .child(&tick)
-        .transition_type(gtk::RevealerTransitionType::SlideRight)
-        .build();
-    let content = gtk::Box::new(gtk::Orientation::Horizontal, 0);
-    content.append(&opens);
-    content.append(&gtk::Label::new(Some(name)));
-    let chip = Toggle::new(name, &content);
-    chip.add_css_class("st-chip");
-    chip.connect_toggled(glib::clone!(
-        #[weak]
-        opens,
-        #[weak]
-        tick,
-        move |chip| {
-            opens.set_transition_duration(motion::milliseconds(motion::STATE));
-            opens.set_reveal_child(chip.is_active());
-            tick.draw(chip.is_active());
-        }
-    ));
-    chip
-}
-
-/// What stands where there is nothing yet: a large icon, what is missing and what to do about it.
-/// More, such as a button, can be appended. In CSS it is `.st-empty`.
-pub fn empty(icon: &str, title: &str, text: &str) -> gtk::Box {
-    let empty = gtk::Box::builder()
-        .orientation(gtk::Orientation::Vertical)
-        .halign(gtk::Align::Center)
-        .valign(gtk::Align::Center)
-        .build();
-    empty.add_css_class("st-empty");
-    let image = gtk::Image::from_icon_name(icon);
-    image.set_halign(gtk::Align::Center);
-    image.add_css_class("st-empty-icon");
-    empty.append(&image);
-    for (text, class) in [(title, "st-empty-title"), (text, "st-dim")] {
-        let label = gtk::Label::builder()
-            .label(text)
-            .wrap(true)
-            .max_width_chars(WIDE)
-            .justify(gtk::Justification::Center)
-            .build();
-        label.add_css_class(class);
-        empty.append(&label);
-    }
-    appear(&empty);
-    empty
 }

@@ -64,8 +64,8 @@ durations (`motion.rs`) and all other code need a restart.
 
 A change to a component goes the same way: first in the gallery, then on the pages.
 
-A test fails if a public component of `crates/ui` isn't in the gallery ([Testing](Testing.md#architecture-tests)).
-Whether it is there in every state is up to the review.
+A test fails if a public component of `crates/ui` isn't in the gallery, and another one if a page starts to build a part
+of its own ([Testing](Testing.md#architecture-tests)). Whether it is there in every state is up to the review.
 
 ## What a component has to do
 

@@ -144,7 +144,7 @@
   follows the model's `changed` signal, so the welcome screen and the banner go away as soon as the watcher finds the
   line. Once active, a banner tells how many of the user's lines come after the include, until dismissed. The messages
   above the page are in `widgets/banners.rs`, the notes with _Undo_ over its bottom in `widgets/note.rs`: each
-  `PageView` has one place for them (`NotePlace`).
+  `PageView` has one place for them (the library's `NotePlace`).
 - Custom pages are GObject subclasses.
 - **Components:** every building block is a widget in `crates/gui/src/widgets/`, a GObject subclass written in Rust (no
   `.ui` files) with its own CSS node name (`st-page`, `st-page-header`, …). The shell is made of them: `Sidebar`
@@ -152,7 +152,7 @@
   banners and the library's `Scene`, which shows one page and fades into the next one. Below `NARROW_WIDTH` in
   `window.rs`, or the width both need, the library's sidebar leaves only its icons. Per page there is a `PageView`
   (header, body, scrolled, at most 760 px wide through `Clamp`); a page without settings that isn't built yet shows a
-  `Placeholder`.
+  `placeholder`.
 - **Pages out of sight cost nothing:** a page is built when it is first opened and kept, but only the page shown is in
   the window. The others are parked outside it (`window.rs`, `open_page`) and come back as they were left: GTK restyles
   and measures every widget in a window again when the text size, the theme or a stylesheet for the whole display

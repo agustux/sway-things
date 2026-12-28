@@ -14,10 +14,11 @@ use sway_things_ui::date::{self, TimeNames, time};
 use sway_things_ui::font_picker::{self, font_button};
 use sway_things_ui::name::{self, emoji_button, name};
 use sway_things_ui::shelf::{self, Shelf};
-use sway_things_ui::tile::{keep_shape, pick, picks_one, tile, titled};
-use sway_things_ui::tip::{chip, empty, tip};
+use sway_things_ui::tile::{keep_shape, pick, picks_one, tile};
+use sway_things_ui::tip::tip;
 use sway_things_ui::{
-    Code, ColorPicker, DatePicker, Field, FontPicker, Pinned, Search, Shortcut, copy_button, number,
+    Code, ColorPicker, DatePicker, Empty, Field, FontPicker, Pinned, Search, Shortcut, copy_button,
+    number,
 };
 
 use crate::item::{card, content, label, row, section};
@@ -135,46 +136,12 @@ fn search() -> Search {
     search
 }
 
-fn chips() -> gtk::Box {
-    let line = gtk::Box::new(gtk::Orientation::Horizontal, 8);
-    for (index, name) in ["Photos", "Colors", "Downloaded"].into_iter().enumerate() {
-        let chip = chip(name);
-        chip.set_active(index == 0);
-        line.append(&chip);
-    }
-    line
-}
-
 /// Gradients in the place of pictures.
 fn gradient(index: i32) -> gtk::Box {
     let picture = gtk::Box::new(gtk::Orientation::Horizontal, 0);
     picture.add_css_class("picture");
     picture.add_css_class(&format!("picture-{index}"));
     picture
-}
-
-/// Pictures with their name, which keep their shape.
-pub fn titled_tiles() -> gtk::FlowBox {
-    let tiles = gtk::FlowBox::builder()
-        .min_children_per_line(3)
-        .max_children_per_line(3)
-        .homogeneous(true)
-        .build();
-    let names = [
-        ("Nature", "12 pictures"),
-        ("Evening", "4 pictures"),
-        (
-            "A collection with a name that is too long for its place",
-            "1 picture",
-        ),
-    ];
-    for (index, (name, detail)) in (2..).zip(names) {
-        let tile = titled(&gradient(index), name, detail);
-        keep_shape(&tile, (160, 100));
-        tiles.append(&tile);
-    }
-    picks_one(&tiles, |_| ());
-    tiles
 }
 
 /// Pictures alone.
@@ -197,7 +164,7 @@ pub fn tiles() -> gtk::FlowBox {
 }
 
 /// More pictures than fit, in a row that goes on sideways, and a few that all fit.
-fn shelves() -> gtk::Box {
+pub fn shelves() -> gtk::Box {
     let both = gtk::Box::new(gtk::Orientation::Vertical, 14);
     for count in [12, 3] {
         let tiles = gtk::FlowBox::builder().column_spacing(12).build();
@@ -296,18 +263,15 @@ pub fn files() -> gtk::Box {
 
 /// A list that is empty until its button is clicked, and again.
 pub fn nothing_yet() -> gtk::Box {
-    let empty = empty(
-        "bluetooth-symbolic",
-        "No devices yet",
-        "Turn on the device you want to add and keep it close",
-    );
+    let empty = Empty::new("bluetooth-symbolic", "No devices yet");
+    let text = "Turn on the device you want to add and keep it close";
+    empty.text().set_text(text);
     let search = gtk::Button::with_label("Search for Devices");
     search.set_halign(gtk::Align::Center);
     search.add_css_class("suggested-action");
     search.set_margin_top(8);
     empty.append(&search);
     let frame = card(&[]);
-    empty.set_halign(gtk::Align::Fill);
     frame.append(&empty);
     frame
 }
@@ -392,7 +356,6 @@ pub fn page() -> gtk::Box {
         row("Shortcut", "Click it and press some keys", "", &shortcut()),
         row("Search", "", "", &search()),
         row("Name to change", "", "", &name),
-        row("Filters", "", "", &chips()),
     ]);
     let content = content();
     content.append(&label("Pickers and small parts", "st-title"));
@@ -401,7 +364,7 @@ pub fn page() -> gtk::Box {
     content.append(&section("Small parts", &[small.upcast_ref()]));
     content.append(&section(
         "Pictures to pick one from",
-        &[tiles().upcast_ref(), titled_tiles().upcast_ref()],
+        &[tiles().upcast_ref()],
     ));
     content.append(&section(
         "A row of pictures that goes on sideways",

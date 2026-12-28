@@ -201,17 +201,6 @@
   background-color: var(--st-hover);
 }
 
-/* The sidebar, whose highlight glides (src/glide.rs) */
-
-.st-ui st-glide > .st-highlight {
-  background-color: var(--st-selected);
-  border-radius: var(--st-control-radius);
-}
-
-.st-ui st-glide > list.st-nav > row:selected {
-  background-color: transparent;
-}
-
 /* The mark at which a slider clicks into place, away from it and at it (src/slider.rs) */
 
 .st-ui st-slider > .st-mark {

@@ -98,14 +98,6 @@ st-page .st-page-content {
   margin: 28px 0 32px;
 }
 
-st-page-header {
-  margin-bottom: 20px;
-}
-
-st-page-header > .title-1 {
-  font-size: 1.6em;
-}
-
 /* A section of a page: its title folds it (crates/ui/src/folding.rs) */
 st-page st-folding.st-page-section {
   margin-top: 18px;
@@ -192,34 +184,13 @@ st-page .st-about-links button {
   padding: 4px 10px;
 }
 
-/* A group of settings of one directive: a button as wide as the card, then the members' rows,
-   indented */
+/* A group of settings has the space around its rows itself (crates/ui/src/group.rs) */
 st-page list.st-section > row.st-member {
   padding-left: 40px;
 }
 
 st-page list.st-section > row.st-group-item {
   padding: 0;
-}
-
-st-page button.st-group {
-  border-radius: var(--st-card-radius);
-  font-weight: inherit;
-  padding: 12px 16px;
-}
-
-st-page st-unfold .st-member {
-  background-image: linear-gradient(var(--st-line), var(--st-line));
-  background-position: 40px top;
-  background-repeat: no-repeat;
-  background-size: calc(100% - 56px) 1px;
-  padding: 12px 16px 12px 40px;
-  transition: background-color var(--st-found) ease-out;
-}
-
-st-page st-unfold .st-member.st-found {
-  background-color: var(--st-selected);
-  transition: none;
 }
 
 /* What went wrong with a row, below it: the row has the space around it already. */
@@ -237,21 +208,6 @@ st-page list.st-section > row {
 st-page list.st-section > row.st-found {
   background-color: var(--st-selected);
   transition: none;
-}
-
-/* The title of a setting row and the small buttons beside it (reset, this machine only, ⋮),
-   as tall as they are, so the row keeps its height when they appear; their icons at the size of
-   the text */
-.st-row-title-line {
-  min-height: 28px;
-}
-
-button.st-row-action,
-menubutton.st-row-action > button {
-  min-width: 0;
-  min-height: 0;
-  padding: 6px;
-  -gtk-icon-size: 12px;
 }
 
 /* The layouts and what can be checked line up with the text above them. A row that is lifted is a bit wider. */
@@ -493,11 +449,6 @@ st-welcome .st-include-line {
   padding: 10px 12px;
 }
 
-/* In place of a page's content or of a list */
-st-placeholder {
-  margin: 24px 0;
-}
-
 /* Bluetooth pairing dialogs: the code to compare or type, and the digits already typed */
 .st-dialog .st-passkey {
   font-family: monospace;
@@ -637,15 +588,6 @@ st-page list.st-shortcut-list > row.st-shortcut-item {
   padding: 12px 16px;
 }
 
-/* The ↶ button keeps the row as high as the others. */
-.st-shortcut-row > button.circular,
-.st-gesture-row > button.circular {
-  min-width: 26px;
-  min-height: 26px;
-  padding: 0;
-  margin: -2px 0;
-}
-
 .st-shortcut-command {
   font-family: monospace;
   font-size: 0.95em;
@@ -712,10 +654,6 @@ button.st-shortcut-capture.st-capturing {
 
 .st-shortcut-buttons {
   margin-top: 8px;
-}
-
-button.st-capture-keys {
-  font-weight: bold;
 }
 
 /* Apps & Autostart: the apps in the drop-downs, the notes below a row (only when something goes

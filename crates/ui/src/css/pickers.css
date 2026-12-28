@@ -413,49 +413,6 @@ tooltip.background > box > .st-tip.st-appear {
   outline-offset: -2px;
 }
 
-/* A filter (src/tip.rs) */
-
-.st-ui button.st-chip {
-  border-radius: 999px;
-  min-height: 20px;
-  padding: 3px 14px;
-}
-
-.st-ui button.st-chip:checked {
-  background-color: var(--st-selected);
-  border-color: transparent;
-}
-
-.st-ui button.st-chip st-tick {
-  margin-right: 4px;
-}
-
-/* Where there is nothing yet */
-
-.st-ui .st-empty {
-  border-spacing: 8px;
-  padding: 32px 20px;
-}
-
-.st-ui .st-empty-icon {
-  -gtk-icon-size: 34px;
-  background-color: var(--st-selected);
-  border-radius: 999px;
-  color: var(--st-ink);
-  margin-bottom: 8px;
-  min-height: 76px;
-  min-width: 76px;
-}
-
-.st-ui .st-empty-title {
-  font-size: 1.2em;
-  font-weight: 700;
-}
-
-.st-ui .st-empty.st-appear {
-  animation: st-appear var(--st-move) ease-out;
-}
-
 /* A name that a click turns into a field (src/name.rs) */
 
 .st-ui .st-name-field {
@@ -706,17 +663,6 @@ tooltip.background > box > .st-tip.st-appear {
   outline-offset: 3px;
 }
 
-/* With a name below the picture: a card, whose corners are parallel to those of the picture */
-.st-ui flowbox > flowboxchild.st-titled {
-  background-color: var(--st-card);
-  border-radius: 20px;
-  padding: 8px 8px 10px;
-}
-
-.st-ui flowbox > flowboxchild.st-titled label {
-  margin: 0 4px;
-}
-
 /* The ring of the one that is picked (src/tile.rs) */
 .st-ui st-tile {
   color: var(--st-fill);
@@ -829,13 +775,26 @@ headerbar.st-ui {
   padding: 0 8px;
 }
 
-.st-ui headerbar windowcontrols > button {
+.st-ui headerbar windowcontrols > button,
+.st-ui headerbar windowcontrols > button.image-button {
   background-color: transparent;
-  border-color: transparent;
+  border: none;
   border-radius: 999px;
-  min-height: 22px;
-  min-width: 22px;
+  /* The bar is as tall as the button with this, so it stays round. */
+  margin: 8px 0;
+  min-height: 24px;
+  min-width: 24px;
   padding: 3px;
+}
+
+/* GTK's theme gives the icon a size, a space and a circle of its own. */
+.st-ui headerbar windowcontrols > button > image {
+  -gtk-icon-size: 16px;
+  background: none;
+  margin: 0;
+  min-height: 0;
+  min-width: 0;
+  padding: 0;
 }
 
 .st-ui headerbar windowcontrols > button:hover {

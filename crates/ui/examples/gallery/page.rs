@@ -7,15 +7,16 @@
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
-use gtk::glib;
 use gtk::prelude::*;
+use gtk::{gdk, glib};
 use sway_things_ui::message::Kind;
-use sway_things_ui::tip::empty;
-use sway_things_ui::{Disc, Field, Glide, Message, Search, Slider, Switch, WaitButton, choices};
+use sway_things_ui::{
+    Disc, Empty, Field, Message, PageHeader, Search, Slider, Switch, WaitButton, choices,
+};
 
 use super::Stage;
 use super::find::{name_of, results};
-use super::item::{add_badge, add_message, badge, card, content, folding, label, problem, row};
+use super::item::{add_badge, add_message, badge, card, content, folding, problem, row};
 
 /// A switch the made-up system answers. A second click takes the change back, and the system then
 /// needs a moment to cancel.
@@ -142,6 +143,42 @@ fn name_row() -> gtk::Box {
     item
 }
 
+/// Has the arrow keys go through the rows of `list` without picking them, which GTK would do. Enter
+/// or a click picks one.
+fn go_through(list: &gtk::ListBox) {
+    let keys = gtk::EventControllerKey::new();
+    keys.set_propagation_phase(gtk::PropagationPhase::Capture);
+    keys.connect_key_pressed(glib::clone!(
+        #[weak]
+        list,
+        #[upgrade_or]
+        glib::Propagation::Proceed,
+        move |_, key, _, _| {
+            let rows: Vec<gtk::ListBoxRow> = (0..)
+                .map_while(|index| list.row_at_index(index))
+                .filter(|row| row.is_visible() && row.is_sensitive())
+                .collect();
+            let now = rows.iter().position(WidgetExt::is_focus);
+            let next = match key {
+                gdk::Key::Down | gdk::Key::KP_Down => now.map_or(0, |now| now + 1),
+                gdk::Key::Up | gdk::Key::KP_Up => match now {
+                    Some(now) if now > 0 => now - 1,
+                    // Above the first one there may be something else.
+                    _ => return glib::Propagation::Proceed,
+                },
+                gdk::Key::Home | gdk::Key::KP_Home => 0,
+                gdk::Key::End | gdk::Key::KP_End => rows.len().saturating_sub(1),
+                _ => return glib::Propagation::Proceed,
+            };
+            if let Some(row) = rows.get(next) {
+                row.grab_focus();
+            }
+            glib::Propagation::Stop
+        }
+    ));
+    list.add_controller(keys);
+}
+
 fn sidebar(pages: &gtk::Stack) -> gtk::Box {
     let list = gtk::ListBox::new();
     list.add_css_class("st-nav");
@@ -173,6 +210,7 @@ fn sidebar(pages: &gtk::Stack) -> gtk::Box {
         }
     ));
     list.select_row(list.row_at_index(3).as_ref());
+    go_through(&list);
     let texts = [
         "Search settings",
         "Try “pointer speed”",
@@ -184,7 +222,7 @@ fn sidebar(pages: &gtk::Stack) -> gtk::Box {
     side.add_css_class("st-sidebar");
     side.set_width_request(220);
     side.append(&search);
-    side.append(&results(&search, &list, &Glide::new(&list), pages));
+    side.append(&results(&search, &list, &list, pages));
     side
 }
 
@@ -205,7 +243,6 @@ struct Reset {
 impl Reset {
     fn new(stage: &Rc<Stage>) -> Rc<Self> {
         let button = gtk::Button::with_label("Reset Page");
-        button.set_valign(gtk::Align::Start);
         button.set_sensitive(false);
         let reset = Rc::new(Self {
             stage: Rc::clone(stage),
@@ -272,14 +309,9 @@ impl Reset {
     }
 }
 
-fn header(reset: &Reset, title: &str, about: &str) -> gtk::Box {
-    let texts = gtk::Box::new(gtk::Orientation::Vertical, 4);
-    texts.set_hexpand(true);
-    texts.append(&label(title, "st-title"));
-    texts.append(&label(about, "st-dim"));
-    let header = gtk::Box::new(gtk::Orientation::Horizontal, 16);
-    header.append(&texts);
-    header.append(&reset.button);
+fn header(reset: &Reset, title: &str, about: &str) -> PageHeader {
+    let header = PageHeader::new(title, about);
+    header.set_end(&reset.button);
     header
 }
 
@@ -531,11 +563,9 @@ pub fn page(stage: &Rc<Stage>) -> gtk::Box {
         MOUSE,
     );
     let keyboard = switches(stage, "Keyboard", "Keys and layouts", KEYBOARD);
-    let nothing = empty(
-        "applications-graphics-symbolic",
-        "Not part of this sample",
-        "Mouse & Touchpad, Keyboard and Network have rows",
-    );
+    let nothing = Empty::new("applications-graphics-symbolic", "Not part of this sample");
+    let text = "Mouse & Touchpad, Keyboard and Network have rows";
+    nothing.text().set_text(text);
     let pages = gtk::Stack::builder()
         .transition_type(gtk::StackTransitionType::Crossfade)
         .transition_duration(150)

@@ -77,7 +77,7 @@ decides. How strings are marked and extracted is in [CONTRIBUTING](../CONTRIBUTI
   `{package}`, a name ending in `_command`) is verbatim by its name. A command or value written into the message itself
   stands in backticks: _Start it with \`systemctl start cups.socket\`_. The app leaves the backticks out; the command
   line keeps them.
-- **Commands to run** stand in the copy block (`CopyBlock::command`, `Placeholder::add_command`), after a sentence that
+- **Commands to run** stand in the copy block (`CopyBlock::command`, `placeholder::add_command`), after a sentence that
   says what they do, never inside the sentence. A command that starts a service starts it for good: a system service
   with `sudo systemctl enable --now <unit>`, a user service with `systemctl --user enable --now <unit>`, its socket
   where it has one (`cups.socket`, `pipewire-pulse.socket`). The sentence says so: _This command starts it now and after

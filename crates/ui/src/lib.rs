@@ -15,8 +15,7 @@
 //! - [`Check`], [`Radio`], [`Segments`] and [`Meter`]: choices, and how far a task is.
 //! - [`Toggle`]: a button that stays pressed.
 //! - [`Password`]: a password whose dots can be counted.
-//! - [`tabs`](tabs()) and [`Glide`]: tabs and the list of a sidebar, whose highlight glides.
-//!   [`Pages`] are what is below the tabs.
+//! - [`tabs`](tabs()): tabs whose line glides. [`Pages`] are what is below them.
 //! - [`Slider`], [`copy_button`] and [`appear`](appear()): a handle with the value on it, a tick once
 //!   something was copied, and menus and dialogs that fade in.
 //! - [`Glyph`]: icons that change their shape with their state.
@@ -33,11 +32,16 @@
 //! - [`Scene`]: one page after the other, each of which fades in. [`Pinned`] keeps the head of a page
 //!   in view while the rest scrolls.
 //! - [`Sidebar`]: the pages of the app beside the one that is shown, as icons in a narrow window.
-//! - [`tip`] and [`ask`]: tooltips, keys, filters, empty places, and questions in their own window.
+//! - [`tip`] and [`ask`]: tooltips, keys, and questions in their own window.
 //! - [`TurnButton`]: a button to do something again or to take it back, whose arrow turns.
 //! - [`Reorder`]: rows that are dragged to another place. [`Room`]: the place for one that comes from
 //!   another list.
 //! - [`Disc`]: a short number on a disc, such as that of a display.
+//! - [`Row`]: the row of a setting with its control. [`RowLayout`] is how its parts stand, and
+//!   [`Group`] a row that unfolds those that belong together.
+//! - [`PageHeader`], [`Empty`] and [`NotePlace`]: the title of a page, what it shows without content,
+//!   and the note with _Undo_ over its bottom.
+//! - [`Ink`]: how much ink is left, in its color.
 //! - [`Checklist`]: some of several, in an order of one's own.
 //! - [`Busy`]: the ring of such a wait alone, beside a text.
 //! - [`tokens`] and [`style`]: the colors and sizes of the look, and its stylesheet.
@@ -59,20 +63,24 @@ pub mod date;
 mod detent;
 mod disc;
 mod drain;
+mod empty;
 pub mod field;
 mod folding;
 mod follow;
 pub mod font_picker;
-mod glide;
 pub mod glyph;
+mod group;
 mod hsv;
+mod ink;
 pub mod loupe;
 pub mod message;
 pub mod meter;
 pub mod motion;
 pub mod name;
+mod note;
 pub mod number;
 mod outline;
+mod page_header;
 pub mod pages;
 pub mod password;
 mod pinned;
@@ -82,6 +90,8 @@ pub mod reorder;
 mod reveal;
 mod ring;
 mod room;
+mod row;
+mod row_layout;
 pub mod scene;
 pub mod search;
 mod segments;
@@ -116,13 +126,17 @@ pub use color_picker::ColorPicker;
 pub use date::DatePicker;
 pub use disc::Disc;
 pub use drain::Drain;
+pub use empty::Empty;
 pub use field::Field;
 pub use folding::Folding;
 pub use font_picker::FontPicker;
-pub use glide::Glide;
 pub use glyph::Glyph;
+pub use group::Group;
+pub use ink::Ink;
 pub use message::Message;
 pub use meter::Meter;
+pub use note::NotePlace;
+pub use page_header::PageHeader;
 pub use pages::Pages;
 pub use password::Password;
 pub use pinned::Pinned;
@@ -131,6 +145,8 @@ pub use radio::Radio;
 pub use reorder::Reorder;
 pub use reveal::reveal;
 pub use room::Room;
+pub use row::Row;
+pub use row_layout::{RowLayout, TEXT_WIDTH};
 pub use scene::Scene;
 pub use search::Search;
 pub use segments::Segments;

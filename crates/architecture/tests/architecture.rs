@@ -16,6 +16,7 @@ use architecture::baseline::{self, Entry};
 use architecture::blocking::Analysis;
 use architecture::gallery;
 use architecture::graph::Graph;
+use architecture::own;
 use architecture::rules::{self, Violation};
 use architecture::workspace;
 use sway_things_core::pushln;
@@ -180,6 +181,31 @@ fn every_control_the_component_rule_allows_occurs() {
                 .any(|named| modules[named.module].name == *module && named.name == *control),
             "{module} no longer uses gtk::{control}: remove it from CONTROL_EXCEPTIONS in \
              crates/architecture/src/rules.rs"
+        );
+    }
+}
+
+#[test]
+fn what_the_app_builds_itself_is_listed() {
+    let graph = Graph::build(&workspace::units(&root())).unwrap();
+    let found = own::own_parts(&graph);
+    let mut report = String::new();
+    for (module, why) in &found {
+        if !own::OWN_PARTS.iter().any(|(name, _)| name == module) {
+            pushln!(report, "{module}: {why}");
+        }
+    }
+    assert!(
+        report.is_empty(),
+        "these modules build a part of their own, which the gallery can't show:\n\n{report}\n\
+         Make it a component of crates/ui with every state in the gallery (wiki/UI-Gallery.md). If \
+         only this page can have it, add it to OWN_PARTS in crates/architecture/src/own.rs"
+    );
+    for (name, _) in own::OWN_PARTS {
+        assert!(
+            found.contains_key(*name),
+            "{name} no longer builds a part of its own: remove it from OWN_PARTS in \
+             crates/architecture/src/own.rs"
         );
     }
 }

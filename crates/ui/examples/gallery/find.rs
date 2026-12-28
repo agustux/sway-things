@@ -115,7 +115,7 @@ fn fill(list: &gtk::ListBox, wanted: &str, nav: &gtk::ListBox, pages: &gtk::Stac
             continue;
         };
         for item in all_with(&content, "st-item") {
-            let texts = ["st-name", "st-dim", "st-directive"].map(|part| text_in(&item, part));
+            let texts = ["st-row-title", "st-dim", "st-directive"].map(|part| text_in(&item, part));
             if texts
                 .iter()
                 .any(|text| text.to_lowercase().contains(wanted))

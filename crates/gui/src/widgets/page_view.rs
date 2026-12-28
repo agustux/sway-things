@@ -38,18 +38,17 @@ use self::device_group::DeviceGroup;
 use super::apps;
 use super::brightness;
 use super::displays::{self, Arrangement, OutputPicker};
-use super::note::NotePlace;
 use super::notifications;
+use super::placeholder;
 use super::setting_row::tilde;
-use super::{
-    Clamp, GroupRow, PageHeader, Placeholder, SettingRow, ShortcutList, TestArea, WorkspaceMap,
-};
+use super::{Clamp, GroupRow, SettingRow, ShortcutList, TestArea, WorkspaceMap};
 use crate::i18n::{msg, tr, trf};
 use crate::model::Model;
 use crate::style;
 use crate::widgets::list::{list_row, section_list};
 use sway_things_core::notifications::Daemon;
 use sway_things_ui::{Folding, Pinned, reveal};
+use sway_things_ui::{NotePlace, PageHeader};
 
 /// How long a row a deep link points to stays tinted before it fades back.
 const HIGHLIGHT: Duration = Duration::from_millis(1500);
@@ -123,7 +122,7 @@ mod imp {
                 .set_policy(gtk::PolicyType::Automatic, gtk::PolicyType::Automatic);
             self.scroller.set_child(Some(&clamp));
             crate::cell::init(&self.clamp, clamp);
-            let notes = super::NotePlace::new(&self.scroller);
+            let notes = super::super::note::place(&self.scroller);
             notes.set_parent(&*self.obj());
             crate::cell::init(&self.notes, notes);
         }
@@ -193,7 +192,7 @@ impl PageView {
         Self::new(
             tr(page.title()),
             tr(page.description()),
-            &Placeholder::unbuilt(),
+            &placeholder::unbuilt(),
         )
     }
 

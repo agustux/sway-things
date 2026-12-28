@@ -15589,7 +15589,8 @@ msgid ""
 msgstr ""
 
 #: crates/gui/src/widgets/message.rs crates/gui/src/widgets/note.rs
-#: crates/gui/src/widgets/problem.rs crates/gui/src/window.rs
+#: crates/gui/src/widgets/problem.rs crates/gui/src/widgets/setting_row.rs
+#: crates/gui/src/window.rs
 msgid "Dismiss"
 msgstr ""
 

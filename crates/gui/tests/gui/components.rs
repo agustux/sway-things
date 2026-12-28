@@ -28,10 +28,10 @@ use sway_things_ui::style::{ROOT, Sheet};
 use sway_things_ui::tile;
 use sway_things_ui::tokens::Wishes;
 use sway_things_ui::{
-    Check, Checklist, Code, ColorPicker, DatePicker, Field, Folding, FontPicker, Glide, Glyph,
-    Message, Meter, Pages, Password, Pinned, Places, Radio, Reorder, Room, Scene, Search, Segments,
-    Shelf, Shortcut, Sidebar, Slider, Swap, TurnButton, Unfold, WaitButton, choices, copy_button,
-    glyph, reveal, tabs,
+    Check, Checklist, Code, ColorPicker, DatePicker, Field, Folding, FontPicker, Glyph, Message,
+    Meter, Pages, Password, Pinned, Places, Radio, Reorder, Room, Scene, Search, Segments, Shelf,
+    Shortcut, Sidebar, Slider, Swap, TurnButton, Unfold, WaitButton, choices, copy_button, glyph,
+    reveal, tabs,
 };
 
 /// Long enough for every movement to end.
@@ -1666,32 +1666,6 @@ fn check_taken() -> Outcome {
     Ok(())
 }
 
-/// The arrow keys go through the pages of a list without picking one.
-fn check_list_keys() -> Outcome {
-    let list = gtk::ListBox::new();
-    for name in ["One", "Two", "Three"] {
-        list.append(&gtk::Label::new(Some(name)));
-    }
-    let window = shown(&Glide::new(&list))?;
-    let row = |index| list.row_at_index(index).ok_or("  no row");
-    list.select_row(Some(&row(0)?));
-    row(0)?.grab_focus();
-    let index = || list.selected_row().map(|row| row.index());
-    for (key, now) in [
-        (gtk::gdk::Key::Down, 1),
-        (gtk::gdk::Key::End, 2),
-        (gtk::gdk::Key::Up, 1),
-    ] {
-        press(&list, key);
-        ensure(row(now)?.is_focus(), "the arrow doesn't go there")?;
-        ensure(index() == Some(0), "the arrow picks a page")?;
-    }
-    row(1)?.emit_activate();
-    ensure(index() == Some(1), "Enter doesn't pick the page")?;
-    window.destroy();
-    Ok(())
-}
-
 /// The arrow keys go from one radio button to the next and pick none.
 fn check_radio() -> Outcome {
     let first = Radio::new("One", None);
@@ -2616,10 +2590,6 @@ pub(crate) fn check_components() -> Vec<(String, Outcome)> {
         ),
         ("components: a page that comes in".to_owned(), check_scene()),
         ("components: Enter in a field".to_owned(), check_taken()),
-        (
-            "components: the keys of a list".to_owned(),
-            check_list_keys(),
-        ),
         ("components: a font".to_owned(), check_font()),
         ("components: radio buttons".to_owned(), check_radio()),
         (

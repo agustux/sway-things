@@ -500,3 +500,60 @@
   min-width: 12px;
   padding: 0 4px;
 }
+
+/* The title of a row and the small buttons beside it (src/row.rs): as high as they are, so the row
+ * keeps its height when they appear. Their icons are as large as the text. */
+.st-ui .st-row-head {
+  min-height: 28px;
+}
+
+.st-ui button.st-row-action,
+.st-ui menubutton.st-row-action > button {
+  -gtk-icon-size: 12px;
+  min-height: 0;
+  min-width: 0;
+  padding: 6px;
+}
+
+/* The row has the space around it already. */
+.st-ui st-row > st-message.at-row .st-frame {
+  margin-bottom: 0;
+  margin-top: 12px;
+}
+
+/* The title of a page (src/page_header.rs) */
+.st-ui st-page-header {
+  margin-bottom: 20px;
+}
+
+.st-ui st-page-header > .title-1,
+.st-ui st-page-header > box > .title-1 {
+  font-size: 1.6em;
+}
+
+/* Settings that belong together (src/group.rs): a button as wide as the card, then their rows,
+ * indented */
+.st-ui st-group > button {
+  border-radius: var(--st-card-radius);
+  font-weight: inherit;
+  padding: 12px 16px;
+}
+
+.st-ui st-group .st-member {
+  background-image: linear-gradient(var(--st-line), var(--st-line));
+  background-position: 40px top;
+  background-repeat: no-repeat;
+  background-size: calc(100% - 56px) 1px;
+  padding: 12px 16px 12px 40px;
+  transition: background-color var(--st-found) ease-out;
+}
+
+.st-ui st-group .st-member.st-found {
+  background-color: var(--st-selected);
+  transition: none;
+}
+
+.st-ui st-group st-swatch {
+  min-height: 16px;
+  min-width: 16px;
+}

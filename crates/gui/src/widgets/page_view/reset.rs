@@ -57,7 +57,7 @@ impl PageView {
             header.set_end(&button);
         }
         if let Some(notes) = self.imp().notes.get() {
-            notes.follow(model);
+            crate::widgets::note::follow(notes, model);
         }
         crate::cell::init(&self.imp().reset, button);
     }

@@ -38,7 +38,7 @@ use sway_things_core::network::{
 };
 use sway_things_ui::{Glyph, Switch, WaitButton};
 
-use super::{Placeholder, search_button};
+use super::{placeholder, search_button};
 use crate::i18n::{Rich, msg, tr, tr_rich, trf};
 use crate::style;
 use crate::widgets::list::{
@@ -976,7 +976,7 @@ impl NetworkPage {
         } else {
             msg!("Turn it on with the switch above to see and connect to networks")
         });
-        let placeholder = Placeholder::new(
+        let placeholder = placeholder::new(
             "network-wireless-disabled-symbolic",
             tr(msg!("Wi-Fi is off")),
             text,
@@ -1002,11 +1002,11 @@ impl NetworkPage {
         turn_on: bool,
     ) {
         let imp = self.imp();
-        let placeholder = Placeholder::new(icon, title, text);
+        let placeholder = placeholder::new(icon, title, text);
         if let Some(command) = command {
-            placeholder.add_command(command);
+            placeholder::add_command(&placeholder, command);
         }
-        if placeholder.replace_in(&imp.missing) && turn_on {
+        if placeholder::replace_in(&placeholder, &imp.missing) && turn_on {
             let button = WaitButton::new(tr(msg!("Turn On")));
             button.add_css_class("suggested-action");
             let line = gtk::Box::new(gtk::Orientation::Horizontal, 0);

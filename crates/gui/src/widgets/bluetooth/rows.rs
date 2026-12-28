@@ -10,7 +10,7 @@ use sway_things_core::bluetooth::{Adapter, Battery, Charge, Coarse, Device, Erro
 use sway_things_core::i18n::Text;
 use sway_things_ui::WaitButton;
 
-use super::super::Placeholder;
+use super::super::placeholder;
 use super::{Action, BluetoothPage, DeviceRow, update_row, visible_text};
 use crate::i18n::{msg, tr, trf};
 use crate::style;
@@ -152,7 +152,7 @@ impl BluetoothPage {
         } else {
             msg!("Turn it on with the switch above to connect your devices and find new ones")
         });
-        let placeholder = Placeholder::new(
+        let placeholder = placeholder::new(
             "bluetooth-disabled-symbolic",
             tr(msg!("Bluetooth is off")),
             text,
@@ -171,7 +171,7 @@ impl BluetoothPage {
     pub(super) fn show_missing(&self, error: &Error) {
         let imp = self.imp();
         let placeholder = match error {
-            Error::Unavailable(reason) if reason.english().is_empty() => Placeholder::new(
+            Error::Unavailable(reason) if reason.english().is_empty() => placeholder::new(
                 "bluetooth-disabled-symbolic",
                 tr(msg!("No Bluetooth adapter")),
                 tr(msg!(
@@ -180,7 +180,7 @@ impl BluetoothPage {
                 )),
             ),
             Error::Unavailable(_) => {
-                let placeholder = Placeholder::new(
+                let placeholder = placeholder::new(
                     "bluetooth-disabled-symbolic",
                     tr(msg!("Bluetooth isn't available")),
                     tr(msg!(
@@ -188,15 +188,15 @@ impl BluetoothPage {
                          after every restart. This page updates automatically."
                     )),
                 );
-                placeholder.add_command("sudo systemctl enable --now bluetooth");
+                placeholder::add_command(&placeholder, "sudo systemctl enable --now bluetooth");
                 placeholder
             }
-            other => Placeholder::failed(
+            other => placeholder::failed(
                 tr(msg!("Bluetooth can't be read")),
                 other.text().translated(),
             ),
         };
-        placeholder.replace_in(&imp.missing);
+        placeholder::replace_in(&placeholder, &imp.missing);
         imp.controls.set_visible(false);
         imp.missing.set_visible(true);
     }

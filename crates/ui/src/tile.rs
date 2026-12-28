@@ -186,27 +186,6 @@ pub fn tile(picture: &impl IsA<gtk::Widget>, name: &str) -> gtk::FlowBoxChild {
     child_with(&ringed(picture), name)
 }
 
-/// [`tile`] as a card with its `name` below the picture, and `detail` below the name. The ring of
-/// the one that is picked goes around the picture alone, the outline of the focus around the card.
-pub fn titled(picture: &impl IsA<gtk::Widget>, name: &str, detail: &str) -> gtk::FlowBoxChild {
-    let line = |text: &str, class: &str| {
-        let line = gtk::Label::new(Some(text));
-        line.set_xalign(0.0);
-        line.set_ellipsize(gtk::pango::EllipsizeMode::End);
-        line.add_css_class(class);
-        line
-    };
-    let texts = gtk::Box::new(gtk::Orientation::Vertical, 0);
-    texts.append(&line(name, "heading"));
-    texts.append(&line(detail, "st-dim"));
-    let whole = gtk::Box::new(gtk::Orientation::Vertical, 8);
-    whole.append(&ringed(picture));
-    whole.append(&texts);
-    let child = child_with(&whole, name);
-    child.add_css_class("st-titled");
-    child
-}
-
 /// Lets the picture of `child` be `width` pixels wide or more, and as high as `height` is to
 /// `width`, however wide its place is.
 pub fn keep_shape(child: &gtk::FlowBoxChild, (width, height): (i32, i32)) {

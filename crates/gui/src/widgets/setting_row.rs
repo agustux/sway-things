@@ -17,7 +17,7 @@
 //! | list | none: the page shows its own widget below the row |
 //!
 //! A change goes to the [`Model`] at once; the row shows the value in effect again when the model
-//! reports a change, and the error under the title when the change failed. A locked setting (no
+//! reports a change, and the error below it when the change failed. A locked setting (no
 //! include line, a compositor too old) shows why and can't be changed.
 //!
 //! Indicators: a stored value gets a reset button and a "This machine only" toggle (which moves
@@ -69,13 +69,11 @@ use gtk::subclass::prelude::*;
 use sway_things_core::outputs;
 use sway_things_core::paths::Layer;
 use sway_things_core::registry::{Scope, Setting, Value};
-use sway_things_ui::{Field, Slider, Switch, Toggle};
+use sway_things_ui::{Field, Row, Slider, Switch, Toggle};
 
-use super::RowLayout;
 use crate::i18n::{msg, tr, tr_rich};
 use crate::model::Model;
 use crate::style;
-use crate::widgets::message;
 use crate::widgets::pickers::{ColorPick, FontPick};
 
 /// The width of a slider when there is room, in pixels.
@@ -194,7 +192,7 @@ mod imp {
     use gtk::prelude::*;
     use gtk::subclass::prelude::*;
     use sway_things_core::registry::{Setting, Value};
-    use sway_things_ui::{Toggle, TurnButton};
+    use sway_things_ui::{Row, Toggle, TurnButton};
 
     use crate::model::Model;
 
@@ -223,13 +221,7 @@ mod imp {
         pub(super) commit: RefCell<Option<glib::SourceId>>,
         /// Set for a member of a group, whose row shows the line of the sway config instead.
         pub(super) grouped: Cell<bool>,
-        pub(super) title: gtk::Label,
-        pub(super) subtitle: gtk::Label,
-        pub(super) line: gtk::Label,
-        pub(super) note: gtk::Label,
-        pub(super) error: gtk::Label,
-        pub(super) badges: gtk::Box,
-        pub(super) controls: gtk::Box,
+        pub(super) row: Row,
         /// Controls a page added after the first ([`super::SettingRow::add_control`]).
         pub(super) added: RefCell<Vec<gtk::Widget>>,
         pub(super) reset: TurnButton,
@@ -252,7 +244,7 @@ mod imp {
 
         fn class_init(klass: &mut Self::Class) {
             klass.set_css_name("st-setting-row");
-            klass.set_layout_manager_type::<super::super::RowLayout>();
+            klass.set_layout_manager_type::<gtk::BinLayout>();
         }
     }
 
@@ -335,51 +327,24 @@ impl SettingRow {
         };
         let title = tr(setting.title());
 
-        imp.title.set_text(title);
-        imp.subtitle
-            .set_text(setting.subtitle().map(tr).unwrap_or_default());
-        imp.subtitle.set_visible(setting.subtitle().is_some());
-        imp.line.add_css_class("monospace");
-        imp.subtitle.add_css_class(style::DIM);
-        imp.line.add_css_class(style::DIM);
-        imp.note.add_css_class(style::DIM);
-        let texts = gtk::Box::new(gtk::Orientation::Vertical, 3);
-        texts.set_hexpand(true);
-        texts.set_valign(gtk::Align::Center);
-        for label in [&imp.title, &imp.subtitle, &imp.line, &imp.note] {
-            crate::widgets::text::wrap(label);
-        }
-        // The title, then the reset, "This machine only" and ⋮ beside it once they apply.
-        let title_line = gtk::Box::new(gtk::Orientation::Horizontal, 4);
-        title_line.add_css_class("st-row-title-line");
-        title_line.set_halign(gtk::Align::Start);
-        title_line.append(&imp.title);
-        imp.title.set_margin_end(4);
-        texts.append(&title_line);
-        for label in [&imp.subtitle, &imp.line, &imp.note] {
-            texts.append(label);
-        }
-        texts.append(&message::wrap(message::Kind::Error, &imp.error));
-        imp.badges.set_spacing(6);
-        imp.badges.set_halign(gtk::Align::Start);
-        imp.badges.set_visible(false);
-        texts.append(&imp.badges);
-        imp.title.add_css_class("st-row-title");
-        for label in [&imp.line, &imp.note] {
-            label.add_css_class("st-row-detail");
-        }
-        imp.error.set_visible(false);
-        imp.controls.set_spacing(12);
-        imp.controls.set_valign(gtk::Align::Center);
+        imp.row.title().set_text(title);
+        Row::say(
+            imp.row.hint(),
+            setting.subtitle().map(tr).unwrap_or_default(),
+        );
         name_for_readers(&control, title);
         for widget in control.widgets() {
-            imp.controls.append(&widget);
+            imp.row.controls().append(&widget);
         }
-        self.build_indicators(title, &title_line);
-        texts.set_parent(self);
-        imp.controls.set_parent(self);
-        if let (Control::Number { .. }, Some(layout)) = (&control, self.row_layout()) {
-            layout.set_growth(SLIDER_WIDTH - SLIDER_MINIMUM_WIDTH);
+        let problem = imp.row.problem();
+        problem.set_closable(tr(msg!("Dismiss")));
+        if let Some(spoken) = control.spoken() {
+            problem.set_about(&spoken);
+        }
+        self.build_indicators(title);
+        imp.row.set_parent(self);
+        if let Control::Number { .. } = &control {
+            imp.row.set_growth(SLIDER_WIDTH - SLIDER_MINIMUM_WIDTH);
         }
 
         self.connect_control(&control);
@@ -408,16 +373,10 @@ impl SettingRow {
         self.refresh();
     }
 
-    /// The layout of the row: the controls beside the text, or below it on a narrow row.
-    fn row_layout(&self) -> Option<RowLayout> {
-        self.layout_manager().and_downcast::<RowLayout>()
-    }
-
     /// The narrowest the row can be with its controls beside its text, in pixels; narrower, they
     /// are below it.
     pub fn beside_width(&self) -> i32 {
-        self.row_layout()
-            .map_or(0, |layout| layout.beside_width(self))
+        self.imp().row.beside_width()
     }
 
     /// The reset button, if the value is stored.
@@ -440,15 +399,11 @@ impl SettingRow {
 
     /// The texts of the badges under the line.
     pub fn badges(&self) -> Vec<String> {
-        let mut texts = Vec::new();
-        let mut child = self.imp().badges.first_child();
-        while let Some(badge) = child {
-            if let Some(label) = badge.last_child().and_downcast::<gtk::Label>() {
-                texts.push(label.text().to_string());
-            }
-            child = badge.next_sibling();
-        }
-        texts
+        let badges = self.imp().row.badges();
+        let labels = badges
+            .iter()
+            .filter_map(|badge| badge.last_child().and_downcast::<gtk::Label>());
+        labels.map(|label| label.text().to_string()).collect()
     }
 
     /// What the ⋮ menu shows: its title, the place of the line, and the line.
@@ -574,10 +529,10 @@ impl SettingRow {
         widgets
     }
 
-    /// The text under the title: the error of the last change, if it failed.
+    /// The message below the row: the error of the last change, if it failed.
     pub fn error(&self) -> Option<String> {
-        let error = &self.imp().error;
-        error.is_visible().then(|| error.text().to_string())
+        let problem = self.imp().row.problem();
+        problem.open().then(|| problem.text())
     }
 
     /// Makes the row show and change the value for the input `device`, or with `None` for all
@@ -598,10 +553,9 @@ impl SettingRow {
     /// Shows `title` and `subtitle` in place of the setting's, for a row of one instance that is
     /// better named by it (an app by its name and identifier).
     pub fn set_heading(&self, title: &str, subtitle: &str) {
-        let imp = self.imp();
-        imp.title.set_text(title);
-        imp.subtitle.set_text(subtitle);
-        imp.subtitle.set_visible(!subtitle.is_empty());
+        let row = &self.imp().row;
+        row.title().set_text(title);
+        Row::say(row.hint(), subtitle);
     }
 
     /// Has `store` store the row's new values and resets in place of the row, for a page whose
@@ -623,8 +577,8 @@ impl SettingRow {
     /// controls (a mode's resolution and refresh rate).
     pub fn add_control(&self, widget: &impl IsA<gtk::Widget>) {
         let imp = self.imp();
-        imp.controls
-            .insert_child_after(widget, imp.controls.first_child().as_ref());
+        let controls = imp.row.controls();
+        controls.insert_child_after(widget, controls.first_child().as_ref());
         imp.added.borrow_mut().push(widget.clone().upcast());
     }
 
@@ -671,7 +625,7 @@ impl SettingRow {
             .and_then(|view| view.locked.map(|locked| locked.text().translated()))
     }
 
-    /// Shows `message` under the title, as for a change that failed, or with `None` hides it.
+    /// Shows `message` below the row, as for a change that failed, or with `None` hides it.
     pub fn set_error(&self, message: Option<&str>) {
         self.show_error(message);
     }
@@ -685,14 +639,14 @@ impl SettingRow {
 
     /// The line of the sway config under the subtitle, if the row shows it.
     pub fn line(&self) -> Option<String> {
-        let line = &self.imp().line;
+        let line = self.imp().row.directive();
         line.is_visible().then(|| line.text().to_string())
     }
 
     /// The note under the line of the sway config, if there is one: where the value comes from,
     /// or why it can't be changed.
     pub fn note(&self) -> Option<String> {
-        let note = &self.imp().note;
+        let note = self.imp().row.note();
         note.is_visible().then(|| note.text().to_string())
     }
 
@@ -702,9 +656,7 @@ impl SettingRow {
     }
 
     fn show_error(&self, message: Option<&str>) {
-        let error = &self.imp().error;
-        error.set_text(message.unwrap_or_default());
-        error.set_visible(message.is_some());
+        self.imp().row.set_problem(message);
     }
 
     /// Shows the value in effect and whether it can be changed.
@@ -725,9 +677,11 @@ impl SettingRow {
             show_value(control, setting, &view.value);
             imp.updating.set(false);
         }
-        imp.line.set_text(view.line.as_deref().unwrap_or_default());
-        imp.line
-            .set_visible(view.line.is_some() && !imp.grouped.get() && shows_directives(model));
+        let line = view
+            .line
+            .as_deref()
+            .filter(|_| !imp.grouped.get() && shows_directives(model));
+        Row::say(imp.row.directive(), line.unwrap_or_default());
         self.refresh_indicators(setting, device.as_deref(), &view);
         let note = note(&view, setting, device.as_deref());
         // A display stored as off that the start of sway switched on: no other one was on.
@@ -753,8 +707,8 @@ impl SettingRow {
         } else {
             note
         };
-        crate::widgets::verbatim::set(&imp.note, &note);
-        imp.note.set_visible(!note.text().is_empty());
+        crate::widgets::verbatim::set(imp.row.note(), &note);
+        imp.row.note().set_visible(!note.text().is_empty());
         // While a display's change waits to be kept or reverted, the others' settings wait too:
         // Revert puts back only that change.
         let waits_for_other = setting.sets_up_display()

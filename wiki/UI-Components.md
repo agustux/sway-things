@@ -32,7 +32,7 @@ The look, with its colors, sizes and components, is in `crates/ui`. The building
 | Status icon | `message::icon`, `message::set_icon` | the sign of a kind alone, centered on its line; decoration unless it gets a tooltip and an accessible label |
 | Badge | `badge::badge` | outline or accent (a hint for the moment, such as what a drop does); an optional icon; attention (warning outline and icon) |
 | Note under a row | a setting row's own note in its text column; a page's notes in `message::notes` below the row | plain secondary text or messages; the row of the notes shows only while they say something |
-| Empty state | `Placeholder::new`, `Placeholder::failed` | a large icon, what is missing and what to do about it, in place of a page's content or of a list; `failed` with the error sign for what can't be read; `set` changes what it says, `add_command` puts a command that helps below it, `replace_in` leaves one that says the same in place |
+| Empty state | `placeholder::new`, `placeholder::failed` | a large icon, what is missing and what to do about it, in place of a page's content or of a list; `failed` with the error sign for what can't be read; `set` changes what it says, `add_command` puts a command that helps below it, `replace_in` leaves one that says the same in place |
 | Framed list | `list::section_list`, `list::section` | regular rows (12 / 16 px), or compact ones (6 / 12 px) with `list::compact` for pickers in dialogs |
 | Leading icon of a row | `list::icon_tile`, `list::tile_with` for a `Glyph` | a 32 px tile with 8 px corners and a 16 px icon; app icons are drawn at 32 px without a tile |
 | ⋮ menu | `menu::Menu` | items with `item`, or own buttons with `add`; `menu::style_item` styles an item of another popover |
@@ -50,7 +50,8 @@ A setting row's reset, _This machine only_ and ⋮ are small flat buttons (squar
 only when they apply; the line is 28 px tall without them, so nothing moves when they fade in (`fades_in`) and the
 control ends at the row's edge.
 
-The page header and footer, setting row, grouped row and slider with its default mark are widgets of their own.
+The page footer is a widget of its own. The title of a page (`PageHeader`), the row of a setting (`Row`) and the row of
+settings that belong together (`Group`) are the library's.
 
 ## Controls that wait
 
@@ -75,6 +76,12 @@ A control changes its shape instead of being swapped for another one. All of the
 
 - **Check box** (`Check`): the tick draws itself and runs out the same way. `Check::alone` has no text beside it, such
   as on the corner of a picture.
+- **The row of a setting** (`Row`): its name with small buttons beside it, what it does, the line of a config file, a
+  note, badges, and its control at the end, below the texts where it is narrow (`RowLayout`). `set_problem` unfolds what
+  went wrong below it.
+- **Settings that belong together** (`Group`): one row with their values, as a text or as samples of their colors. A
+  click unfolds their rows.
+- **Ink** (`Ink`): how much is left, in the color of the ink, lying or standing. One that isn't known is empty.
 - **Radio button** (`Radio`): one of a group, of which exactly one is on. The arrow keys only go from one to the next,
   Space or Enter picks.
 - **Pressed button** (`Toggle`): a picture that stays pressed while it is on, such as _Mute_ beside a volume.
@@ -84,7 +91,6 @@ A control changes its shape instead of being swapped for another one. All of the
   along until all of it shows, with the tabs and their heading always in view. `Pages::renew` does the same for a page
   whose rows stay but say something else, such as for another device. `Segments::tabs` are tabs that come and go
   (`set_names`), and `set_more` puts those that have no room into a menu at the end; the picked one is always there.
-- **Sidebar** (`Glide`): the same for the picked row of a list.
 - **Number** (`number`): a field with _less_ and _more_ side by side at its end. They go on while they are held and stop
   at the limits. The arrow keys and scrolling work as in GTK's field, so Tab stops only there.
 - **A short number** (`Disc`): what is seen of it is in the middle of the disc, whatever the font. The number of a
@@ -107,7 +113,7 @@ A control changes its shape instead of being swapped for another one. All of the
   of each group stays. A click on one spreads the column out into the whole list, over the page: the icon keeps its
   place as the heading of its group, unless the pages below it wouldn't fit. The glass does the same and becomes the
   search field. A page, a second click, a click beside the list or Escape goes back to the icons.
-- **A list to go through** (`Glide`, `Sidebar`): the arrow keys only move the focus. Enter or a click opens a page.
+- **A list to go through** (`Sidebar`): the arrow keys only move the focus. Enter or a click opens a page.
 - **The page beside it** (`Scene`): the new page shows through a picture of the old one until only it is left. It has
   its place from the start, so a click finds it there, and the next page can come at any time. The sidebar keeps its
   list only while the page has the room it needs (`set_page_needs`). `Tab` goes to the marked page and then on to the
@@ -177,13 +183,11 @@ A control changes its shape instead of being swapped for another one. All of the
   the button itself. Without an emoji it shows a faint face.
 - **A picture from several** (`tile::tile` and `tile::picks_one` for a `gtk::FlowBox`): the picked one draws in and a
   ring closes around it. Tab and the arrow keys only go from one to the next, with a thin line around it. A click, Enter
-  or Space picks. Two pictures are at least 12 px apart. `tile::titled` is a card with a name and a line about it below
-  the picture: the ring goes around the picture, the line of the focus around the card. With `tile::keep_shape` a
-  picture grows with its place and keeps its shape. `tile::pick` marks one or none, and `tile::is_picked` tells.
+  or Space picks. Two pictures are at least 12 px apart. With `tile::keep_shape` a picture grows with its place and
+  keeps its shape. `tile::pick` marks one or none, and `tile::is_picked` tells.
 - **A row of pictures** (`Shelf` around the `gtk::FlowBox`): one line that goes on sideways, however many there are. A
   touchpad, Shift and the wheel, and the arrow keys move it. A button at each end is there only while there is more that
   way, and goes on by what is seen. `bring` scrolls to a picture.
-- **A filter** (`tip::chip`): its tick opens beside its name.
 - **What stays in view** (`Pinned`): the head of a page, such as a preview, stays at the top while the rest scrolls away
   below it. A head that takes more than a quarter of the page scrolls along. What gets the focus is never left behind
   it.
@@ -199,7 +203,8 @@ A control changes its shape instead of being swapped for another one. All of the
   CSS, comments, names, texts, numbers and variables have colors of their own, and the code of a color lies on that
   color. `set_title` says what it is, such as the path of the file. A command (`Language::Command`) has a faint `$`
   before it that isn't copied, wraps if it is long, and colors only its programs, texts and variables.
-- **Nothing here yet** (`tip::empty`): a large icon, what is missing and what to do about it.
+- **Nothing here yet** (`Empty`): a large icon, what is missing and what to do about it. `Empty::failed` has the sign of
+  an error, and `Empty::loading` the ring while something is still read.
 - **Question** (`ask::ask`): in a window of its own, only before something that can't be taken back. The button that
   does it is named after what it does. Its `Weight` says how much it warns: `Plain` (Enter does it), `Careful` (Enter
   cancels) or `Removes` (Enter cancels and the button is red). `ask::choose` has a button for each of several answers,
@@ -221,9 +226,9 @@ a soft surface in the color of its kind. The text keeps the normal color.
 - **Keep or Revert** (`Placement::Banner`, above the page) only if the change could take away what it takes to undo it:
   the screen, the keyboard, the pointer or the bar, also as part of a restore or an import. It asks a question. Nothing
   is saved yet, and without an answer the change goes back.
-- **Undo** (`Placement::Note`, over the bottom of the page) only if one click changed or removed several things, or
-  something that no single control brings back: a palette, a look of the bar, an item of the bar, a page that was reset.
-  It says what happened. All of it is saved already, and without a click it stays.
+- **Undo** (`NotePlace`, over the bottom of the page) only if one click changed or removed several things, or something
+  that no single control brings back: a palette, a look of the bar, an item of the bar, a page that was reset. It says
+  what happened. All of it is saved already, and without a click it stays.
 - **Neither** for everything else: the control itself or its ↺ takes the change back.
 - **Never both:** a note goes when a risky change begins to wait. Until that is decided, what would offer an undo is
   greyed out and says why.
@@ -317,7 +322,7 @@ outline. While Identify runs, the tiles get a 3 px ring.
 - **On and off:** a `Switch` for a setting that applies at once, a `Check` to pick items of a list or options in a
   dialog, a `Toggle` for an icon that is on or off.
 - **One of several:** a drop-down for many options or long names; `Segments` for a few short ones seen together; a
-  `Radio` per option where each needs a text; chips only as filters over a grid.
+  `Radio` per option where each needs a text.
 - **Levels:** a `Meter` for an amount and for the progress of a task, with the number on it. `Meter::bare` has none, for
   a level that changes too fast to read. A bar of its own only where the color carries meaning (toner and ink).
 - **Loading:** a ring always comes with text that names the step; inside a button it replaces the icon, never the label.

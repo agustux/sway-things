@@ -11,11 +11,16 @@
 
 .st-ui .st-item > .st-row {
   margin: 0;
+}
+
+.st-ui .st-item > .st-row,
+.st-ui .st-item > st-row {
   padding: var(--st-row-height) 0;
 }
 
 /* The line ends before the edges of the card, while a color of the row reaches them. */
-.st-ui .st-item + .st-item > .st-row {
+.st-ui .st-item + .st-item > .st-row,
+.st-ui .st-item + .st-item > st-row {
   border-top: 1px solid var(--st-line);
 }
 

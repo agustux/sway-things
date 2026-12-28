@@ -114,6 +114,7 @@ mod imp {
             let pen = Pen {
                 snapshot,
                 color: glyph.color(),
+                turn: 0.0,
             };
             let level = self.level.get().value() as f32;
             let mirrored = glyph.direction() == gtk::TextDirection::Rtl;
@@ -188,6 +189,8 @@ mod imp {
     struct Pen<'a> {
         snapshot: &'a gtk::Snapshot,
         color: gdk::RGBA,
+        /// How far the lines are turned around the middle of the grid, in radians.
+        turn: f32,
     }
 
     impl Pen<'_> {
@@ -209,17 +212,20 @@ mod imp {
 
         fn line(&self, points: &[(f32, f32)]) {
             let path = gsk::PathBuilder::new();
-            for (index, (x, y)) in points.iter().enumerate() {
+            for (index, point) in points.iter().enumerate() {
+                let (x, y) = self.around(*point);
                 if index == 0 {
-                    path.move_to(*x, *y);
+                    path.move_to(x, y);
                 } else {
-                    path.line_to(*x, *y);
+                    path.line_to(x, y);
                 }
             }
             self.stroke(&path, &self.color);
         }
 
         fn arc(&self, center: (f32, f32), radius: f32, from: f32, to: f32, color: &gdk::RGBA) {
+            let center = self.around(center);
+            let (from, to) = (from + self.turn, to + self.turn);
             let on = |angle: f32| {
                 (
                     center.0 + radius * angle.cos(),
@@ -233,14 +239,23 @@ mod imp {
             self.stroke(&path, color);
         }
 
-        fn turned(&self, degrees: f32, draw: impl FnOnce()) {
-            let middle = at(GRID / 2.0, GRID / 2.0);
-            self.snapshot.save();
-            self.snapshot.translate(&middle);
-            self.snapshot.rotate(degrees);
-            self.snapshot.translate(&at(-middle.x(), -middle.y()));
-            draw();
-            self.snapshot.restore();
+        /// Draws lines and arcs turned by `degrees`. Their points are turned, not the snapshot: with
+        /// the graphics card, GTK draws a turned snapshot unsteadily, and an icon that keeps turning
+        /// trembles.
+        fn turned(&self, degrees: f32, draw: impl FnOnce(&Self)) {
+            draw(&Self {
+                snapshot: self.snapshot,
+                color: self.color,
+                turn: self.turn + degrees.to_radians(),
+            });
+        }
+
+        /// Where `point` is once it is turned.
+        fn around(&self, (x, y): (f32, f32)) -> (f32, f32) {
+            let middle = GRID / 2.0;
+            let (x, y) = (x - middle, y - middle);
+            let (sin, cos) = self.turn.sin_cos();
+            (middle + x * cos - y * sin, middle + x * sin + y * cos)
         }
 
         /// The upper lid comes down on the lower one, and the lashes come out.
@@ -271,8 +286,8 @@ mod imp {
         fn chevron(&self, open: f32, mirrored: bool) {
             // To the end is to the left from right to left.
             let folded = if mirrored { 180.0 } else { 0.0 };
-            self.turned(folded + (90.0 - folded) * open, || {
-                self.line(&[(6.2, 3.8), (10.4, 8.0), (6.2, 12.2)]);
+            self.turned(folded + (90.0 - folded) * open, |pen| {
+                pen.line(&[(6.2, 3.8), (10.4, 8.0), (6.2, 12.2)]);
             });
         }
 
@@ -451,24 +466,24 @@ mod imp {
                 self.snapshot.translate(&at(GRID, 0.0));
                 self.snapshot.scale(-1.0, 1.0);
             }
-            self.turned(-360.0 * turns.fract(), || {
+            self.turned(-360.0 * turns.fract(), |pen| {
                 // Open at the upper left, where the head is.
-                self.arc(
+                pen.arc(
                     (8.0, 8.0),
                     5.4,
                     -PI * 0.75,
                     -PI * 0.75 + TAU * 0.8,
-                    &self.color,
+                    &pen.color,
                 );
-                self.line(&[(4.2, 0.9), (4.0, 4.4), (7.5, 4.7)]);
+                pen.line(&[(4.2, 0.9), (4.0, 4.4), (7.5, 4.7)]);
             });
             self.snapshot.restore();
         }
 
         fn plus(&self, closes: f32) {
-            self.turned(135.0 * closes, || {
-                self.line(&[(8.0, 3.0), (8.0, 13.0)]);
-                self.line(&[(3.0, 8.0), (13.0, 8.0)]);
+            self.turned(135.0 * closes, |pen| {
+                pen.line(&[(8.0, 3.0), (8.0, 13.0)]);
+                pen.line(&[(3.0, 8.0), (13.0, 8.0)]);
             });
         }
     }
