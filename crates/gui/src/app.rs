@@ -17,6 +17,7 @@ use std::rc::Rc;
 
 use gtk::prelude::*;
 use gtk::{gio, glib};
+use sway_things_core::hook_program::HookProgram;
 use sway_things_core::registry::{Link, Registry};
 
 use crate::args;
@@ -201,6 +202,7 @@ fn present(app: &gtk::Application, loading: &Rc<Loading>, link: Option<Link<'sta
                 glib::g_debug!("sway-things", "Package manager: looking it up stopped");
             }
             let window = Window::new(&app, &model);
+            follow_hook_program(&window);
             if let Some(link) = loading.link.take() {
                 window.open_link(&link);
             }
@@ -210,6 +212,25 @@ fn present(app: &gtk::Application, loading: &Rc<Loading>, link: Option<Link<'sta
             drop(hold);
         }
     ));
+}
+
+/// Looks up the `sway-things` that sway runs for its hooks whenever the user turns to `window`: it
+/// may have been installed or updated in a terminal meanwhile.
+fn follow_hook_program(window: &Window) {
+    window.connect_is_active_notify(|window| {
+        if !window.is_active() {
+            return;
+        }
+        glib::spawn_future_local(glib::clone!(
+            #[weak]
+            window,
+            async move {
+                if let Ok(program) = gio::spawn_blocking(HookProgram::in_path).await {
+                    window.set_hook_program(program);
+                }
+            }
+        ));
+    });
 }
 
 /// Runs the application until its last window closes.

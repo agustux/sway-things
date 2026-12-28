@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-28 13:46+0100\n"
+"POT-Creation-Date: 2026-12-28 13:38+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -19943,6 +19943,14 @@ msgstr ""
 
 #: crates/gui/src/window.rs
 msgid "Revert"
+msgstr ""
+
+#: crates/gui/src/window.rs
+#, rust-format
+msgid ""
+"Sway runs {program} in version {version}, but this app is version "
+"{app_version}. Settings that one of them doesn't know may not work or get "
+"lost. Install the same version of both."
 msgstr ""
 
 #: crates/gui/src/window.rs

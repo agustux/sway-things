@@ -3,6 +3,8 @@
 
 //! The welcome screen and the read-only banner, with their ring.
 
+use sway_things_core::hook_program::HookProgram;
+
 use super::*;
 /// The welcome screen and a page with the read-only banner, checked like the pages.
 pub(crate) fn check_read_only_screens(
@@ -169,10 +171,74 @@ pub(crate) fn check_not_last() -> Outcome {
     Ok(())
 }
 
+/// Another version of `sway-things` that runs the hooks is named in a banner, while a hook runs.
+/// Dismissed, it stays away until yet another version is there.
+pub(crate) fn check_hooks_version() -> Outcome {
+    let installed = |version: &str| {
+        Some(HookProgram {
+            path: "/usr/bin/sway-things".into(),
+            version: Some(version.to_owned()),
+        })
+    };
+    let own = env!("CARGO_PKG_VERSION");
+    let window_of = |stored: &str| -> Result<(Fixture, Window), String> {
+        let fixture = fixture(SWAYFX, stored, USERS, true)?;
+        let window = Window::with_model(&fixture.model);
+        window.present();
+        settle(&window)?;
+        window.set_hook_program(installed("0.1.0"));
+        settle(&window)?;
+        Ok((fixture, window))
+    };
+    let (_fixture, window) = window_of("version = 1\n")?;
+    ensure(
+        !window.hooks_banner().open(),
+        "the banner shows although no hook runs",
+    )?;
+    window.destroy();
+
+    // The guard that keeps a display on is a hook.
+    let (_fixture, window) = window_of("version = 1\n\n[output]\nscale = 2.0\n")?;
+    let banner = window.hooks_banner();
+    let text = banner.text();
+    ensure(
+        banner.open()
+            && text.contains("/usr/bin/sway-things in version 0.1.0")
+            && text.contains(&format!("this app is version {own}")),
+        &format!("the banner says {text:?}"),
+    )?;
+    window.set_hook_program(installed(own));
+    settle(&window)?;
+    ensure(!banner.open(), "the banner stayed after the update")?;
+    window.set_hook_program(installed("0.1.0"));
+    settle(&window)?;
+    let close = all::<gtk::Button>(banner.upcast_ref())
+        .into_iter()
+        .find(|button| button.tooltip_text().as_deref() == Some("Dismiss"))
+        .ok_or("  the banner has no button that closes it")?;
+    close.emit_clicked();
+    settle(&window)?;
+    window.set_hook_program(installed("0.1.0"));
+    settle(&window)?;
+    ensure(
+        !banner.open(),
+        "the banner came back after it was dismissed",
+    )?;
+    window.set_hook_program(installed("0.2.0"));
+    settle(&window)?;
+    ensure(banner.open(), "another version isn't named any more")?;
+    window.destroy();
+    Ok(())
+}
+
 /// The welcome screen: its ring, looking around and back, closing once the line is there,
 /// and a line that isn't last.
 pub(crate) fn check_welcomes(settings: &gtk::Settings) -> Vec<(String, Outcome)> {
     vec![
+        (
+            "welcome: another version that runs the hooks is named".to_owned(),
+            check_hooks_version(),
+        ),
         (
             "welcome: the ring turns after coming back".to_owned(),
             check_ring(settings),

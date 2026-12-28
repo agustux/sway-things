@@ -158,7 +158,13 @@ colors on a terminal and the app copies as plain text, so both print the same re
 ## No daemon: the CLI as a hook
 
 Sway Things keeps nothing running. Behavior that has to happen without the window goes to existing tools, and where glue
-is needed, generated config calls the CLI briefly:
+is needed, generated config calls the CLI briefly.
+
+sway and kanshi run it by name, so the first `sway-things` in `$PATH` answers, maybe an installed one of another version
+than the app. `HookProgram` finds it and asks for its `--version`. The app looks whenever its window becomes active, and
+a banner names both versions; `doctor` reports it as `hook_program`, also another build of the same version.
+
+The hooks:
 
 - **`hook displays`**: switches an output on if none is on ([Outputs](Outputs.md)); the generated `20-output.conf` runs
   it with `exec_always` while Sway Things stores anything for an output. While kanshi runs, it first has kanshi apply
