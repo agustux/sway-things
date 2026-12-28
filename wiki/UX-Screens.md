@@ -50,6 +50,8 @@ new mode, a rotation and switching an output off go through the safety net.
   number. The tiles, the tabs, _Identify_ and the Workspaces page show these numbers, and the workspaces go by them with
   _Order of the displays: By number_. They are remembered per combination of displays, like the arrangement, also where
   a kanshi profile of the user's own sets the displays up.
+- **Names:** tiles, tabs and the question after a risky change use the short name. The whole one, with the model and the
+  connector, is in their tooltips.
 - **While a risky change waits** (a new mode, a rotation, a display switched off), another value of the same setting for
   the same display takes its place (still with the safety net, even if it is the value from before), and Revert still
   goes back to what was before the first. _Automatic_ meanwhile puts back what was before and is stored for the next

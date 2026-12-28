@@ -50,6 +50,10 @@ pub(crate) fn displays(window: &Window) -> Result<(Arrangement, OutputPicker), S
 pub(crate) fn check_displays() -> Vec<(String, Outcome)> {
     vec![
         (
+            "displays: the question names a display as its tile does".to_owned(),
+            check_display_question(),
+        ),
+        (
             "workspaces: the rule's placement shows, a click makes it fixed".to_owned(),
             check_workspace_map(),
         ),
@@ -147,11 +151,23 @@ pub(crate) fn check_display_outputs() -> Outcome {
         picker.labels()
             == [
                 "All displays",
+                "1  Samsung",
+                "2  Samsung",
+                "3  Built-in (off)",
+            ],
+        &format!("  the picker offers {:?}", picker.labels()),
+    )?;
+    let whole: Vec<_> = (1..4)
+        .filter_map(|index| picker.tabs().option(index)?.tooltip_text())
+        .collect();
+    ensure(
+        whole
+            == [
                 "1  Samsung LF27T850 \u{b7} DP-4",
                 "2  Samsung LF27T850 \u{b7} DP-5",
                 "3  BOE 0x0BCA \u{b7} eDP-1 (off)",
             ],
-        &format!("  the picker offers {:?}", picker.labels()),
+        &format!("  the tooltips say {whole:?}"),
     )?;
     ensure(
         picker.selected().as_deref() == Some(LEFT),
@@ -420,6 +436,25 @@ pub(crate) fn check_display_last() -> Outcome {
         fixture.model.pending_change().is_none(),
         "a change waits to be kept",
     )?;
+    window.destroy();
+    Ok(())
+}
+
+/// The question after a risky change names the display as its tile does.
+fn check_display_question() -> Outcome {
+    let sway = with_outputs(&[DESK_OUTPUTS]);
+    let fixture = displays_fixture(&sway, "version = 1\n")?;
+    let window = open(&fixture, Page::Displays)?;
+    let (_, switch) = switch(&window, "output.enabled")?;
+    switch.set_active(false);
+    wait_for_model(&fixture.model)?;
+    let banner = window.safety_banner().unwrap_or_default();
+    ensure(
+        banner.starts_with("Keep the change to Display › Samsung › Use this display?"),
+        &format!("  the banner says {banner:?}"),
+    )?;
+    fixture.model.revert();
+    wait_for_model(&fixture.model)?;
     window.destroy();
     Ok(())
 }

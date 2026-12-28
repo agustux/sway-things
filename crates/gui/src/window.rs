@@ -474,6 +474,7 @@ impl Window {
         let text = safety_text(model, &pending);
         let safety = &imp.banners.safety;
         safety.set_text(&text);
+        safety.set_tooltip_text(safety_detail(model, &pending).as_deref());
         let countdown = pending.countdown();
         if imp.countdown.replace(Some(countdown)) != Some(countdown) {
             safety.count_down(Some(countdown.remaining()));
@@ -842,10 +843,28 @@ fn reload_text(count: usize) -> String {
     )
 }
 
+/// The name of the input device `identifier`, if it is one.
+fn device_name(model: &Model, identifier: &str) -> Option<String> {
+    let devices = model.devices()?;
+    Some(devices.get(identifier)?.name().to_owned())
+}
+
+/// The whole name of the display the change that waits is for: the tooltip of the question, which
+/// has only the short one.
+fn safety_detail(model: &Model, pending: &Pending) -> Option<String> {
+    let outputs = model.outputs()?;
+    let output = outputs.get(pending.device()?)?;
+    Some(if output.label() == output.name() {
+        output.label()
+    } else {
+        format!("{} ({})", output.label(), output.name())
+    })
+}
+
 /// "Keep the change to Section › Title? Reverting in N s", with the seconds rounded up. The
 /// section says which type of device a title like "Enabled" is about; a change for one device
-/// or output names it too ("Mouse › MX Master 3 › Enabled", "Display › Dell U2723QE (DP-4) ›
-/// Resolution and refresh rate").
+/// or output names it too ("Mouse › MX Master 3 › Enabled", "Display › Dell › Resolution and
+/// refresh rate"), an output by the short name of its tile.
 fn safety_text(model: &Model, pending: &Pending) -> String {
     let left = pending.countdown().remaining();
     let seconds = left.as_secs() + u64::from(left.subsec_nanos() > 0);
@@ -866,21 +885,11 @@ fn safety_text(model: &Model, pending: &Pending) -> String {
     }
     let device = pending.device().map(|identifier| {
         let output = || {
-            let outputs = model.outputs()?;
-            let output = outputs.get(identifier)?;
-            Some(if output.label() == output.name() {
-                output.label()
-            } else {
-                format!("{} ({})", output.label(), output.name())
-            })
+            Some(crate::widgets::displays_short_label(
+                model.outputs()?.get(identifier)?,
+            ))
         };
-        model
-            .devices()
-            .and_then(|devices| {
-                devices
-                    .get(identifier)
-                    .map(|device| device.name().to_owned())
-            })
+        device_name(model, identifier)
             .or_else(output)
             .unwrap_or_else(|| identifier.to_owned())
     });

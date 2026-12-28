@@ -12,12 +12,34 @@ use sway_things_core::sway_outputs::Output;
 use sway_things_ui::Segments;
 
 use super::ALL_DISPLAYS;
+use super::canvas::short_label;
 use crate::i18n::{msg, tr, trf};
 use crate::widgets::device_selector::device_tabs;
 
-/// The entry of an output in the picker: its number, make and model, and its name or that it
-/// is off (for the closed lid, `lid_off`) or not connected.
-pub(super) fn entry(number: usize, output: &Output, lid_off: bool) -> String {
+/// What the tab of an output says: its number and short name as on its tile, and that it is off
+/// or not connected.
+fn short_entry(number: usize, output: &Output) -> String {
+    let label = short_label(output);
+    if !output.is_connected() {
+        trf(
+            // TRANSLATORS: A display in the tabs of displays: its number and name.
+            msg!("{number}  {label} (not connected)"),
+            &[("number", &number), ("label", &label)],
+        )
+    } else if output.is_enabled() {
+        format!("{number}  {label}")
+    } else {
+        trf(
+            // TRANSLATORS: A display in the tabs of displays: its number and short name.
+            msg!("{number}  {label} (off)"),
+            &[("number", &number), ("label", &label)],
+        )
+    }
+}
+
+/// The tooltip of a tab: the number of the output, make and model, and its name or that it is off
+/// (for the closed lid, `lid_off`) or not connected.
+fn entry(number: usize, output: &Output, lid_off: bool) -> String {
     let label = output.label();
     if !output.is_connected() {
         trf(
@@ -27,7 +49,7 @@ pub(super) fn entry(number: usize, output: &Output, lid_off: bool) -> String {
         )
     } else if !output.is_enabled() && lid_off {
         trf(
-            // TRANSLATORS: A display in the tabs of displays: its number, name and connector;
+            // TRANSLATORS: A display in the tooltip of its tab: its number, name and connector;
             // the laptop's own panel, which Sway Things turned off as the lid is closed.
             msg!("{number}  {label} \u{b7} {name} (off while the lid is closed)"),
             &[
@@ -38,7 +60,7 @@ pub(super) fn entry(number: usize, output: &Output, lid_off: bool) -> String {
         )
     } else if !output.is_enabled() {
         trf(
-            // TRANSLATORS: A display in the tabs of displays: its number, name and connector.
+            // TRANSLATORS: A display in the tooltip of its tab: its number, name and connector.
             msg!("{number}  {label} \u{b7} {name} (off)"),
             &[
                 ("number", &number),
@@ -58,6 +80,8 @@ pub(super) fn entry(number: usize, output: &Output, lid_off: bool) -> String {
 pub struct OutputPicker {
     tabs: Segments,
     labels: Rc<RefCell<Vec<String>>>,
+    /// The whole names, as the tooltips say them.
+    details: Rc<RefCell<Vec<String>>>,
     /// The output of each tab after the first, which is every output.
     identifiers: Rc<RefCell<Vec<String>>>,
 }
@@ -74,6 +98,7 @@ impl OutputPicker {
         Self {
             tabs: device_tabs(tr(ALL_DISPLAYS)),
             labels: Rc::new(RefCell::new(vec![tr(ALL_DISPLAYS).to_owned()])),
+            details: Rc::default(),
             identifiers: Rc::default(),
         }
     }
@@ -123,41 +148,35 @@ impl OutputPicker {
     pub(super) fn update(&self, outputs: &[Output]) {
         let picked = self.selected();
         let lid_off = sway_things_core::outputs::lid::noted_in_session();
-        let entries: Vec<(String, String)> = outputs
+        let identifiers: Vec<String> = outputs
             .iter()
-            .enumerate()
-            .map(|(index, output)| {
+            .map(|output| output.identifier().to_owned())
+            .collect();
+        let numbered = || (1..).zip(outputs);
+        let shown: Vec<String> = std::iter::once(tr(ALL_DISPLAYS).to_owned())
+            .chain(numbered().map(|(number, output)| short_entry(number, output)))
+            .collect();
+        let details: Vec<String> = numbered()
+            .map(|(number, output)| {
                 let noted = lid_off.iter().any(|name| name == output.name());
-                (
-                    output.identifier().to_owned(),
-                    entry(index + 1, output, noted),
-                )
+                entry(number, output, noted)
             })
             .collect();
-        let same = {
-            let identifiers = self.identifiers.borrow();
-            identifiers.len() == entries.len()
-                && identifiers
-                    .iter()
-                    .zip(&entries)
-                    .all(|(known, (identifier, _))| known == identifier)
-        };
-        let shown: Vec<String> = std::iter::once(tr(ALL_DISPLAYS).to_owned())
-            .chain(entries.iter().map(|(_, label)| label.clone()))
-            .collect();
-        if same && shown == self.labels() {
+        if *self.identifiers.borrow() != identifiers || shown != self.labels() {
+            self.identifiers.replace(identifiers);
+            let names: Vec<&str> = shown.iter().map(String::as_str).collect();
+            self.tabs
+                .set_names(&names, self.index_of(picked.as_deref()));
+            self.labels.replace(shown);
+        } else if *self.details.borrow() == details {
             return;
         }
-        self.identifiers.replace(
-            entries
-                .into_iter()
-                .map(|(identifier, _)| identifier)
-                .collect(),
-        );
-        let names: Vec<&str> = shown.iter().map(String::as_str).collect();
-        self.tabs
-            .set_names(&names, self.index_of(picked.as_deref()));
-        self.labels.replace(shown);
+        for (index, detail) in (1..).zip(&details) {
+            if let Some(tab) = self.tabs.option(index) {
+                tab.set_tooltip_text(Some(detail));
+            }
+        }
+        self.details.replace(details);
     }
 
     /// Calls `callback` with the output the user picked, or `None` for every output.
@@ -178,6 +197,7 @@ impl OutputPicker {
         WeakPicker {
             tabs: self.tabs.downgrade(),
             labels: Rc::clone(&self.labels),
+            details: Rc::clone(&self.details),
             identifiers: Rc::clone(&self.identifiers),
         }
     }
@@ -188,6 +208,7 @@ impl OutputPicker {
 pub(super) struct WeakPicker {
     tabs: glib::WeakRef<Segments>,
     labels: Rc<RefCell<Vec<String>>>,
+    details: Rc<RefCell<Vec<String>>>,
     identifiers: Rc<RefCell<Vec<String>>>,
 }
 
@@ -196,6 +217,7 @@ impl WeakPicker {
         Some(OutputPicker {
             tabs: self.tabs.upgrade()?,
             labels: Rc::clone(&self.labels),
+            details: Rc::clone(&self.details),
             identifiers: Rc::clone(&self.identifiers),
         })
     }

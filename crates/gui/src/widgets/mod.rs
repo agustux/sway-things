@@ -75,6 +75,7 @@ pub use brightness::panel_for as brightness_panel;
 pub use clamp::{Clamp, MAXIMUM_WIDTH};
 pub use copy_block::{CopyBlock, Kind as CopyKind};
 pub use device_selector::DeviceSelector;
+pub(crate) use displays::short_label as displays_short_label;
 pub use displays::{Arrangement, Canvas, OutputPicker};
 pub use dragged::Dragged;
 pub use environment::VariableList;
