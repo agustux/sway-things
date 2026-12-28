@@ -36,6 +36,10 @@ const MAX_LINE: usize = 8 * 1024 * 1024;
 /// with the square of the input.
 const MAX_TEXT: usize = 64 * 1024 * 1024;
 
+/// What an argument counts of [`MAX_TEXT`] beside its text. Each is a string of its own, so
+/// millions of short ones take far more memory and time than their text.
+const ARGUMENT: usize = 32;
+
 /// A directive of the config: one command, as sway runs it while reading the files.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Directive {
@@ -327,17 +331,19 @@ impl Parser<'_> {
                 opens = lines.skip_lone_brace();
             }
             let mut expanded = Vec::new();
+            let mut repeated = 0;
             // Inside a block nested too deeply only the braces count, which need no prefix.
             if let Some(block) = blocks.last().filter(|_| skipped == 0) {
                 expanded.extend_from_slice(&block.prefix);
                 expanded.push(b' ');
+                repeated = block.words * ARGUMENT;
             }
             expanded.extend_from_slice(text);
             if opens {
                 expanded.extend_from_slice(b" {");
             }
 
-            if !self.spend(expanded.len(), path, number) {
+            if !self.spend(expanded.len() + repeated, path, number) {
                 break;
             }
             let raw_args = line::split_args(&expanded);
@@ -396,7 +402,11 @@ impl Parser<'_> {
             self.stop(path, number);
             return;
         };
-        if !self.spend(args.iter().map(Vec::len).sum(), path, number) {
+        if !self.spend(
+            args.iter().map(|arg| arg.len() + ARGUMENT).sum(),
+            path,
+            number,
+        ) {
             return;
         }
         let args: Vec<String> = args
