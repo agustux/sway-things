@@ -355,11 +355,8 @@ impl Message {
             gtk::Overflow::Hidden
         };
         let imp = self.imp();
-        if let Some(unfold) = imp.unfold.get() {
-            unfold.set_overflow(overflow);
-            if let Some(frame) = unfold.first_child() {
-                frame.set_overflow(overflow);
-            }
+        if let Some(frame) = imp.unfold.get().and_then(WidgetExt::first_child) {
+            frame.set_overflow(overflow);
         }
     }
 
