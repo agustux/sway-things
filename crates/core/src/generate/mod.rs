@@ -112,6 +112,15 @@ pub fn generate(registry: &Registry, state: &State, compositor: Compositor) -> V
     generate_for(registry, state, compositor, Displays::Sway)
 }
 
+/// Whether sway runs `sway-things` for a hook with the generated `files`, or kanshi does, where it
+/// sets up the `displays`.
+pub fn run_hooks(files: &[GeneratedFile], displays: Displays) -> bool {
+    displays.is_kanshi()
+        || files
+            .iter()
+            .any(|file| crate::command::runs_hook(&file.text()))
+}
+
 /// [`generate`] with `displays` set up by sway or by kanshi.
 pub fn generate_for(
     registry: &Registry,

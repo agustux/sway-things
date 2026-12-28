@@ -47,6 +47,7 @@ use crate::generate::{
     self, ConfigError, GeneratedFile, InvalidLine, Locations, Report, Source, Validate,
 };
 use crate::gsettings::{self, GSettingsError, GSettingsStore};
+use crate::hook_program::HookProgram;
 use crate::i18n::{Msg, Text};
 use crate::include::{IncludeStatus, Inclusion, WriteAccess};
 use crate::registry::ConfigFile;
@@ -207,15 +208,11 @@ impl<V: Validate> Checkup<'_, V> {
             generate::generate_for(self.state.registry(), self.state, compositor, self.displays)
         });
         // Only where something runs a hook: a line of the generated config, or kanshi's profiles.
-        let hooks = self.displays.is_kanshi()
-            || generated.as_ref().is_some_and(|files| {
-                files
-                    .iter()
-                    .any(|file| crate::command::runs_hook(&file.text()))
-            });
-        if let Some(path) = self.path.as_ref().filter(|_| hooks) {
+        let hooks = generate::run_hooks(generated.as_deref().unwrap_or_default(), self.displays);
+        if let Some(path) = self.path.clone().filter(|_| hooks) {
+            let found = blocking::unblock(move || HookProgram::find(Some(&path))).await;
             Self::hook_program(
-                Some(path.as_os_str()),
+                found.as_ref(),
                 std::env::current_exe().ok().as_deref(),
                 &mut findings,
             );

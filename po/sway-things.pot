@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-28 12:06+0100\n"
+"POT-Creation-Date: 2026-12-28 13:46+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2600,6 +2600,14 @@ msgstr ""
 msgid ""
 "Install Sway Things, or put the folder of sway-things into $PATH before sway "
 "starts."
+msgstr ""
+
+#: crates/core/src/doctor/kanshi.rs
+#, rust-format
+msgid ""
+"sway and kanshi run version {version} of sway-things ({found}) for the "
+"hooks, but this is version {this_version}. Settings that one of them doesn't "
+"know may not work or get lost."
 msgstr ""
 
 #: crates/core/src/doctor/kanshi.rs

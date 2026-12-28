@@ -322,6 +322,7 @@ pub const CORE_LAYERS: &[Layer] = &[
             "i18n",
             "atomic",
             "delegate",
+            "hook_program",
             "dbus",
             "systemd",
             "version",
