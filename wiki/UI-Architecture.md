@@ -144,7 +144,9 @@
   follows the model's `changed` signal, so the welcome screen and the banner go away as soon as the watcher finds the
   line. Once active, a banner tells how many of the user's lines come after the include, until dismissed. The messages
   above the page are in `widgets/banners.rs`, the notes with _Undo_ over its bottom in `widgets/note.rs`: each
-  `PageView` has one place for them (the library's `NotePlace`).
+  `PageView` has one place for them (the library's `NotePlace`). A page that scrolls passes beneath the banners
+  (`widgets/beneath.rs`), so its scrolled window doesn't clip: `Beneath` does, just above the last banner's round
+  corners.
 - Custom pages are GObject subclasses.
 - **Components:** every building block is a widget in `crates/gui/src/widgets/`, a GObject subclass written in Rust (no
   `.ui` files) with its own CSS node name (`st-page`, `st-page-header`, …). The shell is made of them: `Sidebar`

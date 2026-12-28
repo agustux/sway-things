@@ -5,7 +5,8 @@
 //!
 //! A widget's snapshot is a tree of render nodes. Every text node says where a text is; the color
 //! nodes painted before it, under its center, are its background (each stop of a gradient is a
-//! candidate, the worst counts), faded by group opacity on the way down. The text color is read
+//! candidate, the worst counts), faded by group opacity on the way down. A text that an opaque
+//! color is painted over isn't seen and doesn't count. The text color is read
 //! from the rendered pixels: within the text's bounds, the pixel that differs most from the
 //! background is the core of a glyph stroke, after every opacity and blend. Antialiasing can only
 //! lower that contrast, so the check errs on the strict side. Text node colors aren't used: GTK
@@ -218,9 +219,15 @@ fn walk(
     match node.node_type() {
         gsk::RenderNodeType::ColorNode => {
             if let Some(color) = node.downcast_ref::<gsk::ColorNode>() {
+                let bounds = bounds();
+                let paint = paint(color.color(), context);
+                // A text painted before is covered, such as one that scrolled beneath a banner.
+                if paint.1 >= 1.0 {
+                    samples.retain(|sample| !covers(&bounds, context, center(&sample.bounds)));
+                }
                 fills.push(Fill {
-                    bounds: bounds(),
-                    paint: Paint::Colors(vec![paint(color.color(), context)]),
+                    bounds,
+                    paint: Paint::Colors(vec![paint]),
                 });
             }
         }
@@ -269,6 +276,11 @@ fn walk(
             })
         }));
     }
+}
+
+/// Whether what fills `bounds` in `context` is painted over `point`.
+fn covers(bounds: &graphene::Rect, context: &Context, point: graphene::Point) -> bool {
+    bounds.contains_point(&point) && context.clip.is_none_or(|clip| clip.contains_point(&point))
 }
 
 /// The child of a node that wraps one, with the context it is drawn in.
