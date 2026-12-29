@@ -796,6 +796,9 @@ fn import_note(model: &Model, files: &Files) -> gtk::Widget {
                         model.set(key, None, value);
                     }
                     model.set(swaync_keys::OTHER, None, Value::Text(imported.other));
+                    if let Some((key, value)) = swaync::style_beside(&path) {
+                        model.set(key, None, value);
+                    }
                     button.set_label(tr(IMPORTED));
                 }
                 Err(error) => button.set_label(&error),
