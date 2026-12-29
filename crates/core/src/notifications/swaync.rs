@@ -21,6 +21,7 @@ use std::path::Path;
 
 use serde_json::{Map, Value as Json, json};
 
+use super::look::Side;
 use super::{HEADER, Stored, panel};
 use crate::command::{Hook, PanelAction, QuickSwitch};
 use crate::paths::file_url;
@@ -94,26 +95,39 @@ fn position(id: &str) -> (&'static str, &'static str) {
     (x, y)
 }
 
+/// What the panel's button that folds the others out says.
+pub const MORE_LABEL: &str = "More controls";
+
+/// What is written on the button `preset`. The daemon's files are in English.
+pub fn label(preset: &str) -> Option<&'static str> {
+    Some(match preset {
+        "settings" => "Settings",
+        "screenshot-region" => "Screenshot Area",
+        "screenshot-display" => "Screenshot",
+        _ => match QuickSwitch::from_name(preset)? {
+            QuickSwitch::Dnd => "Do Not Disturb",
+            QuickSwitch::Wifi => "Wi-Fi",
+            QuickSwitch::Bluetooth => "Bluetooth",
+            QuickSwitch::Sound => "Sound",
+            QuickSwitch::Microphone => "Microphone",
+            QuickSwitch::KeepAwake => "Keep Awake",
+        },
+    })
+}
+
 /// A button of the `buttons-grid` widget: our hook, so no shell code goes into the config.
 fn button(preset: &str) -> Option<Json> {
+    let label = label(preset)?;
     let once = match preset {
-        "settings" => Some(("Settings", "sway-things open notifications".to_owned())),
-        "screenshot-region" => Some(("Screenshot Area", PanelAction::ScreenshotRegion.line())),
-        "screenshot-display" => Some(("Screenshot", PanelAction::ScreenshotDisplay.line())),
+        "settings" => Some("sway-things open notifications".to_owned()),
+        "screenshot-region" => Some(PanelAction::ScreenshotRegion.line()),
+        "screenshot-display" => Some(PanelAction::ScreenshotDisplay.line()),
         _ => None,
     };
-    if let Some((label, command)) = once {
+    if let Some(command) = once {
         return Some(json!({ "label": label, "command": command }));
     }
     let switch = QuickSwitch::from_name(preset)?;
-    let label = match switch {
-        QuickSwitch::Dnd => "Do Not Disturb",
-        QuickSwitch::Wifi => "Wi-Fi",
-        QuickSwitch::Bluetooth => "Bluetooth",
-        QuickSwitch::Sound => "Sound",
-        QuickSwitch::Microphone => "Microphone",
-        QuickSwitch::KeepAwake => "Keep Awake",
-    };
     Some(json!({
         "label": label,
         "type": "toggle",
@@ -161,6 +175,25 @@ fn number(config: &Map<String, Json>, key: &str) -> i64 {
     config.get(key).and_then(Json::as_i64).unwrap_or(0).max(0)
 }
 
+/// The side of the display the panel of `config` is on.
+pub(super) fn side(config: &Map<String, Json>) -> Side {
+    let named = |own: &str, shared: &str| {
+        let of = |key: &str| {
+            let side = config.get(key).and_then(Json::as_str);
+            side.filter(|side| *side != "none")
+        };
+        of(own).or_else(|| of(shared)).unwrap_or_default()
+    };
+    let x = named("control-center-positionX", "positionX");
+    let y = named("control-center-positionY", "positionY");
+    match (x, y) {
+        ("left", _) => Side::Left,
+        ("center", "bottom") => Side::Bottom,
+        ("center", _) => Side::Top,
+        _ => Side::Right,
+    }
+}
+
 /// Where the panel goes as it slides out, as a CSS translation.
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct Slide(String);
@@ -169,25 +202,16 @@ impl Slide {
     /// Off the side of the display the panel of `config` is on; a panel in the middle goes a
     /// little up or down and fades, as swaync's own window ends there.
     fn of(config: &Map<String, Json>) -> Self {
-        let side = |own: &str, shared: &str| {
-            let named = |key: &str| {
-                let side = config.get(key).and_then(Json::as_str);
-                side.filter(|side| *side != "none").map(ToOwned::to_owned)
-            };
-            named(own).or_else(|| named(shared)).unwrap_or_default()
-        };
         // Its width with the margins, and some for the shadow.
         let far = number(config, "control-center-width")
             + number(config, "control-center-margin-left")
             + number(config, "control-center-margin-right")
             + 40;
-        let x = side("control-center-positionX", "positionX");
-        let y = side("control-center-positionY", "positionY");
-        Self(match (x.as_str(), y.as_str()) {
-            ("left", _) => format!("translateX(-{far}px)"),
-            ("center", "bottom") => "translateY(60px)".to_owned(),
-            ("center", _) => "translateY(-60px)".to_owned(),
-            _ => format!("translateX({far}px)"),
+        Self(match side(config) {
+            Side::Left => format!("translateX(-{far}px)"),
+            Side::Bottom => "translateY(60px)".to_owned(),
+            Side::Top => "translateY(-60px)".to_owned(),
+            Side::Right => format!("translateX({far}px)"),
         })
     }
 
@@ -207,7 +231,11 @@ impl Slide {
 }
 
 /// Our `config.json` for the values in `stored`, on top of `base`.
-fn config(stored: Stored<'_>, mut base: Map<String, Json>, gtk: Gtk) -> Map<String, Json> {
+pub(super) fn config(
+    stored: Stored<'_>,
+    mut base: Map<String, Json>,
+    gtk: Gtk,
+) -> Map<String, Json> {
     let mut config = Map::new();
     config.insert("$comment".to_owned(), Json::from(HEADER));
     base.remove("$comment");
@@ -302,7 +330,7 @@ fn add_more(config: &mut Map<String, Json>, more: &[String]) {
         widgets.insert(
             MORE.to_owned(),
             json!({ "menu#more": {
-                "label": "More controls",
+                "label": MORE_LABEL,
                 "position": "left",
                 "animation-type": "slide_down",
                 "animation-duration": panel::SLIDE_IN,
@@ -437,7 +465,7 @@ fn theme(stored: Stored<'_>, gtk: Gtk, config: &Map<String, Json>) -> String {
 }
 
 /// The symbolic icon of a button, by its preset. The icon theme draws it in the button's color.
-fn icon(preset: &str) -> Option<&'static str> {
+pub fn icon(preset: &str) -> Option<&'static str> {
     Some(match preset {
         "dnd" => "notifications-disabled-symbolic",
         "wifi" => "network-wireless-symbolic",

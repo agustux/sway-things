@@ -6,6 +6,7 @@ use std::path::Path;
 use serde_json::Value as Json;
 
 use super::files::{Files, Inclusion};
+use super::look::{Look, Side};
 use super::{Daemon, HEADER, Stored, mako, panel, starts, swaync};
 use crate::command::Color;
 use crate::paths::Paths;
@@ -474,6 +475,71 @@ fn more_buttons_fold_out_below_the_grid() {
     );
     let texts = swaync::texts(&Stored::new(&set), base(), swaync::Gtk::Four);
     assert!(!texts.config.contains("menubar#more"));
+}
+
+#[test]
+fn the_picture_of_the_panel_follows_the_settings() {
+    let dir = tempfile::tempdir().unwrap();
+    let list = |names: &[&str]| Value::List(names.iter().map(ToString::to_string).collect());
+    let own = Look::of(&Stored::new(&state(dir.path(), &[])));
+    assert_eq!(
+        (own.side, own.slides, own.corners),
+        (Side::Right, false, 12)
+    );
+    assert_eq!(own.width, 500);
+    assert_eq!(own.widgets, ["inhibitors", "title", "dnd", "notifications"]);
+
+    let set = state(
+        dir.path(),
+        &[
+            (keys::POSITION, choice("bottom-center")),
+            (keys::COLORS, choice("custom")),
+            (keys::BORDER, Value::Color(Color::rgb(1, 2, 3))),
+            (swaync_keys::SLIDE, Value::Bool(true)),
+            (swaync_keys::STYLE, choice("frosted")),
+            (
+                swaync_keys::WIDGETS,
+                list(&["buttons-grid", "title#mine", "label#other"]),
+            ),
+            (swaync_keys::PANEL_WIDTH, Value::Integer(400)),
+            (swaync_keys::MORE_BUTTONS, list(&["keep-awake"])),
+        ],
+    );
+    let look = Look::of(&Stored::new(&set));
+    assert_eq!(
+        (look.side, look.slides, look.corners),
+        (Side::Bottom, true, 10)
+    );
+    assert_eq!(look.width, 400);
+    assert_eq!(look.widgets, ["buttons-grid", "title"]);
+    assert_eq!(look.first, ["dnd", "wifi", "bluetooth"]);
+    assert_eq!(look.more, ["keep-awake"]);
+    assert_eq!(look.highlight, Color::rgb(1, 2, 3));
+}
+
+#[test]
+fn a_binding_that_opens_the_panel_past_our_hook_is_found() {
+    let text = "bindsym $mod+n exec swaync-client -t -sw\n\
+                bindsym $mod+m exec \"swaync-client --toggle-panel\"\n\
+                mode \"x\" {\n  bindcode 57 exec swaync-client -t\n}\n\
+                bindsym $mod+d exec swaync-client -d -sw\n\
+                bindsym $mod+p exec sway-things hook panel\n\
+                exec swaync-client -t\n";
+    let files = crate::sway_config::MemoryFiles::new().file("/c/config", text);
+    let config = crate::sway_config::parse(Path::new("/c/config"), &files);
+    let found = starts::panel_lines(&config, Path::new("/c/sway-things"));
+    let found: Vec<(usize, &str)> = found
+        .iter()
+        .map(|line| (line.line, line.instead.as_str()))
+        .collect();
+    assert_eq!(
+        found,
+        [
+            (1, "bindsym $mod+n exec sway-things hook panel"),
+            (2, "bindsym $mod+m exec \"sway-things hook panel\""),
+            (4, "bindcode 57 exec sway-things hook panel"),
+        ]
+    );
 }
 
 #[test]

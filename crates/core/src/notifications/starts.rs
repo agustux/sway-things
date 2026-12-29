@@ -9,6 +9,7 @@
 use std::path::{Path, PathBuf};
 
 use super::Daemon;
+use crate::command::PANEL_LINE;
 use crate::sway_config::SwayConfig;
 
 /// An `exec` or `exec_always` line that starts a notification daemon.
@@ -134,6 +135,54 @@ pub fn start_lines(config: &SwayConfig, ours: &Path, chosen: Option<Daemon>) -> 
         .collect();
     lines.extend(hook);
     lines
+}
+
+/// A binding of the user's that opens swaync's panel past our hook, so it doesn't slide.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PanelLine {
+    /// The file it is in.
+    pub file: PathBuf,
+    /// Its line, counted from 1.
+    pub line: usize,
+    /// The line to write instead, which slides the panel.
+    pub instead: String,
+}
+
+/// The commands that open or close swaync's panel by themselves, the longer ones first.
+const PANEL_COMMANDS: [&str; 4] = [
+    "swaync-client --toggle-panel --skip-wait",
+    "swaync-client --toggle-panel",
+    "swaync-client -t -sw",
+    "swaync-client -t",
+];
+
+/// The bindings of `config` that open swaync's panel with `swaync-client`, but for those in `ours`,
+/// the directory of the generated files.
+pub fn panel_lines(config: &SwayConfig, ours: &Path) -> Vec<PanelLine> {
+    let bindings = config.directives.iter().filter(|directive| {
+        ["bindsym", "bindcode"]
+            .iter()
+            .any(|name| directive.name.eq_ignore_ascii_case(name))
+            && !directive.file.starts_with(ours)
+    });
+    bindings
+        .filter_map(|directive| {
+            let command = PANEL_COMMANDS.iter().find(|command| {
+                // A whole command: `-t` isn't the start of another option.
+                directive
+                    .text
+                    .split_once(**command)
+                    .is_some_and(|(_, rest)| {
+                        !rest.starts_with(|next: char| next.is_ascii_alphanumeric() || next == '-')
+                    })
+            })?;
+            Some(PanelLine {
+                file: directive.file.to_path_buf(),
+                line: directive.line,
+                instead: directive.text.replacen(command, PANEL_LINE, 1),
+            })
+        })
+        .collect()
 }
 
 /// How the daemon that runs was started, as far as can be told.
