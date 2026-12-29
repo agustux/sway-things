@@ -141,7 +141,7 @@ pub fn style_text(state: &State) -> String {
     let mut text = format!("/* {HEADER}\n   {HEADER_HINT} */\n\n");
     text.push_str("@import url(\"theme.css\");\n");
     if let Some(path) = style::extra_css_active(state)
-        && let Some(url) = style::file_url(&path)
+        && let Some(url) = crate::paths::file_url(&path)
     {
         pushln!(text, "@import url(\"{url}\");");
     }

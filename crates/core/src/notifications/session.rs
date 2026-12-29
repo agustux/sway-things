@@ -145,7 +145,6 @@ impl Session {
             }
         }
         if swaync_wanted && (Daemon::Swaync.installed() || files.swaync_config.exists()) {
-            let config = swaync::config(&stored, swaync::default_config());
             let gtk = match &server {
                 Some(server) if server.daemon == Daemon::Swaync => {
                     swaync::Gtk::of_version(&server.version)
@@ -153,8 +152,9 @@ impl Session {
                 // Asks `swaync --version` the first time: off the executor.
                 _ => blocking::unblock(swaync::Gtk::installed).await,
             };
-            let (writer, style) = (files.clone(), swaync::style(&stored, gtk));
-            match blocking::unblock(move || writer.write_swaync(&config, &style)).await {
+            let texts = swaync::texts(&stored, swaync::default_config(), gtk);
+            let writer = files.clone();
+            match blocking::unblock(move || writer.write_swaync(&texts)).await {
                 Ok(changed) => written |= changed,
                 Err(error) => problem = Some(error.text()),
             }

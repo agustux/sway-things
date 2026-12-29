@@ -145,7 +145,11 @@ A control changes its shape instead of being swapped for another one. All of the
   the drop. Where it came from closes. What is dragged is a `Dragged`, not a text, which every text field would take.
   Rows of a `ListBox` get the same look with the class `st-movable`.
 - **Some of several, in an order** (`Checklist`): what is picked stands first and can be moved, the others wait below in
-  the order they are offered. A click on a check box lets the row glide to the end of what is picked, or back.
+  the order they are offered. A click on a check box lets the row glide to the end of what is picked, or back. With
+  `Checklist::divided`, a line with a name splits what is picked into two parts, and the rows move across it.
+- **A small desktop** (`SmallDesktop`): a bar with a bell, two tiled windows and the notification panel over them, in
+  the colors, corners, width and place it is given, with its widgets in their order. It slides or is there at once, its
+  further buttons fold out, and a click beside it or `Esc` closes it. It never touches the real panel.
 - **What is on which display** (`Places`): a screen for each display with small things on it, such as the numbers of
   workspaces. A click sends one to the next display, and it can be dragged to another one, which lights up. It glides
   there, and the others make room. All things are as big as the biggest one, and the screens go below each other where

@@ -38,6 +38,7 @@ mod missing;
 mod network;
 mod night_light;
 mod note;
+mod notification_panel;
 mod notifications;
 mod page_view;
 mod pages;

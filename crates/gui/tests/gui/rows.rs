@@ -196,6 +196,8 @@ pub(crate) fn check_rows() -> Outcome {
                     sway_things_core::registry::bar::MODULES_LEFT,
                     sway_things_core::registry::bar::MODULES_CENTER,
                     sway_things_core::registry::bar::MODULES_RIGHT,
+                    // Those that fold out are in the list of the panel's other buttons.
+                    sway_things_core::registry::notifications::swaync::MORE_BUTTONS,
                 ]
                 .contains(key)
             })

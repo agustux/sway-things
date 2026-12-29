@@ -107,6 +107,8 @@ pub const FRONT_END_VALUES: &[&str] = &[
     "core::command::hook::PowerSource",
     // What the lid did, which the command line maps its argument to.
     "core::command::hook::LidAction",
+    // What the hook of swaync's panel does, which the command line maps its argument to.
+    "core::command::hook::PanelAction",
     "core::ipc::compositor::Compositor",
     // An error a page or the command line shows as text.
     "core::ipc::IpcError",

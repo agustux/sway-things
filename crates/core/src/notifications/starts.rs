@@ -9,6 +9,7 @@
 use std::path::{Path, PathBuf};
 
 use super::Daemon;
+use crate::command::PANEL_LINE;
 use crate::sway_config::SwayConfig;
 
 /// An `exec` or `exec_always` line that starts a notification daemon.
@@ -52,22 +53,40 @@ pub fn daemon_in(command: &str) -> Option<Daemon> {
 /// The config a daemon's process `pid` was given with `-c`/`--config` (`--config=…`), from
 /// `/proc/<pid>/cmdline`.
 pub fn config_arg(pid: u32) -> Option<PathBuf> {
+    config_in(&args_of(pid)?)
+}
+
+/// The stylesheet swaync's process `pid` was given with `-s`/`--style`.
+pub fn style_arg(pid: u32) -> Option<PathBuf> {
+    path_in(&args_of(pid)?, "-s", "--style")
+}
+
+/// The arguments of the process `pid`, the program first.
+fn args_of(pid: u32) -> Option<Vec<String>> {
     let cmdline = std::fs::read(format!("/proc/{pid}/cmdline")).ok()?;
-    let args: Vec<String> = cmdline
-        .split(|byte| *byte == 0)
-        .map(|arg| String::from_utf8_lossy(arg).into_owned())
-        .collect();
-    config_in(&args)
+    let args = cmdline.split(|byte| *byte == 0);
+    Some(
+        args.map(|arg| String::from_utf8_lossy(arg).into_owned())
+            .collect(),
+    )
 }
 
 /// The config named by `-c`/`--config` among `args` (the program first).
 pub fn config_in(args: &[String]) -> Option<PathBuf> {
+    path_in(args, "-c", "--config")
+}
+
+/// The path that the option `short` or `long` names among `args`, the program first.
+fn path_in(args: &[String], short: &str, long: &str) -> Option<PathBuf> {
     let mut args = args.iter().skip(1);
     while let Some(arg) = args.next() {
-        if let Some(path) = arg.strip_prefix("--config=") {
+        if let Some(path) = arg
+            .strip_prefix(long)
+            .and_then(|rest| rest.strip_prefix('='))
+        {
             return Some(PathBuf::from(path));
         }
-        if arg == "-c" || arg == "--config" {
+        if arg == short || arg == long {
             return args.next().map(PathBuf::from);
         }
     }
@@ -116,6 +135,54 @@ pub fn start_lines(config: &SwayConfig, ours: &Path, chosen: Option<Daemon>) -> 
         .collect();
     lines.extend(hook);
     lines
+}
+
+/// A binding of the user's that opens swaync's panel past our hook, so it doesn't slide.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PanelLine {
+    /// The file it is in.
+    pub file: PathBuf,
+    /// Its line, counted from 1.
+    pub line: usize,
+    /// The line to write instead, which slides the panel.
+    pub instead: String,
+}
+
+/// The commands that open or close swaync's panel by themselves, the longer ones first.
+const PANEL_COMMANDS: [&str; 4] = [
+    "swaync-client --toggle-panel --skip-wait",
+    "swaync-client --toggle-panel",
+    "swaync-client -t -sw",
+    "swaync-client -t",
+];
+
+/// The bindings of `config` that open swaync's panel with `swaync-client`, but for those in `ours`,
+/// the directory of the generated files.
+pub fn panel_lines(config: &SwayConfig, ours: &Path) -> Vec<PanelLine> {
+    let bindings = config.directives.iter().filter(|directive| {
+        ["bindsym", "bindcode"]
+            .iter()
+            .any(|name| directive.name.eq_ignore_ascii_case(name))
+            && !directive.file.starts_with(ours)
+    });
+    bindings
+        .filter_map(|directive| {
+            let command = PANEL_COMMANDS.iter().find(|command| {
+                // A whole command: `-t` isn't the start of another option.
+                directive
+                    .text
+                    .split_once(**command)
+                    .is_some_and(|(_, rest)| {
+                        !rest.starts_with(|next: char| next.is_ascii_alphanumeric() || next == '-')
+                    })
+            })?;
+            Some(PanelLine {
+                file: directive.file.to_path_buf(),
+                line: directive.line,
+                instead: directive.text.replacen(command, PANEL_LINE, 1),
+            })
+        })
+        .collect()
 }
 
 /// How the daemon that runs was started, as far as can be told.

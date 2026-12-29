@@ -47,6 +47,7 @@
 //! - [`linked`](linked()): a text with links in it.
 //! - [`Ink`]: how much ink is left, in its color.
 //! - [`Checklist`]: some of several, in an order of one's own.
+//! - [`SmallDesktop`]: a small desktop on which the notification panel slides in and out.
 //! - [`Busy`]: the ring of such a wait alone, beside a text.
 //! - [`tokens`] and [`style`]: the colors and sizes of the look, and its stylesheet.
 
@@ -109,6 +110,7 @@ pub mod shortcut;
 pub mod sidebar;
 pub mod sign;
 mod slider;
+pub mod small_desktop;
 mod still;
 pub mod style;
 pub mod swap;
@@ -168,6 +170,7 @@ pub use shelf::Shelf;
 pub use shortcut::Shortcut;
 pub use sidebar::Sidebar;
 pub use slider::Slider;
+pub use small_desktop::SmallDesktop;
 pub use swap::Swap;
 pub use swatch::Swatch;
 pub use switch::Switch;

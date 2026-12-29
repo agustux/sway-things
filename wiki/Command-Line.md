@@ -263,22 +263,22 @@ both go through the same `hook_clipboard`. `hook gsettings` and `hook wallpaper`
 commands, with the settings loaded. The keys of Screenshots & Clipboard run `screenshot`, `record` and `clipboard pick`,
 which end when done; a recorder runs detached until the same key stops it. Lid hooks may follow in `80-hooks.conf`.
 `hook notification-daemon` runs from `80-hooks.conf` too and starts the notification daemon chosen on the Notifications
-page unless one runs; `hook notification-click` and `hook quick` are run by the notification daemon
-([Notifications](Backends-Session-Tools.md#notifications)). The three are `notify::run_notification_hook` in the CLI,
-for the user and in the tests alike; only `notification-click` gets a sway, and for the user only the one of the session
-the daemon shows on. `hook timezone` runs once when sway starts (`exec`, not at a reload) while the automatic time zone
-of Region & Time is on: it reads the switch from the settings files, asks geoclue for the location and sets the zone of
-the nearest city through timedated if the system has another (polkit may ask for the password). It needs no sway; it
-says on stderr which zone it set, or why it set none and the command that would. `hook waybar` runs from `75-bar.conf`
-while waybar is the bar: it writes waybar's files of Sway Things and starts waybar with them unless one runs already or
-the user's config or a systemd unit starts it, and ends one it started once the user's own waybar is back or the backend
-is no longer waybar, so two bars never show (see [Bar](Backends-Bar.md#bar)); while the bar shows only while a key is
-held, it has a running one read its files again, so it finds the bar config sway made at the reload. Like
-`hook gsettings` it runs in a session with the settings loaded (`hook.rs`, `hook_waybar`). `sway-things -b <id>` (hidden
-from the help) is what sway runs as a bar of the user's that Sway Things took over
-(`bar <id> swaybar_command sway-things` in `75-bar.conf`): it becomes `waybar -c … -s …` with the files of Sway Things
-(`bar::takeover::become_bar`, which `run_bar` calls), or `swaybar -b <id>` if waybar can't be run, so the user keeps a
-bar.
+page unless one runs; `hook notification-click`, `hook quick` and `hook panel` are run by the notification daemon
+([Notifications](Backends-Session-Tools.md#notifications)), `hook panel` also by its shortcut and the bar's bell. The
+four are `notify::run_notification_hook` in the CLI, for the user and in the tests alike; only `notification-click` gets
+a sway, and for the user only the one of the session the daemon shows on. `hook timezone` runs once when sway starts
+(`exec`, not at a reload) while the automatic time zone of Region & Time is on: it reads the switch from the settings
+files, asks geoclue for the location and sets the zone of the nearest city through timedated if the system has another
+(polkit may ask for the password). It needs no sway; it says on stderr which zone it set, or why it set none and the
+command that would. `hook waybar` runs from `75-bar.conf` while waybar is the bar: it writes waybar's files of Sway
+Things and starts waybar with them unless one runs already or the user's config or a systemd unit starts it, and ends
+one it started once the user's own waybar is back or the backend is no longer waybar, so two bars never show (see
+[Bar](Backends-Bar.md#bar)); while the bar shows only while a key is held, it has a running one read its files again, so
+it finds the bar config sway made at the reload. Like `hook gsettings` it runs in a session with the settings loaded
+(`hook.rs`, `hook_waybar`). `sway-things -b <id>` (hidden from the help) is what sway runs as a bar of the user's that
+Sway Things took over (`bar <id> swaybar_command sway-things` in `75-bar.conf`): it becomes `waybar -c … -s …` with the
+files of Sway Things (`bar::takeover::become_bar`, which `run_bar` calls), or `swaybar -b <id>` if waybar can't be run,
+so the user keeps a bar.
 
 The names of the hooks, and the switches of `hook quick`, are spelled out once, in `core::command::{Hook, QuickSwitch}`:
 the core builds every line that runs a hook from them (`command::hook` and `hook_at_start` for sway's `exec` lines,

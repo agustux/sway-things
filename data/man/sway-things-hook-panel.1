@@ -1,0 +1,45 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH sway-things-hook-panel 1 "" "Sway Things 0.14.0" "Sway Things Manual"
+.SH NAME
+sway\-things\-hook\-panel \- Open or close swaync\*(Aqs panel, sliding in and out if the Notifications page says so: run by the panel\*(Aqs shortcut and the bell of the bar. After opening a panel that slides, it waits until the panel is closed: with the same command, Escape, a click beside it or a change of the focus
+.SH SYNOPSIS
+\fBsway\-things hook panel\fR [\fB\-\-color\fR] [\fB\-h\fR|\fB\-\-help\fR] [\fIACTION\fR] 
+.SH DESCRIPTION
+Open or close swaync\*(Aqs panel, sliding in and out if the Notifications page says so: run by the panel\*(Aqs shortcut and the bell of the bar. After opening a panel that slides, it waits until the panel is closed: with the same command, Escape, a click beside it or a change of the focus
+.SH OPTIONS
+.TP
+\fB\-\-color\fR \fI<WHEN>\fR [default: auto]
+Controls when to use color
+.br
+
+.br
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+auto
+.IP \(bu 2
+always
+.IP \(bu 2
+never
+.RE
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help (see a summary with \*(Aq\-h\*(Aq)
+.TP
+[\fIACTION\fR]
+What to do; without, open it or close it, the other way than it is
+.br
+
+.br
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+open: Open it and wait until it is closed
+.IP \(bu 2
+close: Close it
+.IP \(bu 2
+screenshot\-region: Close it and take a screenshot of a region
+.IP \(bu 2
+screenshot\-display: Close it and take a screenshot of the display with the focus
+.RE

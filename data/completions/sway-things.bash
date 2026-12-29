@@ -235,6 +235,9 @@ _sway__things() {
             sway__things__subcmd__help__subcmd__hook,notification-daemon)
                 cmd="sway__things__subcmd__help__subcmd__hook__subcmd__notification__subcmd__daemon"
                 ;;
+            sway__things__subcmd__help__subcmd__hook,panel)
+                cmd="sway__things__subcmd__help__subcmd__hook__subcmd__panel"
+                ;;
             sway__things__subcmd__help__subcmd__hook,quick)
                 cmd="sway__things__subcmd__help__subcmd__hook__subcmd__quick"
                 ;;
@@ -337,6 +340,9 @@ _sway__things() {
             sway__things__subcmd__hook,notification-daemon)
                 cmd="sway__things__subcmd__hook__subcmd__notification__subcmd__daemon"
                 ;;
+            sway__things__subcmd__hook,panel)
+                cmd="sway__things__subcmd__hook__subcmd__panel"
+                ;;
             sway__things__subcmd__hook,quick)
                 cmd="sway__things__subcmd__hook__subcmd__quick"
                 ;;
@@ -390,6 +396,9 @@ _sway__things() {
                 ;;
             sway__things__subcmd__hook__subcmd__help,notification-daemon)
                 cmd="sway__things__subcmd__hook__subcmd__help__subcmd__notification__subcmd__daemon"
+                ;;
+            sway__things__subcmd__hook__subcmd__help,panel)
+                cmd="sway__things__subcmd__hook__subcmd__help__subcmd__panel"
                 ;;
             sway__things__subcmd__hook__subcmd__help,quick)
                 cmd="sway__things__subcmd__hook__subcmd__help__subcmd__quick"
@@ -1127,7 +1136,7 @@ _sway__things() {
             return 0
             ;;
         sway__subcmd__things__subcmd__help__subcmd__hook)
-            opts="gsettings displays workspaces mirror new-display lid wallpaper clipboard night-light idle launch autostart notification-click notification-daemon timezone quick waybar"
+            opts="gsettings displays workspaces mirror new-display lid wallpaper clipboard night-light idle launch autostart notification-click notification-daemon panel timezone quick waybar"
             if [[ ${cur} == -* || ${COMP_CWORD} -eq 3 ]] ; then
                 COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
                 return 0
@@ -1351,6 +1360,20 @@ _sway__things() {
             return 0
             ;;
         sway__subcmd__things__subcmd__help__subcmd__hook__subcmd__notification__subcmd__daemon)
+            opts=""
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 4 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        sway__subcmd__things__subcmd__help__subcmd__hook__subcmd__panel)
             opts=""
             if [[ ${cur} == -* || ${COMP_CWORD} -eq 4 ]] ; then
                 COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
@@ -1779,7 +1802,7 @@ _sway__things() {
             return 0
             ;;
         sway__subcmd__things__subcmd__hook)
-            opts="-h --color --help gsettings displays workspaces mirror new-display lid wallpaper clipboard night-light idle launch autostart notification-click notification-daemon timezone quick waybar help"
+            opts="-h --color --help gsettings displays workspaces mirror new-display lid wallpaper clipboard night-light idle launch autostart notification-click notification-daemon panel timezone quick waybar help"
             if [[ ${cur} == -* || ${COMP_CWORD} -eq 2 ]] ; then
                 COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
                 return 0
@@ -1869,7 +1892,7 @@ _sway__things() {
             return 0
             ;;
         sway__subcmd__things__subcmd__hook__subcmd__help)
-            opts="gsettings displays workspaces mirror new-display lid wallpaper clipboard night-light idle launch autostart notification-click notification-daemon timezone quick waybar help"
+            opts="gsettings displays workspaces mirror new-display lid wallpaper clipboard night-light idle launch autostart notification-click notification-daemon panel timezone quick waybar help"
             if [[ ${cur} == -* || ${COMP_CWORD} -eq 3 ]] ; then
                 COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
                 return 0
@@ -2107,6 +2130,20 @@ _sway__things() {
             return 0
             ;;
         sway__subcmd__things__subcmd__hook__subcmd__help__subcmd__notification__subcmd__daemon)
+            opts=""
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 4 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        sway__subcmd__things__subcmd__hook__subcmd__help__subcmd__panel)
             opts=""
             if [[ ${cur} == -* || ${COMP_CWORD} -eq 4 ]] ; then
                 COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
@@ -2498,8 +2535,26 @@ _sway__things() {
             COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
             return 0
             ;;
+        sway__subcmd__things__subcmd__hook__subcmd__panel)
+            opts="-h --color --help open close screenshot-region screenshot-display"
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 3 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                --color)
+                    COMPREPLY=($(compgen -W "auto always never" -- "${cur}"))
+                    return 0
+                    ;;
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
         sway__subcmd__things__subcmd__hook__subcmd__quick)
-            opts="-h --color --help dnd wifi bluetooth sound microphone on off toggle state"
+            opts="-h --color --help dnd wifi bluetooth sound microphone keep-awake on off toggle state"
             if [[ ${cur} == -* || ${COMP_CWORD} -eq 3 ]] ; then
                 COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
                 return 0

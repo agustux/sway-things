@@ -21,6 +21,7 @@
 //! one runs or the config starts one, Sway Things starts none.
 
 mod act;
+pub mod awake;
 pub mod handover;
 #[cfg(any(test, feature = "test-support"))]
 pub mod stand_in;
@@ -151,6 +152,19 @@ impl Settings {
             suspend_battery: minutes(SUSPEND_BATTERY, SUSPEND_BATTERY_AFTER, SUSPEND_MINUTES),
             suspend_ac: minutes(SUSPEND_AC, SUSPEND_AC_AFTER, SUSPEND_MINUTES),
             lock_before_sleep: on(LOCK_BEFORE_SLEEP),
+        }
+    }
+
+    /// These settings while the computer is kept awake ([`awake`]): nothing happens after a while
+    /// without input, and the lock before sleep stays.
+    #[must_use]
+    pub fn awake(self) -> Self {
+        Self {
+            lock: None,
+            screens_off: None,
+            suspend_battery: None,
+            suspend_ac: None,
+            ..self
         }
     }
 }
@@ -414,7 +428,12 @@ pub fn sync_with(settings: impl FnOnce() -> Settings, external: bool) -> Result<
         SessionLockError::NoRuntimeDir => SyncError::NoSession,
         SessionLockError::Busy => SyncError::Busy,
     })?;
-    let settings = settings();
+    let kept_awake = awake::is_on();
+    let settings = if kept_awake {
+        settings().awake()
+    } else {
+        settings()
+    };
     let ours = process::marked(SWAYIDLE, MARKER);
     let mut synced = Synced {
         foreign: foreign(),
@@ -427,7 +446,7 @@ pub fn sync_with(settings: impl FnOnce() -> Settings, external: bool) -> Result<
         None
     } else {
         let plan = plan(&settings, has_swaylock());
-        if plan.is_none() {
+        if plan.is_none() && !kept_awake {
             synced.problem = Some(Problem::NothingToDo);
         }
         plan

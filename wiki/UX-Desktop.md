@@ -260,6 +260,17 @@ settings go into files of Sway Things in the daemon's own format (see
   section. Each shows the keys of the binding that does it, hand-written ones included, and opens the shortcut dialog
   with that binding (_Change…_, or _Show…_ for one that can't be changed here) or a new one with its action chosen (_Set
   Shortcut…_).
-- **Widgets and buttons** of swaync's panel are a list below their row: a check button per widget or button (title, Do
-  Not Disturb, notifications, media player, volume, brightness, buttons, inhibitors; Do Not Disturb, Wi-Fi, Bluetooth,
-  sound, microphone, Sway Things), with buttons to move it up and down; the focus stays where it was after a change.
+- **swaync's panel** is drawn on a small desktop above its settings, with the position, colors, corners, width, widgets
+  and buttons that are set. The song, the sliders and the notifications on it are samples. _Open Panel_ and _Close
+  Panel_, its bell and a click beside it show how it comes and goes. _Slides in and out_ (off by default) lets it slide
+  from the side it is on; without it, it is there at once, as swaync does it. While it slides, a click beside it and
+  `Esc` still close it. A binding of the user's that opens the panel with `swaync-client` skips the slide, so a note
+  shows the line to write instead.
+- **Widgets** of the panel are a list below their row: a check button per widget (title, Do Not Disturb, notifications,
+  media player, volume, brightness, buttons, inhibitors), each with a handle to move it.
+- **Buttons** are one list in two parts: Do Not Disturb, Wi-Fi, Bluetooth, sound, microphone, keep awake, a screenshot
+  of an area or the display, and Sway Things. Those above the line _More controls_ always show, those below it fold out
+  in the panel. One that is ticked goes to the end, and the handles move it across the line. A hint says when the widget
+  with the buttons isn't picked. Resetting the row resets both parts.
+- **Your own stylesheet** is a CSS file read after the look, so its rules win. Importing a swaync config takes the
+  `style.css` beside it.

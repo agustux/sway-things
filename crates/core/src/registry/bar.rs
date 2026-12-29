@@ -195,7 +195,7 @@ fn check_font(font: &str) -> Result<(), ValueError> {
 }
 
 /// An absolute path to a stylesheet, or nothing.
-fn check_path(path: &str) -> Result<(), ValueError> {
+pub(super) fn check_path(path: &str) -> Result<(), ValueError> {
     if path.is_empty() {
         return Ok(());
     }

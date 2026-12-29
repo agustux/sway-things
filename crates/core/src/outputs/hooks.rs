@@ -151,6 +151,7 @@ pub(crate) async fn run_on(
         | Hook::Autostart
         | Hook::NotificationClick
         | Hook::NotificationDaemon
+        | Hook::Panel
         | Hook::Quick
         | Hook::Waybar => Ran::Done,
     })

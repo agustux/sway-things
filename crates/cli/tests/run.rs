@@ -21,7 +21,7 @@ use sway_things_cli::{
     doctor, doctor_with, run,
 };
 use sway_things_core::apply::{Applier, Countdown};
-use sway_things_core::command::{self, IdleAction, PowerSource, QuickSwitch};
+use sway_things_core::command::{self, IdleAction, PanelAction, PowerSource, QuickSwitch};
 use sway_things_core::doctor::{Checkup, Found, Installed};
 use sway_things_core::generate::{ConfigError, Locations, Validate};
 use sway_things_core::gsettings::{MemoryGSettings, NoGSettings};
@@ -804,6 +804,16 @@ fn every_hook_the_core_writes_runs_that_hook() {
             };
             assert_eq!((which.switch(), parsed), (switch, action), "{line}");
         }
+    }
+    for action in PanelAction::ALL {
+        let line = action.line();
+        let Hook::Panel {
+            action: Some(parsed),
+        } = parse_written(&line).unwrap()
+        else {
+            panic!("{line} isn't the panel hook with an action");
+        };
+        assert_eq!(parsed.action(), action, "{line}");
     }
     // What swayidle runs.
     for action in [

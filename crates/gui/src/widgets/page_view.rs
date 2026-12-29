@@ -317,11 +317,11 @@ impl PageView {
             None => body.upcast::<gtk::Widget>(),
         };
         let view = Self::new(tr(page.title()), tr(page.description()), &whole);
+        view.imp().anchors.replace(parts::anchors(page, &rows));
         view.imp().rows.replace(rows);
         view.imp().groups.replace(grouping.rows);
         view.imp().sections.replace(sections);
         view.imp().displays.replace(displays);
-        view.imp().anchors.replace(parts::anchors(page));
         view.imp().bindings.replace(parts::finder(page));
         view.add_page_reset(model, page);
         Some(view)
@@ -465,8 +465,10 @@ impl PageView {
                 .iter()
                 .find(|(anchor, _)| Some(*anchor) == key)
                 .map(|(_, widget)| widget.clone());
-            if let Some(anchor) = anchor {
-                self.point_to_widget(&anchor);
+            match anchor.map(gtk::Widget::downcast::<SettingRow>) {
+                Some(Ok(row)) => self.point_to(&row),
+                Some(Err(widget)) => self.point_to_widget(&widget),
+                None => {}
             }
             return;
         }

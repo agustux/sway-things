@@ -10,6 +10,7 @@
 //! `config.json` swaync 0.12.6 ships (what a fresh install runs with) and its packaged style
 //! sheet. Settings both share (the position, the colors) start from what both do.
 
+use super::bar::check_path;
 use super::read::{self, ReadError};
 use super::{Apply, Choice, ConfigFile, Directive, Font, Page, Setting, Unit, Value, ValueError};
 use super::{SettingBuilder, When};
@@ -81,6 +82,12 @@ pub mod swaync {
     pub const WIDGETS: &str = "notifications.swaync.widgets";
     /// The buttons of the `buttons-grid` widget, by preset.
     pub const BUTTONS: &str = "notifications.swaync.buttons";
+    /// The buttons that fold out below the grid, under "More controls", by preset.
+    pub const MORE_BUTTONS: &str = "notifications.swaync.more_buttons";
+    /// Whether the panel slides in and out.
+    pub const SLIDE: &str = "notifications.swaync.slide";
+    /// The user's own stylesheet, read after ours.
+    pub const EXTRA_CSS: &str = "notifications.swaync.extra_css";
     /// The style: swaync's own, or the frosted preset.
     pub const STYLE: &str = "notifications.swaync.style";
     /// `--border-radius` of the style.
@@ -141,6 +148,9 @@ pub const BUTTONS: &[&str] = &[
     "bluetooth",
     "sound",
     "microphone",
+    "keep-awake",
+    "screenshot-region",
+    "screenshot-display",
     "settings",
 ];
 
@@ -504,9 +514,16 @@ fn swaync_popups() -> Vec<Setting> {
 }
 
 fn swaync_panel() -> Vec<Setting> {
-    use swaync::{BUTTONS, OTHER, PANEL_HEIGHT, PANEL_WIDTH, WIDGETS};
+    use swaync::{
+        BUTTONS, EXTRA_CSS, MORE_BUTTONS, OTHER, PANEL_HEIGHT, PANEL_WIDTH, SLIDE, WIDGETS,
+    };
     let panel = msg!("swaync Control Center");
     vec![
+        swaync_setting(Setting::toggle(SLIDE, Page::Notifications, false), panel)
+            .title(msg!("Slides in and out"))
+            .subtitle(msg!("From the side of the display it is on"))
+            .keywords(&[msg!("panel"), msg!("animation"), msg!("slide")])
+            .build(),
         swaync_setting(
             Setting::integer(PANEL_WIDTH, Page::Notifications, 500, 300, 4000),
             panel,
@@ -550,10 +567,28 @@ fn swaync_panel() -> Vec<Setting> {
             panel,
         )
         .title(msg!("Buttons"))
-        .subtitle(msg!("Quick switches in the panel\u{2019}s button grid"))
+        .subtitle(msg!(
+            "Quick switches in the panel. Those below “More controls” fold out."
+        ))
         .keywords(&[msg!("quick settings"), msg!("toggles"), msg!("wi-fi")])
         .check_text(check_button)
         .build(),
+        swaync_setting(Setting::list(MORE_BUTTONS, Page::Notifications, &[]), panel)
+            .title(msg!("More controls"))
+            .subtitle(msg!("Buttons that fold out below the others"))
+            .keywords(&[msg!("quick settings"), msg!("toggles"), msg!("fold")])
+            .check_text(check_button)
+            .build(),
+        swaync_setting(Setting::text(EXTRA_CSS, Page::Notifications, ""), panel)
+            .title(msg!("Your own stylesheet"))
+            .subtitle(msg!(
+                "A CSS file read after Sway Things' style, so its rules win. It stays yours and \
+                 isn't checked."
+            ))
+            .placeholder(msg!("None"))
+            .check_text(check_path)
+            .keywords(&[msg!("css"), msg!("style.css"), msg!("import")])
+            .build(),
         swaync_setting(Setting::text(OTHER, Page::Notifications, ""), panel)
             .title(msg!("Other options"))
             .subtitle(msg!(

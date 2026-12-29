@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-29 13:51+0100\n"
+"POT-Creation-Date: 2026-12-29 16:57+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -465,6 +465,10 @@ msgid "{file} isn't a swaync config: {error}"
 msgstr ""
 
 #: crates/cli/src/notify.rs
+msgid "no session bus"
+msgstr ""
+
+#: crates/cli/src/notify.rs
 msgid "no notification daemon runs"
 msgstr ""
 
@@ -497,10 +501,6 @@ msgstr ""
 
 #: crates/cli/src/notify.rs
 msgid "Change them on the Notifications page of Sway Things."
-msgstr ""
-
-#: crates/cli/src/notify.rs
-msgid "no session bus"
 msgstr ""
 
 #: crates/cli/src/notify.rs
@@ -1051,7 +1051,7 @@ msgstr ""
 
 #: crates/core/src/bar/catalog.rs crates/core/src/registry/page.rs
 #: crates/gui/src/widgets/bluetooth/mod.rs
-#: crates/gui/src/widgets/notifications.rs
+#: crates/gui/src/widgets/notification_panel.rs
 msgid "Bluetooth"
 msgstr ""
 
@@ -1071,7 +1071,7 @@ msgstr ""
 msgid "Format when connected"
 msgstr ""
 
-#: crates/core/src/bar/catalog.rs
+#: crates/core/src/bar/catalog.rs crates/gui/src/widgets/notification_panel.rs
 msgid "Keep awake"
 msgstr ""
 
@@ -4793,7 +4793,7 @@ msgstr ""
 msgid "Manual"
 msgstr ""
 
-#: crates/core/src/registry/app.rs crates/gui/src/widgets/notifications.rs
+#: crates/core/src/registry/app.rs crates/gui/src/widgets/notification_panel.rs
 #: data/io.github.mowi12.SwayThings.desktop.in
 #: data/io.github.mowi12.SwayThings.metainfo.xml.in
 msgid "Sway Things"
@@ -4916,7 +4916,7 @@ msgstr ""
 msgid "collapse"
 msgstr ""
 
-#: crates/core/src/registry/app.rs
+#: crates/core/src/registry/app.rs crates/core/src/registry/notifications.rs
 msgid "fold"
 msgstr ""
 
@@ -5934,11 +5934,12 @@ msgstr ""
 msgid "Advanced"
 msgstr ""
 
-#: crates/core/src/registry/bar.rs crates/gui/src/widgets/bar/presets.rs
+#: crates/core/src/registry/bar.rs crates/core/src/registry/notifications.rs
+#: crates/gui/src/widgets/bar/presets.rs
 msgid "Your own stylesheet"
 msgstr ""
 
-#: crates/core/src/registry/bar.rs
+#: crates/core/src/registry/bar.rs crates/core/src/registry/notifications.rs
 msgid ""
 "A CSS file read after Sway Things' style, so its rules win. It stays yours "
 "and isn't checked."
@@ -5961,11 +5962,11 @@ msgstr ""
 msgid "None"
 msgstr ""
 
-#: crates/core/src/registry/bar.rs
+#: crates/core/src/registry/bar.rs crates/core/src/registry/notifications.rs
 msgid "style.css"
 msgstr ""
 
-#: crates/core/src/registry/bar.rs
+#: crates/core/src/registry/bar.rs crates/core/src/registry/notifications.rs
 msgid "import"
 msgstr ""
 
@@ -9339,6 +9340,22 @@ msgid "swaync Control Center"
 msgstr ""
 
 #: crates/core/src/registry/notifications.rs
+msgid "Slides in and out"
+msgstr ""
+
+#: crates/core/src/registry/notifications.rs
+msgid "From the side of the display it is on"
+msgstr ""
+
+#: crates/core/src/registry/notifications.rs
+msgid "animation"
+msgstr ""
+
+#: crates/core/src/registry/notifications.rs
+msgid "slide"
+msgstr ""
+
+#: crates/core/src/registry/notifications.rs
 msgid "notification center"
 msgstr ""
 
@@ -9372,7 +9389,7 @@ msgid "Buttons"
 msgstr ""
 
 #: crates/core/src/registry/notifications.rs
-msgid "Quick switches in the panel’s button grid"
+msgid "Quick switches in the panel. Those below “More controls” fold out."
 msgstr ""
 
 #: crates/core/src/registry/notifications.rs
@@ -9385,6 +9402,14 @@ msgstr ""
 
 #: crates/core/src/registry/notifications.rs
 msgid "wi-fi"
+msgstr ""
+
+#: crates/core/src/registry/notifications.rs
+msgid "More controls"
+msgstr ""
+
+#: crates/core/src/registry/notifications.rs
+msgid "Buttons that fold out below the others"
 msgstr ""
 
 #: crates/core/src/registry/notifications.rs
@@ -9596,7 +9621,8 @@ msgstr ""
 msgid "Cursor & Tablet"
 msgstr ""
 
-#: crates/core/src/registry/page.rs crates/gui/src/widgets/notifications.rs
+#: crates/core/src/registry/page.rs
+#: crates/gui/src/widgets/notification_panel.rs
 msgid "Sound"
 msgstr ""
 
@@ -9629,7 +9655,9 @@ msgstr ""
 msgid "Keyboard Shortcuts"
 msgstr ""
 
-#: crates/core/src/registry/page.rs crates/gui/src/widgets/notifications.rs
+#: crates/core/src/registry/page.rs
+#: crates/gui/src/widgets/notification_panel.rs
+#: crates/gui/src/widgets/notifications.rs
 msgid "Notifications"
 msgstr ""
 
@@ -11649,6 +11677,7 @@ msgid "Other"
 msgstr ""
 
 #: crates/core/src/sway_config/bindings/command.rs
+#: crates/gui/src/widgets/notification_panel.rs
 #: crates/gui/src/widgets/shortcuts/action.rs
 msgid "Open or close the notification panel"
 msgstr ""
@@ -16192,7 +16221,7 @@ msgid "Open nm-connection-editor for VPNs, 802.1X networks and more"
 msgstr ""
 
 #: crates/gui/src/widgets/network/mod.rs
-#: crates/gui/src/widgets/notifications.rs
+#: crates/gui/src/widgets/notification_panel.rs
 msgid "Wi-Fi"
 msgstr ""
 
@@ -16715,12 +16744,69 @@ msgstr ""
 msgid "Dismiss"
 msgstr ""
 
-#: crates/gui/src/widgets/notifications.rs
-msgid "Imported"
+#: crates/gui/src/widgets/notification_panel.rs
+msgid "Clear All"
 msgstr ""
 
+#: crates/gui/src/widgets/notification_panel.rs
 #: crates/gui/src/widgets/notifications.rs crates/gui/src/widgets/page_view.rs
 msgid "Do Not Disturb"
+msgstr ""
+
+#: crates/gui/src/widgets/notification_panel.rs
+msgid "Moonlight Sonata"
+msgstr ""
+
+#: crates/gui/src/widgets/notification_panel.rs
+msgid "Ludwig van Beethoven"
+msgstr ""
+
+#: crates/gui/src/widgets/notification_panel.rs
+msgid "Backup finished"
+msgstr ""
+
+#: crates/gui/src/widgets/notification_panel.rs
+msgid "All files are saved"
+msgstr ""
+
+#: crates/gui/src/widgets/notification_panel.rs
+msgid "Lunch with Alex"
+msgstr ""
+
+#: crates/gui/src/widgets/notification_panel.rs
+msgid "In 10 minutes"
+msgstr ""
+
+#: crates/gui/src/widgets/notification_panel.rs
+msgid "Close Panel"
+msgstr ""
+
+#: crates/gui/src/widgets/notification_panel.rs
+msgid "Open Panel"
+msgstr ""
+
+#: crates/gui/src/widgets/notification_panel.rs
+msgid "This is how the panel looks and moves"
+msgstr ""
+
+#: crates/gui/src/widgets/notification_panel.rs
+msgid "The panel shows them once “Buttons” is picked in its widgets"
+msgstr ""
+
+#: crates/gui/src/widgets/notification_panel.rs
+msgid "Microphone"
+msgstr ""
+
+#: crates/gui/src/widgets/notification_panel.rs
+msgid "Screenshot of an area"
+msgstr ""
+
+#: crates/gui/src/widgets/notification_panel.rs
+msgid "Screenshot of the display"
+msgstr ""
+
+#: crates/gui/src/widgets/notifications.rs
+msgid "Imported"
 msgstr ""
 
 #: crates/gui/src/widgets/notifications.rs
@@ -16821,6 +16907,17 @@ msgstr ""
 
 #: crates/gui/src/widgets/notifications.rs
 #, rust-format
+msgid "Write this in {place} instead:"
+msgstr ""
+
+#: crates/gui/src/widgets/notifications.rs
+msgid ""
+"Your sway config opens the panel with swaync-client. It then doesn't slide "
+"out, and a click beside it doesn't close it."
+msgstr ""
+
+#: crates/gui/src/widgets/notifications.rs
+#, rust-format
 msgid ""
 "mako reads {file}, which doesn't exist, and Sway Things doesn't create it "
 "while mako runs with a config of its own or a system-wide one exists. For "
@@ -16890,10 +16987,6 @@ msgstr ""
 
 #: crates/gui/src/widgets/notifications.rs
 msgid "Apps that hold notifications back"
-msgstr ""
-
-#: crates/gui/src/widgets/notifications.rs
-msgid "Microphone"
 msgstr ""
 
 #: crates/gui/src/widgets/page_view.rs

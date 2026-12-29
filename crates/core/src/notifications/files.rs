@@ -9,7 +9,7 @@
 use std::io;
 use std::path::{Path, PathBuf};
 
-use super::HEADER;
+use super::{HEADER, swaync};
 use crate::atomic;
 use crate::i18n::Text;
 use crate::msg;
@@ -30,8 +30,12 @@ pub struct Files {
     pub mako_ours: PathBuf,
     /// Our `config.json` for swaync.
     pub swaync_config: PathBuf,
-    /// Our `style.css` for swaync.
+    /// Our `style.css` for swaync, which imports the next two and the user's own.
     pub swaync_style: PathBuf,
+    /// Our `theme.css` for swaync: the look of the page.
+    pub swaync_theme: PathBuf,
+    /// Our `motion.css` for swaync, which slides its panel out ([`super::panel`]).
+    pub swaync_motion: PathBuf,
     /// The user's own swaync config, which an import reads.
     pub swaync_user_config: PathBuf,
 }
@@ -109,6 +113,8 @@ impl Files {
             mako_ours: config_home.join("mako/sway-things"),
             swaync_config: ours.join("config.json"),
             swaync_style: ours.join("style.css"),
+            swaync_theme: ours.join("theme.css"),
+            swaync_motion: ours.join("motion.css"),
             swaync_user_config: config_home.join("swaync/config.json"),
         }
     }
@@ -247,7 +253,7 @@ impl Files {
         Ok(written)
     }
 
-    /// Writes our `config.json` and `style.css` for swaync, unless they hold that already. Says
+    /// Writes our `config.json` and stylesheets for swaync, unless they hold that already. Says
     /// whether anything was written.
     ///
     /// # Errors
@@ -257,14 +263,19 @@ impl Files {
     /// # Blocking
     ///
     /// Writes the files of `swaync`, each synced to the disk.
-    pub fn write_swaync(&self, config: &str, style: &str) -> Result<bool, FileError> {
-        let config_written = write_ours(&self.swaync_config, config, |old| {
+    pub fn write_swaync(&self, texts: &swaync::Texts) -> Result<bool, FileError> {
+        let mut written = write_ours(&self.swaync_config, &texts.config, |old| {
             old.contains(&format!("\"$comment\": \"{HEADER}\""))
         })?;
-        let style_written = write_ours(&self.swaync_style, style, |old| {
-            old.starts_with(&format!("/* {HEADER}"))
-        })?;
-        Ok(config_written || style_written)
+        // What `style.css` imports comes first, so swaync never reads one without them.
+        for (path, text) in [
+            (&self.swaync_theme, &texts.theme),
+            (&self.swaync_motion, &texts.motion),
+            (&self.swaync_style, &texts.style),
+        ] {
+            written |= write_ours(path, text, |old| old.starts_with(&format!("/* {HEADER}")))?;
+        }
+        Ok(written)
     }
 
     /// Whether ours for mako is someone else's.

@@ -234,14 +234,27 @@ for it, each in its own format.
   `$XDG_CONFIG_DIRS/swaync/config.json`, else the one of swaync 0.12.6 bundled in the core), then the options an import
   passed through (`notifications.swaync.other`), then the stored settings; its first member `$comment` marks it as ours.
   With nothing stored it says what swaync's default says. `style.css` goes on top of swaync's packaged style sheet,
-  which swaync always loads first; with nothing stored it is only a comment. The colors are written as named colors
-  (`@define-color`), which both GTK 3 and GTK 4 read, and for swaync 0.12 (GTK 4) also as its CSS variables with the
-  corners and the frosted preset (`frosted.css`). swaync 0.11 is built with GTK 3, which rejects the whole style sheet
-  over a CSS variable, so it gets the named colors only; the version is the one the running swaync reports, else
-  `swaync --version`. The panel's widgets and the buttons of its button grid are lists of names; the buttons run
-  `sway-things hook quick <switch>`, so no shell code goes into the config. _Import My swaync Config_ and
-  `sway-things notifications import-swaync` read the user's config (only read) into the settings and pass the options
-  without a setting through.
+  which swaync always loads first, and only imports: `theme.css` (the look, only a comment with nothing stored), the
+  user's own stylesheet (`notifications.swaync.extra_css`, never written) and `motion.css` (the slide). The colors are
+  written as named colors (`@define-color`), which both GTK 3 and GTK 4 read, and for swaync 0.12 (GTK 4) also as its
+  CSS variables with the corners and the frosted preset (`frosted.css`). swaync 0.11 is built with GTK 3, which rejects
+  the whole style sheet over a CSS variable, so it gets the named colors only; the version is the one the running swaync
+  reports, else `swaync --version`. The panel's widgets and the buttons of its button grid are lists of names; the
+  buttons run `sway-things hook quick <switch>` or `sway-things hook panel screenshot-…`, so no shell code goes into the
+  config. Those that fold out (`notifications.swaync.more_buttons`) are a `menubar` widget of swaync's after the grid.
+  swaync's buttons only have a label, so their icons are backgrounds in `theme.css`, told apart by their place.
+  `notifications::look` says what the panel looks like with the settings, for the picture on the page. _Import My swaync
+  Config_ and `sway-things notifications import-swaync` read the user's config (only read) into the settings and pass
+  the options without a setting through.
+- **The panel that slides** (`notifications::panel`, `sway-things hook panel`): swaync shows and hides its panel at
+  once. Sliding in is a CSS animation in `theme.css`. To slide out, the hook writes the animation into `motion.css`, has
+  swaync read its style again, waits for it, closes the panel and puts the file back. swaync itself closes the panel at
+  once on a click beside it, so while the slide is on, its window doesn't cover the display
+  (`layer-shell-cover-screen`), and the hook binds `button1` and `Escape` in sway for as long as the panel is open and
+  follows the focus. The bindings take themselves away before they close the panel, and the hook ends with it, so
+  nothing stays running. The shortcut and the bar's bell run the hook. What runs `swaync-client -t` instead doesn't
+  slide it out: the page finds such lines in the user's sway config (`starts::panel_lines`), but not in a bar of their
+  own.
 - **Starting a daemon:** `notifications.start` puts `exec_always sway-things hook notification-daemon` into
   `80-hooks.conf`; the hook starts the chosen daemon with an argument list unless one runs, and notes its process id in
   `$XDG_RUNTIME_DIR/sway-things/notification-daemon.pid`. It writes our files first where they are missing (mako's, and

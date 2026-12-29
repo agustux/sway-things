@@ -13,7 +13,7 @@
 //!   `makoctl mode -a/-r` call), `Reload`, `ListNotifications`, `InvokeAction`.
 //! - swaync: `org.erikreider.swaync.cc` at `/org/erikreider/swaync/cc`, `GetDnd`/`SetDnd` (what
 //!   `swaync-client -D/-dn/-df` call), `ReloadConfig` and `ReloadCss` (`-R`, `-rs`),
-//!   `SetVisibility`, and the signal `SubscribeV2` on each change.
+//!   `GetVisibility`/`SetVisibility`, and the signal `SubscribeV2` on each change.
 //! - dunst: `org.dunstproject.cmd0` at `/org/freedesktop/Notifications`, the property `paused`
 //!   (what `dunstctl set-paused`/`is-paused` use) and `ConfigReload`.
 
@@ -291,6 +291,46 @@ impl Notifications {
                 ),
             )
             .await?)
+    }
+
+    /// Whether swaync's panel is open; no other daemon has one.
+    ///
+    /// # Errors
+    ///
+    /// If swaync doesn't answer.
+    pub async fn panel_is_open(&self, server: &Server) -> Result<bool, Error> {
+        if server.daemon != Daemon::Swaync {
+            return Ok(false);
+        }
+        let proxy = self.proxy(server, SWAYNC_PATH, SWAYNC).await?;
+        Ok(proxy.call("GetVisibility", &()).await?)
+    }
+
+    /// Opens swaync's panel, which takes the notifications shown off the screen. Nothing for
+    /// another daemon.
+    ///
+    /// # Errors
+    ///
+    /// If swaync doesn't answer.
+    pub async fn open_panel(&self, server: &Server) -> Result<(), Error> {
+        if server.daemon == Daemon::Swaync {
+            let proxy = self.proxy(server, SWAYNC_PATH, SWAYNC).await?;
+            proxy.call::<_, _, ()>("SetVisibility", &(true,)).await?;
+        }
+        Ok(())
+    }
+
+    /// Has swaync read its stylesheet again, its config not. Nothing for another daemon.
+    ///
+    /// # Errors
+    ///
+    /// If swaync doesn't answer.
+    pub async fn reload_style(&self, server: &Server) -> Result<(), Error> {
+        if server.daemon == Daemon::Swaync {
+            let proxy = self.proxy(server, SWAYNC_PATH, SWAYNC).await?;
+            proxy.call::<_, _, bool>("ReloadCss", &()).await?;
+        }
+        Ok(())
     }
 
     /// Closes swaync's panel, if it is open. Nothing for another daemon.

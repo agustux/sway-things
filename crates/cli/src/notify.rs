@@ -11,17 +11,22 @@ use std::path::Path;
 
 use clap::{Subcommand, ValueEnum};
 use sway_things_core::bluetooth::Bluez;
-use sway_things_core::command::{self, QuickSwitch};
+use sway_things_core::command::{self, PanelAction, QuickSwitch};
 use sway_things_core::i18n::{tr, trf};
 use sway_things_core::msg;
 use sway_things_core::network::NetworkManager;
 use sway_things_core::notifications::bus::Error as BusError;
+use sway_things_core::notifications::panel::Panel;
 use sway_things_core::notifications::{Daemon, Notifications, Server, click};
 use sway_things_core::sound::Sound;
 
 use sway_things_core::generate::Validate;
-use sway_things_core::registry::Value;
+use sway_things_core::paths::Paths;
+use sway_things_core::power::idle::{self, awake};
+use sway_things_core::registry::{Registry, Value};
+use sway_things_core::state::State;
 
+use crate::capture::{self, ShotArea};
 use crate::change::{persist, write_access};
 use crate::{Exit, Hook, Io, Session, error_line, fail_with};
 
@@ -69,6 +74,8 @@ pub enum Quick {
     Sound,
     /// The default microphone (on is not muted)
     Microphone,
+    /// Whether the computer stays awake: swayidle's timeouts of the Lock Screen page wait
+    KeepAwake,
 }
 
 impl Quick {
@@ -80,6 +87,32 @@ impl Quick {
             Self::Bluetooth => QuickSwitch::Bluetooth,
             Self::Sound => QuickSwitch::Sound,
             Self::Microphone => QuickSwitch::Microphone,
+            Self::KeepAwake => QuickSwitch::KeepAwake,
+        }
+    }
+}
+
+/// What to do with swaync's panel.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
+pub enum PanelArg {
+    /// Open it and wait until it is closed
+    Open,
+    /// Close it
+    Close,
+    /// Close it and take a screenshot of a region
+    ScreenshotRegion,
+    /// Close it and take a screenshot of the display with the focus
+    ScreenshotDisplay,
+}
+
+impl PanelArg {
+    /// The core's action this one is.
+    pub fn action(self) -> PanelAction {
+        match self {
+            Self::Open => PanelAction::Open,
+            Self::Close => PanelAction::Close,
+            Self::ScreenshotRegion => PanelAction::ScreenshotRegion,
+            Self::ScreenshotDisplay => PanelAction::ScreenshotDisplay,
         }
     }
 }
@@ -158,6 +191,7 @@ pub(super) async fn import_swaync<V: Validate>(
     };
     let mut values = imported.values.clone();
     values.push((OTHER, Value::Text(imported.other.clone())));
+    values.extend(swaync::style_beside(&path));
     for (key, value) in values {
         if let Err(error) = session.applier.set(key, None, value, &access).await {
             io.error(error.text().translated());
@@ -184,6 +218,7 @@ pub(super) async fn run_notification_hook(
             notification_click(bus.as_ref(), socket, mako, &environment, err).await
         }
         Hook::NotificationDaemon => notification_daemon(bus.as_ref(), err).await,
+        Hook::Panel { action } => panel(action, bus.as_ref(), err).await,
         Hook::Quick { which, action } => {
             quick(which, action, bus.as_ref(), &environment, out, err).await
         }
@@ -215,6 +250,36 @@ pub(super) async fn notification_hook_for_user(
         .then(click::session_socket)
         .flatten();
     run_notification_hook(hook, socket.as_deref(), out, err).await
+}
+
+/// `hook panel [open|close]`: swaync's panel, with the sway of this session for the bindings
+/// while it is open. Without sway it opens and closes all the same.
+async fn panel(
+    action: Option<PanelArg>,
+    bus: Option<&Notifications>,
+    err: &mut Stream<'_>,
+) -> Exit {
+    let Some(bus) = bus else {
+        writeln!(err, "{}", error_line(&tr(msg!("no session bus"))));
+        return Exit::Failure;
+    };
+    let server = match server(bus).await {
+        Ok(server) => server,
+        Err(error) => {
+            writeln!(err, "{}", error_line(&error));
+            return Exit::Failure;
+        }
+    };
+    let panel = Panel::for_user(bus, &server).await;
+    let action = action.map(PanelArg::action);
+    if let Err(error) = panel.run(action).await {
+        return fail_with(err, &error.text());
+    }
+    match action {
+        Some(PanelAction::ScreenshotRegion) => capture::screenshot(ShotArea::Region, err).await,
+        Some(PanelAction::ScreenshotDisplay) => capture::screenshot(ShotArea::Display, err).await,
+        Some(PanelAction::Open | PanelAction::Close) | None => Exit::Ok,
+    }
 }
 
 /// The daemon that runs, or the error to print.
@@ -422,6 +487,17 @@ pub async fn quick(
     }
 }
 
+/// The idle settings on disk; the defaults, with which nothing happens, if they can't be read.
+fn idle_settings() -> idle::Settings {
+    let state = Paths::from_env()
+        .ok()
+        .map(|paths| State::load(Registry::builtin(), paths));
+    match state {
+        Some(state) => idle::Settings::of(&state),
+        None => idle::Settings::read(|_| None),
+    }
+}
+
 /// Reads and maybe changes a switch; returns whether it is on afterwards.
 async fn switch_quick(
     which: Quick,
@@ -445,6 +521,16 @@ async fn switch_quick(
                     .set_dnd(&server, new)
                     .await
                     .map_err(|e| e.text().translated()),
+                None => Ok(on),
+            }
+        }
+        Quick::KeepAwake => {
+            let on = awake::is_on();
+            match wanted(on) {
+                Some(new) => {
+                    awake::set(new, idle_settings).map_err(|e| e.text().translated())?;
+                    Ok(new)
+                }
                 None => Ok(on),
             }
         }
@@ -550,9 +636,9 @@ pub async fn notification_daemon(bus: Option<&Notifications>, err: &mut Stream<'
     let mut ours = true;
     if daemon == Daemon::Swaync {
         if !(files.swaync_config.is_file() && files.swaync_style.is_file()) {
-            let config = swaync::config(&stored, swaync::default_config());
-            let style = swaync::style(&stored, swaync::Gtk::installed());
-            if let Err(error) = files.write_swaync(&config, &style) {
+            let gtk = swaync::Gtk::installed();
+            let texts = swaync::texts(&stored, swaync::default_config(), gtk);
+            if let Err(error) = files.write_swaync(&texts) {
                 say(&error.text().translated());
             }
         }

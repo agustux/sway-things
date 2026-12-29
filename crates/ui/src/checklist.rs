@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 //! Some of several, in an order of one's own: those that are picked come first and can be dragged,
-//! the others wait below them.
+//! the others wait below them. A line with a name can divide those that are picked into two parts:
+//! what is dragged over it changes its part.
 
 use std::rc::Rc;
 
@@ -13,7 +14,7 @@ use gtk::subclass::prelude::*;
 use crate::{Check, Reorder};
 
 mod imp {
-    use std::cell::{Cell, RefCell};
+    use std::cell::{Cell, OnceCell, RefCell};
     use std::rc::Rc;
 
     use gtk::glib;
@@ -24,9 +25,17 @@ mod imp {
 
     pub struct Line {
         pub id: String,
-        pub check: Check,
+        /// None of the line that divides the others.
+        pub check: Option<Check>,
         pub handle: gtk::Image,
         pub row: gtk::Box,
+    }
+
+    impl Line {
+        /// Whether it is among those with a place: the line that divides them always is.
+        pub fn is_picked(&self) -> bool {
+            self.check.as_ref().is_none_or(Check::is_active)
+        }
     }
 
     type Changed = Rc<dyn Fn(Vec<String>)>;
@@ -38,6 +47,8 @@ mod imp {
         pub lines: RefCell<Vec<Line>>,
         /// What can be picked, with its name, in the order it is offered.
         pub offered: RefCell<Vec<(String, String)>>,
+        /// The id of the line that divides what is picked, if there is one.
+        pub divider: OnceCell<String>,
         /// Whether what is picked is only shown, so nobody hears of it.
         pub showing: Cell<bool>,
         pub changed: RefCell<Option<Changed>>,
@@ -97,6 +108,16 @@ impl Checklist {
         whole
     }
 
+    /// Like [`Checklist::new`], with a line that is told apart by the id `divider`. It is one of what
+    /// is shown as picked, with the name that is written on it, and one of the ids that
+    /// [`Checklist::connect_changed`] tells: those before it are above the line.
+    pub fn divided(offered: &[(String, String)], divider: &str) -> Self {
+        let whole = Self::new(offered);
+        // The cell is empty: this is the only place that fills it.
+        whole.imp().divider.get_or_init(|| divider.to_owned());
+        whole
+    }
+
     /// Shows that `picked` is picked, in its order, without telling anybody. Each has its id and its
     /// name, as something can be picked that isn't offered.
     pub fn show(&self, picked: &[(String, String)]) {
@@ -125,7 +146,9 @@ impl Checklist {
             }
         }
         for line in imp.lines.borrow().iter() {
-            line.check.set_active(is_picked(&line.id));
+            if let Some(check) = &line.check {
+                check.set_active(is_picked(&line.id));
+            }
         }
         imp.showing.set(false);
         self.arrange(|id| wanted.iter().position(|(one, _)| one == id));
@@ -134,7 +157,7 @@ impl Checklist {
     /// The ids of what is picked, in its order.
     pub fn picked(&self) -> Vec<String> {
         let lines = self.imp().lines.borrow();
-        let picked = lines.iter().filter(|line| line.check.is_active());
+        let picked = lines.iter().filter(|line| line.is_picked());
         picked.map(|line| line.id.clone()).collect()
     }
 
@@ -153,13 +176,21 @@ impl Checklist {
     pub fn check(&self, id: &str) -> Option<Check> {
         let lines = self.imp().lines.borrow();
         let line = lines.iter().find(|line| line.id == id);
-        line.map(|line| line.check.clone())
+        line.and_then(|line| line.check.clone())
     }
 
     fn line(&self, id: &str, name: &str) -> imp::Line {
         let handle = gtk::Image::from_icon_name("list-drag-handle-symbolic");
         handle.add_css_class("st-dim");
         handle.set_accessible_role(gtk::AccessibleRole::Presentation);
+        if self
+            .imp()
+            .divider
+            .get()
+            .is_some_and(|divider| divider == id)
+        {
+            return divider(id, name, handle);
+        }
         let check = Check::new(name);
         check.set_hexpand(true);
         check.connect_toggled(glib::clone!(
@@ -178,7 +209,7 @@ impl Checklist {
         row.append(&check);
         imp::Line {
             id: id.to_owned(),
-            check,
+            check: Some(check),
             handle,
             row,
         }
@@ -209,7 +240,7 @@ impl Checklist {
         let rows: Vec<gtk::Widget> = lines.iter().map(|line| line.row.clone().upcast()).collect();
         let mut count = 0;
         for line in lines.iter() {
-            let is_picked = line.check.is_active();
+            let is_picked = line.is_picked();
             count += usize::from(is_picked);
             // It keeps its room, so the check boxes stay in line.
             line.handle.set_opacity(if is_picked { 1.0 } else { 0.0 });
@@ -224,5 +255,27 @@ impl Checklist {
         if let Some(changed) = changed {
             changed(self.picked());
         }
+    }
+}
+
+/// The line that divides the others: `name`, and a line beside it. It isn't dragged itself, so its
+/// `handle` stays out of sight.
+fn divider(id: &str, name: &str, handle: gtk::Image) -> imp::Line {
+    let label = gtk::Label::new(Some(name));
+    label.add_css_class("st-dim");
+    let rule = gtk::Separator::new(gtk::Orientation::Horizontal);
+    rule.set_hexpand(true);
+    rule.set_valign(gtk::Align::Center);
+    let row = gtk::Box::new(gtk::Orientation::Horizontal, 10);
+    row.add_css_class("divider");
+    handle.set_visible(false);
+    row.append(&handle);
+    row.append(&label);
+    row.append(&rule);
+    imp::Line {
+        id: id.to_owned(),
+        check: None,
+        handle,
+        row,
     }
 }
