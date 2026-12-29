@@ -52,9 +52,14 @@ pub(crate) fn check_screens(screenshots: Option<&Path>, scheme: &str) -> Vec<(St
 }
 
 /// The pictures show the app as under sway, which draws the title bars. Where they are taken there
-/// is no sway, and GTK would add a title bar of its own.
+/// is no sway, and GTK would add a title bar of its own. [`in_sway_s_frame`] draws sway's.
 pub(crate) fn without_title_bar(window: &impl IsA<gtk::Window>) {
+    let window = window.upcast_ref::<gtk::Window>();
     window.set_decorated(false);
+    // GTK's theme rounds the corners of a window whose title bar is GTK's.
+    for class in ["csd", "solid-csd"] {
+        window.remove_css_class(class);
+    }
 }
 
 /// Opens `page`, checks every text drawn in the window and saves a screenshot if asked. A page
@@ -131,7 +136,11 @@ pub(crate) fn check_screen(
             Some(&gtk::graphene::Rect::new(0.0, 0.0, width, height)),
         );
     if let Some(path) = screenshot {
-        save_png(&texture, &path)?;
+        if window.is_decorated() {
+            save_png(&texture, &path)?;
+        } else {
+            save_png(&in_sway_s_frame(window, &node)?, &path)?;
+        }
     }
     let pixels = contrast::Pixels::new(&texture, width);
     let samples = contrast::text_samples(&node, &pixels);
@@ -159,6 +168,49 @@ pub(crate) fn check_screen(
         }
     }
     Ok(problems)
+}
+
+/// `node`, what `window` draws, in the frame sway draws around a window with the focus: a title bar
+/// with the title at the left and without buttons, and a border, in the focus color of [`STORED`].
+/// The measures are sway's defaults: a border of 2, a title in monospace 10 with a padding of 5
+/// and 4.
+fn in_sway_s_frame(
+    window: &gtk::Window,
+    node: &gsk::RenderNode,
+) -> Result<gtk::gdk::Texture, String> {
+    use gtk::graphene::{Point, Rect};
+    const BORDER: f32 = 2.0;
+    const PADDING: (f32, f32) = (5.0, 4.0);
+    let title = window.create_pango_layout(window.title().as_deref());
+    title.set_font_description(Some(&gtk::pango::FontDescription::from_string(
+        "monospace 10",
+    )));
+    #[expect(
+        clippy::cast_precision_loss,
+        reason = "window sizes are far below 2^24, where f32 starts to round"
+    )]
+    let (width, height, bar) = (
+        window.width() as f32,
+        window.height() as f32,
+        title.pixel_size().1 as f32 + 2.0 * PADDING.1,
+    );
+    let whole = Rect::new(0.0, 0.0, width + 2.0 * BORDER, bar + height + BORDER);
+    let color = gtk::gdk::RGBA::parse(FOCUS).map_err(|error| error.to_string())?;
+    let snapshot = gtk::Snapshot::new();
+    snapshot.append_color(&color, &whole);
+    snapshot.save();
+    snapshot.translate(&Point::new(PADDING.0, PADDING.1));
+    snapshot.append_layout(&title, &gtk::gdk::RGBA::WHITE);
+    snapshot.restore();
+    snapshot.translate(&Point::new(BORDER, bar));
+    snapshot.append_node(node);
+    let framed = snapshot
+        .to_node()
+        .ok_or_else(|| "  the frame drew nothing".to_owned())?;
+    let renderer = window
+        .renderer()
+        .ok_or_else(|| "  the window has no renderer".to_owned())?;
+    Ok(renderer.render_texture(&framed, Some(&whole)))
 }
 
 pub(crate) fn problem(sample: &TextSample) -> Option<String> {

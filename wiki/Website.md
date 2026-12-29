@@ -31,10 +31,11 @@ and a 404 page, in English (the imprint in German), and it serves the install sc
   of every page.
 - **Screenshots**, in light and dark, are PNG files in `src/assets/screenshots/`, made by
   `scripts/update-website-screenshots.sh`: it runs `scripts/gui-screenshots.sh` (the GUI tests on GTK's Broadway
-  backend, in the C locale), whose pictures leave out the title bar, as sway draws it, and copies Mouse & Touchpad and
-  the released pages marked `"gallery"` in `released-pages.json`. They fill the gallery; Sound, Bar and Displays also
-  make the stack at the top, so these three stay marked. The build turns them into AVIF and WebP in two widths, and a
-  `<picture>` shows the one of the visitor's color scheme.
+  backend, in the C locale) for the groups that take the pages, and copies Mouse & Touchpad and the released pages
+  marked `"gallery"` in `released-pages.json`. No sway runs there, so the tests draw the frame it would: a title bar
+  with the title and no buttons, and a border, in the focus color of the test settings, which is also the accent of
+  every page. They fill the gallery; Sound, Bar and Displays also make the stack at the top, so these three stay marked.
+  The build turns them into AVIF and WebP in two widths, and a `<picture>` shows the one of the visitor's color scheme.
 - **Design.** The start page is the logo's three stones stacked: an orange band with the headline, the install command
   and a stack of screenshots; a slate band with the tools around sway, the gallery, the one `include` line and the
   principles; and a graphite band with every page, the command line and the installation, which the footer continues.

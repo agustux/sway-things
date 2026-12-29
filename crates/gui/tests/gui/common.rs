@@ -18,6 +18,10 @@ pub(crate) const SWAYFX: Compositor = Compositor::SwayFx {
 pub(crate) const SWAY: Compositor = Compositor::Sway {
     version: SwayVersion::new(1, 10, 1),
 };
+/// The focus color of [`STORED`], which the app takes its accent from: not sway's own, so the
+/// contrast checks cover both (the screens without stored settings have that), and the pictures of
+/// the pages all have the same.
+pub(crate) const FOCUS: &str = "#3b6e4f";
 /// Values stored in the settings file, so rows show stored values too.
 pub(crate) const STORED: &str = "version = 1\n\n[input.touchpad]\npointer_accel = 0.3\n\n\
                       [windows.focused]\nchild_border = \"#3b6e4f\"\n";
