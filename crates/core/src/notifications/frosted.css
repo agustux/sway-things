@@ -31,14 +31,14 @@
 }
 
 .control-center {
-  border-radius: 10px;
+  border-radius: var(--border-radius);
   border: 2px solid rgba(255, 255, 255, 0.10);
   padding: 6px;
   transition: border-color 150ms ease;
 }
 
 .control-center:hover {
-  border-color: #b162d5;
+  border-color: var(--bg-selected);
 }
 
 .control-center *:focus,
@@ -102,12 +102,12 @@
   background-color: rgba(255, 255, 255, 0.12);
 }
 .control-center .widget-buttons-grid flowboxchild > button.toggle:checked {
-  background-color: #b162d5;
-  border-color: #b162d5;
+  background-color: var(--bg-selected);
+  border-color: var(--bg-selected);
   color: #ffffff;
 }
 .control-center .widget-buttons-grid flowboxchild > button.toggle:checked:hover {
-  background-color: #c07ae0;
+  background-color: color-mix(in srgb, var(--bg-selected) 85%, white);
 }
 
 .control-center .widget-menubar {
@@ -271,7 +271,7 @@
 }
 .notification-row:hover .notification-background .notification,
 .notification-group.collapsed .notification-row:hover .notification {
-  box-shadow: inset 0 0 0 2px #b162d5;
+  box-shadow: inset 0 0 0 2px var(--bg-selected);
 }
 
 .notification-row .notification-background .notification.critical {
