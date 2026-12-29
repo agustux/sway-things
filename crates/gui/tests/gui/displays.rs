@@ -114,12 +114,12 @@ pub(crate) fn check_displays() -> Vec<(String, Outcome)> {
 }
 
 /// The Displays page with the canvas, a tile picked and one that is off, checked like the
-/// pages.
+/// pages and with their accent.
 pub(crate) fn check_display_contrast(dark: bool) -> Outcome {
     let settings = gtk::Settings::default().ok_or_else(|| "  no GTK settings".to_owned())?;
     set_dark(&settings, dark);
     let sway = with_outputs(&[DESK_OUTPUTS]);
-    let fixture = displays_fixture(&sway, "version = 1\n")?;
+    let fixture = displays_fixture(&sway, STORED)?;
     let window = open(&fixture, Page::Displays)?;
     let scheme = if dark { "dark" } else { "light" };
     let screenshots = std::env::var_os("SWAY_THINGS_SCREENSHOTS").map(PathBuf::from);

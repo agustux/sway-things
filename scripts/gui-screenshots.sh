@@ -6,7 +6,9 @@
 # light and dark. The display is GTK's Broadway backend, so no window opens on the desktop and no compositor is
 # started. CI runs the same tests against a headless sway in scripts/check-integration.sh.
 #
-# Usage: scripts/gui-screenshots.sh [DIR]   (default: target/screenshots)
+# Usage: scripts/gui-screenshots.sh [DIR [GROUP ...]]   (default: target/screenshots, every group of tests)
+#
+# GROUP is a part of the name of a group, such as "displays". The pages are in "contrast (light)" and "contrast (dark)".
 #
 # Needs cargo and gtk4-broadwayd (part of GTK 4).
 
@@ -15,14 +17,10 @@ set -euo pipefail
 # shellcheck source=scripts/lib.sh
 source "$(dirname "$0")/lib.sh"
 help_option "$@"
-if (($# > 1)); then
-  echo "usage: $0 [DIR]" >&2
-  exit 2
-fi
-
 cd "$(dirname "$0")/.."
 
 directory=$(realpath -m "${1:-target/screenshots}")
+groups=("${@:2}")
 
 require gtk4-broadwayd
 
@@ -82,5 +80,5 @@ for name in LANG LANGUAGE LC_ALL LC_MESSAGES LC_NUMERIC LC_TIME; do
     environment+=("$name=${!name}")
   fi
 done
-env -i "${environment[@]}" "$executable" --ignored
+env -i "${environment[@]}" "$executable" --ignored ${groups[@]+"${groups[@]}"}
 echo "Screenshots in $directory"

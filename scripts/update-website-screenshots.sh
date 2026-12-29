@@ -24,10 +24,13 @@ require node
 shots=$(mktemp -d)
 trap 'rm -rf "$shots"' EXIT
 
+# The groups of tests that take the pages: Displays with its displays comes from its own, after the pages.
+groups=("contrast (light)" "contrast (dark)" "displays")
+
 # The site is in American English: numbers and texts as an en-US user sees them. Only the screenshots count here: a
 # test that fails on this machine (one that needs a program it lacks, or a stall on the slower Broadway backend) still
 # leaves its pages' screenshots, and CI runs the tests against sway. A screenshot that is missing stops the script below.
-if ! LC_ALL=C.UTF-8 LANG=C.UTF-8 LANGUAGE=en_US scripts/gui-screenshots.sh "$shots"; then
+if ! LC_ALL=C.UTF-8 LANG=C.UTF-8 LANGUAGE=en_US scripts/gui-screenshots.sh "$shots" "${groups[@]}"; then
   echo "warning: GUI tests failed on this machine, see above; checking that the screenshots are there" >&2
 fi
 
@@ -56,7 +59,8 @@ for id in "${ids[@]}"; do
   done
 done
 
-# The website rounds the corners in CSS, a README can't, so the pictures have round corners themselves.
+# The tests draw the pages in the frame of sway, with its title bar. A README can't round the corners of a picture, so
+# they are round in the pictures themselves.
 if [[ ! -d website/node_modules/sharp ]]; then
   echo "error: sharp is missing, run npm ci in website/ first" >&2
   exit 1
