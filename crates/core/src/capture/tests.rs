@@ -640,3 +640,42 @@ fn each_shortcut_is_found_by_its_setting() {
     }
     assert!(Shortcut::of(HISTORY).is_none());
 }
+
+#[test]
+fn a_window_without_a_size_isnt_offered() {
+    let tree: Node = serde_json::from_value(container(
+        "root",
+        false,
+        &[
+            window(4, "con", false, true, [0, 0, 0, 1080]),
+            window(5, "con", false, true, [0, 0, 1920, 0]),
+            window(6, "con", false, true, [0, 0, 1, 1]),
+        ],
+        &[],
+    ))
+    .unwrap();
+    let boxes: Vec<String> = shot::visible_windows(&tree)
+        .iter()
+        .map(shot::geometry)
+        .collect();
+    assert_eq!(boxes, ["0,0 1x1"]);
+}
+
+#[test]
+fn a_failure_shows_the_last_line_that_says_something() {
+    assert_eq!(
+        tools::last_line(b"starting\n\x1b[31mno display\x1b[0m\n  \n\n"),
+        "[31mno display[0m"
+    );
+    assert_eq!(tools::last_line(b"\n  \n"), "");
+    let failed = |message: &str| {
+        CaptureError::Failed {
+            program: "grim".to_owned(),
+            message: message.to_owned(),
+        }
+        .text()
+        .english()
+    };
+    assert_eq!(failed(""), "grim failed");
+    assert_eq!(failed("no display"), "grim failed: no display");
+}

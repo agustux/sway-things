@@ -1345,3 +1345,19 @@ fn the_copies_arent_checked_while_someone_elses_file_is_in_place_of_ours() {
     fs::write(&files.ours, "profile mine {}\n").unwrap();
     assert_eq!(found(), 0);
 }
+
+#[test]
+fn a_second_clipboard_history_is_reported_only_while_ours_is_on() {
+    let config = format!("exec wl-paste --watch cliphist store\n{INCLUDE}");
+    let on = "version = 1\n\n[clipboard]\nenabled = true\n";
+    let diagnosis = Setup::new(on, &config).diagnose();
+    assert_eq!(
+        one(&diagnosis, Code::HistoryTwice).severity,
+        Severity::Warning
+    );
+    none(&Setup::new(on, INCLUDE).diagnose(), Code::HistoryTwice);
+    none(
+        &Setup::new("version = 1\n", &config).diagnose(),
+        Code::HistoryTwice,
+    );
+}
