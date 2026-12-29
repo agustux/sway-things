@@ -959,4 +959,19 @@ mod tests {
         let listed: Vec<&str> = snapshot.listed().map(|p| p.name.as_str()).collect();
         assert_eq!(listed, ["Office", "Laptop"]);
     }
+
+    #[test]
+    fn only_an_error_other_than_a_pause_is_a_problem() {
+        let problem = |reasons: &[&str]| {
+            printer(PrinterState::Stopped, reasons)
+                .problem()
+                .map(|reason| reason.kind.clone())
+        };
+        assert_eq!(problem(&["toner-low-warning"]), None);
+        assert_eq!(problem(&["paused"]), None);
+        assert_eq!(
+            problem(&["paused", "toner-low-warning", "media-jam"]),
+            Some(ReasonKind::MediaJam)
+        );
+    }
 }

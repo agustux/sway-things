@@ -756,4 +756,26 @@ mod tests {
             assert!(text.contains("An administrator can add you"), "{text}");
         }
     }
+
+    #[test]
+    fn a_process_is_found_by_its_name_among_the_numbers() {
+        let root = install(&[("proc/self/comm", "ipp-usb\n"), ("proc/12/comm", "sway\n")]);
+        // `self` is a link to a process, not another one.
+        assert!(!runs(root.path(), "ipp-usb"));
+        assert!(runs(root.path(), "sway"));
+    }
+
+    #[test]
+    fn a_missing_sane_airscan_names_the_scanners_only_if_some_are_seen() {
+        let text = |unseen: &[&str]| {
+            Hint::NoAirscan {
+                unseen: unseen.iter().map(|name| (*name).to_owned()).collect(),
+                install: Installer::with(Manager::Apt).install(&[&packages::SANE_AIRSCAN]),
+            }
+            .text()
+            .english()
+        };
+        assert!(text(&[]).starts_with("Most scanners today are driverless"));
+        assert!(text(&["Acme One", "Acme Two"]).starts_with("Acme One, Acme Two on the network"));
+    }
 }

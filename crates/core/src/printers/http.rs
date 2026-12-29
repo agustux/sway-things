@@ -683,4 +683,13 @@ mod tests {
             .is_err()
         );
     }
+
+    #[test]
+    fn a_header_may_reach_64_kib_but_not_pass_it() {
+        let mut reader = Reader::default();
+        let mut head = b"HTTP/1.1 200 OK\r\nX-Long: ".to_vec();
+        head.resize(64 * 1024, b'a');
+        assert_eq!(reader.feed(&head).unwrap(), None);
+        assert!(reader.feed(b"a").is_err());
+    }
 }

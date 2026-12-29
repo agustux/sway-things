@@ -512,4 +512,22 @@ mod tests {
         assert_eq!(txt.get("air").map(String::as_str), Some(""));
         assert_eq!(txt.len(), 4);
     }
+
+    #[test]
+    fn a_printer_found_is_titled_by_its_model_or_else_its_name() {
+        let mut found = Found {
+            key: "Office".to_owned(),
+            name: "Office".to_owned(),
+            model: "Acme Laser 9".to_owned(),
+            location: String::new(),
+            uri: "ipp://office.local/ipp/print".to_owned(),
+            host: "office.local".to_owned(),
+            resource: "ipp/print".to_owned(),
+            secure: false,
+            local: false,
+        };
+        assert_eq!(found.title(), "Acme Laser 9");
+        found.model.clear();
+        assert_eq!(found.title(), "Office");
+    }
 }
