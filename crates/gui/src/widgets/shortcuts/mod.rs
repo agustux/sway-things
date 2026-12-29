@@ -1130,20 +1130,8 @@ pub fn below(model: &Model, row: &SettingRow) -> Vec<gtk::Widget> {
     vec![note.upcast()]
 }
 
-/// Whether the row of `key` belongs on the page: not the list of items, which the page shows as
-/// its list, a switch of media keys only while its program is installed or it is stored (so
-/// it can be switched off again), and the switch of a group's on-screen display below it
-/// likewise while `swayosd-client` is installed or it is stored.
-pub fn has_row(model: &Model, setting: &sway_things_core::registry::Setting) -> bool {
-    if [BINDINGS, sway_things_core::bindings::gestures::GESTURES].contains(&setting.key()) {
-        return false;
-    }
-    if let Some(group) = Group::of_osd(setting.key()) {
-        let group_shown = Registry::builtin()
-            .get(group.key)
-            .is_some_and(|switch| has_row(model, switch));
-        return group_shown && osd::has_row(model, setting);
-    }
-    Group::of(setting.key())
-        .is_none_or(|group| group.installed() || model.stored_in(setting, None).is_some())
+/// Whether the row of `setting` belongs on the page: not the lists of items, which the page shows
+/// as lists of its own.
+pub fn has_row(setting: &sway_things_core::registry::Setting) -> bool {
+    ![BINDINGS, sway_things_core::bindings::gestures::GESTURES].contains(&setting.key())
 }

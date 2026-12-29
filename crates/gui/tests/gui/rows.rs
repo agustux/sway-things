@@ -183,7 +183,7 @@ pub(crate) fn check_rows() -> Outcome {
             // Portals row stands for the portal config; a switch of media keys shows while its
             // program is installed, the switch of its on-screen display while SwayOSD is.
             .filter(|key| {
-                use sway_things_core::bindings::ours::{BINDINGS, Group};
+                use sway_things_core::bindings::ours::BINDINGS;
                 ![
                     BINDINGS,
                     sway_things_core::bindings::gestures::GESTURES,
@@ -198,10 +198,6 @@ pub(crate) fn check_rows() -> Outcome {
                     sway_things_core::registry::bar::MODULES_RIGHT,
                 ]
                 .contains(key)
-                    && Group::of(key).is_none_or(Group::installed)
-                    && Group::of_osd(key).is_none_or(|group| {
-                        group.installed() && sway_things_core::swayosd::installed()
-                    })
             })
             .collect();
         let content = window

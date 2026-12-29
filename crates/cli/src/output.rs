@@ -110,6 +110,9 @@ impl Shown {
         if let Some(Locked::Unsupported(unmet)) = &self.view.locked {
             notes.push(unmet.text().translated());
         }
+        if let Some(Locked::Missing(lack)) = &self.view.locked {
+            notes.push(lack.text().translated());
+        }
         notes
     }
 
@@ -140,6 +143,15 @@ impl Shown {
             Some(Locked::Unsupported(unmet)) => Some(unmet.to_string()),
             _ => None,
         };
+        let missing: Vec<&str> = match &self.view.locked {
+            Some(Locked::Missing(lack)) => lack
+                .all
+                .iter()
+                .chain(&lack.one_of)
+                .map(|helper| helper.name)
+                .collect(),
+            _ => Vec::new(),
+        };
         json!({
             "key": self.key,
             "device": self.device,
@@ -148,6 +160,7 @@ impl Shown {
             "line": self.view.line,
             "overridden_by": overridden_by,
             "unsupported": unsupported,
+            "missing": missing,
         })
     }
 }

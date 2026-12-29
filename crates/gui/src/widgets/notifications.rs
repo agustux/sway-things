@@ -24,6 +24,7 @@ use sway_things_core::notifications::files::{Files, Inclusion};
 use sway_things_core::notifications::handover::{self, Handover};
 use sway_things_core::notifications::starts::{self, Origin, StartLine};
 use sway_things_core::notifications::{Daemon, Notifications, Server, mako, swaync};
+use sway_things_core::packages;
 use sway_things_core::push;
 use sway_things_core::registry::Value;
 use sway_things_core::registry::notifications::{self as keys, swaync as swaync_keys};
@@ -738,15 +739,15 @@ fn swaync_uses_ours(seen: &Seen, files: &Files) -> bool {
 fn offer(model: &Model) -> gtk::Widget {
     let installed = Daemon::KNOWN.into_iter().find(|daemon| daemon.installed());
     let Some(daemon) = installed else {
-        return note(
+        return message::install(
             message::Kind::Warning,
             tr(msg!(
                 "No notification daemon runs, and none is installed. Install one, such as mako, \
-                 then start it here."
+                 then start it here:"
             )),
-            &[],
-            &[],
-        );
+            &[&packages::MAKO],
+        )
+        .upcast();
     };
     let text = tr(msg!(
         "No notification daemon runs, and your sway config starts none"

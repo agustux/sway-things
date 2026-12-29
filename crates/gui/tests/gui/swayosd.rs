@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Sway Things contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! The on-screen display of SwayOSD on Keyboard Shortcuts: its switch below the volume keys
-//! shows while `swayosd-client` is installed (a stand-in in a directory of the search path) or
+//! The on-screen display of SwayOSD on Keyboard Shortcuts: its switch below the volume keys can be
+//! turned on while SwayOSD is installed (stand-ins in a directory of the search path) and off
 //! while it is stored, it turns the volume keys into `swayosd-client` bindings, and the note
 //! below it says when `swayosd-server` doesn't run (a stand-in process of that name runs).
 
@@ -16,7 +16,7 @@ const VOLUME_OSD: &str = "shortcuts.media.volume_osd";
 pub(crate) fn check_swayosd() -> Vec<(String, Outcome)> {
     vec![
         (
-            "swayosd: the switch shows while SwayOSD is installed or it is on".to_owned(),
+            "swayosd: the switch is locked while SwayOSD is missing, unless it is on".to_owned(),
             check_osd_switch(),
         ),
         (
@@ -26,14 +26,25 @@ pub(crate) fn check_swayosd() -> Vec<(String, Outcome)> {
     ]
 }
 
-/// A directory with an executable `name` in it, which does nothing.
-fn stand_in(name: &str) -> Result<tempfile::TempDir, String> {
+/// A directory with the executables `names` in it, which do nothing.
+fn stand_in(names: &[&str]) -> Result<tempfile::TempDir, String> {
     let dir = tempfile::tempdir().map_err(|error| error.to_string())?;
-    let path = dir.path().join(name);
-    std::fs::write(&path, "#!/bin/sh\n").map_err(|error| error.to_string())?;
-    std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755))
-        .map_err(|error| error.to_string())?;
+    for name in names {
+        let path = dir.path().join(name);
+        std::fs::write(&path, "#!/bin/sh\n").map_err(|error| error.to_string())?;
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755))
+            .map_err(|error| error.to_string())?;
+    }
     Ok(dir)
+}
+
+/// The programs of the volume keys with their display.
+const SWAYOSD: &[&str] = &["wpctl", "swayosd-client", "swayosd-server"];
+
+/// The switch of the row of `key`.
+fn switch_of(window: &Window, key: &str) -> Result<Switch, String> {
+    let row = row(window, key)?;
+    find::<Switch>(row.upcast_ref()).ok_or_else(|| format!("  {key} has no switch"))
 }
 
 /// The search path of the model with `dir` first.
@@ -57,21 +68,8 @@ fn server_note(window: &Window) -> Option<String> {
 
 fn check_osd_switch() -> Outcome {
     let stored = "version = 1\n\n[shortcuts.media]\nvolume = true\n";
-    // Not installed and not stored: no switch.
-    let fixture = fixture(SWAY, stored, USERS, true)?;
-    let window = open(&fixture, Page::KeyboardShortcuts)?;
-    if row(&window, VOLUME).is_err() {
-        // Without wpctl the volume keys have no switch, and neither has their display.
-        window.destroy();
-        return Ok(());
-    }
-    ensure(
-        row(&window, VOLUME_OSD).is_err() || sway_things_core::swayosd::installed(),
-        "  the switch of the display shows without swayosd-client",
-    )?;
-    window.destroy();
-    // Installed: the switch shows below the volume keys, and switches them to swayosd-client.
-    let bin = stand_in("swayosd-client")?;
+    // Installed: the switch below the volume keys switches them to swayosd-client.
+    let bin = stand_in(SWAYOSD)?;
     let fixture = fixture_with_path(stored, USERS, bin.path())?;
     let window = open(&fixture, Page::KeyboardShortcuts)?;
     let osd = row(&window, VOLUME_OSD)?;
@@ -113,20 +111,37 @@ fn check_osd_switch() -> Outcome {
         &format!("  the bindings are {generated:?}"),
     )?;
     window.destroy();
-    // Stored on, not installed: the switch stays, so it can be switched off.
-    let fixture = super::common::fixture(
-        SWAY,
-        "version = 1\n\n[shortcuts.media]\nvolume = true\nvolume_osd = true\n",
-        USERS,
-        true,
-    )?;
+    // Missing: what is on can be switched off, and what is off can't be switched on.
+    let stored = "version = 1\n\n[shortcuts.media]\nvolume = true\nvolume_osd = true\n";
+    let fixture = super::common::fixture(SWAY, stored, USERS, true)?;
     fixture
         .model
         .set_search_path(Some(std::ffi::OsString::from("/nonexistent")));
     let window = open(&fixture, Page::KeyboardShortcuts)?;
+    let locked = run_until(Duration::from_secs(5), || {
+        row(&window, VOLUME_OSD)
+            .is_ok_and(|row| row.badges().contains(&"Requires swayosd".to_owned()))
+    });
+    ensure(locked, "  the display doesn't say that it needs swayosd")?;
+    // The display does what wpctl did, so the keys themselves need nothing.
     ensure(
-        row(&window, VOLUME_OSD).is_ok(),
+        !row(&window, VOLUME)?
+            .badges()
+            .iter()
+            .any(|badge| badge.contains("wpctl")),
+        "  the volume keys need wpctl with the display on",
+    )?;
+    let osd = switch_of(&window, VOLUME_OSD)?;
+    ensure(
+        osd.is_sensitive(),
         "  a display that is on but not installed can't be switched off",
+    )?;
+    osd.set_active(false);
+    wait_for_model(&fixture.model)?;
+    settle(&window)?;
+    ensure(
+        !osd.is_sensitive(),
+        "  a display that isn't installed can be switched on",
     )?;
     window.destroy();
     Ok(())
@@ -141,14 +156,10 @@ fn fixture_with_path(stored: &str, users: &str, dir: &Path) -> Result<Fixture, S
 
 fn check_osd_server() -> Outcome {
     let stored = "version = 1\n\n[shortcuts.media]\nvolume = true\nvolume_osd = true\n";
-    let bin = stand_in("swayosd-client")?;
+    let bin = stand_in(SWAYOSD)?;
     // Nothing starts the server: the note says how.
     let fixture = fixture_with_path(stored, USERS, bin.path())?;
     let window = open(&fixture, Page::KeyboardShortcuts)?;
-    if row(&window, VOLUME).is_err() {
-        window.destroy();
-        return Ok(());
-    }
     let note = server_note(&window).unwrap_or_default();
     ensure(
         note.contains("isn't running")

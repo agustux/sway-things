@@ -58,6 +58,10 @@ Setting::toggle("input.touchpad.tap", Page::MouseTouchpad, false)
   for the styles with a border) names it with `depends_on`. `SettingView` locks the row with `Locked::Needs` and the
   reason while the value in effect of the other setting (stored, from the user's config or the default) doesn't meet the
   condition. Stored values are still generated. The other setting is on the same page and comes earlier.
+- **Programs:** `requires_tools` names the programs a setting needs, all of them, and `requires_one_of` those of which
+  one is enough. `helpers::Lack::of` says which are missing, and `SettingView::lacking` locks the row with
+  `Locked::Missing`; a switch that was turned on can still be turned off (`switches_off`). Media keys with their
+  on-screen display on need only SwayOSD.
 - **Order in the generated file** is the order of the registry. sway checks some directives against values already in
   effect: `titlebar_border_thickness` comes before `titlebar_padding`, so any thickness up to sway's default vertical
   padding of 4 fits before the padding changes, and the padding then fits the thickness.

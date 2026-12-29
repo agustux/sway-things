@@ -3,7 +3,8 @@
 
 //! The row of a setting: its name with small buttons beside it, what it does, the line of a config
 //! file and a note below, badges, and its control at the end. On a narrow row the control moves
-//! below the texts. What goes wrong unfolds below all of it.
+//! below the texts. Below them there is room for more, such as a command to copy, and what goes
+//! wrong unfolds below all of it.
 //!
 //! A thing in a list, such as a device or an app, is a row as well ([`Row::item`]): with its icon
 //! in front, and one line for its name and one for its state, which are cut off instead of wrapped.
@@ -41,6 +42,8 @@ mod imp {
         pub controls: gtk::Box,
         /// The texts beside the controls.
         pub line: gtk::Box,
+        /// More below the texts and the controls, over the whole width.
+        pub below: gtk::Box,
         pub layout: RowLayout,
         pub problem: Message,
     }
@@ -58,6 +61,7 @@ mod imp {
                 lead: gtk::Box::new(gtk::Orientation::Horizontal, 12),
                 controls: gtk::Box::new(gtk::Orientation::Horizontal, 12),
                 line: gtk::Box::default(),
+                below: gtk::Box::new(gtk::Orientation::Vertical, 6),
                 layout: RowLayout::default(),
                 problem: Message::new(Kind::Error, Placement::Row, ""),
             }
@@ -126,6 +130,9 @@ mod imp {
             self.line.append(&start);
             self.line.append(&self.controls);
             self.line.set_parent(&*row);
+            self.below.add_css_class("st-row-below");
+            self.below.set_visible(false);
+            self.below.set_parent(&*row);
             self.problem.set_parent(&*row);
         }
 
@@ -237,6 +244,19 @@ impl Row {
     pub fn badges(&self) -> Vec<gtk::Widget> {
         let first = self.imp().badges.first_child();
         std::iter::successors(first, WidgetExt::next_sibling).collect()
+    }
+
+    /// Shows `parts` below the texts and the controls, over the whole width, in place of those
+    /// before, such as the command that installs what it needs.
+    pub fn set_below(&self, parts: &[gtk::Widget]) {
+        let place = &self.imp().below;
+        while let Some(old) = place.first_child() {
+            place.remove(&old);
+        }
+        for part in parts {
+            place.append(part);
+        }
+        place.set_visible(!parts.is_empty());
     }
 
     /// The place of its controls, at the end.

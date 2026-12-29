@@ -21,8 +21,8 @@ use crate::widgets::beneath::Beneath;
 use crate::widgets::dialog::confirm;
 use crate::widgets::{
     BluetoothBus, Endpoints, GeneratedWindow, NetworkBus, OPEN_LINK, PageView, PrintService,
-    RELOAD_SWAY, SHOW_BINDING, SHOW_GENERATED, SHOW_INSTRUCTIONS, ScanService, Sidebar,
-    SoundServer, Welcome, pickers,
+    RELOAD_SWAY, SHOW_BINDING, SHOW_GENERATED, SHOW_HELPER, SHOW_INSTRUCTIONS, ScanService,
+    Sidebar, SoundServer, Welcome, pickers,
 };
 use sway_things_ui::Message;
 use sway_things_ui::ask::Weight;
@@ -268,6 +268,15 @@ impl Window {
         self.show_page(page);
         if let Some(view) = self.view_of(page) {
             view.point_to_binding(key);
+        }
+    }
+
+    /// Opens Helper Programs at the row of the program `name`, pointed to like the row of a link.
+    pub fn show_helper(&self, name: &str) {
+        let page = Page::HelperPrograms;
+        self.show_page(page);
+        if let Some(view) = self.view_of(page) {
+            view.point_to_part(name);
         }
     }
 
@@ -793,7 +802,8 @@ impl Window {
     /// The actions the pages ask the window for, so none of them reaches for it: show the
     /// generated config ([`crate::widgets::show_generated`]), open a link
     /// ([`crate::widgets::open_link`]), open the binding of a setting
-    /// ([`crate::widgets::show_binding`]).
+    /// ([`crate::widgets::show_binding`]), show the row of a program
+    /// ([`crate::widgets::show_helper`]).
     fn build_actions(&self) {
         let show_generated = gtk::gio::ActionEntry::builder(SHOW_GENERATED)
             .parameter_type(Some(glib::VariantTy::STRING))
@@ -826,6 +836,14 @@ impl Window {
                 }
             })
             .build();
+        let show_helper = gtk::gio::ActionEntry::builder(SHOW_HELPER)
+            .parameter_type(Some(glib::VariantTy::STRING))
+            .activate(|window: &Self, _, parameter| {
+                if let Some(name) = parameter.and_then(glib::Variant::get::<String>) {
+                    window.show_helper(&name);
+                }
+            })
+            .build();
         let reload_sway = gtk::gio::ActionEntry::builder(RELOAD_SWAY)
             .activate(|window: &Self, _, _| window.confirm_reload())
             .build();
@@ -841,6 +859,7 @@ impl Window {
             show_generated,
             open_link,
             show_binding,
+            show_helper,
             reload_sway,
             show_instructions,
         ]);

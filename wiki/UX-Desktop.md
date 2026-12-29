@@ -111,17 +111,17 @@ click away in the binding's dialog.
 - **Main modifier:** _Super_ or _Alt_ for what `$mod` means in the bindings Sway Things writes. The user's own lines
   keep the `$mod` they were read with, since sway replaces a variable when it reads a line; the row says so.
 - **Media keys:** a switch each for the volume (`wpctl`), brightness (`brightnessctl`) and media player keys
-  (`playerctl`), shown only while the program is installed (or the switch is on, so it can be switched off). Below a
-  switch, what its keys replace of the user's config or what wins over them.
+  (`playerctl`), locked while the program isn't installed. Below a switch, what its keys replace of the user's config or
+  what wins over them.
 - **On-screen display:** below each of those switches, _Show an on-screen display (SwayOSD)_: its keys run
-  `swayosd-client` instead, which changes the value and shows it. It is shown while `swayosd-client` is installed (or it
-  is on), greyed out while its group is off. While it is on and `swayosd-server` doesn't run, a warning below it says
-  that the keys do nothing and has the line for the sway config (`exec swayosd-server`) and the command that starts the
-  server now (`swaymsg exec swayosd-server`) to copy. When the config starts it, it says where, with that command, and
-  for an enabled user service it has the one that shows why it didn't start. Sway Things doesn't start the server yet;
-  the note is checked again when the window comes back to the front. The rows say what the keys do with it (_Raise the
-  volume, with an on-screen display_). The keyboard backlight has no switch: `swayosd-client` has no action for it, and
-  the server shows a change the hardware makes by itself.
+  `swayosd-client` instead, which changes the value and shows it. It is locked while SwayOSD isn't installed, and greyed
+  out while its group is off. While it is on and `swayosd-server` doesn't run, a warning below it says that the keys do
+  nothing and has the line for the sway config (`exec swayosd-server`) and the command that starts the server now
+  (`swaymsg exec swayosd-server`) to copy. When the config starts it, it says where, with that command, and for an
+  enabled user service it has the one that shows why it didn't start. Sway Things doesn't start the server yet; the note
+  is checked again when the window comes back to the front. The rows say what the keys do with it (_Raise the volume,
+  with an on-screen display_). The keyboard backlight has no switch: `swayosd-client` has no action for it, and the
+  server shows a change the hardware makes by itself.
 - **A change keeps the place:** removing, changing or putting back a binding, a media key switch, the main modifier and
   the search build the list again without moving the page: the row that had the focus keeps it (the same binding, or the
   row after a removed one) and stays where it was on screen (a removal keeps the scroll position, so the rows after it
@@ -220,7 +220,7 @@ a line per item. What is rare or technical is in a dialog or a tooltip, not on e
   for the usual few seconds, so it doesn't stay in the video; while it records, the page shows _Recording now_ with
   _Stop_. The same key stops it, and a notification says where the file is; a second press while one starts or stops
   does nothing but say so.
-- **Missing programs:** below each switch, which programs aren't installed and the packages that have them.
+- **Missing programs:** each switch is locked and names its programs, with the command that installs them.
 
 ## Notifications
 

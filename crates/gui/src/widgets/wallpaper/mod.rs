@@ -50,6 +50,7 @@ use crate::i18n::{Msg, msg, tr, trf};
 use crate::model::Model;
 use crate::model::measure::part;
 use crate::style;
+use crate::widgets::missing;
 use crate::widgets::pickers::ColorPick;
 use crate::widgets::setting_row::tilde;
 use sway_things_core::participant::Done;
@@ -124,6 +125,8 @@ type Default = (Option<PathBuf>, Color, String);
 pub fn page(model: &Model) -> (gtk::Box, impl Fn(&str) -> Option<gtk::Widget> + 'static) {
     let ui = Ui::new(model);
     let body = ui.body.clone();
+    let missing = missing::for_setting(model, IMAGE, None);
+    body.insert_child_after(&missing, Some(&ui.notices));
     ui.refresh();
     let weak = Rc::downgrade(&ui);
     model.connect_changed(move |_| {

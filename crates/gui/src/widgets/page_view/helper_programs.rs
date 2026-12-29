@@ -22,7 +22,7 @@ use super::{PageView, Section};
 use crate::i18n::{msg, tr, trf};
 use crate::model::Model;
 use crate::style;
-use crate::widgets::CopyBlock;
+use crate::widgets::install;
 use crate::widgets::list::{list_row, section_list};
 use crate::widgets::text::dim;
 
@@ -54,12 +54,26 @@ impl PageView {
             lists.push((list, entries));
         }
         let shown = Rc::new(RefCell::new(None::<Look>));
+        let rows: Rows = Rows::default();
+        let view = Self::new(tr(page.title()), tr(page.description()), &body);
+        // The program a link leads to while the rows aren't there yet.
+        let wanted = Rc::new(RefCell::new(None::<String>));
+        view.set_finder({
+            let (rows, wanted) = (Rc::clone(&rows), Rc::clone(&wanted));
+            move |name| {
+                let row = find(&rows.borrow(), name);
+                wanted.replace(row.is_none().then(|| name.to_owned()));
+                row
+            }
+        });
+        let weak = view.downgrade();
         let model = model.downgrade();
         body.connect_map(move |_| {
             let Some(path) = model.upgrade().map(|model| model.search_path()) else {
                 return;
             };
             let (lists, shown) = (lists.clone(), Rc::clone(&shown));
+            let (rows, wanted, weak) = (Rc::clone(&rows), Rc::clone(&wanted), weak.clone());
             glib::spawn_future_local(async move {
                 let look = gio::spawn_blocking(move || Look::read(path.as_deref()));
                 let Ok(look) = look.await else { return };
@@ -67,23 +81,39 @@ impl PageView {
                 if shown.borrow().as_ref() == Some(&look) {
                     return;
                 }
+                rows.borrow_mut().clear();
                 for (list, entries) in &lists {
                     list.remove_all();
                     for entry in entries {
-                        list.append(&list_row(&entry_row(entry, &look)));
+                        let row = list_row(&entry_row(entry, &look));
+                        list.append(&row);
+                        rows.borrow_mut().push((*entry, row));
                     }
                 }
                 shown.replace(Some(look));
+                let name = wanted.take();
+                if let (Some(view), Some(name)) = (weak.upgrade(), name) {
+                    view.point_to_part(&name);
+                }
             });
         });
-        let view = Self::new(tr(page.title()), tr(page.description()), &body);
         view.imp().sections.replace(sections);
         view
     }
 }
 
+/// The rows of the page with what they are of.
+type Rows = Rc<RefCell<Vec<(&'static Entry, gtk::ListBoxRow)>>>;
+
+/// The row of `rows` that the program `name` is in.
+fn find(rows: &[(&'static Entry, gtk::ListBoxRow)], name: &str) -> Option<gtk::Widget> {
+    rows.iter()
+        .find(|(entry, _)| entry.helpers().iter().any(|helper| helper.name == name))
+        .map(|(_, row)| row.clone().upcast())
+}
+
 /// The row of `entry`.
-fn entry_row(entry: &Entry, look: &Look) -> gtk::Box {
+fn entry_row(entry: &'static Entry, look: &Look) -> gtk::Box {
     match entry {
         Entry::One(helper) => helper_row(helper, look),
         Entry::OneOf(job) => job_row(job, look),
@@ -91,7 +121,7 @@ fn entry_row(entry: &Entry, look: &Look) -> gtk::Box {
 }
 
 /// The row of a program that nothing else stands in for.
-fn helper_row(helper: &Helper, look: &Look) -> gtk::Box {
+fn helper_row(helper: &'static Helper, look: &Look) -> gtk::Box {
     let whole = row(helper.name, helper, look.has(helper).then(installed));
     if !look.has(helper) {
         add_install(&whole, helper, look);
@@ -101,8 +131,8 @@ fn helper_row(helper: &Helper, look: &Look) -> gtk::Box {
 
 /// The row of a job that one of several programs is enough for: which of them is installed, with
 /// the others folded away, or what installs each of them.
-fn job_row(job: &Job, look: &Look) -> gtk::Box {
-    let (there, mut others): (Vec<&Helper>, Vec<&Helper>) =
+fn job_row(job: &'static Job, look: &Look) -> gtk::Box {
+    let (there, mut others): (Vec<&'static Helper>, Vec<&'static Helper>) =
         job.helpers.iter().partition(|helper| look.has(helper));
     // What can be installed here comes first.
     others.sort_by_key(|helper| {
@@ -208,21 +238,10 @@ fn links(parts: &[Part<'_>]) -> gtk::Label {
 
 /// Adds what installs `helper` to `below`: the command, or on NixOS the line, to copy. Without a
 /// package it only says so.
-fn add_install(below: &gtk::Box, helper: &Helper, look: &Look) {
-    let install = look.installer.install(&[helper.package]);
-    let Some(snippet) = install.snippet() else {
-        let text = if look.installer.manager.is_some() {
-            msg!("{program} isn't in the repositories of your distribution")
-        } else {
-            msg!("Install {program} with your package manager")
-        };
-        below.append(&dim(trf(text, &[("program", &helper.name)])));
-        return;
-    };
-    if let Some(note) = install.note() {
-        below.append(&dim(note.rich()));
+fn add_install(below: &gtk::Box, helper: &'static Helper, look: &Look) {
+    for part in install::commands(&[helper], look.installer) {
+        below.append(&part);
     }
-    below.append(CopyBlock::of(snippet).widget());
 }
 
 /// `names` as a list to pick from: “mako or dunst”, “wofi, rofi or tofi”.

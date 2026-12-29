@@ -24,8 +24,7 @@ use sway_things_core::registry::{Value, bar as keys};
 use crate::i18n::{Msg, Rich, msg, tr, tr_rich, trf, trf_rich};
 use crate::model::Model;
 use crate::widgets::dialog::{confirm, tell, window_of};
-use crate::widgets::message;
-use crate::widgets::{CopyBlock, CopyKind};
+use crate::widgets::{CopyBlock, CopyKind, install, message};
 use sway_things_ui::ask::Weight;
 
 // Messages used inside `glib::clone!` blocks, which xgettext can't look into.
@@ -419,8 +418,13 @@ impl Status {
             ],
         ));
         self.lines.append(&written);
+        if !installed {
+            for part in install::parts("waybar") {
+                self.lines.append(&part);
+            }
+        }
         let state = if !installed {
-            tr(msg!("Not installed. Install the waybar package.")).to_owned()
+            tr(msg!("Not installed")).to_owned()
         } else if elsewhere {
             tr(msg!(
                 "Your sway config starts Waybar itself. See “Details”."

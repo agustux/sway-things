@@ -25,7 +25,6 @@ use sway_things_core::night_light::{
     self, ENABLED, FROM, LATITUDE, LOCATION, LONGITUDE, Problem, SCHEDULE, Schedule, Settings,
     TEMPERATURE_DAY, TO, TOOL, Tool,
 };
-use sway_things_core::packages;
 use sway_things_core::participant::Done;
 use sway_things_core::registry::{ConfigFile, Page, Registry, Setting};
 
@@ -154,6 +153,9 @@ impl Ui {
                 return glib::ControlFlow::Break;
             };
             if ui.notes.is_mapped() {
+                if let Some(model) = ui.model.upgrade() {
+                    model.look_for_helpers();
+                }
                 ui.refresh();
             }
             glib::ControlFlow::Continue
@@ -190,12 +192,7 @@ impl Ui {
         let foreign = night_light::foreign();
         let managed = external.is_some() || foreign.is_some();
         if let Some(list) = self.list() {
-            show_rows(
-                &list,
-                &settings,
-                installed.len(),
-                managed || installed.is_empty(),
-            );
+            show_rows(&list, &settings, installed.len(), managed);
         }
         let shown = if installed.is_empty() {
             Shown::NoTool
@@ -246,7 +243,7 @@ impl Ui {
 }
 
 /// Shows and locks the rows of the night light in `list`: by the schedule, the tools
-/// installed, and `locked` while something else runs a night light or no tool is installed.
+/// installed, and `locked` while something else runs a night light.
 fn show_rows(list: &gtk::ListBox, settings: &Settings, tools: usize, locked: bool) {
     let mut child = list.first_child();
     while let Some(item) = child {
@@ -324,15 +321,6 @@ fn show_zone(label: &gtk::Label) {
 /// The note for what the notes show.
 fn note_for(model: &Model, shown: &Shown) -> Option<gtk::Widget> {
     Some(match shown {
-        Shown::NoTool => crate::widgets::message::install(
-            message::Kind::Warning,
-            tr(msg!(
-                "The night light needs wlsunset or gammastep. Install one of them, wlsunset for \
-                 example:"
-            )),
-            &[&packages::WLSUNSET],
-        )
-        .upcast(),
         Shown::External(line) => external_notice(model, line).upcast(),
         Shown::Foreign(foreign) => {
             let text = crate::widgets::text::wrapped(trf_rich(
@@ -350,7 +338,7 @@ fn note_for(model: &Model, shown: &Shown) -> Option<gtk::Widget> {
         }
         Shown::Problem(problem) => message::new(message::Kind::Error, problem).upcast(),
         Shown::Starts => crate::widgets::text::dim(tr(STARTS)).upcast(),
-        Shown::Nothing => return None,
+        Shown::NoTool | Shown::Nothing => return None,
     })
 }
 

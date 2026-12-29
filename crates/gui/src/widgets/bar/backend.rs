@@ -23,6 +23,7 @@ use sway_things_ui::Folding;
 use super::preview::item_title;
 use super::{Ctx, follow, status, takeover};
 use crate::i18n::{Msg, msg, msg_plural, tr, trf};
+use crate::widgets::install;
 use sway_things_ui::Radio;
 
 /// The version of Waybar that is installed.
@@ -200,6 +201,11 @@ pub fn open(ctx: &Rc<Ctx>, anchor: &gtk::Widget) {
             version.set_xalign(0.0);
             version.add_css_class("st-row-detail");
             texts.append(&version);
+            if !ctx.model().bar().installed() {
+                for part in install::parts("waybar") {
+                    texts.append(&part);
+                }
+            }
         }
         radio.update_property(&[
             gtk::accessible::Property::Label(tr(program.title)),
@@ -249,7 +255,7 @@ pub fn open(ctx: &Rc<Ctx>, anchor: &gtk::Widget) {
     version.set_text(tr(if installed {
         msg!("Installed")
     } else {
-        msg!("Not installed. Install the waybar package first.")
+        msg!("Not installed")
     }));
     if installed {
         let shown = version.downgrade();
@@ -371,8 +377,7 @@ fn what_happens(ctx: &Ctx, target: &str, installed: bool) -> String {
             )
         }
         "waybar" if !installed => tr(msg!(
-            "Waybar isn't installed yet. Install the waybar package, because the bar can't start \
-             until then. Everything set here stays saved."
+            "The bar starts once Waybar is installed. Everything set here stays saved."
         ))
         .to_owned(),
         "waybar" => tr(msg!(

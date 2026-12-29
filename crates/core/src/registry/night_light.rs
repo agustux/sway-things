@@ -97,6 +97,7 @@ fn schedule() -> Vec<Setting> {
             .subtitle(msg!(
                 "Warmer colors in the evening and at night, with wlsunset or gammastep"
             ))
+            .requires_one_of(&["wlsunset", "gammastep"])
             .keywords(&[
                 msg!("night light"),
                 msg!("night shift"),

@@ -292,6 +292,8 @@ fn recording() -> Vec<Setting> {
                 "Start a recording of the displays with the key below, and stop it with the same \
                  key, with wf-recorder or wl-screenrec"
             ))
+            .requires_tools(&["slurp"])
+            .requires_one_of(&["wf-recorder", "wl-screenrec"])
             .keywords(&[
                 msg!("record"),
                 msg!("video"),

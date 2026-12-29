@@ -122,6 +122,8 @@ pub struct Requirements {
     pub min_swayfx: Option<SwayFxVersion>,
     /// Programs that must be installed, e.g. `swayidle`.
     pub tools: &'static [&'static str],
+    /// Programs of which one must be installed, e.g. `wlsunset` or `gammastep`; empty for none.
+    pub one_of: &'static [&'static str],
 }
 
 /// The range a slider covers for a number setting, and the step it moves in. It can be narrower
@@ -302,6 +304,7 @@ impl Setting {
                 min_sway: SwayVersion::OLDEST_SUPPORTED,
                 min_swayfx: None,
                 tools: &[],
+                one_of: &[],
             },
             dependency: None,
             first: None,
@@ -768,6 +771,12 @@ impl SettingBuilder {
     /// Records the programs that must be installed for the setting to work.
     pub fn requires_tools(mut self, tools: &'static [&'static str]) -> Self {
         self.0.requirements.tools = tools;
+        self
+    }
+
+    /// Records the programs of which one must be installed for the setting to work.
+    pub fn requires_one_of(mut self, tools: &'static [&'static str]) -> Self {
+        self.0.requirements.one_of = tools;
         self
     }
 

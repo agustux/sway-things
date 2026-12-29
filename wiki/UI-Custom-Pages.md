@@ -112,15 +112,13 @@
   (`gdk::Toplevel::inhibit_system_shortcuts`) while it does, taking the keysym of the key's first level in the event's
   layout, so Shift+1 is `Shift+1` as sway's raw keysyms see it; the modifiers held meanwhile list the keys taken with
   them. The apps it offers are `gio::AppInfo::all()` with the field codes of their command lines left out. The list item
-  has no row; a media key switch has one only while its program is installed or it is stored, with what its keys clash
-  with below it; the switch of its on-screen display only below a shown switch, while `swayosd-client` is in
-  `Model::search_path` (`$PATH`, or a directory a test sets) or it is stored, with the note of `shortcuts/osd.rs` below
-  it (`swayosd::server`, read again on each change of the model, when the note is mapped and when the window becomes
-  active). The cheat sheet (`sheet.rs`) is a `Sheet` of the rows in effect in the page's groups, drawn by one
-  `gtk::PrintOperation` in points for both entries of the menu: `PrintDialog` to print, `Export` for the PDF, into a new
-  hidden file next to the one picked in a `gtk::FileDialog` that is then renamed over it. `begin-print` lays the blocks
-  out with Pango (pangocairo draws them) and `paginate` puts them in two columns per page, keeping a heading with its
-  first line; `balanced` shortens the columns of a one-page sheet.
+  has no row; a media key switch has what its keys clash with below it, and the switch of its on-screen display the note
+  of `shortcuts/osd.rs` below it (`swayosd::server`, read again on each change of the model, when the note is mapped and
+  when the window becomes active). The cheat sheet (`sheet.rs`) is a `Sheet` of the rows in effect in the page's groups,
+  drawn by one `gtk::PrintOperation` in points for both entries of the menu: `PrintDialog` to print, `Export` for the
+  PDF, into a new hidden file next to the one picked in a `gtk::FileDialog` that is then renamed over it. `begin-print`
+  lays the blocks out with Pango (pangocairo draws them) and `paginate` puts them in two columns per page, keeping a
+  heading with its first line; `balanced` shortens the columns of a one-page sheet.
 - **Touchpad gestures** (`shortcuts/gestures.rs`, `gesture_dialog.rs`): a section after the shortcuts with a
   `GestureList`: the line that offers the suggested swipes (`bindings::gestures::add_suggested`) while no gesture is in
   effect, a `ListBox` of the rows of `Model::gestures` (the core's `GestureListing`) rebuilt when it or whether the
@@ -146,10 +144,10 @@
   1.5 s keeping its place; both reads run in `gio::spawn_blocking`. Each time it is mapped, the look for external
   displays and DDC/CI access, `ddc::detect` and `ddc::get` run there too; a monitor's slider sends `ddc::set` 0.5 s
   after it stood still. The notes below the night light's switch rebuild only when what they say changes, and walk the
-  switch's list to show the rows of the schedule chosen and lock them while a night light of the user's runs or no tool
-  is installed (every three seconds while on screen, and at each change of the model). The tool follows the settings
-  through the model's `Op::AfterChange`; the notes show why it didn't start (`Model::connect_followed`) while the
-  settings are those it followed. Its footer names `80-hooks.conf`.
+  switch's list to show the rows of the schedule chosen and lock them while a night light of the user's runs (every
+  three seconds while on screen, and at each change of the model). The tool follows the settings through the model's
+  `Op::AfterChange`; the notes show why it didn't start (`Model::connect_followed`) while the settings are those it
+  followed. Its footer names `80-hooks.conf`.
 - **Displays page** (`crates/gui/src/widgets/displays/`): `PageView` starts the page with an `Arrangement` section, a
   `Canvas` of toggle buttons (a tile per output, placed in `size_allocate` by the layout scaled to fit with `View`, the
   dragged one drawn last, and two guide lines as widgets in the accent) with a `GestureDrag` in the capture phase, so a
@@ -214,23 +212,23 @@
   object and updated in place, so a switch keeps its focus. Lock Screen (`LockScreenPage`, in `power/` too) has rows
   from the registry instead, like Region & Time: the Lock and Turn Off section (`power/idle.rs`) builds a `SettingRow`
   per idle setting, which `build_page` hands to the view for search, the indicators and the page's reset; below the
-  switch, notes like the night light's say whether swayidle runs, why not (with the install command without swayidle, or
-  swaylock below _Lock the screen_), or that the user's config starts one, and lock the rows meanwhile. The Style
-  section (`power/lock_screen.rs`) does the same for the look and shows the custom rows only while _Custom_ is chosen;
-  its preview (`power/preview.rs`) is a `gtk::DrawingArea` that draws the core's `lock_screen::Look` with cairo (the
-  picture read off the main loop at a third of a screen's width, swaylock-effects' blur as a small copy drawn large, the
-  blurred screen's with `lock_screen::blurred`, kept until the picture or the strength changes), and _Lock Now to Try_
-  runs `lock_screen::lock_with` on the look of the model. Bluetooth follows UPower's changes too and, while the snapshot
-  says `ChargeSource::Kernel` (no UPower, and a paired device connected or a device's battery among the kernel's power
-  supplies, which report nothing), reads a snapshot every 30 s; `bluetooth/rows.rs` turns a battery into the row's text
-  and icon. The sections, rows and hints are the shared ones of `widgets/list.rs` (the messages of every page are
-  `widgets/message.rs`, every command or line to copy a `widgets::CopyBlock`), the forget dialog is
-  `live::confirm_forget`, and `window::live_view` puts each page under its title with its _Advanced…_ button. Bluetooth
-  and Network search only while the page is on screen and the radio is on, or after _Search_ with the preference set to
-  manual. Their dialogs (`dialogs.rs`) take the pairing agent's and the secret agent's questions (Wi-Fi passwords, a VPN
-  plugin's fields, the steps of an OpenConnect sign-in), renaming, passwords, hidden networks and forgetting. Device,
-  network and app names are untrusted and only ever set as plain label text. The tests run the pages against the
-  stand-ins of `bluetooth::stand_in`, `network::stand_in` and `sound::stand_in`.
+  switch, notes like the night light's say whether swayidle runs, why not, or that the user's config starts one, and
+  lock the rows meanwhile. The Style section (`power/lock_screen.rs`) does the same for the look and shows the custom
+  rows only while _Custom_ is chosen; its preview (`power/preview.rs`) is a `gtk::DrawingArea` that draws the core's
+  `lock_screen::Look` with cairo (the picture read off the main loop at a third of a screen's width, swaylock-effects'
+  blur as a small copy drawn large, the blurred screen's with `lock_screen::blurred`, kept until the picture or the
+  strength changes), and _Lock Now to Try_ runs `lock_screen::lock_with` on the look of the model. Bluetooth follows
+  UPower's changes too and, while the snapshot says `ChargeSource::Kernel` (no UPower, and a paired device connected or
+  a device's battery among the kernel's power supplies, which report nothing), reads a snapshot every 30 s;
+  `bluetooth/rows.rs` turns a battery into the row's text and icon. The sections, rows and hints are the shared ones of
+  `widgets/list.rs` (the messages of every page are `widgets/message.rs`, every command or line to copy a
+  `widgets::CopyBlock`), the forget dialog is `live::confirm_forget`, and `window::live_view` puts each page under its
+  title with its _Advanced…_ button. Bluetooth and Network search only while the page is on screen and the radio is on,
+  or after _Search_ with the preference set to manual. Their dialogs (`dialogs.rs`) take the pairing agent's and the
+  secret agent's questions (Wi-Fi passwords, a VPN plugin's fields, the steps of an OpenConnect sign-in), renaming,
+  passwords, hidden networks and forgetting. Device, network and app names are untrusted and only ever set as plain
+  label text. The tests run the pages against the stand-ins of `bluetooth::stand_in`, `network::stand_in` and
+  `sound::stand_in`.
 - **Printers page** (`crates/gui/src/widgets/printers/`; its rows in `rows.rs`, what they do in `actions.rs`, the
   dialogs for adding a printer, its details and removing it in `dialogs.rs`, the ink and toner bars in `supplies.rs`):
   live like the pages above, but CUPS has no change stream to follow, so it reads a snapshot every 2 s while it is on

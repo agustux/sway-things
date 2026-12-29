@@ -126,6 +126,7 @@ mod tests {
             source: Source::Default,
             line: Some("output * scale 1".to_owned()),
             locked: None,
+            switches_off: false,
             changed_elsewhere: None,
         }
     }

@@ -16,7 +16,6 @@ use std::rc::{Rc, Weak};
 use gtk::glib;
 use gtk::prelude::*;
 use sway_things_core::packages;
-use sway_things_core::power::idle;
 use sway_things_core::power::lock_screen::{
     self, BACKGROUND, BLUR, CLOCK, FOLDER, IMAGE, INDICATOR, INDICATOR_SIZE, KEYS, LOOK,
     SCREEN_BLUR, SCREEN_DARKEN, SHUFFLE,
@@ -30,6 +29,7 @@ use crate::model::Model;
 use crate::widgets::SettingRow;
 use crate::widgets::list::{heading, list_row, section};
 use crate::widgets::message;
+use crate::widgets::missing;
 use crate::widgets::shortcuts::ActionRow;
 use sway_things_ui::Message;
 
@@ -43,17 +43,10 @@ struct Inner {
     model: glib::WeakRef<Model>,
     /// The rows of the settings, with the list rows they are in.
     rows: Vec<(gtk::ListBoxRow, SettingRow)>,
-    /// The note without swaylock.
-    missing: Message,
     /// The note for the blurred screen without grim.
     no_grim: Message,
     /// Whether the swaylock installed is swaylock-effects, once it is known.
     effects: Cell<bool>,
-    /// Whether swaylock is installed, once it is known: searching `PATH` happens off the main
-    /// context.
-    swaylock: Cell<Option<bool>>,
-    /// The same for grim.
-    grim: Cell<Option<bool>>,
     /// The preview, and the button that tries the look.
     preview: Preview,
     /// The list rows of the button and of the shortcut that locks.
@@ -89,16 +82,6 @@ impl LockScreenSection {
     pub fn new(content: &gtk::Box, model: &Model) -> Self {
         let title = tr(msg!("Style"));
         content.append(&heading(title, false));
-        let missing = crate::widgets::message::install(
-            message::Kind::Info,
-            tr(msg!(
-                "The lock screen is swaylock's. Install it to lock the screen:"
-            )),
-            &[&packages::SWAYLOCK],
-        );
-        missing.set_margin_bottom(8);
-        missing.set_visible(false);
-        content.append(&missing);
         let no_grim = crate::widgets::message::install(
             message::Kind::Warning,
             tr(msg!(
@@ -109,7 +92,6 @@ impl LockScreenSection {
         );
         no_grim.set_margin_bottom(8);
         no_grim.set_visible(false);
-        content.append(&no_grim);
         let list = gtk::ListBox::new();
         section(&list, title);
         let effects = Rc::new(Cell::new(false));
@@ -135,15 +117,23 @@ impl LockScreenSection {
         let shortcut = ActionRow::new(model, msg!("Shortcut to lock the screen"), Action::Lock);
         let shortcut_row = list_row(shortcut.widget());
         list.append(&shortcut_row);
+        // The rows of the settings all need swaylock, and so do the two below them.
+        let own = rows.iter().map(|(_, row): &(_, SettingRow)| row.clone());
+        let missing = missing::above(
+            model,
+            &own.collect::<Vec<_>>(),
+            Some(msg!(
+                "The lock screen is swaylock's. Install it to lock the screen:"
+            )),
+        );
+        content.append(&missing);
+        content.append(&no_grim);
         content.append(&list);
         let inner = Rc::new(Inner {
             model: model.downgrade(),
             rows,
-            missing,
             no_grim,
             effects: Cell::new(false),
-            swaylock: Cell::new(None),
-            grim: Cell::new(None),
             preview,
             lock_rows: [try_row, shortcut_row],
         });
@@ -172,13 +162,14 @@ impl LockScreenSection {
             let Some(inner) = weak.upgrade() else {
                 return glib::ControlFlow::Break;
             };
-            if inner.rows.first().is_some_and(|(item, _)| item.is_mapped()) {
-                inner.find_programs();
+            if inner.rows.first().is_some_and(|(item, _)| item.is_mapped())
+                && let Some(model) = inner.model.upgrade()
+            {
+                model.look_for_helpers();
             }
             glib::ControlFlow::Continue
         });
         inner.refresh();
-        inner.find_programs();
         Self { inner }
     }
 
@@ -204,27 +195,6 @@ impl LockScreenSection {
 }
 
 impl Inner {
-    /// Looks for swaylock and grim off the main context, then refreshes if that changed.
-    fn find_programs(self: &Rc<Self>) {
-        let weak = Rc::downgrade(self);
-        glib::spawn_future_local(async move {
-            let found =
-                gtk::gio::spawn_blocking(|| (idle::has_swaylock(), lock_screen::has_grim()));
-            let Ok((swaylock, grim)) = found.await else {
-                return;
-            };
-            if let Some(inner) = weak.upgrade() {
-                let before = (inner.swaylock.get(), inner.grim.get());
-                let now = (Some(swaylock), Some(grim));
-                inner.swaylock.set(now.0);
-                inner.grim.set(now.1);
-                if before != now {
-                    inner.refresh();
-                }
-            }
-        });
-    }
-
     /// Shows the rows of the look chosen, and locks them without swaylock. Until it is known
     /// whether swaylock is installed, the rows count it as installed.
     fn refresh(&self) {
@@ -245,10 +215,9 @@ impl Inner {
         let screen = background == "screen";
         let folder = background == "folder";
         let indicator = value(INDICATOR) != Some(Value::Bool(false));
-        let swaylock = self.swaylock.get().unwrap_or(true);
-        self.missing.set_visible(!swaylock);
+        let swaylock = model.has_helper("swaylock");
         self.no_grim
-            .set_visible(swaylock && screen && self.grim.get() == Some(false));
+            .set_visible(swaylock && screen && !model.has_helper("grim"));
         for row in &self.lock_rows {
             row.set_sensitive(swaylock);
         }
@@ -270,7 +239,7 @@ impl Inner {
                 _ => custom,
             });
             let needs_indicator = key == INDICATOR_SIZE || (key == CLOCK && custom);
-            item.set_sensitive(swaylock && (!needs_indicator || indicator));
+            item.set_sensitive(!needs_indicator || indicator);
         }
     }
 }

@@ -14,13 +14,14 @@ use sway_things_ui::Row;
 use super::canvas::short_label;
 use crate::i18n::{msg, tr, trf};
 use crate::model::Model;
+use crate::widgets::install;
 use crate::widgets::list::list_row;
 
 /// The row, for the display picked above the settings.
 #[derive(Debug, Clone)]
 pub struct Mirroring {
     item: gtk::ListBoxRow,
-    note: gtk::Label,
+    line: Row,
     source: gtk::DropDown,
     scaling: gtk::DropDown,
     /// The display the row is for.
@@ -65,7 +66,7 @@ impl Mirroring {
         let item = list_row(&line);
         let row = Self {
             item,
-            note: line.note().clone(),
+            line,
             source,
             scaling,
             target: Rc::new(RefCell::new(None)),
@@ -167,13 +168,14 @@ impl Mirroring {
         // A change that waits to be kept or reverted: the picture waits too (setting it writes
         // kanshi's profiles, which would put back what the trial changed).
         let waits = model.pending_change().is_some();
+        let no_mirror = !waits && model.displays().kanshi_runs() && !mirror::installed();
         let note = if waits {
             Some(tr(msg!("Keep or revert the change first")))
         } else if !model.displays().kanshi_runs() {
             Some(tr(msg!(
                 "Needs kanshi, which remembers each combination of displays"
             )))
-        } else if !mirror::installed() {
+        } else if no_mirror {
             Some(tr(msg!(
                 "Needs wl-mirror, which shows one display on another"
             )))
@@ -197,7 +199,9 @@ impl Mirroring {
             .set_sensitive(!waits && (note.is_none() || current.is_some()));
         self.scaling.set_sensitive(!waits);
         self.scaling.set_visible(current.is_some());
-        self.note.set_text(note.unwrap_or_default());
-        self.note.set_visible(note.is_some());
+        Row::say(self.line.note(), note.unwrap_or_default());
+        // kanshi's command is in the note above the displays.
+        let install = no_mirror.then(|| install::parts("wl-mirror"));
+        self.line.set_below(&install.unwrap_or_default());
     }
 }

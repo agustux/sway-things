@@ -7,6 +7,7 @@ use gtk::glib;
 use gtk::prelude::*;
 use gtk::subclass::prelude::*;
 use sway_things_core::conflict::{Report, UserLine};
+use sway_things_core::helpers::Lack;
 use sway_things_core::outputs;
 use sway_things_core::paths::Layer;
 use sway_things_core::registry::{Apply, Scope};
@@ -15,8 +16,9 @@ use sway_things_core::view::{Locked, SettingView, Source};
 use super::super::device_selector::all_of_type;
 use super::SettingRow;
 use crate::i18n::{Rich, msg, tr, tr_rich, trf, trf_rich};
+use crate::model::Model;
 use crate::style;
-use crate::widgets::values;
+use crate::widgets::{install, values};
 use sway_things_core::registry::Setting;
 use sway_things_ui::badge::{self, Look};
 
@@ -241,6 +243,7 @@ impl SettingRow {
             )),
             Apply::Live | Apply::ToolReload | Apply::Risky => {}
         }
+        let link = self.show_lack(view.locked.as_ref(), &mut badges);
         imp.conflict.set_visible(found.is_some());
         imp.conflict.set_sensitive(!read_only);
         // The user's config can't win over a setting that can lock the user out: the safety
@@ -249,12 +252,51 @@ impl SettingRow {
             .set_visible(setting.apply() != Apply::Risky);
         imp.report
             .replace(found.is_some().then_some(report).flatten());
-        self.show_badges(&badges, &before);
+        self.show_badges(&badges, link, &before);
     }
 
-    /// Shows `badges`, which are all made anew each time. Those that weren't there `before` fade in.
-    fn show_badges(&self, badges: &[gtk::Box], before: &[String]) {
-        let badges: Vec<gtk::Widget> = badges.iter().map(|badge| badge.clone().upcast()).collect();
+    /// Shows which programs the setting lacks, as far as the page doesn't say so above the row: a
+    /// badge in `badges` with a link to Helper Programs, and below the texts what installs them.
+    fn show_lack(&self, locked: Option<&Locked>, badges: &mut Vec<gtk::Box>) -> Option<gtk::Label> {
+        let imp = self.imp();
+        let lack = match locked {
+            Some(Locked::Missing(lack)) => lack.without(&imp.said_above.borrow()),
+            _ => Lack::default(),
+        };
+        let look = imp.model.get().and_then(Model::helpers).unwrap_or_default();
+        let needed = lack.to_install(look.installer);
+        if !lack.is_empty() {
+            let badge = badge(
+                Some("changes-prevent-symbolic"),
+                &lack.text().translated(),
+                false,
+            );
+            badges.push(badge);
+        }
+        let link = needed.first().map(|helper| install::link(helper));
+        let untold = if imp.said_before.get() {
+            Lack::default()
+        } else {
+            lack
+        };
+        // Unchanged it stays, with the tick of its copy button.
+        if *imp.to_install.borrow() != untold {
+            let needed = untold.to_install(look.installer);
+            imp.row
+                .set_below(&install::commands(&needed, look.installer));
+            imp.to_install.replace(untold);
+        }
+        link
+    }
+
+    /// Shows `badges`, which are all made anew each time, and `link` after them. Those that weren't
+    /// there `before` fade in.
+    fn show_badges(&self, badges: &[gtk::Box], link: Option<gtk::Label>, before: &[String]) {
+        let badges: Vec<gtk::Widget> = badges
+            .iter()
+            .map(|badge| badge.clone().upcast())
+            .chain(link.map(Cast::upcast))
+            .collect();
         self.imp().row.set_badges(&badges);
         if !self.is_mapped() {
             return;

@@ -40,6 +40,9 @@ pub const SCREEN_MINUTES: (i64, i64) = (1, 120);
 /// The fewest and most minutes until the computer suspends.
 pub const SUSPEND_MINUTES: (i64, i64) = (5, 240);
 
+/// What the settings that lock the screen need: swayidle runs swaylock.
+const LOCKING: &[&str] = &["swayidle", "swaylock"];
+
 /// The title of the section, also of the switch's row.
 const SECTION: crate::i18n::Msg = msg!("Lock and Turn Off");
 
@@ -78,10 +81,12 @@ pub(super) fn settings() -> Vec<Setting> {
         step(LOCK, true)
             .title(msg!("Lock the screen"))
             .subtitle(msg!("With swaylock. Your password unlocks it."))
+            .requires_tools(LOCKING)
             .keywords(&[msg!("lock"), msg!("swaylock"), msg!("password")])
             .build(),
         minutes(LOCK_AFTER, 5, SCREEN_MINUTES, LOCK)
             .title(msg!("Lock after"))
+            .requires_tools(LOCKING)
             .subtitle(msg!("Minutes without input"))
             .keywords(&[msg!("lock"), msg!("minutes"), msg!("timeout")])
             .build(),
@@ -122,6 +127,7 @@ pub(super) fn settings() -> Vec<Setting> {
             .build(),
         step(LOCK_BEFORE_SLEEP, true)
             .title(msg!("Lock before sleep"))
+            .requires_tools(LOCKING)
             .subtitle(msg!(
                 "Locks the screen before the computer suspends, however it is sent to sleep"
             ))

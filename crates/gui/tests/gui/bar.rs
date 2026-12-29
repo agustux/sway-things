@@ -1590,8 +1590,11 @@ fn check_bar_takeover() -> Outcome {
     if !sway_things_core::bar::process::installed() {
         // Without waybar, nothing to switch to.
         ensure(
-            !use_ours.is_sensitive() && all_text(card).contains("Install the waybar package"),
-            "  the button works without waybar",
+            !use_ours.is_sensitive() && all_text(card).contains("Waybar isn't installed yet"),
+            &format!(
+                "  without waybar the button works or the card says {:?}",
+                all_text(card)
+            ),
         )?;
         window.destroy();
         return Ok(());
