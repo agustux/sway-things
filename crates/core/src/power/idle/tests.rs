@@ -159,3 +159,20 @@ fn the_kernel_tells_battery_from_ac() {
     assert_eq!(kernel_source(dir.path()), PowerSource::Ac);
     assert_eq!(kernel_source(&dir.path().join("missing")), PowerSource::Ac);
 }
+
+#[test]
+fn kept_awake_only_the_lock_before_sleep_stays() {
+    let set = settings(&[
+        ("idle.enabled", Value::Bool(true)),
+        ("idle.lock", Value::Bool(true)),
+        ("idle.screens_off", Value::Bool(true)),
+        ("idle.suspend_battery", Value::Bool(true)),
+        ("idle.suspend_ac", Value::Bool(true)),
+        ("idle.lock_before_sleep", Value::Bool(true)),
+    ]);
+    let args = plan(&set.awake(), true).unwrap().args;
+    assert!(!args.iter().any(|arg| arg == "timeout"), "{args:?}");
+    assert!(args.iter().any(|arg| arg == "before-sleep"), "{args:?}");
+    // The lock of `loginctl lock-session` stays too.
+    assert!(args.iter().any(|arg| arg == "lock"), "{args:?}");
+}

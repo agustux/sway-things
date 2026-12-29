@@ -57,7 +57,7 @@ use wallpaper::wallpaper;
 pub use doctor::{DoctorArgs, Look, doctor, doctor_with};
 pub use idle::{IdleCommand, SourceArg};
 pub use light::BrightnessAction;
-pub use notify::{NotificationsCommand, Quick, QuickAction, Switch};
+pub use notify::{NotificationsCommand, PanelArg, Quick, QuickAction, Switch};
 pub use power::{PowerProfileAction, ProfileArg};
 pub use prompt::{Prompt, Terminal};
 pub use spinner::Spinner;
@@ -422,6 +422,15 @@ pub enum Hook {
     /// Start the notification daemon chosen on the Notifications page unless one runs: run at
     /// every start and reload of sway while one is chosen
     NotificationDaemon,
+    /// Open or close swaync's panel, sliding in and out if the Notifications page says so: run by
+    /// the panel's shortcut and the bell of the bar. After opening a panel that slides, it waits
+    /// until the panel is closed: with the same command, Escape, a click beside it or a change of
+    /// the focus
+    Panel {
+        /// What to do; without, open it or close it, the other way than it is
+        #[arg(value_enum)]
+        action: Option<PanelArg>,
+    },
     /// Set the time zone where the computer is, as geoclue finds it, if it isn't the system's
     /// already (polkit may ask for the password): run once at login while Region & Time has the
     /// automatic time zone on
@@ -504,6 +513,7 @@ impl Hook {
             Self::Autostart => command::Hook::Autostart,
             Self::NotificationClick { .. } => command::Hook::NotificationClick,
             Self::NotificationDaemon => command::Hook::NotificationDaemon,
+            Self::Panel { .. } => command::Hook::Panel,
             Self::Timezone => command::Hook::Timezone,
             Self::Quick { .. } => command::Hook::Quick,
             Self::Waybar => command::Hook::Waybar,

@@ -155,6 +155,47 @@ fn swaync_s_panel_is_closed() -> Result<()> {
     })
 }
 
+#[test]
+#[ignore = "needs dbus-daemon; run scripts/check-integration.sh"]
+fn a_panel_that_slides_is_watched_until_it_slid_out() -> Result<()> {
+    use sway_things_core::notifications::panel::{self, Panel, SLIDE_OUT};
+    run(async {
+        let dir = tempfile::tempdir()?;
+        let motion = dir.path().join("motion.css");
+        // A slide that was cut off left this behind.
+        std::fs::write(&motion, panel::out())?;
+        let mut stand_in = StandIn::start()?;
+        stand_in.run(Daemon::Swaync, false).await?;
+        let bus = Notifications::new(stand_in.connect().await?);
+        let server = bus.server().await?.ok_or("no server")?;
+        let panel = Panel {
+            bus: &bus,
+            server: &server,
+            motion: Some(motion.clone()),
+        };
+        // Without sway there is nothing to watch.
+        panel.toggle(None).await?;
+        assert!(stand_in.record().panel_open);
+        assert_eq!(stand_in.record().styled, 1);
+        assert_eq!(std::fs::read_to_string(&motion)?, panel::rest());
+        let started = std::time::Instant::now();
+        panel.toggle(None).await?;
+        assert!(started.elapsed() >= Duration::from_millis(u64::from(SLIDE_OUT)));
+        assert!(!stand_in.record().panel_open);
+        assert_eq!(stand_in.record().styled, 3);
+        assert_eq!(std::fs::read_to_string(&motion)?, panel::rest());
+        // One that is closed stays as it is, and a file of someone else's is never written.
+        panel.close().await?;
+        assert_eq!(stand_in.record().styled, 3);
+        std::fs::write(&motion, "window {}")?;
+        panel.open(None).await?;
+        panel.close().await?;
+        assert_eq!(std::fs::read_to_string(&motion)?, "window {}");
+        assert!(!stand_in.record().panel_open);
+        Ok(())
+    })
+}
+
 /// Stores `value` for `key`, tells `session` as the applier does, and has it keep its files on
 /// a `Live` without a session of sway.
 async fn keep(

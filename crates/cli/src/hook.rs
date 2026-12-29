@@ -118,6 +118,7 @@ async fn run_app_hook(hook: &Hook, err: &mut Stream<'_>) -> Option<Exit> {
         | Hook::Wallpaper
         | Hook::NotificationClick { .. }
         | Hook::NotificationDaemon
+        | Hook::Panel { .. }
         | Hook::Quick { .. }
         | Hook::Waybar => None,
     }
@@ -140,9 +141,10 @@ pub(super) async fn run_without_session(
         Hook::Idle {
             action: Some(action),
         } => super::idle::hook_idle_action(*action, err).await,
-        Hook::NotificationClick { .. } | Hook::NotificationDaemon | Hook::Quick { .. } => {
-            super::notify::notification_hook_for_user(hook, out, err).await
-        }
+        Hook::NotificationClick { .. }
+        | Hook::NotificationDaemon
+        | Hook::Panel { .. }
+        | Hook::Quick { .. } => super::notify::notification_hook_for_user(hook, out, err).await,
         Hook::Launch { .. }
         | Hook::Autostart
         | Hook::Gsettings
@@ -207,7 +209,10 @@ pub(super) async fn run_hook<V: Validate>(
         // Asks the user through the notification server, or polkit for the password: only for
         // the user's session.
         Hook::NewDisplay | Hook::Timezone => return Exit::Ok,
-        Hook::NotificationClick { .. } | Hook::NotificationDaemon | Hook::Quick { .. } => {
+        Hook::NotificationClick { .. }
+        | Hook::NotificationDaemon
+        | Hook::Panel { .. }
+        | Hook::Quick { .. } => {
             let socket = session.applier.socket();
             return notify::run_notification_hook(hook, socket.as_deref(), io.out, io.err).await;
         }

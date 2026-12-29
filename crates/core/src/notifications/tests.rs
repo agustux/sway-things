@@ -6,7 +6,7 @@ use std::path::Path;
 use serde_json::Value as Json;
 
 use super::files::{Files, Inclusion};
-use super::{Daemon, HEADER, Stored, mako, starts, swaync};
+use super::{Daemon, HEADER, Stored, mako, panel, starts, swaync};
 use crate::command::Color;
 use crate::paths::Paths;
 use crate::registry::notifications::{self as keys, mako as mako_keys, swaync as swaync_keys};
@@ -188,15 +188,17 @@ fn base() -> serde_json::Map<String, Json> {
 fn swaync_gets_its_own_default_while_nothing_is_stored() {
     let dir = tempfile::tempdir().unwrap();
     let empty = state(dir.path(), &[]);
-    let text = swaync::config(&Stored::new(&empty), base());
-    let written: serde_json::Map<String, Json> = serde_json::from_str(&text).unwrap();
+    let texts = swaync::texts(&Stored::new(&empty), base(), swaync::Gtk::Four);
+    let written: serde_json::Map<String, Json> = serde_json::from_str(&texts.config).unwrap();
     let mut expected = base();
     expected.insert("$comment".into(), Json::from(HEADER));
     assert_eq!(written, expected);
+    assert_eq!(texts.theme, format!("/* {HEADER} */\n"));
     assert_eq!(
-        swaync::style(&Stored::new(&empty), swaync::Gtk::Four),
+        texts.style,
         format!(
-            "/* {HEADER}\n   swaync loads its own style sheet first; this goes on top of it. */\n"
+            "/* {HEADER}\n   swaync loads its own style sheet first; this goes on top of it. */\n\
+             @import url(\"theme.css\");\n@import url(\"motion.css\");\n"
         )
     );
 }
@@ -229,8 +231,8 @@ fn swaync_gets_the_stored_settings_on_top_of_its_default() {
             (keys::COLORS, choice("custom")),
         ],
     );
-    let text = swaync::config(&Stored::new(&set), base());
-    let config: Json = serde_json::from_str(&text).unwrap();
+    let texts = swaync::texts(&Stored::new(&set), base(), swaync::Gtk::Four);
+    let config: Json = serde_json::from_str(&texts.config).unwrap();
     assert_eq!(config["$comment"], Json::from(HEADER));
     assert!(config.get("notification-window-preferred-output").is_none());
     assert_eq!(config["positionX"], "left");
@@ -256,14 +258,14 @@ fn swaync_gets_the_stored_settings_on_top_of_its_default() {
     let click = &config["scripts"][swaync::CLICK_SCRIPT];
     assert_eq!(click["exec"], "sway-things hook notification-click");
     assert_eq!(click["run-on"], "action");
-    let style = swaync::style(&Stored::new(&set), swaync::Gtk::Four);
+    let style = texts.theme;
     assert!(style.contains(".control-center"), "{style}");
     assert!(!style.contains("SPDX"), "{style}");
     assert!(
         style.contains("\n@define-color noti-bg rgba(40, 85, 119, 1.00);\n"),
         "{style}"
     );
-    assert!(style.ends_with(
+    assert!(style.contains(
         ":root {\n  --noti-bg: 40, 85, 119;\n  --noti-bg-alpha: 1.00;\n  --text-color: rgba(255, \
          255, 255, 1.00);\n  --noti-border-color: rgba(76, 120, 153, 1.00);\n  --bg-selected: \
          rgba(76, 120, 153, 1.00);\n  --border-radius: 10px;\n}\n"
@@ -349,8 +351,10 @@ fn a_hand_made_swaync_config_is_a_starting_point() {
     let mut values = imported.values.clone();
     values.push((swaync_keys::OTHER, Value::Text(imported.other.clone())));
     let state = state(dir.path(), &values);
-    let written: Json =
-        serde_json::from_str(&swaync::config(&Stored::new(&state), base())).unwrap();
+    let written: Json = serde_json::from_str(
+        &swaync::texts(&Stored::new(&state), base(), swaync::Gtk::Four).config,
+    )
+    .unwrap();
     let original: Json = serde_json::from_str(HAND_MADE).unwrap();
     for (key, value) in original.as_object().unwrap() {
         if key != "$schema" {
@@ -399,6 +403,102 @@ fn daemons_are_told_apart_by_the_name_they_give() {
 }
 
 #[test]
+fn a_panel_that_slides_goes_off_the_side_it_is_on() {
+    let dir = tempfile::tempdir().unwrap();
+    for (position, away) in [
+        ("top-right", "translateX("),
+        ("bottom-left", "translateX(-"),
+        ("top-center", "translateY(-60px)"),
+        ("bottom-center", "translateY(60px)"),
+    ] {
+        let set = state(
+            dir.path(),
+            &[
+                (swaync_keys::SLIDE, Value::Bool(true)),
+                (keys::POSITION, choice(position)),
+            ],
+        );
+        let texts = swaync::texts(&Stored::new(&set), base(), swaync::Gtk::Four);
+        let config: Json = serde_json::from_str(&texts.config).unwrap();
+        assert_eq!(config["layer-shell-cover-screen"], false);
+        assert!(
+            texts.theme.contains(&format!("transform: {away}")),
+            "{}",
+            texts.theme
+        );
+        assert!(texts.theme.contains("@keyframes st-panel-out {"));
+        assert_eq!(texts.motion, panel::rest());
+        // GTK 3 can't move it, and swaync covers the display as it does by itself.
+        let texts = swaync::texts(&Stored::new(&set), base(), swaync::Gtk::Three);
+        assert!(!texts.theme.contains("@keyframes"));
+        assert!(!texts.config.contains("layer-shell-cover-screen\": false"));
+    }
+}
+
+#[test]
+fn more_buttons_fold_out_below_the_grid() {
+    let dir = tempfile::tempdir().unwrap();
+    let list = |names: &[&str]| Value::List(names.iter().map(ToString::to_string).collect());
+    let more = (
+        swaync_keys::MORE_BUTTONS,
+        list(&["keep-awake", "screenshot-region"]),
+    );
+    let set = state(
+        dir.path(),
+        &[
+            (
+                swaync_keys::WIDGETS,
+                list(&["title", "buttons-grid", "mpris"]),
+            ),
+            (swaync_keys::BUTTONS, list(&["wifi"])),
+            more.clone(),
+        ],
+    );
+    let texts = swaync::texts(&Stored::new(&set), base(), swaync::Gtk::Four);
+    let config: Json = serde_json::from_str(&texts.config).unwrap();
+    assert_eq!(
+        config["widgets"],
+        serde_json::json!(["title", "buttons-grid", "menubar#more", "mpris"])
+    );
+    let actions = &config["widget-config"]["menubar#more"]["menu#more"]["actions"];
+    assert_eq!(actions[0]["command"], "sway-things hook quick keep-awake");
+    assert_eq!(
+        actions[1]["command"],
+        "sway-things hook panel screenshot-region"
+    );
+    assert!(texts.theme.contains("network-wireless-symbolic"));
+    // Without the grid there is nothing they are more of.
+    let set = state(
+        dir.path(),
+        &[(swaync_keys::WIDGETS, list(&["title"])), more],
+    );
+    let texts = swaync::texts(&Stored::new(&set), base(), swaync::Gtk::Four);
+    assert!(!texts.config.contains("menubar#more"));
+}
+
+#[test]
+fn a_stylesheet_of_ones_own_comes_after_our_look() {
+    let dir = tempfile::tempdir().unwrap();
+    let set = state(
+        dir.path(),
+        &[(
+            swaync_keys::EXTRA_CSS,
+            Value::Text("/home/me/my panel.css".into()),
+        )],
+    );
+    let style = swaync::texts(&Stored::new(&set), base(), swaync::Gtk::Four).style;
+    let imports: Vec<&str> = style.lines().filter(|line| line.starts_with('@')).collect();
+    assert_eq!(
+        imports,
+        [
+            "@import url(\"theme.css\");",
+            "@import url(\"file:///home/me/my%20panel.css\");",
+            "@import url(\"motion.css\");"
+        ]
+    );
+}
+
+#[test]
 fn swaync_0_11_gets_named_colors_only() {
     assert_eq!(swaync::Gtk::of_version("0.11.0"), swaync::Gtk::Three);
     assert_eq!(swaync::Gtk::of_version("0.12.6"), swaync::Gtk::Four);
@@ -415,7 +515,7 @@ fn swaync_0_11_gets_named_colors_only() {
             (keys::COLORS, choice("custom")),
         ],
     );
-    let style = swaync::style(&Stored::new(&set), swaync::Gtk::Three);
+    let style = swaync::texts(&Stored::new(&set), base(), swaync::Gtk::Three).theme;
     assert!(style.contains("@define-color noti-bg "), "{style}");
     assert!(!style.contains("--"), "{style}");
     assert!(!style.contains(".control-center"), "{style}");

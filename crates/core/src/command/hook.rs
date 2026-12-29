@@ -41,6 +41,9 @@ pub enum Hook {
     NotificationClick,
     /// `notification-daemon`: starts the chosen notification daemon unless one runs.
     NotificationDaemon,
+    /// `panel [action]`: opens or closes swaync's panel, sliding ([`PanelAction`]); without an
+    /// action, the other way than it is.
+    Panel,
     /// `timezone`: sets the time zone where the computer is.
     Timezone,
     /// `quick <switch> [action]`: a button of swaync's panel ([`QuickSwitch`]).
@@ -73,6 +76,7 @@ impl Hook {
             | Self::Timezone
             | Self::NotificationClick
             | Self::NotificationDaemon
+            | Self::Panel
             | Self::Quick => Needs::Nothing,
             Self::Displays | Self::Workspaces | Self::Mirror | Self::NewDisplay | Self::Lid => {
                 Needs::Client
@@ -90,7 +94,7 @@ impl Hook {
     }
 
     /// Every hook.
-    pub const ALL: [Self; 17] = [
+    pub const ALL: [Self; 18] = [
         Self::Gsettings,
         Self::Displays,
         Self::Workspaces,
@@ -105,6 +109,7 @@ impl Hook {
         Self::Autostart,
         Self::NotificationClick,
         Self::NotificationDaemon,
+        Self::Panel,
         Self::Timezone,
         Self::Quick,
         Self::Waybar,
@@ -127,6 +132,7 @@ impl Hook {
             Self::Autostart => "autostart",
             Self::NotificationClick => "notification-click",
             Self::NotificationDaemon => "notification-daemon",
+            Self::Panel => "panel",
             Self::Timezone => "timezone",
             Self::Quick => "quick",
             Self::Waybar => "waybar",
@@ -164,16 +170,19 @@ pub enum QuickSwitch {
     Sound,
     /// `microphone`: the default microphone.
     Microphone,
+    /// `keep-awake`: nothing happens after a while without input.
+    KeepAwake,
 }
 
 impl QuickSwitch {
     /// Every switch.
-    pub const ALL: [Self; 5] = [
+    pub const ALL: [Self; 6] = [
         Self::Dnd,
         Self::Wifi,
         Self::Bluetooth,
         Self::Sound,
         Self::Microphone,
+        Self::KeepAwake,
     ];
 
     /// Its name on the command line, also the name of swaync's button preset: `wifi`.
@@ -184,6 +193,7 @@ impl QuickSwitch {
             Self::Bluetooth => "bluetooth",
             Self::Sound => "sound",
             Self::Microphone => "microphone",
+            Self::KeepAwake => "keep-awake",
         }
     }
 
@@ -206,6 +216,48 @@ impl QuickSwitch {
 
 /// The action of `sway-things hook quick` that prints the switch's state.
 pub const QUICK_STATE: &str = "state";
+
+/// The command line that opens or closes swaync's panel, the other way than it is: what the
+/// shortcut and the bar's bell run. It is [`Hook::Panel`]'s.
+pub const PANEL_LINE: &str = "sway-things hook panel";
+
+/// What to do with swaync's panel, the argument of `sway-things hook panel`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum PanelAction {
+    /// `open`: opens it and waits until it is closed.
+    Open,
+    /// `close`: closes it.
+    Close,
+    /// `screenshot-region`: closes it and takes a screenshot of a region.
+    ScreenshotRegion,
+    /// `screenshot-display`: closes it and takes a screenshot of the display.
+    ScreenshotDisplay,
+}
+
+impl PanelAction {
+    /// Every action.
+    pub const ALL: [Self; 4] = [
+        Self::Open,
+        Self::Close,
+        Self::ScreenshotRegion,
+        Self::ScreenshotDisplay,
+    ];
+
+    /// Its name on the command line: `close`.
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Open => "open",
+            Self::Close => "close",
+            Self::ScreenshotRegion => "screenshot-region",
+            Self::ScreenshotDisplay => "screenshot-display",
+        }
+    }
+
+    /// The command line that does it: `sway-things hook panel close`.
+    pub fn line(self) -> String {
+        Hook::Panel.command_line(&[self.name()])
+    }
+}
 
 /// What swayidle runs, the first argument of `sway-things hook idle`. swayidle runs each command
 /// through `sh -c`, so it only ever gets these fixed lines ([`IdleAction::line`]), never a word
@@ -311,6 +363,11 @@ impl PowerSource {
 #[cfg(test)]
 mod tests {
     use super::{Hook, IdleAction, LidAction, Needs, PowerSource};
+
+    #[test]
+    fn the_line_of_the_panel_is_its_hook_s() {
+        assert_eq!(super::PANEL_LINE, super::Hook::Panel.command_line(&[]));
+    }
 
     #[test]
     fn only_the_hooks_that_read_the_settings_load_the_session_and_warn_of_its_problems() {

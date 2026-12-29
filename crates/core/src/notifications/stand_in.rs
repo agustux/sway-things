@@ -27,6 +27,10 @@ pub struct Record {
     pub reloads: u32,
     /// Whether swaync's panel was closed.
     pub panel_closed: bool,
+    /// Whether swaync's panel is open.
+    pub panel_open: bool,
+    /// How often swaync was asked to read its stylesheet.
+    pub styled: u32,
     /// mako's actions invoked: id and action.
     pub invoked: Vec<(u32, String)>,
 }
@@ -166,13 +170,25 @@ impl Swaync {
     }
 
     fn reload_css(&self) -> bool {
+        record(&self.shared).styled += 1;
         true
     }
 
-    fn set_visibility(&self, visibility: bool) {
-        if !visibility {
-            record(&self.shared).panel_closed = true;
+    fn get_visibility(&self) -> bool {
+        record(&self.shared).panel_open
+    }
+
+    async fn set_visibility(
+        &self,
+        visibility: bool,
+        #[zbus(signal_emitter)] emitter: SignalEmitter<'_>,
+    ) {
+        {
+            let mut record = record(&self.shared);
+            record.panel_open = visibility;
+            record.panel_closed |= !visibility;
         }
+        crate::dbus::sent(Self::subscribe_v2(&emitter, 0, self.dnd, visibility, false).await);
     }
 
     /// What swaync sends on every change.

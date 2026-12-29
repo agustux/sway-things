@@ -301,7 +301,7 @@ fn actions_make_commands_and_are_read_back() {
         (Action::Fullscreen, "fullscreen toggle"),
         (Action::Floating, "floating toggle"),
         (Action::Lock, "exec \"sway-things hook idle lock\""),
-        (Action::NotificationPanel, "exec \"swaync-client -t -sw\""),
+        (Action::NotificationPanel, "exec \"sway-things hook panel\""),
         (
             Action::DoNotDisturb,
             "exec \"sway-things notifications dnd toggle\"",

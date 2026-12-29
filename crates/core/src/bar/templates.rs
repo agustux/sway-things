@@ -25,6 +25,7 @@ use std::path::{Path, PathBuf};
 use serde_json::{Map, Value};
 
 use super::{BarError, WaybarFiles};
+use crate::command::PANEL_LINE;
 use crate::i18n::Msg;
 use crate::msg;
 use crate::push;
@@ -193,7 +194,7 @@ pub const TEMPLATES: &[Template] = &[
         module: r#"{"exec": "swaync-client -swb", "return-type": "json", "escape": true,
             "format": "{icon} {}", "format-icons": {"notification": "🔔", "none": "🔕",
             "dnd-notification": "🔕", "dnd-none": "🔕"},
-            "on-click": "swaync-client -t -sw", "on-click-right": "swaync-client -d -sw"}"#,
+            "on-click": "$PANEL", "on-click-right": "swaync-client -d -sw"}"#,
         name: None,
         parts: &[],
         network: None,
@@ -365,6 +366,7 @@ impl Template {
             .unwrap_or("");
         let fill = |text: &str, script: &str| {
             text.replace("$SCRIPT", script)
+                .replace("$PANEL", PANEL_LINE)
                 .replace("$MAIN", main)
                 .replace("$OTHER", other)
         };

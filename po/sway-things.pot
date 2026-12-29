@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-29 13:51+0100\n"
+"POT-Creation-Date: 2026-12-29 15:00+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -465,6 +465,10 @@ msgid "{file} isn't a swaync config: {error}"
 msgstr ""
 
 #: crates/cli/src/notify.rs
+msgid "no session bus"
+msgstr ""
+
+#: crates/cli/src/notify.rs
 msgid "no notification daemon runs"
 msgstr ""
 
@@ -497,10 +501,6 @@ msgstr ""
 
 #: crates/cli/src/notify.rs
 msgid "Change them on the Notifications page of Sway Things."
-msgstr ""
-
-#: crates/cli/src/notify.rs
-msgid "no session bus"
 msgstr ""
 
 #: crates/cli/src/notify.rs
@@ -4916,7 +4916,7 @@ msgstr ""
 msgid "collapse"
 msgstr ""
 
-#: crates/core/src/registry/app.rs
+#: crates/core/src/registry/app.rs crates/core/src/registry/notifications.rs
 msgid "fold"
 msgstr ""
 
@@ -5934,11 +5934,12 @@ msgstr ""
 msgid "Advanced"
 msgstr ""
 
-#: crates/core/src/registry/bar.rs crates/gui/src/widgets/bar/presets.rs
+#: crates/core/src/registry/bar.rs crates/core/src/registry/notifications.rs
+#: crates/gui/src/widgets/bar/presets.rs
 msgid "Your own stylesheet"
 msgstr ""
 
-#: crates/core/src/registry/bar.rs
+#: crates/core/src/registry/bar.rs crates/core/src/registry/notifications.rs
 msgid ""
 "A CSS file read after Sway Things' style, so its rules win. It stays yours "
 "and isn't checked."
@@ -5961,11 +5962,11 @@ msgstr ""
 msgid "None"
 msgstr ""
 
-#: crates/core/src/registry/bar.rs
+#: crates/core/src/registry/bar.rs crates/core/src/registry/notifications.rs
 msgid "style.css"
 msgstr ""
 
-#: crates/core/src/registry/bar.rs
+#: crates/core/src/registry/bar.rs crates/core/src/registry/notifications.rs
 msgid "import"
 msgstr ""
 
@@ -9339,6 +9340,22 @@ msgid "swaync Control Center"
 msgstr ""
 
 #: crates/core/src/registry/notifications.rs
+msgid "Slides in and out"
+msgstr ""
+
+#: crates/core/src/registry/notifications.rs
+msgid "From the side of the display it is on"
+msgstr ""
+
+#: crates/core/src/registry/notifications.rs
+msgid "animation"
+msgstr ""
+
+#: crates/core/src/registry/notifications.rs
+msgid "slide"
+msgstr ""
+
+#: crates/core/src/registry/notifications.rs
 msgid "notification center"
 msgstr ""
 
@@ -9385,6 +9402,14 @@ msgstr ""
 
 #: crates/core/src/registry/notifications.rs
 msgid "wi-fi"
+msgstr ""
+
+#: crates/core/src/registry/notifications.rs
+msgid "More controls"
+msgstr ""
+
+#: crates/core/src/registry/notifications.rs
+msgid "Buttons that fold out below the others"
 msgstr ""
 
 #: crates/core/src/registry/notifications.rs

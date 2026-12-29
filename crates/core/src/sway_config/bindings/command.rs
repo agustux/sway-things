@@ -16,7 +16,7 @@
 
 use std::fmt;
 
-use crate::command::{IdleAction, SwayText};
+use crate::command::{IdleAction, PANEL_LINE, SwayText};
 use crate::i18n::{Msg, Text};
 use crate::msg;
 use crate::sway_config::line::{split_args, strip_quotes};
@@ -391,9 +391,8 @@ impl Direction {
 /// The largest workspace number the editor offers; sway reads numbers up to `INT_MAX`.
 pub const MAX_WORKSPACE: u32 = 999;
 
-/// The command line that opens or closes swaync's panel, without waiting for a daemon that
-/// doesn't run.
-pub const PANEL_LINE: &str = "swaync-client -t -sw";
+/// swaync's own command lines for it, which bindings of other origin and of earlier versions run.
+const SWAYNC_PANEL_LINES: [&str; 2] = ["swaync-client -t -sw", "swaync-client -t"];
 
 /// The command line that switches Do Not Disturb, for every daemon Sway Things knows.
 pub const DND_LINE: &str = "sway-things notifications dnd toggle";
@@ -482,6 +481,7 @@ impl Action {
                 let line = exec_line(command.as_str());
                 match line.as_str() {
                     PANEL_LINE => Self::NotificationPanel,
+                    line if SWAYNC_PANEL_LINES.contains(&line) => Self::NotificationPanel,
                     DND_LINE => Self::DoNotDisturb,
                     _ if line == IdleAction::Lock.line() => Self::Lock,
                     _ => Self::Run(line),
@@ -624,7 +624,11 @@ fn exec_category(line: &str) -> Category {
         | "swayosd-client" | "volumectl" | "lightctl" => Category::Media,
         "swaylock" | "swaynag" | "systemctl" | "loginctl" | "wlogout" | "swaymsg" | "nwg-bar"
         | "gtklock" | "waylock" | "swaync-client" | "makoctl" | "dunstctl" => Category::System,
-        "sway-things" if line == DND_LINE || line == IdleAction::Lock.line() => Category::System,
+        "sway-things"
+            if [DND_LINE, PANEL_LINE].contains(&line) || line == IdleAction::Lock.line() =>
+        {
+            Category::System
+        }
         _ => Category::Apps,
     }
 }

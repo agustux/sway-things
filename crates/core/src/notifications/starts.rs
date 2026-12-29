@@ -52,22 +52,40 @@ pub fn daemon_in(command: &str) -> Option<Daemon> {
 /// The config a daemon's process `pid` was given with `-c`/`--config` (`--config=…`), from
 /// `/proc/<pid>/cmdline`.
 pub fn config_arg(pid: u32) -> Option<PathBuf> {
+    config_in(&args_of(pid)?)
+}
+
+/// The stylesheet swaync's process `pid` was given with `-s`/`--style`.
+pub fn style_arg(pid: u32) -> Option<PathBuf> {
+    path_in(&args_of(pid)?, "-s", "--style")
+}
+
+/// The arguments of the process `pid`, the program first.
+fn args_of(pid: u32) -> Option<Vec<String>> {
     let cmdline = std::fs::read(format!("/proc/{pid}/cmdline")).ok()?;
-    let args: Vec<String> = cmdline
-        .split(|byte| *byte == 0)
-        .map(|arg| String::from_utf8_lossy(arg).into_owned())
-        .collect();
-    config_in(&args)
+    let args = cmdline.split(|byte| *byte == 0);
+    Some(
+        args.map(|arg| String::from_utf8_lossy(arg).into_owned())
+            .collect(),
+    )
 }
 
 /// The config named by `-c`/`--config` among `args` (the program first).
 pub fn config_in(args: &[String]) -> Option<PathBuf> {
+    path_in(args, "-c", "--config")
+}
+
+/// The path that the option `short` or `long` names among `args`, the program first.
+fn path_in(args: &[String], short: &str, long: &str) -> Option<PathBuf> {
     let mut args = args.iter().skip(1);
     while let Some(arg) = args.next() {
-        if let Some(path) = arg.strip_prefix("--config=") {
+        if let Some(path) = arg
+            .strip_prefix(long)
+            .and_then(|rest| rest.strip_prefix('='))
+        {
             return Some(PathBuf::from(path));
         }
-        if arg == "-c" || arg == "--config" {
+        if arg == short || arg == long {
             return args.next().map(PathBuf::from);
         }
     }

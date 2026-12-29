@@ -30,27 +30,6 @@
   background-color: transparent;
 }
 
-@keyframes cc-slide-in {
-  from {
-    transform: translateX(440px);
-    opacity: 0;
-  }
-  to {
-    transform: translateX(0);
-    opacity: 1;
-  }
-}
-@keyframes cc-slide-out {
-  from {
-    transform: translateX(0);
-    opacity: 1;
-  }
-  to {
-    transform: translateX(440px);
-    opacity: 0;
-  }
-}
-
 .control-center {
   border-radius: 10px;
   border: 2px solid rgba(255, 255, 255, 0.10);
@@ -144,7 +123,7 @@
   background-color: transparent;
   border: 1px solid transparent;
   border-radius: 10px;
-  min-width: 370px;
+  min-width: 0;
   min-height: 0;
   margin: 0 3px;
   padding: 7px 10px;
@@ -164,24 +143,6 @@
 .control-center .widget-menubar > .menu-button-bar button:hover {
   background-color: rgba(255, 255, 255, 0.06);
   color: #e8e8ed;
-}
-.control-center .widget-buttons-grid.more {
-  margin-top: 0;
-  transition: margin 200ms ease;
-}
-.control-center .widget-buttons-grid.more flowboxchild {
-  transition: padding 200ms ease;
-}
-.control-center .widget-buttons-grid.more flowboxchild > button {
-  transition:
-    min-height 200ms ease,
-    padding 200ms ease,
-    border-width 200ms ease,
-    opacity 150ms ease,
-    background-color 150ms ease;
-}
-.control-center .widget-buttons-grid.more flowboxchild > button label {
-  transition: font-size 200ms ease;
 }
 
 .control-center .widget-mpris {

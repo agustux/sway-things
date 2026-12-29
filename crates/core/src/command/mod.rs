@@ -35,8 +35,8 @@ use crate::version::{SwayFxVersion, SwayVersion};
 pub use color::{Color, ColorError};
 pub use criteria::{Criteria, CriteriaKey, single_app};
 pub use hook::{
-    Hook, IdleAction, LidAction, Needs, PowerSource, QUICK_STATE, QuickSwitch, SUSPEND_ON,
-    runs_hook,
+    Hook, IdleAction, LidAction, Needs, PANEL_LINE, PanelAction, PowerSource, QUICK_STATE,
+    QuickSwitch, SUSPEND_ON, runs_hook,
 };
 pub use rule_token::RuleToken;
 pub use text::{SwayText, TextError};
