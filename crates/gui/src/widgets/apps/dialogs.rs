@@ -22,6 +22,7 @@ use super::{DIRS, apps, command_tile, show_icon};
 use crate::i18n::{Msg, msg, tr};
 use crate::model::{Model, Start};
 use crate::style;
+use crate::widgets::message;
 use crate::widgets::network::dialogs::Dialog;
 use crate::widgets::setting_row::tilde;
 
@@ -412,6 +413,14 @@ pub(super) fn open_add(from: &gtk::Widget, model: &Model) {
 
 /// The dialog that adds a command line, which sway runs with the shell at login.
 fn open_add_command(parent: Option<&gtk::Window>, model: &Model) {
+    let entries = model.list(ENTRIES);
+    let commands: Vec<String> = entries
+        .iter()
+        .filter_map(|item| match Entry::parse(item).ok()?.item {
+            Item::Exec(command) => Some(command),
+            Item::App(_) => None,
+        })
+        .collect();
     let model = model.clone();
     let (dialog, content) = Dialog::<String>::new(parent, tr(ADD_COMMAND), move |line| {
         if let Some(line) = line {
@@ -432,16 +441,23 @@ fn open_add_command(parent: Option<&gtk::Window>, model: &Model) {
     entry.set_activates_default(true);
     entry.update_property(&[gtk::accessible::Property::Label(tr(msg!("Command")))]);
     content.append(&crate::widgets::fields::framed(&entry));
+    let twice = gtk::Label::new(Some(tr(msg!("This command is in the list already"))));
+    content.append(&message::wrap(message::Kind::Error, &twice));
     if let Some(accept) = dialog.buttons(&content, Some(tr(ADD))) {
         let check = glib::clone!(
             #[weak]
             accept,
             #[weak]
             entry,
+            #[weak]
+            twice,
             move || {
                 let text = entry.text();
+                let is_there = commands.iter().any(|command| command == text.trim());
+                twice.set_visible(is_there);
                 accept.set_sensitive(
                     !text.trim().is_empty()
+                        && !is_there
                         && Entry::parse(&format!("exec {}", text.trim())).is_ok(),
                 );
             }

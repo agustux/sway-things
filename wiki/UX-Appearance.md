@@ -25,10 +25,10 @@ The Windows page sets the borders, colors, gaps and title bars of tiled windows,
   workspace a heading (_Workspace 3_) with ✕, then its _Inner gaps_ and _Outer gaps_ rows, with the indicators of any
   row. A field takes the name of a workspace to add (_3_, _3: mail_); _Add Workspace_ gives it the gaps in effect for
   every workspace, so it starts from what it looks like now. A name sway would read as a keyword (`output`, `gaps`) is
-  refused under the field. The workspace stays listed until ✕: the reset button of a row sets that gap to the one of
-  every workspace and shows only while it differs. ✕ removes both values, and the workspace gets the gaps of every
-  workspace again, also when those change later. An open workspace changes at once if it has windows; otherwise it gets
-  its gaps when it is next created.
+  refused under the field, and so is one that is in the list. The workspace stays listed until ✕: the reset button of a
+  row sets that gap to the one of every workspace and shows only while it differs. ✕ removes both values, and the
+  workspace gets the gaps of every workspace again, also when those change later. An open workspace changes at once if
+  it has windows; otherwise it gets its gaps when it is next created.
 - **Opacity:** _Opacity of all windows_, a slider from 0.1 to 1, makes every window see-through, open ones at once. An
   app's own opacity set here wins over it. A per-app `for_window … opacity` of the user's own config doesn't: it comes
   before the include, and sway applies the last rule that matches a new window. While blur is on and no opacity here is
@@ -37,10 +37,11 @@ The Windows page sets the borders, colors, gaps and title bars of tiled windows,
 - **Opacity per app:** its own section lists the apps with an opacity of their own: per app a row with the app's name
   (from its desktop entry, else the identifier), the identifier under it, an _Opacity_ slider from 0.1 to 1 and ✕. _Add
   app…_ opens the app picker: the apps with open windows, each with icon, name, identifier and window count, read from
-  sway each time it opens, and a field for an `app_id` or `class` typed by hand (an app with no window open). A picked
-  app starts at the opacity of all windows and stays listed until ✕: its reset button sets that one again and shows only
-  while they differ. Its open windows follow every change at once; ✕ removes it, and they follow all windows again. The
-  picker is reusable for later per-app rules.
+  sway each time it opens, and a field for an `app_id` or `class` typed by hand (an app with no window open). An app
+  that is in the list is greyed out as _Added already_ and refused when typed. A picked app starts at the opacity of all
+  windows and stays listed until ✕: its reset button sets that one again and shows only while they differ. Its open
+  windows follow every change at once; ✕ removes it, and they follow all windows again. The picker is reusable for later
+  per-app rules.
 
 ## Apps Look & Feel
 

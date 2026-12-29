@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-29 22:34+0100\n"
+"POT-Creation-Date: 2026-12-29 22:35+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -12695,6 +12695,11 @@ msgid "Add App…"
 msgstr ""
 
 #: crates/gui/src/widgets/app_picker.rs
+#, rust-format
+msgid "{app} is in the list already"
+msgstr ""
+
+#: crates/gui/src/widgets/app_picker.rs
 msgid "Without a sway session, type the app's app_id or class"
 msgstr ""
 
@@ -12710,6 +12715,11 @@ msgstr ""
 #: crates/gui/src/widgets/app_picker.rs
 #, rust-format
 msgid "{app} · {count} windows"
+msgstr ""
+
+#: crates/gui/src/widgets/app_picker.rs crates/gui/src/widgets/apps/dialogs.rs
+#: crates/gui/src/widgets/layout_list.rs
+msgid "Added already"
 msgstr ""
 
 #: crates/gui/src/widgets/apps/autostart.rs
@@ -12902,10 +12912,6 @@ msgstr ""
 msgid "Remove"
 msgstr ""
 
-#: crates/gui/src/widgets/apps/dialogs.rs crates/gui/src/widgets/layout_list.rs
-msgid "Added already"
-msgstr ""
-
 #: crates/gui/src/widgets/apps/dialogs.rs crates/gui/src/widgets/dialog.rs
 #: crates/gui/src/widgets/network/dialogs.rs
 #: crates/gui/src/widgets/power/limit.rs crates/gui/src/widgets/power/logind.rs
@@ -12940,6 +12946,10 @@ msgstr ""
 
 #: crates/gui/src/widgets/apps/dialogs.rs
 msgid "Search apps"
+msgstr ""
+
+#: crates/gui/src/widgets/apps/dialogs.rs
+msgid "This command is in the list already"
 msgstr ""
 
 #: crates/gui/src/widgets/apps/mod.rs
@@ -20099,6 +20109,11 @@ msgstr ""
 
 #: crates/gui/src/widgets/workspace_gaps.rs
 msgid "These workspaces get their own gaps in place of the ones above"
+msgstr ""
+
+#: crates/gui/src/widgets/workspace_gaps.rs
+#, rust-format
+msgid "{workspace} has gaps of its own already"
 msgstr ""
 
 #: crates/gui/src/widgets/workspace_gaps.rs

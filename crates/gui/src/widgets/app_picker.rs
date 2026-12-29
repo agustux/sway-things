@@ -6,12 +6,14 @@
 //! Picking one hands its identifier on. The list is read from sway each time the popover opens;
 //! without a session only the field is there.
 
+use std::cell::RefCell;
 use std::rc::Rc;
 
 use gtk::glib;
 use gtk::prelude::*;
 use sway_things_core::apps::windows::{OpenApp, read_open_apps};
 use sway_things_core::registry::Setting;
+use sway_things_core::state::State;
 
 use crate::i18n::{msg, tr, trf};
 use crate::model::Model;
@@ -24,11 +26,14 @@ pub struct AppPicker {
     list: gtk::ListBox,
     entry: gtk::Entry,
     hint: gtk::Label,
+    /// The apps that have a value of the setting, as of the last look.
+    added: Rc<RefCell<Vec<String>>>,
 }
 
 impl AppPicker {
     /// A picker for an app of the per-app `setting` that hands the identifier of the app picked
-    /// to `on_pick`. A typed identifier the setting can't hold is refused.
+    /// to `on_pick`. An app that has a value already can't be picked, and an identifier typed for it
+    /// is refused, as is one the setting can't hold.
     pub fn new(model: &Model, setting: &'static Setting, on_pick: impl Fn(&str) + 'static) -> Self {
         let on_pick: Rc<dyn Fn(&str)> = Rc::new(on_pick);
         let list = gtk::ListBox::new();
@@ -72,6 +77,7 @@ impl AppPicker {
             list,
             entry,
             hint,
+            added: Rc::default(),
         };
 
         let choose = {
@@ -88,16 +94,18 @@ impl AppPicker {
         let typed = {
             let picker = picker.clone();
             let choose = Rc::clone(&choose);
+            let model = model.downgrade();
             Rc::new(move || {
                 let id = picker.entry.text().trim().to_owned();
                 if id.is_empty() {
                     return;
                 }
-                if setting.check_device(&id).is_err() {
-                    picker.hint.set_text(&trf(
-                        msg!("{app} can't be the app_id or class of an app"),
-                        &[("app", &format!("{id:?}"))],
-                    ));
+                if let Some(model) = model.upgrade() {
+                    picker.note_added(&model, setting);
+                }
+                if let Some(why) = picker.refusal(setting, &id) {
+                    picker.hint.set_text(&why);
+                    picker.hint.set_visible(true);
                     return;
                 }
                 choose(&id);
@@ -119,7 +127,10 @@ impl AppPicker {
             model,
             #[strong]
             picker,
-            move |_| picker.refresh(&model)
+            move |_| {
+                picker.note_added(&model, setting);
+                picker.refresh(&model);
+            }
         ));
         picker
     }
@@ -145,6 +156,33 @@ impl AppPicker {
             child = widget.next_sibling();
         }
         rows
+    }
+
+    /// Reads which apps have a value of `setting`.
+    fn note_added(&self, model: &Model, setting: &Setting) {
+        let state = model.state();
+        let entries = state.iter().flat_map(State::entries);
+        let added = entries
+            .filter(|entry| entry.setting.key() == setting.key())
+            .filter_map(|entry| entry.device.map(ToOwned::to_owned));
+        self.added.replace(added.collect());
+    }
+
+    /// Why the typed `id` can't be added, if it can't.
+    fn refusal(&self, setting: &Setting, id: &str) -> Option<String> {
+        if setting.check_device(id).is_err() {
+            return Some(trf(
+                msg!("{app} can't be the app_id or class of an app"),
+                &[("app", &format!("{id:?}"))],
+            ));
+        }
+        self.is_added(id)
+            .then(|| trf(msg!("{app} is in the list already"), &[("app", &id)]))
+    }
+
+    /// Whether the app `id` has a value of the setting already.
+    fn is_added(&self, id: &str) -> bool {
+        self.added.borrow().iter().any(|added| added == id)
     }
 
     /// Reads the apps with open windows from sway and lists them.
@@ -183,7 +221,7 @@ impl AppPicker {
             self.list.remove(&child);
         }
         for app in apps {
-            self.list.append(&app_row(app));
+            self.list.append(&app_row(app, self.is_added(&app.id)));
         }
         self.list.set_visible(!apps.is_empty());
         self.hint.set_text(hint.unwrap_or_default());
@@ -191,8 +229,9 @@ impl AppPicker {
     }
 }
 
-/// The row of an app with open windows: its icon, its name and its identifier.
-fn app_row(app: &OpenApp) -> gtk::ListBoxRow {
+/// The row of an app with open windows: its icon, its name and its identifier. One that is `added`
+/// is greyed out.
+fn app_row(app: &OpenApp, added: bool) -> gtk::ListBoxRow {
     let (name, icon) = label(&app.id);
     let image = match icon {
         Some(icon) if icon.starts_with('/') => {
@@ -221,6 +260,7 @@ fn app_row(app: &OpenApp) -> gtk::ListBoxRow {
     let text = gtk::Box::new(gtk::Orientation::Vertical, 2);
     text.append(&title);
     text.append(&subtitle);
+    text.set_hexpand(true);
     let content = gtk::Box::new(gtk::Orientation::Horizontal, 12);
     content.set_margin_top(6);
     content.set_margin_bottom(6);
@@ -228,7 +268,13 @@ fn app_row(app: &OpenApp) -> gtk::ListBoxRow {
     content.set_margin_end(6);
     content.append(&image);
     content.append(&text);
+    if added {
+        let added = gtk::Label::new(Some(tr(msg!("Added already"))));
+        added.add_css_class(style::DIM);
+        content.append(&added);
+    }
     let row = gtk::ListBoxRow::new();
+    row.set_sensitive(!added);
     row.set_widget_name(&app.id);
     row.set_child(Some(&content));
     row.update_property(&[gtk::accessible::Property::Label(&format!(

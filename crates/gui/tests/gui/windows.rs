@@ -130,6 +130,7 @@ pub(crate) fn check_workspace_gaps() -> Outcome {
             && state.get(WORKSPACE_GAPS_OUTER, Some("5: web")) == Some(&Value::Integer(2)),
         "  the added workspace doesn't start from the gaps of every workspace",
     )?;
+    refuses(&fixture, &entry, "5: web")?;
     ensure(
         sway.commands()
             .iter()
@@ -334,6 +335,7 @@ pub(crate) fn check_app_opacity() -> Outcome {
         apps(&list) == ["foot", "org.gnome.Nautilus"],
         &format!("  the list shows {:?} after adding", apps(&list)),
     )?;
+    refuses(&fixture, &entry, "foot")?;
     check_app_reset(&fixture, &list)?;
     let before = sway.commands().len();
 
@@ -459,5 +461,18 @@ pub(crate) fn check_color_presets() -> Outcome {
         "  Undo didn't put the colors from before back",
     )?;
     window.destroy();
+    Ok(())
+}
+
+/// `name`, which is in the list already, stays in `entry`, as it is refused where it was typed.
+fn refuses(fixture: &Fixture, entry: &gtk::Entry, name: &str) -> Outcome {
+    entry.set_text(name);
+    entry.emit_activate();
+    wait_for_model(&fixture.model)?;
+    ensure(
+        entry.text() == name,
+        &format!("  {name} is added again without a word"),
+    )?;
+    entry.set_text("");
     Ok(())
 }

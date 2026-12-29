@@ -168,13 +168,19 @@ impl WorkspaceGaps {
             self.error.set_visible(true);
             return;
         }
-        if !self.shown.borrow().contains(&name) {
-            for (key, setting) in KEYS.into_iter().zip(settings) {
-                if let Some(value) =
-                    setting.and_then(|setting| super::setting_row::every_instance(model, setting))
-                {
-                    model.set(key, Some(&name), value);
-                }
+        if self.shown.borrow().contains(&name) {
+            self.error.set_text(&trf(
+                msg!("{workspace} has gaps of its own already"),
+                &[("workspace", &name)],
+            ));
+            self.error.set_visible(true);
+            return;
+        }
+        for (key, setting) in KEYS.into_iter().zip(settings) {
+            if let Some(value) =
+                setting.and_then(|setting| super::setting_row::every_instance(model, setting))
+            {
+                model.set(key, Some(&name), value);
             }
         }
         self.entry.set_text("");
