@@ -108,6 +108,48 @@ mod imp {
     }
 
     impl WidgetImpl for LayoutList {}
+
+    #[derive(Debug, Default)]
+    pub struct LayoutRow;
+
+    #[glib::object_subclass]
+    impl ObjectSubclass for LayoutRow {
+        const NAME: &'static str = "StLayoutRow";
+        type Type = super::LayoutRow;
+        type ParentType = gtk::Widget;
+
+        fn class_init(klass: &mut Self::Class) {
+            klass.set_css_name("row");
+            klass.set_accessible_role(gtk::AccessibleRole::ListItem);
+            klass.set_layout_manager_type::<gtk::BinLayout>();
+        }
+    }
+
+    impl ObjectImpl for LayoutRow {
+        fn dispose(&self) {
+            while let Some(child) = self.obj().first_child() {
+                child.unparent();
+            }
+        }
+    }
+
+    impl WidgetImpl for LayoutRow {}
+}
+
+glib::wrapper! {
+    /// The row of a layout. It takes the focus itself, which GTK's own row does only in a
+    /// [`gtk::ListBox`] and a box never.
+    pub struct LayoutRow(ObjectSubclass<imp::LayoutRow>)
+        @extends gtk::Widget,
+        @implements gtk::Accessible, gtk::Buildable, gtk::ConstraintTarget;
+}
+
+impl LayoutRow {
+    fn new(content: &gtk::Box) -> Self {
+        let row: Self = glib::Object::builder().property("focusable", true).build();
+        content.set_parent(&row);
+        row
+    }
 }
 
 glib::wrapper! {
@@ -168,10 +210,8 @@ impl LayoutList {
     }
 
     /// The rows of the layouts, in order.
-    pub fn rows(&self) -> Vec<gtk::ListBoxRow> {
-        let rows = self.imp().list.rows();
-        let rows = rows.into_iter().map(gtk::prelude::Cast::downcast);
-        rows.filter_map(Result::ok).collect()
+    pub fn rows(&self) -> Vec<gtk::Widget> {
+        self.imp().list.rows()
     }
 
     /// The _Add Layout…_ button.
@@ -331,7 +371,7 @@ impl LayoutList {
         count: usize,
         layout: &str,
         variant: &str,
-    ) -> (gtk::ListBoxRow, gtk::Image) {
+    ) -> (LayoutRow, gtk::Image) {
         let label = xkb::layout_label(layout);
         let content = gtk::Box::new(gtk::Orientation::Horizontal, 12);
 
@@ -404,9 +444,7 @@ impl LayoutList {
         ));
         content.append(&remove);
 
-        let item = gtk::ListBoxRow::new();
-        item.set_activatable(false);
-        item.set_child(Some(&content));
+        let item = LayoutRow::new(&content);
         item.update_property(&[
             gtk::accessible::Property::Label(&trf(
                 msg!("{layout}, layout {position} of {count}"),
@@ -423,7 +461,7 @@ impl LayoutList {
     }
 
     /// Delete on the row of the layout at `index` removes it.
-    fn add_keys(&self, item: &gtk::ListBoxRow, index: usize) {
+    fn add_keys(&self, item: &LayoutRow, index: usize) {
         let keys = gtk::EventControllerKey::new();
         keys.connect_key_pressed(glib::clone!(
             #[weak(rename_to = list)]

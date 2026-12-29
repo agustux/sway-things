@@ -62,6 +62,13 @@ pub(crate) fn check_layout_move() -> Outcome {
         &format!("  the list shows {:?}", list.shown()),
     )?;
     ensure(list.rows().len() == 2, "  the list has no row per layout")?;
+    // The keys that move and remove a layout work on its row.
+    for row in list.rows() {
+        ensure(
+            row.grab_focus() && GtkWindowExt::focus(&window).as_ref() == Some(&row),
+            "  the row of a layout can't have the focus",
+        )?;
+    }
     list.move_layout(1, 0);
     wait_for_model(&fixture.model)?;
     let banner = window.safety_banner().unwrap_or_default();
@@ -103,7 +110,7 @@ pub(crate) fn check_layout_add_remove() -> Outcome {
     let removes: Vec<gtk::Button> = list
         .rows()
         .iter()
-        .flat_map(|row| all::<gtk::Button>(row.upcast_ref()))
+        .flat_map(all::<gtk::Button>)
         .filter(|button| !button.is::<gtk::ToggleButton>())
         .collect();
     ensure(
