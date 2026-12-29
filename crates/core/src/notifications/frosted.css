@@ -48,6 +48,19 @@
   box-shadow: none;
 }
 
+.control-center switch,
+.control-center scale > trough {
+  background-color: rgba(255, 255, 255, 0.16);
+}
+.control-center switch:checked,
+.control-center scale > trough > highlight {
+  background-color: var(--bg-selected);
+}
+.control-center switch > slider,
+.control-center scale > trough > slider {
+  background-color: var(--text-color);
+}
+
 .widget-title > label {
   font-size: 1.3rem;
   font-weight: 700;
