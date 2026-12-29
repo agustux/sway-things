@@ -235,9 +235,15 @@ control ends at the row's edge, without room kept free for them.
 | **Overridden** | a line of the user's config before our include is dead while the value is stored | plain badge and a ⋮ menu | as above |
 | **Needs another setting** | the setting only matters while another one is set (blur passes while blur is on) | the control is disabled, the reason under the line (_Turn on “Blur” first_), which names a setting that can be found on the page | none; the stored value stays |
 | **Requires SwayFX** / **Requires sway ≥ x.y** | the running compositor lacks the setting | badge with a lock; the control is disabled, with the reason as tooltip | none |
-| **Requires _tool_** | backend tool not installed | page stays visible but disabled, with [how to install it](#installing-programs) | (comes with the pages that need backends) |
+| **Requires _program_** | a program the setting needs isn't installed | badge with a lock, a link to the program's row on [Helper Programs](UX-System.md#helper-programs) and the [command that installs it](#installing-programs) below the row; the control is disabled, with the reason as tooltip | a switch that was turned on can still be turned off |
 | **Managed externally** | something else is in charge (e.g. a custom wallpaper script, file:line) | explanation + handover | Wallpaper: a notice per `exec` line that starts a wallpaper tool, with _Open Config in Editor_; other pages with their backends |
 
+- **A setting whose program is missing is never hidden**, so a feature that needs one more package can be found. Each
+  missing program is said once: where every row of a section needs it, one message above the rows has the command and
+  the link, and the rows are only greyed out (_These settings need swayidle and swaylock_); where only some rows do,
+  each has its badge and the first of them the command. Where one of several programs is enough, the badge names them
+  all (_Requires wlsunset or gammastep_) and the command installs one. The app looks again when a page opens and when
+  the user turns back to the window.
 - The ⋮ button appears only on a row with a conflict. _Let My Config Win_ isn't offered for risky settings; their reset
   goes through the safety net. _Open Config in Editor_ opens the file at the line in the
   [user's editor](#opening-the-config-in-an-editor).

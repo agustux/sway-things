@@ -5,6 +5,8 @@
 //! config needs, and the warnings when the user's profiles come first.
 use gtk::prelude::*;
 use sway_things_core::outputs::kanshi;
+use sway_things_core::packages::{self, Installer};
+use sway_things_core::shell::Snippet;
 use sway_things_core::sway_outputs::{Output, Outputs};
 
 use crate::i18n::{msg, tr, trf};
@@ -147,6 +149,15 @@ fn without_kanshi(look: &crate::model::KanshiLook) -> Option<(String, bool)> {
     }
 }
 
+/// What installs kanshi here, where a package has it.
+fn install() -> Option<Way> {
+    let install = Installer::detect().install(&[&packages::KANSHI]);
+    Some(match install.snippet()? {
+        Snippet::Command(command) => Way::Command(command.clone()),
+        Snippet::Line(line) => Way::Line(line.clone()),
+    })
+}
+
 /// The note for displays that the user's own kanshi profile `name` (quoted) sets up.
 fn set_up_by_theirs(model: &Model, name: &str) -> String {
     if model.displays().adopts_profiles() {
@@ -274,6 +285,11 @@ pub(super) fn kanshi_says(model: &Model, outputs: &Outputs) -> (Option<String>, 
         sway_things_core::sway_outputs::Displays::Sway => without_kanshi(&look),
     };
     let (text, way) = with_the_way(said, &look);
+    let way = way.or_else(|| {
+        (displays == sway_things_core::sway_outputs::Displays::Sway && !look.installed)
+            .then(install)
+            .flatten()
+    });
     (text, way, warns)
 }
 

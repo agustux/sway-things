@@ -26,10 +26,10 @@ use gtk::prelude::*;
 use sway_things_core::apps::launchers;
 use sway_things_core::bindings::{RowKind, owned};
 use sway_things_core::capture::shortcuts::Shortcut;
-use sway_things_core::capture::tools::{self, Program};
+use sway_things_core::capture::tools;
 use sway_things_core::capture::{
-    AFTERWARDS, FILE_NAME, FOLDER, HISTORY, RECORDING, RECORDING_FILE_NAME, SCREENSHOTS, clipboard,
-    name, record, shot,
+    AFTERWARDS, FILE_NAME, FOLDER, HISTORY, RECORDING, RECORDING_FILE_NAME, clipboard, name,
+    record, shot,
 };
 use sway_things_core::registry::{ConfigFile, Page, Registry, Value};
 use sway_things_core::sway_config::bindings::{Keymap, Modifiers};
@@ -102,12 +102,8 @@ pub fn below(model: &Model, row: &SettingRow) -> Vec<gtk::Widget> {
         return vec![clashes(model, RowKind::Feature { key })];
     }
     match key {
-        SCREENSHOTS => vec![programs_note(&tools::SCREENSHOTS, None)],
         HISTORY => {
-            vec![
-                programs_note(&tools::HISTORY, Some(launcher_line())),
-                history_note(model),
-            ]
+            vec![note(launcher_line()).upcast(), history_note(model)]
         }
         RECORDING => vec![recording_note(), recording_status()],
         FILE_NAME => vec![next_name(model, FILE_NAME, &shot::EXTENSIONS)],
@@ -153,31 +149,6 @@ pub(crate) fn clashes(model: &Model, kind: RowKind) -> gtk::Widget {
     note.upcast()
 }
 
-/// The programs of `programs` that are missing and how to get them; else `fine`, if given.
-fn programs_note(programs: &[Program], fine: Option<String>) -> gtk::Widget {
-    let missing = tools::missing(programs);
-    if !missing.is_empty() {
-        return missing_note(&missing);
-    }
-    let visible = fine.is_some();
-    let widget = note(fine.unwrap_or_default());
-    widget.set_visible(visible);
-    widget.upcast()
-}
-
-/// That `missing` aren't installed, and how to install them.
-fn missing_note(missing: &[Program]) -> gtk::Widget {
-    let names: Vec<&str> = missing.iter().map(|program| program.name).collect();
-    let note = note(trf_rich(
-        msg!("{programs} isn't installed. Install it:"),
-        &[("programs", &names.join(", "))],
-    ));
-    for part in crate::widgets::message::install_parts(&tools::packages(missing)) {
-        note.append(&part);
-    }
-    note.upcast()
-}
-
 /// Which launcher shows the history, or that none is installed.
 fn launcher_line() -> String {
     match tools::launcher() {
@@ -205,16 +176,15 @@ fn editor_line() -> String {
 
 /// What a recording needs and what it records with.
 fn recording_note() -> gtk::Widget {
-    let fine = tools::recorder().map(|recorder| {
+    let text = tools::recorder().map(|recorder| {
         trf(
             msg!("Records with {recorder}, and a region is selected with slurp"),
             &[("recorder", &recorder.name)],
         )
     });
-    match fine {
-        Some(fine) => programs_note(&tools::RECORDING, Some(fine)),
-        None => missing_note(&[tools::WF_RECORDER]),
-    }
+    let note = note(text.clone().unwrap_or_default());
+    note.set_visible(text.is_some());
+    note.upcast()
 }
 
 /// The name of the next file of the pattern `key`, at the folder set, following the model and

@@ -40,6 +40,7 @@ mod backlog;
 mod bar;
 mod changed;
 mod displays;
+mod helpers;
 mod kanshi;
 pub(crate) mod measure;
 mod queue;
@@ -289,6 +290,13 @@ mod imp {
         /// Where programs are looked for, a list like `$PATH`: `$PATH` itself unless a test
         /// sets its own.
         pub(super) search_path: RefCell<Option<std::ffi::OsString>>,
+        /// Which programs are installed, as last looked.
+        pub(super) helpers: RefCell<Option<sway_things_core::helpers::Look>>,
+        /// Whether to look which are at all: not for a model made for tests, until it has a
+        /// path of its own.
+        pub(super) looks_for_helpers: Cell<bool>,
+        /// How many looks were asked for, so only the last one counts.
+        pub(super) helpers_asked: Cell<u64>,
         /// The files of the Apps & Autostart page that weren't written when last saved, so each
         /// is told once.
         pub(super) other_problems: RefCell<Vec<sway_things_core::manifest::Problem>>,
@@ -355,6 +363,11 @@ impl Model {
     pub async fn load() -> Self {
         let model = Self::default();
         model.imp().looks_for_kanshi.set(true);
+        model.imp().looks_for_helpers.set(true);
+        let path = model.search_path();
+        let helpers = gtk::gio::spawn_blocking(move || {
+            sway_things_core::helpers::Look::read(path.as_deref())
+        });
         match Self::connect().await {
             Ok((applier, watch)) => {
                 let state_watch = applier.state().watch();
@@ -389,6 +402,9 @@ impl Model {
             Err(error) => {
                 model.imp().error.replace(Some(error));
             }
+        }
+        if let Ok(look) = helpers.await {
+            model.set_helpers(look);
         }
         model
     }
@@ -519,13 +535,8 @@ impl Model {
             pending: core.pending.as_ref(),
             kanshi: self.kanshi_runs().then_some(&core.outputs),
         };
-        Some(sway_things_core::apply::in_effect(
-            view,
-            setting,
-            device,
-            &core.state,
-            &effect,
-        ))
+        let view = sway_things_core::apply::in_effect(view, setting, device, &core.state, &effect);
+        Some(view.lacking(self.lack(setting)))
     }
 
     /// Who sets up the displays: kanshi if it is set up for it (for a model that looks).
@@ -1047,6 +1058,8 @@ impl Model {
     /// Looks for programs in `path` instead of `$PATH`, for tests, and reads everything again.
     pub fn set_search_path(&self, path: Option<std::ffi::OsString>) {
         self.imp().search_path.replace(path);
+        self.imp().looks_for_helpers.set(true);
+        self.look_for_helpers();
         self.emit_changed();
     }
 

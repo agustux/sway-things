@@ -221,6 +221,9 @@ fn follow_hook_program(window: &Window) {
         if !window.is_active() {
             return;
         }
+        if let Some(model) = window.model() {
+            model.look_for_helpers();
+        }
         glib::spawn_future_local(glib::clone!(
             #[weak]
             window,

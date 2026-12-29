@@ -151,10 +151,3 @@ fn fill(note: &gtk::Box, server: &Server) {
         &message::blocks(&parts),
     ));
 }
-
-/// Whether the switch of the on-screen display `setting` belongs on the page: while
-/// `swayosd-client` is installed, or while it is stored, so it can be switched off.
-pub(super) fn has_row(model: &Model, setting: &sway_things_core::registry::Setting) -> bool {
-    swayosd::installed_in(model.search_path().as_deref())
-        || model.stored_in(setting, None).is_some()
-}

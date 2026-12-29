@@ -130,8 +130,8 @@ ADVANCED your own stylesheet, swaybar's status command, the files Sway Things wr
   …_) is the preview's accessible description, not shown. With swaybar it shows what swaybar shows: the workspaces and
   the status command's text, in its look's colors.
 - **Bar program:** one card: _Bar program: Waybar_ (or swaybar, or _No bar is set up here_), its state in one line
-  (_Runs with these settings_, _Not running. It starts with sway._, _Not installed. Install the waybar package._, in
-  bold when it needs the user), _Change…_ (_Set Up a Bar…_ while none is), and _Details_ with how the bar runs, which
+  (_Runs with these settings_, _Not running. It starts with sway._, _Not installed_ with the command that installs it,
+  in bold when it needs the user), _Change…_ (_Set Up a Bar…_ while none is), and _Details_ with how the bar runs, which
   open by themselves once when a line of the user's needs a change. The dialog offers _Waybar_ (with _Installed: Waybar
   0.16.0_ or _Not installed_), _swaybar_ and _None: keep your own bar_, each with what it can do, and before a switch
   says what stays and what the other program can't show (_Not shown by swaybar: Network, Volume and 12 more items,
@@ -154,7 +154,8 @@ ADVANCED your own stylesheet, swaybar's status command, the files Sway Things wr
   instead. Whether ours runs (with a check mark), with _Reload waybar_, which only works on a Waybar of ours:
   insensitive otherwise, with the reason in a line below it (the user's own Waybar is never signaled), and confirmed in
   a line once it ran. And what went wrong when it was last started. A `bar` block of the user's that starts swaybar next
-  to ours is a warning with its line. If Waybar isn't installed, the state line says to install it.
+  to ours is a warning with its line. If Waybar isn't installed, the state line says so, with the command that installs
+  it.
 - **Your own bar:** where the user's sway config starts their bar in a `bar { … }` block before our include, the card
   says _Your bar is your own Waybar, started by your sway config. Sway Things can show its bar instead. Your config and
   your own Waybar config stay as they are, and you can switch back at any time._ with _Use Sway Things' Bar_ (the

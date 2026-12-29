@@ -78,6 +78,8 @@ pub fn install(kind: Kind, text: impl Into<Rich>, packages: &[&Package]) -> Mess
     let mut parts: Vec<&gtk::Widget> = vec![text.upcast_ref()];
     let how = install_parts(packages);
     parts.extend(&how);
+    let more = super::install::more_about(packages);
+    parts.extend(more.as_ref().map(Cast::upcast_ref::<gtk::Widget>));
     framed(kind, &blocks(&parts), &[])
 }
 

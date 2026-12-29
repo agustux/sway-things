@@ -535,6 +535,8 @@ One switch starts swayidle for every step, so suspending after a while is here t
 
 - [x] 🟢 Every program Sway Things works with, by group of the sidebar: installed or not, what it is for, the pages that
       use it, the command that installs a missing one to copy, and where one of several is enough
+- [x] 🟢 A setting whose program is missing stays visible and locked, with the command that installs it and a link to
+      the program; what was turned on can still be turned off
 - [x] 🟢 A setting that is on while its program is missing: reported by the checkup and `sway-things doctor`
 
 ### About & Maintenance

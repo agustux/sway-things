@@ -66,6 +66,8 @@ use std::rc::Rc;
 use gtk::glib;
 use gtk::prelude::*;
 use gtk::subclass::prelude::*;
+use sway_things_core::bindings::ours::Group;
+use sway_things_core::helpers::Helper;
 use sway_things_core::outputs;
 use sway_things_core::paths::Layer;
 use sway_things_core::registry::{Scope, Setting, Value};
@@ -95,6 +97,8 @@ pub(in crate::widgets) fn reads(
         sway_things_core::registry::Registry::builtin(),
     );
     reads.insert(DIRECTIVES_KEY);
+    // With the on-screen display, the keys of a group need another program.
+    reads.extend(Group::of(setting.key()).map(|group| group.osd));
     // The reset button of an instance shows while it differs from every instance.
     reads.extend(setting.overrides());
     reads
@@ -191,6 +195,7 @@ mod imp {
     use gtk::glib;
     use gtk::prelude::*;
     use gtk::subclass::prelude::*;
+    use sway_things_core::helpers::{Helper, Lack};
     use sway_things_core::registry::{Setting, Value};
     use sway_things_ui::{Row, Toggle, TurnButton};
 
@@ -206,6 +211,12 @@ mod imp {
         pub(super) device: RefCell<Option<String>>,
         pub(super) model: OnceCell<Model>,
         pub(super) control: OnceCell<super::Control>,
+        /// The missing programs the page says above the row.
+        pub(super) said_above: RefCell<Vec<&'static Helper>>,
+        /// Whether a row before this one shows what installs its missing programs.
+        pub(super) said_before: Cell<bool>,
+        /// What the row shows how to install below its texts.
+        pub(super) to_install: RefCell<Lack>,
         /// Set while the row writes a value into its control, so that isn't sent as a change.
         pub(super) updating: Cell<bool>,
         /// What stores a new value (`Some`) or a reset (`None`) in place of the row, if a page
@@ -625,6 +636,19 @@ impl SettingRow {
             .and_then(|view| view.locked.map(|locked| locked.text().translated()))
     }
 
+    /// Notes which missing programs the page says `above` the row, and whether a row before it
+    /// shows what installs the rest (`before`), so that a page says each once.
+    pub(in crate::widgets) fn set_lack_said(&self, above: Vec<&'static Helper>, before: bool) {
+        let imp = self.imp();
+        let same = *imp.said_above.borrow() == above && imp.said_before.get() == before;
+        if same {
+            return;
+        }
+        imp.said_above.replace(above);
+        imp.said_before.set(before);
+        self.refresh();
+    }
+
     /// Shows `message` below the row, as for a change that failed, or with `None` hides it.
     pub fn set_error(&self, message: Option<&str>) {
         self.show_error(message);
@@ -731,8 +755,10 @@ impl SettingRow {
                 widget.set_tooltip_text(Some(reason));
             }
         }
+        // A switch that is on without its program can still be switched off.
+        let usable = reason.is_none() || view.switches_off;
         for widget in control.widgets() {
-            widget.set_sensitive(reason.is_none());
+            widget.set_sensitive(usable);
             widget.set_tooltip_text(reason.as_deref());
         }
         match (&reason, control.spoken()) {

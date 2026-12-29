@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-29 12:26+0100\n"
+"POT-Creation-Date: 2026-12-29 13:51+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -152,6 +152,11 @@ msgstr ""
 
 #: crates/cli/src/capture.rs crates/core/src/registry/capture.rs
 msgid "Clipboard history"
+msgstr ""
+
+#: crates/cli/src/change.rs
+#, rust-format
+msgid "{setting} does nothing without {programs}."
 msgstr ""
 
 #: crates/cli/src/change.rs
@@ -3427,6 +3432,25 @@ msgstr ""
 #. TRANSLATORS: What a helper program is for.
 #: crates/core/src/helpers/catalog.rs
 msgid "Locks the screen"
+msgstr ""
+
+#. TRANSLATORS: Two programs of which one is enough, or a list of them and one more.
+#. TRANSLATORS: Two choices of a setting, or a list of them and one more.
+#: crates/core/src/helpers/mod.rs crates/core/src/view.rs
+#, rust-format
+msgid "{first} or {second}"
+msgstr ""
+
+#. TRANSLATORS: Two programs that are both needed, or a list of them and one more.
+#: crates/core/src/helpers/mod.rs
+#, rust-format
+msgid "{first} and {second}"
+msgstr ""
+
+#. TRANSLATORS: {programs} is a program or several: “swaylock”, “grim and slurp”.
+#: crates/core/src/helpers/mod.rs
+#, rust-format
+msgid "Requires {programs}"
 msgstr ""
 
 #: crates/core/src/include/instructions.rs
@@ -12334,7 +12358,8 @@ msgstr ""
 
 #. TRANSLATORS: A label of the system details, before the names of programs.
 #. TRANSLATORS: A value in the About section: a tool that isn't installed.
-#: crates/core/src/system/mod.rs crates/gui/src/widgets/look.rs
+#: crates/core/src/system/mod.rs crates/gui/src/widgets/bar/backend.rs
+#: crates/gui/src/widgets/bar/status.rs crates/gui/src/widgets/look.rs
 #: crates/gui/src/widgets/page_view/about.rs
 #: crates/gui/src/widgets/page_view/helper_programs.rs
 msgid "Not installed"
@@ -12373,12 +12398,6 @@ msgstr ""
 #: crates/core/src/view.rs
 #, rust-format
 msgid "“{choice}”"
-msgstr ""
-
-#. TRANSLATORS: Two choices of a setting, or a list of them and one more.
-#: crates/core/src/view.rs
-#, rust-format
-msgid "{first} or {second}"
 msgstr ""
 
 #: crates/core/src/view.rs
@@ -13096,10 +13115,6 @@ msgstr ""
 msgid "Cancel"
 msgstr ""
 
-#: crates/gui/src/widgets/bar/backend.rs
-msgid "Not installed. Install the waybar package first."
-msgstr ""
-
 #: crates/gui/src/widgets/bar/backend.rs crates/gui/src/widgets/bar/takeover.rs
 #: crates/gui/src/window.rs
 msgid "Keep"
@@ -13128,8 +13143,7 @@ msgstr ""
 
 #: crates/gui/src/widgets/bar/backend.rs
 msgid ""
-"Waybar isn't installed yet. Install the waybar package, because the bar "
-"can't start until then. Everything set here stays saved."
+"The bar starts once Waybar is installed. Everything set here stays saved."
 msgstr ""
 
 #: crates/gui/src/widgets/bar/backend.rs
@@ -14088,10 +14102,6 @@ msgid "Written to {config} and {style}"
 msgstr ""
 
 #: crates/gui/src/widgets/bar/status.rs
-msgid "Not installed. Install the waybar package."
-msgstr ""
-
-#: crates/gui/src/widgets/bar/status.rs
 msgid "Your sway config starts Waybar itself. See “Details”."
 msgstr ""
 
@@ -14345,7 +14355,7 @@ msgid "Use Sway Things' Bar"
 msgstr ""
 
 #: crates/gui/src/widgets/bar/takeover.rs
-msgid "Install the waybar package first"
+msgid "Waybar isn't installed yet"
 msgstr ""
 
 #: crates/gui/src/widgets/bluetooth/actions.rs
@@ -14836,11 +14846,6 @@ msgstr ""
 
 #: crates/gui/src/widgets/capture.rs
 msgid "Recording now"
-msgstr ""
-
-#: crates/gui/src/widgets/capture.rs
-#, rust-format
-msgid "{programs} isn't installed. Install it:"
 msgstr ""
 
 #: crates/gui/src/widgets/capture.rs
@@ -15685,6 +15690,22 @@ msgstr ""
 msgid "{setting}: {value}"
 msgstr ""
 
+#: crates/gui/src/widgets/install.rs
+#, rust-format
+msgid "{program} isn't in the repositories of your distribution"
+msgstr ""
+
+#: crates/gui/src/widgets/install.rs
+#, rust-format
+msgid "Install {program} with your package manager"
+msgstr ""
+
+#. TRANSLATORS: {page} is the name of the page Helper Programs, and a link to it.
+#: crates/gui/src/widgets/install.rs
+#, rust-format
+msgid "More about it on {page}"
+msgstr ""
+
 #: crates/gui/src/widgets/keyboard.rs
 msgid "The keyboard isn’t connected"
 msgstr ""
@@ -15803,6 +15824,11 @@ msgstr ""
 
 #: crates/gui/src/widgets/message.rs
 msgid "Dismiss the tip"
+msgstr ""
+
+#: crates/gui/src/widgets/missing.rs
+#, rust-format
+msgid "These settings need {programs}:"
 msgstr ""
 
 #: crates/gui/src/widgets/network/actions.rs
@@ -16665,12 +16691,6 @@ msgid "W"
 msgstr ""
 
 #: crates/gui/src/widgets/night_light.rs
-msgid ""
-"The night light needs wlsunset or gammastep. Install one of them, wlsunset "
-"for example:"
-msgstr ""
-
-#: crates/gui/src/widgets/night_light.rs
 #, rust-format
 msgid ""
 "{program} already runs as process {pid}, started by a systemd unit or by "
@@ -16836,7 +16856,7 @@ msgstr ""
 #: crates/gui/src/widgets/notifications.rs
 msgid ""
 "No notification daemon runs, and none is installed. Install one, such as "
-"mako, then start it here."
+"mako, then start it here:"
 msgstr ""
 
 #: crates/gui/src/widgets/notifications.rs
@@ -17140,16 +17160,6 @@ msgstr ""
 msgid "Started by Sway Things while “{setting}” is on"
 msgstr ""
 
-#: crates/gui/src/widgets/page_view/helper_programs.rs
-#, rust-format
-msgid "{program} isn't in the repositories of your distribution"
-msgstr ""
-
-#: crates/gui/src/widgets/page_view/helper_programs.rs
-#, rust-format
-msgid "Install {program} with your package manager"
-msgstr ""
-
 #. TRANSLATORS: Names of programs of which one is enough: “wofi, rofi or tofi”.
 #: crates/gui/src/widgets/page_view/helper_programs.rs
 #, rust-format
@@ -17350,18 +17360,6 @@ msgid "Runs with swayidle"
 msgstr ""
 
 #: crates/gui/src/widgets/power/idle.rs
-msgid ""
-"Locking the screen needs swaylock. Install it to lock after a while and "
-"before sleep:"
-msgstr ""
-
-#: crates/gui/src/widgets/power/idle.rs
-msgid ""
-"Locking and turning off after a while needs swayidle. Install it, and "
-"swaylock to lock the screen:"
-msgstr ""
-
-#: crates/gui/src/widgets/power/idle.rs
 #, rust-format
 msgid ""
 "swayidle already runs as process {pid}, started by a systemd unit or by "
@@ -17489,10 +17487,6 @@ msgid ""
 msgstr ""
 
 #: crates/gui/src/widgets/power/lock_screen.rs
-msgid "The lock screen is swaylock's. Install it to lock the screen:"
-msgstr ""
-
-#: crates/gui/src/widgets/power/lock_screen.rs
 msgid ""
 "The picture of the screen needs grim. Until it is installed, the background "
 "of the look shows."
@@ -17500,6 +17494,10 @@ msgstr ""
 
 #: crates/gui/src/widgets/power/lock_screen.rs
 msgid "Shortcut to lock the screen"
+msgstr ""
+
+#: crates/gui/src/widgets/power/lock_screen.rs
+msgid "The lock screen is swaylock's. Install it to lock the screen:"
 msgstr ""
 
 #: crates/gui/src/widgets/power/logind.rs

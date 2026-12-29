@@ -38,6 +38,7 @@ use self::device_group::DeviceGroup;
 use super::apps;
 use super::brightness;
 use super::displays::{self, Arrangement, OutputPicker};
+use super::missing;
 use super::notifications;
 use super::placeholder;
 use super::setting_row::tilde;
@@ -300,10 +301,7 @@ impl PageView {
         }
         grouping.close(model, &mut groups);
         section.as_ref()?;
-        // A section of only a widget in place of rows has no list to draw.
-        for list in lists.iter().filter(|list| list.first_child().is_none()) {
-            list.set_visible(false);
-        }
+        finish_lists(model, &lists, &rows);
         for group in groups {
             group.follow(model, &body);
         }
@@ -943,6 +941,34 @@ fn join_device_group(
             if let Some(last) = groups.last_mut() {
                 last.open = false;
             }
+        }
+    }
+}
+
+/// Hides the lists of `lists` without a row, those of a section of only a widget, and has each other
+/// section say the missing programs its rows of `rows` need once: above its list if all of them
+/// need it.
+fn finish_lists(model: &Model, lists: &[gtk::ListBox], rows: &[SettingRow]) {
+    let needs = |row: &SettingRow| {
+        row.setting()
+            .map(Setting::requirements)
+            .is_some_and(|needed| !needed.tools.is_empty() || !needed.one_of.is_empty())
+    };
+    for list in lists {
+        if list.first_child().is_none() {
+            list.set_visible(false);
+            continue;
+        }
+        let own: Vec<SettingRow> = rows
+            .iter()
+            .filter(|row| row.is_ancestor(list))
+            .cloned()
+            .collect();
+        if own.iter().any(needs)
+            && let Some(body) = list.parent().and_downcast::<gtk::Box>()
+        {
+            let message = missing::above(model, &own, None);
+            body.insert_child_after(&message, list.prev_sibling().as_ref());
         }
     }
 }

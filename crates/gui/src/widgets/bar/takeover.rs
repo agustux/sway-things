@@ -26,7 +26,7 @@ use sway_things_ui::Folding;
 
 use super::{Ctx, follow};
 use crate::i18n::{Msg, msg, tr, trf};
-use crate::widgets::CopyBlock;
+use crate::widgets::{CopyBlock, install};
 
 /// How long the banner waits to be kept.
 const KEEP_FOR: Duration = Duration::from_secs(15);
@@ -447,7 +447,10 @@ impl Part {
         use_ours.set_sensitive(ctx.writable() && installed);
         if !installed {
             self.root
-                .append(&wrapped(tr(msg!("Install the waybar package first"))));
+                .append(&wrapped(tr(msg!("Waybar isn't installed yet"))));
+            for part in install::parts("waybar") {
+                self.root.append(&part);
+            }
         }
         let weak = Rc::downgrade(self);
         use_ours.connect_clicked(move |_| {

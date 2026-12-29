@@ -110,10 +110,10 @@ Shortcut to lock the screen                  Super + Y  [Change…]
   locked while the switch is off; the minutes of a step are locked while its switch is off.
 - **Below the switch:** _Runs with swayidle_, _Starts once you stop changing the settings_ while a change waits 0.8 s,
   or why it can't run (nothing set to happen, swayidle's own error). A change applies without a reload or a new login.
-- **Requires swayidle / swaylock:** without swayidle the section is locked and a notice gives the command that installs
-  swayidle and swaylock; without swaylock, a note below _Lock the screen_ gives the command that installs it, and the
-  rows that lock are locked, while turning the screens off and suspending still work. The page looks again every three
-  seconds while it is on screen.
+- **Requires swayidle / swaylock:** without swayidle the section is locked and a message above it gives the command that
+  installs what is missing; without only swaylock, the rows that lock say so and are locked, the first with the command,
+  while turning the screens off and suspending still work. The page looks again every three seconds while it is on
+  screen.
 - **Managed externally:** while a line of the user's config starts swayidle, a notice names it with file:line, says that
   a second swayidle would lock and turn off twice, shows what it does read-only (_After 5 min without input: swaylock
   -f_, _Before sleep: …_, from the line and the swayidle config it reads) and the steps of the handover, as on the Bar
@@ -136,8 +136,8 @@ Shortcut to lock the screen                  Super + Y  [Change…]
   display with its fit, the indicator on or off and its size (locked while it is off), and the colors of the ring, the
   inside, the line, the text, a key press, a wrong password and the check; they start as swaylock's own. With
   swaylock-effects (told apart from swaylock by its help), _Blur the background_ and _Show the clock_ show for either
-  look; the clock is locked while the custom indicator is off. Without swaylock, a note gives the command that installs
-  it, and the rows are locked.
+  look; the clock is locked while the custom indicator is off. Without swaylock, a message above the rows gives the
+  command that installs it, and the rows are locked.
 - **Background** (either look): what shows behind the ring. _From the look_ (the default) is the wallpaper or the
   picture of the look. _The screen, blurred_ is what was on each display, with _Blur strength_ and _Darken_ in percent;
   it needs grim, and a note gives the command that installs it. Until then, and for a display whose picture isn't there

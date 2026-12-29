@@ -114,6 +114,7 @@ impl Model {
     pub fn showing(&self, page: Page) {
         let imp = self.imp();
         imp.showing.set(Some(page));
+        self.look_for_helpers();
         let was_stale = {
             let mut stale = imp.stale.borrow_mut();
             let before = stale.len();

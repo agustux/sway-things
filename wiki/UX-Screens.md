@@ -92,15 +92,15 @@ new mode, a rotation and switching an output off go through the safety net.
   kanshi config, the note gives a command to run in a terminal, with _Copy Command_ (which says _Copied_ for a moment):
   it puts the line at the top, above the user's profiles, takes one further down away and keeps a copy of the config
   next to it. Where no command is safe, the note gives the line with _Copy Line_ and says where it goes; without kanshi,
-  it says that installing kanshi makes this happen. The line belongs above the user's own profiles: kanshi applies the
-  first profile that matches, so the arrangement made here comes first and the user's profiles stay for the combinations
-  never arranged here. While anything of the user's comes before the line, the note is a warning with the command that
-  moves the line up; it names the profile that sets up the displays connected now, since every change on the page is
-  undone by that profile at once. The page follows kanshi's config, so the warning goes as soon as the line is in place.
-  _Reset page_ forgets what was set here for the displays connected (their profile with its pictures and placement, and
-  their stored values): what set them up before, a kanshi profile of the user's own or sway, applies again. Our file for
-  kanshi shows per combination where each display stands and, in comment lines, which workspaces go on it. Any one
-  display alone always comes on, so no combination stays dark.
+  it says that installing kanshi makes this happen and gives the command. The line belongs above the user's own
+  profiles: kanshi applies the first profile that matches, so the arrangement made here comes first and the user's
+  profiles stay for the combinations never arranged here. While anything of the user's comes before the line, the note
+  is a warning with the command that moves the line up; it names the profile that sets up the displays connected now,
+  since every change on the page is undone by that profile at once. The page follows kanshi's config, so the warning
+  goes as soon as the line is in place. _Reset page_ forgets what was set here for the displays connected (their profile
+  with its pictures and placement, and their stored values): what set them up before, a kanshi profile of the user's own
+  or sway, applies again. Our file for kanshi shows per combination where each display stands and, in comment lines,
+  which workspaces go on it. Any one display alone always comes on, so no combination stays dark.
 - **The user's own kanshi profiles:** displays that a profile of the user's sets up stay theirs, and the workspaces are
   still placed (and pictures mirrored) on them. While a rule places workspaces or a display mirrors another, our file
   holds a copy of each of the user's profiles, kept current with their config: their display lines as they wrote them,
@@ -121,12 +121,12 @@ new mode, a rotation and switching an output off go through the safety net.
   there. The workspaces with windows that stood on the display move to the one shown, as does one that lands there later
   (at the next start, reload or kanshi profile), and go back (the first of them shown again, the display at its place
   again) when it shows its own content again; a display that mirrors takes no workspaces, also not from the placement.
-  Without kanshi or wl-mirror the row says what it needs, and a remembered picture that can't start (wl-mirror gone)
-  leaves its display and its workspaces as they are. A picture that went (its window closed, `wl-mirror` crashed) comes
-  back by itself where Sway Things runs anyway: when the app opens and three seconds after displays came or went, when
-  kanshi applies a profile, and at each start and reload of sway. A key can bring it back at once:
-  `bindsym $mod+Shift+p exec sway-things hook mirror` in the user's config. While it starts, the focus stays where the
-  user works.
+  Without kanshi or wl-mirror the row says what it needs (for wl-mirror with the command), and a remembered picture that
+  can't start (wl-mirror gone) leaves its display and its workspaces as they are. A picture that went (its window
+  closed, `wl-mirror` crashed) comes back by itself where Sway Things runs anyway: when the app opens and three seconds
+  after displays came or went, when kanshi applies a profile, and at each start and reload of sway. A key can bring it
+  back at once: `bindsym $mod+Shift+p exec sway-things hook mirror` in the user's config. While it starts, the focus
+  stays where the user works.
 - **A new display asks once (with kanshi and wl-mirror):** when exactly one display Sway Things has never seen is
   plugged in to a combination set up on the page (the projector or the TV at a meeting), a notification asks: _New
   display: …_ with _Mirror_ (also a click on the notification, as mako has no buttons) and _Extend_. _Mirror_ shows the
@@ -290,6 +290,6 @@ Day temperature      ─────────────────●  [ 6
   change the colors, and how to hand over (remove the line, then switch it on here), with _Open Config in Editor_. A
   night light that runs and wasn't started from the config or by Sway Things gets the same notice with its process. The
   rows are locked meanwhile; the switch stays usable while it is on, so it can be switched off.
-- **No tool installed:** the section is locked and a notice says [how to install](UX-Concept.md#installing-programs)
+- **No tool installed:** the switch is locked with _Requires wlsunset or gammastep_ and the command that installs
   wlsunset; the page looks again every three seconds while it is on screen.
 - From a key or a bar module: `sway-things night-light toggle`; no key is bound by default.

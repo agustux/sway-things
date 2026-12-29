@@ -191,10 +191,7 @@ pub(super) fn row(model: &Model, setting: &'static Setting) -> Option<SettingRow
     if matches!(setting.scope(), Scope::PerWorkspace | Scope::PerApp) {
         return None;
     }
-    if !shortcuts::has_row(model, setting)
-        || !apps::has_row(setting)
-        || !environment::has_row(setting)
-    {
+    if !shortcuts::has_row(setting) || !apps::has_row(setting) || !environment::has_row(setting) {
         return None;
     }
     if setting.key() == outputs::MODE {

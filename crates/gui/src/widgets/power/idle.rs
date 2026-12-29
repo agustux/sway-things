@@ -19,12 +19,9 @@ use std::rc::{Rc, Weak};
 
 use gtk::glib;
 use gtk::prelude::*;
-use sway_things_core::packages;
 use sway_things_core::participant::Done;
 use sway_things_core::power::idle::handover::{self, Event};
-use sway_things_core::power::idle::{
-    self, ENABLED, KEYS, LOCK, LOCK_AFTER, LOCK_BEFORE_SLEEP, Problem, Settings,
-};
+use sway_things_core::power::idle::{self, ENABLED, KEYS, Problem, Settings};
 use sway_things_core::registry::{Registry, Setting};
 
 use crate::i18n::{Msg, Rich, msg, tr, tr_rich, trf, trf_rich};
@@ -33,6 +30,7 @@ use crate::style;
 use crate::widgets::SettingRow;
 use crate::widgets::list::{heading, list_row, section};
 use crate::widgets::message;
+use crate::widgets::missing;
 use crate::widgets::setting_row::tilde;
 use sway_things_ui::Message;
 
@@ -41,9 +39,6 @@ use sway_things_ui::Message;
 const RUNS: Msg = msg!("Runs with swayidle");
 /// That swayidle doesn't run yet.
 const STARTS: Msg = msg!("Starts once you stop changing the settings");
-
-/// The rows that lock the screen, which need swaylock.
-const LOCKING: [&str; 3] = [LOCK, LOCK_AFTER, LOCK_BEFORE_SLEEP];
 
 /// A line of the user's config that starts swayidle.
 #[derive(Clone, PartialEq, Eq)]
@@ -58,7 +53,6 @@ struct StartLine {
 /// What the notes show, to rebuild them only when it changes.
 #[derive(Clone, PartialEq, Eq)]
 enum Shown {
-    NoSwayidle,
     External(StartLine),
     Foreign(idle::Foreign),
     Runs,
@@ -109,8 +103,6 @@ struct Inner {
     /// The notes below the switch, and the list row they are in.
     notes: gtk::Box,
     notes_row: gtk::ListBoxRow,
-    /// The note below _Lock the screen_ without swaylock.
-    swaylock_row: gtk::ListBoxRow,
     shown: RefCell<Option<Shown>>,
     /// Why swayidle didn't start when it last followed the settings, with the settings it
     /// followed.
@@ -142,15 +134,6 @@ impl IdleSection {
         let notes = crate::widgets::message::notes();
         let notes_row = list_row(&notes);
         notes_row.set_visible(false);
-        let swaylock_row = list_row(&crate::widgets::message::install(
-            message::Kind::Info,
-            tr(msg!(
-                "Locking the screen needs swaylock. Install it to lock after a while and before \
-                 sleep:"
-            )),
-            &[&packages::SWAYLOCK],
-        ));
-        swaylock_row.set_visible(false);
         let mut rows = Vec::new();
         for key in KEYS {
             let Some(row) = Registry::builtin()
@@ -161,20 +144,19 @@ impl IdleSection {
             };
             let item = list_row(&row);
             list.append(&item);
-            match key {
-                ENABLED => list.append(&notes_row),
-                LOCK => list.append(&swaylock_row),
-                _ => {}
+            if key == ENABLED {
+                list.append(&notes_row);
             }
             rows.push((item, row));
         }
+        let own = rows.iter().map(|(_, row): &(_, SettingRow)| row.clone());
+        content.append(&missing::above(model, &own.collect::<Vec<_>>(), None));
         content.append(&list);
         let inner = Rc::new(Inner {
             model: model.downgrade(),
             rows,
             notes,
             notes_row,
-            swaylock_row,
             shown: RefCell::new(None),
             problem: RefCell::new(None),
             probed: RefCell::new(None),
@@ -285,22 +267,16 @@ impl Inner {
                 })
         });
         let managed = external.is_some() || foreign.is_some();
-        let locked = managed || !swayidle;
         for (item, row) in &self.rows {
             let Some(key) = row.setting().map(Setting::key) else {
                 continue;
             };
             // The switch stays usable while it is on, so the idle handling can be switched off.
-            let usable = if key == ENABLED {
-                !locked || settings.on
-            } else {
-                !locked && settings.on && (swaylock || !LOCKING.contains(&key))
-            };
+            let usable = !managed || (key == ENABLED && settings.on);
             item.set_sensitive(usable);
         }
-        self.swaylock_row.set_visible(swayidle && !swaylock);
         let shown = if !swayidle {
-            Shown::NoSwayidle
+            Shown::Nothing
         } else if let Some(line) = external {
             Shown::External(line)
         } else if let Some(foreign) = foreign {
@@ -346,15 +322,6 @@ impl Inner {
 /// The note for what the notes show.
 fn note_for(model: &Model, shown: &Shown) -> Option<gtk::Widget> {
     Some(match shown {
-        Shown::NoSwayidle => crate::widgets::message::install(
-            message::Kind::Warning,
-            tr(msg!(
-                "Locking and turning off after a while needs swayidle. Install it, and swaylock to \
-                 lock the screen:"
-            )),
-            &[&packages::SWAYIDLE, &packages::SWAYLOCK],
-        )
-        .upcast(),
         Shown::External(line) => external_notice(model, line).upcast(),
         Shown::Foreign(foreign) => {
             let content = message::blocks(&[

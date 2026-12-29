@@ -120,10 +120,10 @@ measurement's lines.
   binding of Sway Things moves the focus to the row after it; switching off the volume keys and changing the main
   modifier leave the focused control where it was on screen. The Workspaces map keeps the focus on the number clicked,
   on its new card.
-- SwayOSD (`swayosd.rs`): the switch of the volume keys' display shows only with a stand-in `swayosd-client` in the
-  model's search path, or while it is stored; switched on, the volume keys run `swayosd-client` and their rows say _with
-  an on-screen display_. Its note says how to start `swayosd-server` while nothing does, where the config starts it with
-  an `exec` line, and goes away while a stand-in process named `swayosd-server` runs.
+- SwayOSD (`swayosd.rs`): the switch of the volume keys' display is locked without stand-ins for SwayOSD in the model's
+  search path, but can be switched off while it is stored; switched on, the volume keys run `swayosd-client` and their
+  rows say _with an on-screen display_. Its note says how to start `swayosd-server` while nothing does, where the config
+  starts it with an `exec` line, and goes away while a stand-in process named `swayosd-server` runs.
 - Apps & Autostart (`apps_autostart.rs`): Sway Things' entries, the user's `exec` and `exec_always` lines and the XDG
   autostart entries are one list, a line each with where it comes from; a switch stores the entry with `#` in front, a
   line of the config has a lock instead, and the lists of entries have no rows of their own. A click on a line opens its
@@ -190,7 +190,8 @@ measurement's lines.
   and the links go to the website, the repository and its issues.
 - Helper Programs (with a search path of its own, `helper_programs.rs`): with nothing installed every program and job
   says so, with some installed the others of a job are folded away, a link opens its page, and the checkup's _Go to
-  Setting_ leads to a setting whose program is missing.
+  Setting_ leads to a setting whose program is missing. A setting without its program is locked, links to it and is
+  unlocked once it is there; a program every row of a section needs is said above them, one that some need by the first.
 - Generated config: a footer's _Show_ opens the window at its file without writing it, a second one switches the same
   window, it follows a change, About & Maintenance opens it, it closes with the main window; a file changed outside has
   its banner, its content on disk on request and is replaced by Overwrite; a foreign file and, without the include line,
