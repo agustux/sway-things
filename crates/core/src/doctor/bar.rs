@@ -14,7 +14,7 @@ use crate::generate::Validate;
 use crate::i18n::Text;
 use crate::include::WriteAccess;
 use crate::msg;
-use crate::packages::Manager;
+use crate::packages::{self, Installer};
 
 /// What the checks of the bar read of the user's files: their sway config's bars and the module
 /// definitions, read on the blocking pool ([`Checkup::bar_reads`]).
@@ -106,13 +106,14 @@ impl<V: Validate> Checkup<'_, V> {
                     Severity::Problem,
                     msg!("waybar is the bar, but it isn't installed."),
                 )
-                .with_hint(msg!(
-                    "Install the waybar package, or choose swaybar on the Bar page."
-                )),
+                .with_install_after(
+                    msg!("Choose swaybar on the Bar page, or install Waybar."),
+                    &Installer::detect().install(&[&packages::WAYBAR]),
+                ),
             );
         }
         for missing in &reads.icon_fonts {
-            findings.push(icon_font_finding(missing, Manager::detect()));
+            findings.push(icon_font_finding(missing, Installer::detect()));
         }
         let Some(files) = WaybarFiles::of(self.state) else {
             return;
@@ -315,14 +316,13 @@ fn back() -> String {
 }
 
 /// The finding about an icon font the bar needs that isn't installed.
-fn icon_font_finding(missing: &Missing, manager: Option<Manager>) -> Finding {
-    let (message, hint) = missing.describe(manager);
-    let finding =
-        Finding::new(Code::BarIconFontMissing, Severity::Warning, message).with_hint(hint);
-    match missing.install_command(manager) {
-        Some(command) => finding.with_command(command),
-        None => finding,
-    }
+fn icon_font_finding(missing: &Missing, installer: Installer) -> Finding {
+    Finding::new(
+        Code::BarIconFontMissing,
+        Severity::Warning,
+        missing.describe(),
+    )
+    .with_install(&installer.install(&[missing.font.package()]))
 }
 
 /// The finding about waybar's systemd unit: a warning where it is enabled, with the command that

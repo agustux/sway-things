@@ -23,7 +23,6 @@ use crate::i18n::{Iso, Text, tr_iso};
 use crate::msg;
 use crate::registry::region::is_utf8;
 pub use crate::registry::region::{Locale, is_locale_name};
-use crate::scanners::look::Family;
 
 /// Where iso-codes keeps its lists as JSON.
 const ISO_CODES: &str = "/usr/share/iso-codes/json";
@@ -496,21 +495,6 @@ fn iso_names() -> &'static IsoNames {
     NAMES.get_or_init(|| IsoNames::load(Path::new(ISO_CODES)))
 }
 
-/// The command that adds locales on `family`, to show beside the list; `None` where Sway Things
-/// doesn't know it. Only ever shown, never run.
-pub fn add_command(family: Family) -> Option<&'static str> {
-    match family {
-        Family::Suse => Some("sudo zypper install glibc-locale"),
-        Family::Fedora => Some("sudo dnf install glibc-all-langpacks"),
-        Family::Debian => Some("sudo dpkg-reconfigure locales"),
-        Family::Arch => Some("sudoedit /etc/locale.gen && sudo locale-gen"),
-        Family::Void => {
-            Some("sudoedit /etc/default/libc-locales && sudo xbps-reconfigure -f glibc-locales")
-        }
-        Family::Other => None,
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -747,19 +731,5 @@ measurement=2",
             Some("Germany [31m")
         );
         assert!(parse_iso("not json", "639-3", &["alpha_2"]).is_empty());
-    }
-
-    #[test]
-    fn every_known_distribution_has_a_command() {
-        for family in [
-            Family::Suse,
-            Family::Fedora,
-            Family::Debian,
-            Family::Arch,
-            Family::Void,
-        ] {
-            assert!(add_command(family).is_some(), "{family:?}");
-        }
-        assert_eq!(add_command(Family::Other), None);
     }
 }

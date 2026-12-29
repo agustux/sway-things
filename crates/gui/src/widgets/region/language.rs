@@ -16,12 +16,12 @@ use std::rc::{Rc, Weak};
 
 use gtk::glib;
 use gtk::prelude::*;
+use sway_things_core::packages::{Installer, Manager};
 use sway_things_core::region::localed::{self, Localed, SystemLocale};
 use sway_things_core::region::locales::{self, Locale, Moment, Preview};
 use sway_things_core::region::{Bus, Error};
 use sway_things_core::registry::region::{FORMATS, LANGUAGE};
 use sway_things_core::registry::{Registry, Value};
-use sway_things_core::scanners::look::Family;
 use sway_things_ui::Message;
 use sway_things_ui::Row;
 
@@ -128,7 +128,7 @@ impl LanguageSection {
         list.append(&list_row(&preview_box));
         content.append(&list);
 
-        content.append(&add_notice(Family::read()));
+        content.append(&add_notice(Installer::detect().manager));
         let help = Help::new();
         content.append(&help.root);
 
@@ -428,10 +428,11 @@ fn choices(default: String, installed: &[(String, String)]) -> Vec<(String, Stri
         .collect()
 }
 
-/// The notice below the list that says how to add a missing language on `family`: the command,
+/// The notice below the list that says how to add a missing language on the distribution of `manager`: the
+/// command,
 /// where Sway Things knows it, in a block to copy.
-fn add_notice(family: Family) -> Message {
-    let command = locales::add_command(family);
+fn add_notice(manager: Option<Manager>) -> Message {
+    let command = manager.and_then(Manager::add_locales);
     let text = crate::widgets::text::wrapped(if command.is_some() {
         tr(msg!(
             "Only installed languages are listed. To add more, run this in a terminal:"

@@ -290,6 +290,6 @@ Day temperature      ─────────────────●  [ 6
   change the colors, and how to hand over (remove the line, then switch it on here), with _Open Config in Editor_. A
   night light that runs and wasn't started from the config or by Sway Things gets the same notice with its process. The
   rows are locked meanwhile; the switch stays usable while it is on, so it can be switched off.
-- **No tool installed:** the section is locked and a notice gives the command that installs wlsunset (zypper, dnf, apt
-  or pacman, from os-release), with _Copy_; the page looks again every three seconds while it is on screen.
+- **No tool installed:** the section is locked and a notice says [how to install](UX-Concept.md#installing-programs)
+  wlsunset; the page looks again every three seconds while it is on screen.
 - From a key or a bar module: `sway-things night-light toggle`; no key is bound by default.

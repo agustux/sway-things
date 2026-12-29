@@ -3,7 +3,8 @@
 
 //! The Printers page against CUPS's stand-in.
 
-use sway_things_core::packages::Manager;
+use sway_things_core::packages::{self, Installer};
+use sway_things_core::shell::Snippet;
 
 use super::*;
 
@@ -400,21 +401,15 @@ pub(crate) fn check_printers_add() -> Outcome {
 
 /// Without CUPS, the page says so instead of an empty list.
 pub(crate) fn check_printers_missing() -> Outcome {
-    let install = Manager::detect().map_or_else(
-        || "cups".to_owned(),
-        |manager| manager.install_command(&["cups"]),
-    );
+    let install = Installer::detect().install(&[&packages::CUPS]);
+    let install = install.snippet().map_or("", Snippet::text);
     for (service, title, command) in [
         (
             PrintService::Off,
             "CUPS isn't running",
             "sudo systemctl enable --now cups.socket",
         ),
-        (
-            PrintService::NotInstalled,
-            "CUPS isn't installed",
-            install.as_str(),
-        ),
+        (PrintService::NotInstalled, "CUPS isn't installed", install),
     ] {
         let page = PrintersPage::new(&service);
         let window = gtk::Window::new();

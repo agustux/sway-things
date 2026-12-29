@@ -20,7 +20,7 @@ use serde_json::Value;
 use super::Modules;
 use crate::i18n::Text;
 use crate::msg;
-use crate::packages::Manager;
+use crate::packages::{self, Package};
 
 /// An icon font the bar can need.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -32,34 +32,17 @@ pub enum IconFont {
 }
 
 impl IconFont {
+    /// What installs it. Of the Nerd Fonts that is the font with only the symbols.
+    pub const fn package(self) -> &'static Package {
+        match self {
+            Self::NerdFont => &packages::NERD_FONT,
+            Self::FontAwesome => &packages::FONT_AWESOME,
+        }
+    }
+
     /// Its name, to show.
     pub const fn name(self) -> &'static str {
-        match self {
-            Self::NerdFont => "Symbols Nerd Font",
-            Self::FontAwesome => "Font Awesome",
-        }
-    }
-
-    /// Its home, where to get it where no package has it.
-    pub const fn home(self) -> &'static str {
-        match self {
-            Self::NerdFont => "https://www.nerdfonts.com",
-            Self::FontAwesome => "https://fontawesome.com",
-        }
-    }
-
-    /// The package of the distribution of `manager` that installs it, where one does: Debian 13
-    /// and Ubuntu 26.04 have no Nerd Font, Fedora has only patched ones.
-    pub const fn package(self, manager: Manager) -> Option<&'static str> {
-        match (self, manager) {
-            (Self::NerdFont, Manager::Pacman) => Some("ttf-nerd-fonts-symbols"),
-            (Self::NerdFont, Manager::Zypper) => Some("nerdfonts-symbolsonly-fonts"),
-            (Self::NerdFont, Manager::Apt | Manager::Dnf) => None,
-            (Self::FontAwesome, Manager::Pacman) => Some("otf-font-awesome"),
-            (Self::FontAwesome, Manager::Zypper) => Some("fontawesome-fonts"),
-            (Self::FontAwesome, Manager::Dnf) => Some("fontawesome-fonts-all"),
-            (Self::FontAwesome, Manager::Apt) => Some("fonts-font-awesome"),
-        }
+        self.package().name
     }
 
     /// The icon font `glyph` belongs to, if it is one's.
@@ -97,17 +80,10 @@ pub struct Missing {
 }
 
 impl Missing {
-    /// The command that installs the font on the distribution of `manager`, if it has a package.
-    pub fn install_command(&self, manager: Option<Manager>) -> Option<String> {
-        let manager = manager?;
-        Some(manager.install_command(&[self.font.package(manager)?]))
-    }
-
-    /// What the bar shows without the font, and how to get it: with [`Missing::install_command`],
-    /// which is shown after it, else from where.
-    pub fn describe(&self, manager: Option<Manager>) -> (Text, Text) {
+    /// What the bar shows without the font.
+    pub fn describe(&self) -> Text {
         let font = self.font.name();
-        let message = match (self.items.is_empty(), &self.family) {
+        match (self.items.is_empty(), &self.family) {
             (false, _) => Text::new(msg!(
                 "The bar shows icons of {font}, which isn't installed, so {items} show boxes."
             ))
@@ -120,18 +96,7 @@ impl Missing {
             (true, None) => {
                 Text::new(msg!("The bar needs {font}, which isn't installed.")).arg("font", font)
             }
-        };
-        let hint = match (self.install_command(manager), self.font) {
-            (Some(_), _) => msg!("Install it with this command:").into(),
-            (None, IconFont::FontAwesome) => {
-                Text::new(msg!("Install Font Awesome from {home}, or a Nerd Font."))
-                    .arg("home", self.font.home())
-            }
-            (None, IconFont::NerdFont) => Text::new(msg!("Install {font} from {home}."))
-                .arg("font", font)
-                .arg("home", self.font.home()),
-        };
-        (message, hint)
+        }
     }
 }
 
@@ -424,18 +389,6 @@ mod tests {
             FcList::new(Some(std::ffi::OsStr::new("")))
                 .covers(NERD)
                 .is_none()
-        );
-    }
-
-    #[test]
-    fn every_distribution_has_font_awesome_but_not_every_one_a_nerd_font() {
-        for manager in Manager::ALL {
-            assert!(IconFont::FontAwesome.package(manager).is_some());
-        }
-        assert_eq!(IconFont::NerdFont.package(Manager::Apt), None);
-        assert_eq!(
-            IconFont::NerdFont.package(Manager::Pacman),
-            Some("ttf-nerd-fonts-symbols")
         );
     }
 }

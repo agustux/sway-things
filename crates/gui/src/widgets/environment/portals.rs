@@ -23,7 +23,6 @@ use std::rc::Rc;
 use gtk::glib;
 use gtk::prelude::*;
 use sway_things_core::environment::portals::{self, Check, Component};
-use sway_things_core::packages::Manager;
 use sway_things_core::registry::Value;
 use sway_things_core::registry::environment::{PASS_SESSION_VARIABLES, PORTAL_CONFIG};
 
@@ -154,7 +153,7 @@ fn summary(check: &Check) -> String {
         let packages: Vec<&str> = check
             .missing
             .iter()
-            .map(|component| component.package())
+            .map(|component| component.package().name)
             .collect();
         wrong.push(trf(
             msg!("Not installed: {packages}"),
@@ -235,28 +234,22 @@ fn set_button(
 
 /// Step 1: what is installed.
 fn installed(check: &Check) -> gtk::Widget {
-    let manager = Manager::detect();
     let mut parts = Vec::new();
     for component in Component::ALL {
         if check.missing.contains(&component) {
             parts.push(
                 crate::widgets::text::dim(trf_rich(
                     msg!("{package} isn't installed"),
-                    &[("package", &component.package())],
+                    &[("package", &component.package().name)],
                 ))
                 .upcast(),
             );
-            if let Some(manager) = manager {
-                parts.push(to_copy(
-                    CopyKind::Command,
-                    &manager.install_command(&[component.package()]),
-                ));
-            }
+            parts.extend(message::install_parts(&[component.package()]));
         } else {
             parts.push(
                 crate::widgets::text::dim(trf_rich(
                     msg!("{package} is installed"),
-                    &[("package", &component.package())],
+                    &[("package", &component.package().name)],
                 ))
                 .upcast(),
             );

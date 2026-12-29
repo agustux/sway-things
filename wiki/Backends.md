@@ -58,3 +58,23 @@ Each area has its section on one of these pages:
 - [Bar](Backends-Bar.md): waybar and swaybar
 - [Desktop integration](Backends-Desktop-Integration.md): GSettings, wallpaper collections, apps and autostart, the
   environment, the XDG desktop portals
+
+## Installing what is missing
+
+How something is installed on the user's system has one answer, in `crates/core/src/packages/`. No other module knows a
+package manager or a package name. Everything here is only shown, never run.
+
+- **The table** (`table.rs`): every program and font Sway Things may ask for, with its home and its package on each
+  distribution. Every name is from the distribution's package index ([Sway Reference](Sway-Reference.md)). `of_program`
+  finds the entry of an executable. A test checks that every entry has an answer for every package manager.
+- **`Installer::detect`** reads the package manager from os-release's `ID`, then `ID_LIKE`: zypper (openSUSE), dnf
+  (Fedora), apt (Debian, Ubuntu), pacman (Arch), xbps (Void), apk (Alpine), emerge (Gentoo) and NixOS. On Arch it looks
+  for a helper of the AUR in `PATH`: paru, then yay. It reads once; the app does so while it loads.
+- **`Installer::install`** answers with an `Install`: the snippet to copy (a command, or on NixOS the lines for the
+  configuration), a note on it (from the AUR, or where the lines go), and a sentence for each part the distribution
+  doesn't package. `Install::hint` is all of it in words, for the checkup and `sway-things doctor`. What is only in the
+  AUR gets a command with a helper, else the address of its AUR page. A distribution Sway Things doesn't know gets the
+  name and the home.
+
+A new program or font is one entry in the table, and pages show it with `message::install`
+([UI Components](UI-Components.md)).

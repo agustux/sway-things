@@ -13,7 +13,7 @@ use crate::i18n::Text;
 use crate::manifest::Problem;
 use crate::manifest::{Manifest, Ownership};
 use crate::msg;
-use crate::packages::Manager;
+use crate::packages::Installer;
 use crate::paths::Dirs;
 use crate::state::State;
 
@@ -24,8 +24,8 @@ pub struct EnvironmentCheck {
     pub dirs: Dirs,
     /// The portals, as [`portals::check`] found them.
     pub portals: Check,
-    /// The package manager of the distribution, for the install command of a missing portal.
-    pub packages: Option<Manager>,
+    /// What installs a missing portal.
+    pub installer: Installer,
 }
 
 impl EnvironmentCheck {
@@ -36,7 +36,7 @@ impl EnvironmentCheck {
         Some(Self {
             dirs,
             portals,
-            packages: Manager::detect(),
+            installer: Installer::detect(),
         })
     }
 }
@@ -68,8 +68,8 @@ pub(super) fn findings(
                 .in_file(&file.path),
         );
     }
-    portal_findings(&check.portals, check.packages, state, findings);
-    if let Some(finding) = screencast_finding(&check.dirs, check.packages, state) {
+    portal_findings(&check.portals, check.installer, state, findings);
+    if let Some(finding) = screencast_finding(&check.dirs, check.installer, state) {
         findings.push(finding);
     }
 }
@@ -77,7 +77,7 @@ pub(super) fn findings(
 /// Why the output chooser stored doesn't take effect, if it doesn't.
 fn screencast_finding(
     dirs: &crate::paths::Dirs,
-    packages: Option<Manager>,
+    installer: Installer,
     state: &State,
 ) -> Option<Finding> {
     use crate::environment::screencast::{self, Chooser};
@@ -110,14 +110,13 @@ fn screencast_finding(
         _ => None,
     };
     if let Some(package) = missing {
-        return Some(installed_by(
+        return Some(
             finding(Text::new(msg!(
                 "The tool of the output chooser isn't installed, so xdg-desktop-portal-wlr picks \
                  one itself."
-            ))),
-            package,
-            packages,
-        ));
+            )))
+            .with_install(&installer.install(&[package])),
+        );
     }
     if !dirs
         .desktops
@@ -144,22 +143,21 @@ fn screencast_finding(
 /// The findings of the four steps of the portal check.
 fn portal_findings(
     check: &Check,
-    packages: Option<Manager>,
+    installer: Installer,
     state: &State,
     findings: &mut Vec<Finding>,
 ) {
     for component in &check.missing {
-        findings.push(installed_by(
+        findings.push(
             Finding::new(
                 Code::PortalMissing,
                 Severity::Warning,
                 Text::new(msg!("{package} isn't installed, so {purpose} don't work."))
-                    .arg("package", component.package())
+                    .arg("package", component.package().name)
                     .text("purpose", Text::new(purpose(*component))),
-            ),
-            component.package(),
-            packages,
-        ));
+            )
+            .with_install(&installer.install(&[component.package()])),
+        );
     }
     // Without the backends, no configuration helps: installing them comes first.
     let backends_installed = !check
@@ -233,17 +231,6 @@ const fn purpose(component: Component) -> crate::i18n::Msg {
     }
 }
 
-/// `finding` with how to install `package`: the command for the distribution's package manager.
-fn installed_by(finding: Finding, package: &str, packages: Option<Manager>) -> Finding {
-    match packages {
-        Some(manager) => finding
-            .with_hint(msg!("Install it with this command:"))
-            .with_command(manager.install_command(&[package])),
-        None => finding
-            .with_hint(Text::new(msg!("Install the package {package}.")).arg("package", package)),
-    }
-}
-
 /// The finding about a configuration that doesn't pick wlr for screen sharing or nothing for
 /// the file pickers.
 fn config_finding(check: &Check, state: &State) -> Finding {
@@ -302,6 +289,7 @@ fn config_finding(check: &Check, state: &State) -> Finding {
 mod tests {
     use super::*;
     use crate::doctor::Snippet;
+    use crate::packages::Manager;
     use crate::paths::Paths;
     use crate::registry::Registry;
 
@@ -317,7 +305,7 @@ mod tests {
 
     fn codes(check: &Check, state: &State) -> Vec<(Code, Severity)> {
         let mut found = Vec::new();
-        portal_findings(check, Some(Manager::Zypper), state, &mut found);
+        portal_findings(check, Installer::with(Manager::Zypper), state, &mut found);
         found
             .iter()
             .map(|finding| (finding.code, finding.severity))
@@ -376,7 +364,12 @@ mod tests {
             (Code::PortalConfig, Severity::Problem)
         );
         let mut found = Vec::new();
-        portal_findings(&broken, Some(Manager::Zypper), &state, &mut found);
+        portal_findings(
+            &broken,
+            Installer::with(Manager::Zypper),
+            &state,
+            &mut found,
+        );
         assert_eq!(
             found[0].snippets,
             [Snippet::Command(
@@ -412,7 +405,7 @@ mod tests {
             languages: Vec::new(),
         };
         let code = |state: &State, dirs: &crate::paths::Dirs| {
-            screencast_finding(dirs, None, state).map(|finding| finding.code)
+            screencast_finding(dirs, Installer::default(), state).map(|finding| finding.code)
         };
         let (_default_dir, default) = load("");
         assert_eq!(code(&default, &dirs), None);
@@ -431,7 +424,7 @@ mod tests {
         std::fs::create_dir_all(config.parent().unwrap()).unwrap();
         std::fs::write(&config, "[screencast]\n").unwrap();
         let mut found = Vec::new();
-        found.extend(screencast_finding(&dirs, None, &output));
+        found.extend(screencast_finding(&dirs, Installer::default(), &output));
         assert_eq!(found.len(), 1);
         assert_eq!(found[0].file.as_deref(), Some(config.as_path()));
     }

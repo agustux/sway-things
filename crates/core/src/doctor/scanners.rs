@@ -10,6 +10,7 @@
 use super::{Code, Finding, Severity};
 use crate::i18n::Text;
 use crate::msg;
+use crate::packages;
 use crate::scanners::{Hint, Look};
 
 /// The findings about `look`.
@@ -26,11 +27,7 @@ pub(super) fn findings(look: &Look, findings: &mut Vec<Finding>) {
             Hint::IppUsb { .. } => (Code::IppUsbNotRunning, Severity::Problem),
             Hint::Access(_) => (Code::ScannerAccess, Severity::Problem),
         };
-        let finding = Finding::new(code, severity, hint.text());
-        findings.push(match hint.command() {
-            Some(command) => finding.with_command(command),
-            None => finding,
-        });
+        findings.push(Finding::new(code, severity, hint.text()).with_snippet(hint.snippet()));
     }
     if look.scanimage && !look.airscan {
         findings.push(
@@ -39,9 +36,10 @@ pub(super) fn findings(look: &Look, findings: &mut Vec<Finding>) {
                 Severity::Warning,
                 msg!("sane-airscan isn't installed, so SANE doesn't see driverless scanners."),
             )
-            .with_hint(msg!(
-                "Most scanners today are driverless. Install the package sane-airscan to find them."
-            )),
+            .with_install_after(
+                msg!("Most scanners today are driverless."),
+                &look.installer.install(&[&packages::SANE_AIRSCAN]),
+            ),
         );
     }
     if look.scanimage && findings.len() == before {

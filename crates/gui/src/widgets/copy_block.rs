@@ -79,11 +79,3 @@ pub fn copy_names(copy: &str) -> copy_button::Names {
         copied: tr(msg!("Copied")).to_owned(),
     }
 }
-
-/// The command that installs `packages` here, or a plain list of them.
-pub fn install_command(packages: &[&str]) -> String {
-    sway_things_core::packages::Manager::detect().map_or_else(
-        || packages.join(" "),
-        |manager| manager.install_command(packages),
-    )
-}

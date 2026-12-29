@@ -13,6 +13,8 @@ pub use sway_things_ui::blocks::{Marker, blocks, lines, step, steps};
 pub use sway_things_ui::message::Kind;
 pub use sway_things_ui::sign::{set_sign as set_icon, sign as icon};
 
+use sway_things_core::packages::{Install, Installer, Package};
+
 use crate::i18n::{Rich, msg, tr};
 use crate::widgets::CopyBlock;
 use crate::widgets::text::{wrap as wrap_text, wrapped};
@@ -68,6 +70,35 @@ pub fn command(kind: Kind, text: impl Into<Rich>, command: &str) -> Message {
         CopyBlock::command(command).widget().upcast_ref(),
     ]);
     framed(kind, &content, &[])
+}
+
+/// A message of `kind` between the cards of a page: `text`, then how to install `packages`.
+pub fn install(kind: Kind, text: impl Into<Rich>, packages: &[&Package]) -> Message {
+    let text = wrapped(text);
+    let mut parts: Vec<&gtk::Widget> = vec![text.upcast_ref()];
+    let how = install_parts(packages);
+    parts.extend(&how);
+    framed(kind, &blocks(&parts), &[])
+}
+
+/// How to install `packages` on this system, below a text that says so.
+pub fn install_parts(packages: &[&Package]) -> Vec<gtk::Widget> {
+    how_to(&Installer::detect().install(packages))
+}
+
+/// What `install` says: where to get what no package has, then the command, or on NixOS the
+/// lines, to copy.
+pub fn how_to(install: &Install) -> Vec<gtk::Widget> {
+    let mut parts: Vec<gtk::Widget> = install
+        .elsewhere()
+        .iter()
+        .chain(install.note())
+        .map(|text| wrapped(text.rich()).upcast())
+        .collect();
+    if let Some(snippet) = install.snippet() {
+        parts.push(CopyBlock::of(snippet).widget().clone().upcast());
+    }
+    parts
 }
 
 /// Gives `message` a button that puts it away and calls `closed`, for a tip.

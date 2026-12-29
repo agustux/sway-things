@@ -9,38 +9,19 @@ use crate::capture::tools::{self, Program};
 use crate::generate::Validate;
 use crate::i18n::Text;
 use crate::msg;
-use crate::packages::{self, Manager};
+use crate::packages::Installer;
 
 impl<V: Validate> Checkup<'_, V> {
     /// The parts of Screenshots & Clipboard that are on while a program they run is missing
-    /// ([`tools::missing_for`]): their keys do nothing but say so. With the distribution's
-    /// package manager `manager`, the hint is the command that installs them, where it packages
-    /// them all.
+    /// ([`tools::missing_for`]): their keys do nothing but say so. The hint says
+    /// how `installer` installs them.
     pub(super) fn tools(
         missing: Vec<(&'static str, Vec<Program>)>,
-        manager: Option<Manager>,
+        installer: Installer,
         findings: &mut Vec<Finding>,
     ) {
         for (key, programs) in missing {
             let names: Vec<&str> = programs.iter().map(|program| program.name).collect();
-            let packages = tools::packages(&programs);
-            let command = manager.and_then(|manager| {
-                let mut names: Vec<&str> = Vec::new();
-                for program in &programs {
-                    let package = packages::package(program.name, manager)?;
-                    if !names.contains(&package) {
-                        names.push(package);
-                    }
-                }
-                Some(manager.install_command(&names))
-            });
-            let hint = match command {
-                Some(_) => msg!("Install it with this command:").into(),
-                None => Text::new(msg!(
-                    "Install the packages {packages} with your package manager."
-                ))
-                .arg("packages", packages.join(", ")),
-            };
             let finding = Finding::new(
                 Code::ToolMissing,
                 Severity::Problem,
@@ -48,12 +29,9 @@ impl<V: Validate> Checkup<'_, V> {
                     .arg("key", key)
                     .arg("programs", names.join(", ")),
             )
-            .with_hint(hint)
+            .with_install(&installer.install(&tools::packages(&programs)))
             .for_setting(key, None);
-            findings.push(match command {
-                Some(command) => finding.with_command(command),
-                None => finding,
-            });
+            findings.push(finding);
         }
     }
 
@@ -94,14 +72,14 @@ mod tests {
     use crate::capture::tools;
     use crate::generate::SwayValidator;
     use crate::i18n::Text;
-    use crate::packages::Manager;
+    use crate::packages::{Installer, Manager};
 
     /// The hint, and the text to copy after it.
-    fn hint(manager: Option<Manager>, programs: Vec<tools::Program>) -> String {
+    fn hint(installer: Installer, programs: Vec<tools::Program>) -> String {
         let mut findings = Vec::new();
         Checkup::<SwayValidator>::tools(
             vec![("capture.screenshot", programs)],
-            manager,
+            installer,
             &mut findings,
         );
         let hint = findings[0].hint.as_ref().map(Text::english);
@@ -113,19 +91,19 @@ mod tests {
     fn a_missing_tool_names_the_command_that_installs_it() {
         assert_eq!(
             hint(
-                Some(Manager::Apt),
+                Installer::with(Manager::Apt),
                 vec![tools::GRIM, tools::WL_COPY, tools::WL_PASTE]
             ),
             "Install it with this command: sudo apt install grim wl-clipboard"
         );
-        // satty isn't packaged for Debian: the packages are named instead.
         assert_eq!(
-            hint(Some(Manager::Apt), vec![tools::SATTY]),
-            "Install the packages satty with your package manager."
+            hint(Installer::with(Manager::Apt), vec![tools::SATTY]),
+            "This distribution has no package of satty. Get it from https://github.com/gabm/Satty."
         );
         assert_eq!(
-            hint(None, vec![tools::GRIM]),
-            "Install the packages grim with your package manager."
+            hint(Installer::default(), vec![tools::GRIM]),
+            "Install grim with your package manager, or get it from \
+             https://gitlab.freedesktop.org/emersion/grim."
         );
     }
 }

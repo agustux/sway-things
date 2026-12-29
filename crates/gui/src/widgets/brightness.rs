@@ -25,6 +25,7 @@ use gtk::glib;
 use gtk::prelude::*;
 use sway_things_core::brightness::ddc::{self, Access, Level, Monitor};
 use sway_things_core::brightness::{self, Device, Kind, Logind};
+use sway_things_core::packages;
 use sway_things_ui::Message;
 use sway_things_ui::Row;
 
@@ -312,13 +313,13 @@ fn external_connected() -> bool {
 
 /// The notice that ddcutil is needed for external monitors.
 fn missing_ddcutil() -> Message {
-    crate::widgets::message::command(
+    crate::widgets::message::install(
         message::Kind::Info,
         tr(msg!(
             "To set the brightness of external displays, install ddcutil. Most displays take it \
              over their cable, through DDC/CI."
         )),
-        &crate::widgets::copy_block::install_command(&[ddc::PROGRAM]),
+        &[&packages::DDCUTIL],
     )
 }
 

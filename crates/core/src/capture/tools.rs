@@ -9,14 +9,15 @@ use std::path::PathBuf;
 
 use super::CaptureError;
 use crate::delegate::find_program;
+use crate::packages::{self, Package};
 
 /// A program a part of the page needs.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Program {
     /// The name of its executable, looked up in `PATH`.
     pub name: &'static str,
-    /// The package that has it, by the name the distributions give it.
-    pub package: &'static str,
+    /// The package that has it.
+    pub package: &'static Package,
 }
 
 impl Program {
@@ -38,7 +39,7 @@ impl Program {
     pub fn require(self) -> Result<PathBuf, CaptureError> {
         self.find().ok_or(CaptureError::Missing {
             program: self.name,
-            package: self.package,
+            package: self.package.name,
         })
     }
 }
@@ -46,47 +47,47 @@ impl Program {
 /// grim, which takes the screenshots.
 pub const GRIM: Program = Program {
     name: "grim",
-    package: "grim",
+    package: &packages::GRIM,
 };
 /// slurp, which lets the user select a region.
 pub const SLURP: Program = Program {
     name: "slurp",
-    package: "slurp",
+    package: &packages::SLURP,
 };
 /// wl-copy, which puts a screenshot or a history entry on the clipboard.
 pub const WL_COPY: Program = Program {
     name: "wl-copy",
-    package: "wl-clipboard",
+    package: &packages::WL_CLIPBOARD,
 };
 /// wl-paste, whose `--watch` hands every copy to the history.
 pub const WL_PASTE: Program = Program {
     name: "wl-paste",
-    package: "wl-clipboard",
+    package: &packages::WL_CLIPBOARD,
 };
 /// cliphist, which keeps the clipboard history, with text and images.
 pub const CLIPHIST: Program = Program {
     name: "cliphist",
-    package: "cliphist",
+    package: &packages::CLIPHIST,
 };
 /// swappy, an editor for screenshots.
 pub const SWAPPY: Program = Program {
     name: "swappy",
-    package: "swappy",
+    package: &packages::SWAPPY,
 };
 /// satty, an editor for screenshots.
 pub const SATTY: Program = Program {
     name: "satty",
-    package: "satty",
+    package: &packages::SATTY,
 };
 /// wf-recorder, which records the screen.
 pub const WF_RECORDER: Program = Program {
     name: "wf-recorder",
-    package: "wf-recorder",
+    package: &packages::WF_RECORDER,
 };
 /// wl-screenrec, which records the screen with the graphics card's encoder.
 pub const WL_SCREENREC: Program = Program {
     name: "wl-screenrec",
-    package: "wl-screenrec",
+    package: &packages::WL_SCREENREC,
 };
 
 /// Every program of the page, in the order the system details list them.
@@ -121,8 +122,8 @@ pub fn missing(programs: &[Program]) -> Vec<Program> {
 }
 
 /// The packages that have `programs`, each once, in order.
-pub fn packages(programs: &[Program]) -> Vec<&'static str> {
-    let mut packages: Vec<&'static str> = Vec::new();
+pub fn packages(programs: &[Program]) -> Vec<&'static Package> {
+    let mut packages: Vec<&'static Package> = Vec::new();
     for program in programs {
         if !packages.contains(&program.package) {
             packages.push(program.package);
@@ -146,35 +147,35 @@ pub const LAUNCHERS: [Launcher; 5] = [
     Launcher {
         program: Program {
             name: "fuzzel",
-            package: "fuzzel",
+            package: &packages::FUZZEL,
         },
         args: &["--dmenu"],
     },
     Launcher {
         program: Program {
             name: "wofi",
-            package: "wofi",
+            package: &packages::WOFI,
         },
         args: &["--dmenu"],
     },
     Launcher {
         program: Program {
             name: "rofi",
-            package: "rofi",
+            package: &packages::ROFI,
         },
         args: &["-dmenu"],
     },
     Launcher {
         program: Program {
             name: "tofi",
-            package: "tofi",
+            package: &packages::TOFI,
         },
         args: &[],
     },
     Launcher {
         program: Program {
             name: "bemenu",
-            package: "bemenu",
+            package: &packages::BEMENU,
         },
         args: &[],
     },

@@ -8,6 +8,7 @@ use std::path::{Path, PathBuf};
 
 use crate::i18n::{Msg, Text};
 use crate::msg;
+use crate::packages::Install;
 use crate::registry::ConfigFile;
 use crate::shell::Snippet;
 
@@ -502,6 +503,24 @@ impl Finding {
     pub(super) fn with_command(mut self, command: impl Into<String>) -> Self {
         self.snippets.push(Snippet::Command(command.into()));
         self
+    }
+
+    /// With how to install what is missing as the hint, and what it says to run or to write.
+    pub(super) fn with_install(self, install: &Install) -> Self {
+        self.with_snippet(install.snippet().cloned())
+            .with_hint(install.hint())
+    }
+
+    /// With `snippet` to run or to write, if there is one, after those before it.
+    pub(super) fn with_snippet(mut self, snippet: Option<Snippet>) -> Self {
+        self.snippets.extend(snippet);
+        self
+    }
+
+    /// With `text` and then how to install what is missing as the hint.
+    pub(super) fn with_install_after(self, text: impl Into<Text>, install: &Install) -> Self {
+        self.with_install(install)
+            .with_hint(install.hint_after(text))
     }
 
     /// With `line` to write into a file, after those before it.

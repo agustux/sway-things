@@ -32,7 +32,7 @@ mod tests;
 use std::path::{Path, PathBuf};
 
 use crate::delegate::Tool;
-use crate::packages::Manager;
+use crate::packages::{self, Package};
 use crate::sway_config::{Disk, Files};
 
 /// A look of Qt apps other than Qt's own, a choice of
@@ -135,22 +135,13 @@ impl QtTheme {
         }
     }
 
-    /// The packages that install the look for Qt 6 apps on the distributions of `manager`, its
-    /// program with it. Checked against each distribution's package index; see the Sway
-    /// Reference.
-    pub const fn packages(self, manager: Manager) -> &'static [&'static str] {
-        use Manager::{Apt, Dnf, Pacman, Zypper};
-        match (self, manager) {
-            (Self::Portal, Zypper) => &["qt6-platformtheme-xdgdesktopportal"],
-            (Self::Portal, Apt) => &["qt6-xdgdesktopportal-platformtheme"],
-            (Self::Gtk, Zypper) => &["qt6-platformtheme-gtk3"],
-            (Self::Gtk, Apt) => &["qt6-gtk-platformtheme"],
-            (Self::Portal | Self::Gtk, Dnf) => &["qt6-qtbase-gui"],
-            (Self::Portal | Self::Gtk, Pacman) => &["qt6-base"],
-            (Self::Qtct, _) => &["qt6ct"],
-            (Self::Kvantum, Zypper) => &["kvantum-qt6", "kvantum-manager"],
-            (Self::Kvantum, Apt) => &["qt-style-kvantum"],
-            (Self::Kvantum, Dnf | Pacman) => &["kvantum"],
+    /// What installs the look for Qt 6 apps, its program with it.
+    pub const fn package(self) -> &'static Package {
+        match self {
+            Self::Portal => &packages::QT_PORTAL,
+            Self::Gtk => &packages::QT_GTK,
+            Self::Qtct => &packages::QT6CT,
+            Self::Kvantum => &packages::KVANTUM,
         }
     }
 }

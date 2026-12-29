@@ -22,7 +22,7 @@ use sway_things_core::doctor::Section;
 use sway_things_core::environment::portals::Component;
 use sway_things_core::i18n::{self, DOMAIN};
 use sway_things_core::ipc::stand_in::{FakeSway, SWAY_1_10, message, obedient};
-use sway_things_core::packages::Manager;
+use sway_things_core::packages::{Installer, Manager};
 
 struct Home {
     dir: tempfile::TempDir,
@@ -468,12 +468,12 @@ fn the_pseudo_locale_leaves_no_text_untranslated() {
             .collect();
         // The packages of the portals, and the commands that install them on this distribution.
         for component in Component::ALL {
-            data.push(component.package().to_owned());
-            data.extend(
-                Manager::ALL
-                    .iter()
-                    .map(|manager| manager.install_command(&[component.package()])),
-            );
+            data.push(component.package().name.to_owned());
+            data.push(component.package().home.to_owned());
+            data.extend(Manager::ALL.into_iter().filter_map(|manager| {
+                let install = Installer::with(manager).install(&[component.package()]);
+                Some(install.snippet()?.text().to_owned())
+            }));
         }
         // The home, and the app `run_with` names in it.
         data.push(home.dir.path().join("no-app").display().to_string());

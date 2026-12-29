@@ -1,16 +1,82 @@
 // SPDX-FileCopyrightText: 2026 Sway Things contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! The command that installs packages on this distribution, for the notes of a page about a
-//! program that is missing: zypper (openSUSE), dnf (Fedora), apt (Debian, Ubuntu) or pacman
-//! (Arch), told by `ID` and `ID_LIKE` of os-release(5). Only shown, never run.
+//! How the user installs a program or a font on this system: the one place that knows the
+//! distributions and their packages.
+//!
+//! [`Installer::detect`] reads the package manager from os-release(5) and looks for a helper of the
+//! AUR. [`Installer::install`] answers for one or more entries of the [table](mod@table): a command
+//! or a line of the NixOS configuration to copy, and where to get what the distribution doesn't
+//! package. All of it is only shown, never run.
+
+mod install;
+mod table;
+#[cfg(test)]
+mod tests;
 
 use std::path::Path;
 use std::sync::OnceLock;
 
+use crate::delegate::find_program;
 use crate::os_release::{OS_RELEASE, field as os_release_field};
 
-/// A package manager of the distributions Sway Things is packaged for.
+pub use install::Install;
+pub use table::*;
+
+/// Something Sway Things may ask the user to install, and its package on each distribution.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Package {
+    /// Its name, to show, and the name of the package where the distribution uses the same.
+    pub name: &'static str,
+    /// The programs it brings that Sway Things looks for.
+    pub programs: &'static [&'static str],
+    /// Its home, where to get it where no package has it.
+    pub home: &'static str,
+    zypper: Name,
+    dnf: Name,
+    apt: Name,
+    pacman: Name,
+    xbps: Name,
+    apk: Name,
+    emerge: Name,
+    nix: Nix,
+}
+
+/// What a distribution calls a package.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Name {
+    /// By the entry's own name.
+    Same,
+    /// By another name.
+    As(&'static str),
+    /// Several packages that belong together.
+    Several(&'static [&'static str]),
+    /// By the entry's own name, but only in the AUR.
+    Aur,
+    /// It doesn't package it.
+    Missing,
+}
+
+/// What the NixOS configuration needs.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Nix {
+    /// The attribute of nixpkgs with the entry's own name, among the system's packages.
+    Same,
+    /// Another attribute of nixpkgs, among the system's packages.
+    Attribute(&'static str),
+    /// An attribute of nixpkgs, among the fonts.
+    Font(&'static str),
+    /// An option of its own, as the whole line.
+    Option(&'static str),
+}
+
+/// The entry with `program`, if Sway Things asks for it.
+pub fn of_program(program: &str) -> Option<&'static Package> {
+    ALL.iter()
+        .find(|package| package.programs.contains(&program))
+}
+
+/// A package manager of the distributions sway runs on.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Manager {
     /// openSUSE.
@@ -21,23 +87,36 @@ pub enum Manager {
     Apt,
     /// Arch Linux.
     Pacman,
+    /// Void Linux.
+    Xbps,
+    /// Alpine Linux.
+    Apk,
+    /// Gentoo.
+    Emerge,
+    /// NixOS, whose packages are declared in the system's configuration.
+    Nix,
 }
 
 impl Manager {
     /// Every package manager.
-    pub const ALL: [Self; 4] = [Self::Zypper, Self::Dnf, Self::Apt, Self::Pacman];
+    pub const ALL: [Self; 8] = [
+        Self::Zypper,
+        Self::Dnf,
+        Self::Apt,
+        Self::Pacman,
+        Self::Xbps,
+        Self::Apk,
+        Self::Emerge,
+        Self::Nix,
+    ];
 
-    /// The manager of this system, from its os-release file; `None` for another distribution.
-    /// The file is read once, by the first call; the later ones get the same answer without
-    /// reading, so a caller that must not wait for the disk makes the first call elsewhere.
-    pub fn detect() -> Option<Self> {
-        static DETECTED: OnceLock<Option<Manager>> = OnceLock::new();
-        *DETECTED.get_or_init(|| {
-            let text = OS_RELEASE
-                .iter()
-                .find_map(|file| std::fs::read_to_string(Path::new(file)).ok())?;
-            Self::of(&text)
-        })
+    /// The manager of the system installed below `root`, from its os-release file; `None` for a
+    /// distribution Sway Things doesn't know.
+    pub fn read_at(root: &Path) -> Option<Self> {
+        let text = OS_RELEASE.iter().find_map(|file| {
+            std::fs::read_to_string(root.join(file.trim_start_matches('/'))).ok()
+        })?;
+        Self::of(&text)
     }
 
     /// The manager of the distribution the os-release text `text` describes: by its `ID`, else
@@ -48,109 +127,111 @@ impl Manager {
         std::iter::once(id.as_str())
             .chain(like.split_whitespace())
             .find_map(|id| match id {
-                "opensuse" | "opensuse-tumbleweed" | "opensuse-leap" | "suse" | "sles" => {
-                    Some(Self::Zypper)
-                }
+                "suse" | "sles" => Some(Self::Zypper),
+                id if id.starts_with("opensuse") => Some(Self::Zypper),
                 "fedora" | "rhel" | "centos" => Some(Self::Dnf),
                 "debian" | "ubuntu" => Some(Self::Apt),
                 "arch" | "archlinux" | "manjaro" | "endeavouros" => Some(Self::Pacman),
+                "void" => Some(Self::Xbps),
+                "alpine" => Some(Self::Apk),
+                "gentoo" => Some(Self::Emerge),
+                "nixos" => Some(Self::Nix),
                 _ => None,
             })
     }
 
-    /// The command that installs `packages`, to show: `sudo zypper install wlsunset`.
-    pub fn install_command(self, packages: &[&str]) -> String {
-        let command = match self {
-            Self::Zypper => "sudo zypper install",
-            Self::Dnf => "sudo dnf install",
-            Self::Apt => "sudo apt install",
-            Self::Pacman => "sudo pacman -S",
-        };
-        let mut line = command.to_owned();
-        for package in packages {
-            line.push(' ');
-            line.push_str(package);
+    /// The command that adds locales, to show beside the list of languages; `None` where Sway
+    /// Things doesn't know it.
+    pub const fn add_locales(self) -> Option<&'static str> {
+        match self {
+            Self::Zypper => Some("sudo zypper install glibc-locale"),
+            Self::Dnf => Some("sudo dnf install glibc-all-langpacks"),
+            Self::Apt => Some("sudo dpkg-reconfigure locales"),
+            Self::Pacman => Some("sudoedit /etc/locale.gen && sudo locale-gen"),
+            Self::Xbps => {
+                Some("sudoedit /etc/default/libc-locales && sudo xbps-reconfigure -f glibc-locales")
+            }
+            Self::Apk | Self::Emerge | Self::Nix => None,
         }
-        line
+    }
+
+    /// The command that installs what follows it; `None` for NixOS, which has none.
+    const fn command(self) -> Option<&'static str> {
+        match self {
+            Self::Zypper => Some("sudo zypper install"),
+            Self::Dnf => Some("sudo dnf install"),
+            Self::Apt => Some("sudo apt install"),
+            Self::Pacman => Some("sudo pacman -S"),
+            Self::Xbps => Some("sudo xbps-install -S"),
+            // Alpine sets up doas and has no sudo of its own accord.
+            Self::Apk => Some("doas apk add"),
+            Self::Emerge => Some("sudo emerge --ask"),
+            Self::Nix => None,
+        }
     }
 }
 
-/// The package that installs `program` on the distributions of `manager`, or `None` if they
-/// don't package it (or it isn't one Sway Things knows). Checked against each distribution's
-/// package index; see the Sway Reference.
-pub fn package(program: &str, manager: Manager) -> Option<&'static str> {
-    use Manager::{Apt, Dnf, Pacman, Zypper};
-    let package = match (program, manager) {
-        ("nm-connection-editor", Zypper) => "NetworkManager-connection-editor",
-        ("nm-connection-editor", Dnf | Apt | Pacman) => "nm-connection-editor",
-        ("blueman-manager", _) => "blueman",
-        // pwvucontrol isn't packaged by any of them; Arch has it in the AUR only.
-        ("pavucontrol", _) => "pavucontrol",
-        ("system-config-printer", _) => "system-config-printer",
-        ("grim", _) => "grim",
-        ("slurp", _) => "slurp",
-        ("wl-copy" | "wl-paste", _) => "wl-clipboard",
-        ("cliphist", _) => "cliphist",
-        ("swappy", _) => "swappy",
-        ("satty", Pacman) => "satty",
-        ("wf-recorder", _) => "wf-recorder",
-        ("wl-screenrec", Zypper) => "wl-screenrec",
-        _ => return None,
-    };
-    Some(package)
+/// A program that builds packages of the AUR and installs them like pacman's.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AurHelper {
+    /// paru.
+    Paru,
+    /// yay.
+    Yay,
 }
 
-#[cfg(test)]
-mod tests {
-    use super::{Manager, package};
+impl AurHelper {
+    /// Every helper, in the order they are preferred.
+    pub const ALL: [Self; 2] = [Self::Paru, Self::Yay];
 
-    #[test]
-    fn packages_follow_the_distribution() {
-        assert_eq!(
-            package("nm-connection-editor", Manager::Zypper),
-            Some("NetworkManager-connection-editor")
-        );
-        assert_eq!(
-            package("nm-connection-editor", Manager::Apt),
-            Some("nm-connection-editor")
-        );
-        assert_eq!(package("wl-copy", Manager::Dnf), Some("wl-clipboard"));
-        assert_eq!(package("satty", Manager::Pacman), Some("satty"));
-        assert_eq!(package("satty", Manager::Apt), None);
-        assert_eq!(
-            package("wl-screenrec", Manager::Zypper),
-            Some("wl-screenrec")
-        );
-        assert_eq!(package("wl-screenrec", Manager::Pacman), None);
-        assert_eq!(package("pwvucontrol", Manager::Dnf), None);
-        assert_eq!(package("unknown-tool", Manager::Apt), None);
+    /// Its program.
+    pub const fn program(self) -> &'static str {
+        match self {
+            Self::Paru => "paru",
+            Self::Yay => "yay",
+        }
     }
 
-    #[test]
-    fn the_manager_follows_id_then_id_like() {
-        assert_eq!(
-            Manager::of("ID=\"opensuse-tumbleweed\"\nID_LIKE=\"opensuse suse\"\n"),
-            Some(Manager::Zypper)
-        );
-        assert_eq!(Manager::of("ID=fedora\n"), Some(Manager::Dnf));
-        assert_eq!(Manager::of("ID=debian\n"), Some(Manager::Apt));
-        assert_eq!(
-            Manager::of("ID=linuxmint\nID_LIKE=\"ubuntu debian\"\n"),
-            Some(Manager::Apt)
-        );
-        assert_eq!(Manager::of("ID=arch\n"), Some(Manager::Pacman));
-        assert_eq!(Manager::of("ID=gentoo\n"), None);
+    /// The command that installs what follows it, from Arch and the AUR alike.
+    const fn command(self) -> &'static str {
+        match self {
+            Self::Paru => "paru -S",
+            Self::Yay => "yay -S",
+        }
+    }
+}
+
+/// What installs packages on a system.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct Installer {
+    /// The package manager; `None` for a distribution Sway Things doesn't know.
+    pub manager: Option<Manager>,
+    /// The helper for the AUR, on Arch Linux.
+    pub aur: Option<AurHelper>,
+}
+
+impl Installer {
+    /// What installs packages on this system. Looked up once, by the first call; the later ones
+    /// get the same answer without reading, so a caller that must not wait for the disk makes the
+    /// first call elsewhere.
+    pub fn detect() -> Self {
+        static DETECTED: OnceLock<Installer> = OnceLock::new();
+        *DETECTED.get_or_init(|| {
+            let manager = Manager::read_at(Path::new("/"));
+            let path = std::env::var_os("PATH");
+            let aur = AurHelper::ALL
+                .into_iter()
+                .filter(|_| manager == Some(Manager::Pacman))
+                .find(|helper| find_program(helper.program(), path.as_deref()).is_some());
+            Self { manager, aur }
+        })
     }
 
-    #[test]
-    fn the_command_names_every_package() {
-        assert_eq!(
-            Manager::Pacman.install_command(&["wlsunset", "ddcutil"]),
-            "sudo pacman -S wlsunset ddcutil"
-        );
-        assert_eq!(
-            Manager::Zypper.install_command(&["gammastep"]),
-            "sudo zypper install gammastep"
-        );
+    /// The installer with `manager` and no helper for the AUR.
+    pub const fn with(manager: Manager) -> Self {
+        Self {
+            manager: Some(manager),
+            aur: None,
+        }
     }
 }

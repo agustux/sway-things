@@ -39,7 +39,8 @@ The look, with its colors, sizes and components, is in `crates/ui`. The building
 | ⋮ menu | `menu::Menu` | items with `item`, or own buttons with `add`; `menu::style_item` styles an item of another popover |
 | Fields | `fields::framed`, `fields::boxed`, `fields::search`, `fields::password`, `fields::drop_down`, `fields::searched_drop_down` | an entry, a number, a search, a password and a drop-down of GTK in the frame of the library. `fields::labeled` puts the label above one for a form |
 | Tabs | `sway_things_ui::tabs`, `tabs::with_actions` | with buttons for the tab shown, `with_actions`: the buttons at the end of the row of tabs, below the tabs at the start when the row is too narrow (a `RowLayout` with `set_below_at_start`) |
-| Text to copy | `CopyBlock` | command or line; the welcome screen keeps its labeled _Copy_; `copy_block::install_command` for the command that installs packages |
+| Text to copy | `CopyBlock` | command or line; the welcome screen keeps its labeled _Copy_ |
+| How to install something | `message::install`, `message::install_parts` | a message, or its parts for a note: the page's sentence, where to get what isn't packaged, and the command or NixOS line to copy ([Backends](Backends.md#installing-what-is-missing)) |
 | Open in Editor | `editor::button` | opens a file at a line in the user's editor; a failure goes to the banner for problems |
 | Code view | `sway_things_ui::Code` | a file or what a program printed, with the path on the edge and the copy button in the corner; `copy_block::copy_names` names the button |
 | Pickers | `pickers::ColorPick`, `pickers::FontPick`, `pickers::date_picker`, `pickers::time` | those of the library with their names, the ready colors and the color from the screen. Showing the value again that a picker already has does nothing, so a drag isn't disturbed |

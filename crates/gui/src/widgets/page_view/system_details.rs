@@ -20,6 +20,7 @@ use crate::i18n::{msg, tr};
 use crate::style;
 use crate::widgets::Services;
 use crate::widgets::list::list_row;
+use crate::widgets::message;
 use sway_things_ui::Busy;
 
 /// Opens the dialog over the window of `from`, for the running or installed `compositor` and the
@@ -97,7 +98,7 @@ pub(super) fn show(
             let read = read_details(compositor, sway, endpoints).await;
             content.remove(&busy);
             for group in read.groups() {
-                append_group(&content, &group, read.manager.is_some());
+                append_group(&content, &group);
             }
             details.replace(Some(read));
             copy.set_sensitive(true);
@@ -105,10 +106,8 @@ pub(super) fn show(
     ));
 }
 
-/// Adds `group` to `content`: its heading, then its lines in a framed list. `manager_known`:
-/// whether the distribution's package manager is known, so a tool without an install command
-/// isn't packaged for it.
-fn append_group(content: &gtk::Box, group: &Group, manager_known: bool) {
+/// Adds `group` to `content`: its heading, then its lines in a framed list.
+fn append_group(content: &gtk::Box, group: &Group) {
     let heading = crate::widgets::list::heading_label(tr(group.title));
     heading.set_margin_top(12);
     content.append(&heading);
@@ -118,7 +117,7 @@ fn append_group(content: &gtk::Box, group: &Group, manager_known: bool) {
     list.update_property(&[gtk::accessible::Property::Label(tr(group.title))]);
     for line in &group.lines {
         let row = match line.purpose {
-            Some(_) => tool_row(line, manager_known),
+            Some(_) => tool_row(line),
             None => info_row(&line.label.translated(), &shown(&line.value)).0,
         };
         list.append(&list_row(&row));
@@ -127,8 +126,8 @@ fn append_group(content: &gtk::Box, group: &Group, manager_known: bool) {
 }
 
 /// The row of a tool: its name and what it is for, whether it is installed, and for a missing
-/// one the command that installs it, with a button that copies it.
-fn tool_row(line: &Line, manager_known: bool) -> gtk::Box {
+/// one how to install it.
+fn tool_row(line: &Line) -> gtk::Box {
     let (top, _) = info_row(&line.label.translated(), &shown(&line.value));
     let row = gtk::Box::new(gtk::Orientation::Vertical, 4);
     row.append(&top);
@@ -138,13 +137,10 @@ fn tool_row(line: &Line, manager_known: bool) -> gtk::Box {
         label.add_css_class(style::DIM);
         row.append(&label);
     }
-    if let Some(command) = &line.install {
-        row.append(crate::widgets::CopyBlock::command(command).widget());
-    } else if manager_known && line.value == sway_things_core::system::Value::NotInstalled {
-        let label = gtk::Label::new(Some(tr(msg!("Not packaged for this distribution"))));
-        crate::widgets::text::wrap(&label);
-        label.add_css_class(style::DIM);
-        row.append(&label);
+    if let Some(install) = &line.install {
+        for part in message::how_to(install) {
+            row.append(&part);
+        }
     }
     row
 }
