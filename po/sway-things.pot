@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-29 22:35+0100\n"
+"POT-Creation-Date: 2026-12-29 22:28+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1680,6 +1680,7 @@ msgstr ""
 
 #: crates/core/src/bindings/tests.rs
 #: crates/core/src/sway_config/bindings/keys.rs
+#: crates/gui/src/widgets/layout_picture.rs
 #: crates/gui/src/widgets/wallpaper/collections.rs
 msgid "Delete"
 msgstr ""
@@ -5309,17 +5310,20 @@ msgstr ""
 #: crates/core/src/registry/bar.rs crates/core/src/registry/behavior.rs
 #: crates/core/src/registry/shortcuts.rs
 #: crates/core/src/sway_config/bindings/keys.rs
+#: crates/gui/src/widgets/layout_picture.rs
 msgid "Alt"
 msgstr ""
 
 #: crates/core/src/registry/bar.rs crates/core/src/registry/behavior.rs
 #: crates/core/src/sway_config/bindings/keys.rs
+#: crates/gui/src/widgets/layout_picture.rs
 #: crates/gui/src/widgets/xkb_options.rs
 msgid "Ctrl"
 msgstr ""
 
 #: crates/core/src/registry/bar.rs crates/core/src/registry/behavior.rs
 #: crates/core/src/sway_config/bindings/keys.rs
+#: crates/gui/src/widgets/layout_picture.rs
 msgid "Shift"
 msgstr ""
 
@@ -6100,6 +6104,7 @@ msgstr ""
 
 #: crates/core/src/registry/behavior.rs
 #: crates/core/src/sway_config/bindings/keys.rs
+#: crates/gui/src/widgets/layout_picture.rs
 msgid "Super"
 msgstr ""
 
@@ -12063,6 +12068,7 @@ msgstr[1] ""
 
 #. TRANSLATORS: What the Caps Lock key does: what it says on it.
 #: crates/core/src/sway_config/bindings/keys.rs
+#: crates/gui/src/widgets/layout_picture.rs
 #: crates/gui/src/widgets/xkb_options.rs
 msgid "Caps Lock"
 msgstr ""
@@ -12142,6 +12148,7 @@ msgid "Keypad {key}"
 msgstr ""
 
 #: crates/core/src/sway_config/bindings/keys.rs
+#: crates/gui/src/widgets/layout_picture.rs
 msgid "Enter"
 msgstr ""
 
@@ -12150,10 +12157,12 @@ msgid "Space"
 msgstr ""
 
 #: crates/core/src/sway_config/bindings/keys.rs
+#: crates/gui/src/widgets/layout_picture.rs
 msgid "Esc"
 msgstr ""
 
 #: crates/core/src/sway_config/bindings/keys.rs
+#: crates/gui/src/widgets/layout_picture.rs
 msgid "Backspace"
 msgstr ""
 
@@ -12162,6 +12171,7 @@ msgid "Insert"
 msgstr ""
 
 #: crates/core/src/sway_config/bindings/keys.rs
+#: crates/gui/src/widgets/layout_picture.rs
 msgid "Tab"
 msgstr ""
 
@@ -15006,6 +15016,7 @@ msgstr ""
 
 #. TRANSLATORS: The button at the end of a row of tabs, for the devices that have no room.
 #: crates/gui/src/widgets/device_selector.rs crates/gui/src/widgets/fields.rs
+#: crates/gui/src/widgets/layout_picture.rs
 #: crates/gui/src/widgets/page_view/checkup.rs
 msgid "More"
 msgstr ""
@@ -15817,6 +15828,47 @@ msgstr ""
 #. TRANSLATORS: The variant of a keyboard layout that is no variant.
 #: crates/gui/src/widgets/layout_list.rs
 msgid "Standard"
+msgstr ""
+
+#: crates/gui/src/widgets/layout_picture.rs
+msgid "with AltGr"
+msgstr ""
+
+#: crates/gui/src/widgets/layout_picture.rs
+msgid "waits for the next letter"
+msgstr ""
+
+#: crates/gui/src/widgets/layout_picture.rs
+msgid "Some keys are empty because no installed font has their characters"
+msgstr ""
+
+#: crates/gui/src/widgets/layout_picture.rs
+msgid "There is no picture of this layout"
+msgstr ""
+
+#: crates/gui/src/widgets/layout_picture.rs
+msgid "Layout in the picture"
+msgstr ""
+
+#: crates/gui/src/widgets/layout_picture.rs
+#, rust-format
+msgid "Picture of the keyboard with {layout}"
+msgstr ""
+
+#: crates/gui/src/widgets/layout_picture.rs
+msgid "AltGr"
+msgstr ""
+
+#: crates/gui/src/widgets/layout_picture.rs
+msgid "Level 5"
+msgstr ""
+
+#: crates/gui/src/widgets/layout_picture.rs
+msgid "Compose"
+msgstr ""
+
+#: crates/gui/src/widgets/layout_picture.rs
+msgid "Menu"
 msgstr ""
 
 #: crates/gui/src/widgets/live.rs

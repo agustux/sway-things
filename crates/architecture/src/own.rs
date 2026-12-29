@@ -69,6 +69,10 @@ pub const OWN_PARTS: &[(&str, &str)] = &[
         "gui::widgets::layout_list",
         "the keyboard layouts, on `Reorder`",
     ),
+    (
+        "gui::widgets::layout_picture",
+        "the picture of a keyboard layout, on `KeyPicture`",
+    ),
     ("gui::widgets::network", "the Network page"),
     (
         "gui::widgets::page_view",

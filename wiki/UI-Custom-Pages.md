@@ -81,9 +81,12 @@
   last layout can't be removed) and _Add Layout…_, a popover with the results of the core's `XkbRules::find`, the best
   first (exotic ones only in search results). Every change tries the layouts and the variants as one change
   (`Model::try_risky_all`), compared with all stored variants, so one left over from a layout that is gone doesn't come
-  back with the next one. _Active layout_ lists the layouts sway reports for the keyboard (for all keyboards, the first
-  usable one) and switches them (`Model::switch_layout`, only in a session). The keyboard model is a drop-down of the
-  rules' models, and _Try it_ is a field to type in at the end of the section.
+  back with the next one. Below it, the `LayoutPicture` shows the core's `xkb::picture` of a layout in a `KeyPicture`.
+  It compiles the keymap in `gio::spawn_blocking` and drops an answer that comes after another question. For characters
+  no installed font has, `packages::fonts_with` names the Noto package. _Active layout_ lists the layouts sway reports
+  for the keyboard (for all keyboards, the first usable one) and switches them (`Model::switch_layout`, only in a
+  session). The keyboard model is a drop-down of the rules' models, and _Try it_ is a field to type in at the end of the
+  section.
 - **Keyboard Shortcuts page** (`crates/gui/src/widgets/shortcuts/`): `PageView` starts the page with a `ShortcutList`
   section: a search field, _Add Shortcut…_, the ⋮ `MenuButton` of the cheat sheet, and a `ListBox` per group (the
   categories, "other" under "system", then one per mode) of the rows of `Model::bindings` (the core's `Listing` for the

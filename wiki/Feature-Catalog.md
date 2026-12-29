@@ -56,7 +56,7 @@ scope → host overlay by default).
 - [x] 🟢 NumLock / CapsLock state at startup (`xkb_numlock`, `xkb_capslock`)
 - [x] 🟢 Per-keyboard layouts (e.g. a different layout on an external keyboard)
 - [x] 🟢 Switch the active layout from the app (`xkb_switch_layout`)
-- [ ] 🟡 Layout preview image (`xkbcli` render or bundled drawing)
+- [x] 🟡 Picture of what is on the keys of a layout, with its variant, the model and the XKB options
 - [x] 🟢 "Try it" input field
 - **Maybe:** 🟡 custom `.xkb` keymap file (`xkb_file`)
 

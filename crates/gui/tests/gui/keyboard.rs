@@ -3,6 +3,9 @@
 
 //! The Keyboard page: layouts, XKB options, the model and the active layout.
 
+use sway_things_ui::key_picture::KeyText;
+use sway_things_ui::{KeyPicture, Segments};
+
 use super::*;
 
 /// The checks of the Keyboard page's own widgets.
@@ -23,6 +26,10 @@ pub(crate) fn check_keyboard() -> Vec<(String, Outcome)> {
         (
             "keyboard page: the search for a layout".to_owned(),
             check_layout_search(),
+        ),
+        (
+            "keyboard page: the picture follows the layouts".to_owned(),
+            check_layout_picture(),
         ),
         ("keyboard page: XKB options".to_owned(), check_xkb_options()),
         (
@@ -202,6 +209,52 @@ pub(crate) fn check_layout_search() -> Outcome {
     ensure(
         list.shown().0 == strings(&["us", "gb"]),
         &format!("  Enter adds {:?}", list.shown()),
+    )?;
+    window.destroy();
+    Ok(())
+}
+
+/// The picture shows the first layout, and one that was added by itself. With several, they can be
+/// picked.
+pub(crate) fn check_layout_picture() -> Outcome {
+    let sway = laptop();
+    let fixture = live_fixture(&sway, STORED)?;
+    let window = open(&fixture, Page::Keyboard)?;
+    let list = widget::<LayoutList>(&window)?;
+    let whole = widget::<LayoutPicture>(&window)?;
+    let picture = all::<KeyPicture>(whole.upcast_ref())
+        .into_iter()
+        .next()
+        .ok_or("  no picture")?;
+    let layouts = all::<Segments>(whole.upcast_ref())
+        .into_iter()
+        .next()
+        .ok_or("  nothing to pick a layout with")?;
+    let types = |text: &str| {
+        let text = Some(KeyText::Types(text.to_owned()));
+        run_until(Duration::from_secs(10), || {
+            picture.keys().iter().any(|key| key.texts[0] == text)
+        })
+    };
+    ensure(types("q") && !layouts.is_visible(), "  no US layout alone")?;
+    ensure(
+        picture.keys().iter().all(|key| key.texts[2].is_none()),
+        "  the US layout has an AltGr",
+    )?;
+    list.add("de", "nodeadkeys");
+    wait_for_model(&fixture.model)?;
+    ensure(types("ü"), "  the added layout doesn't show")?;
+    ensure(
+        layouts.is_visible() && layouts.picked() == Some(1),
+        "  the layouts can't be picked",
+    )?;
+    layouts.pick(0);
+    ensure(types("["), "  the picked layout doesn't show")?;
+    list.remove(1);
+    wait_for_model(&fixture.model)?;
+    ensure(
+        !layouts.is_visible(),
+        "  the layout that is gone can be picked",
     )?;
     window.destroy();
     Ok(())
