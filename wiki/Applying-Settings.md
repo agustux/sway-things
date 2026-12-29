@@ -140,6 +140,11 @@ Display mode, disabling an output or input device, changes of the keyboard layou
   before) is still tried rather than stored at once. A change that sends nothing (a mode back to what sway chooses)
   reverts the waiting one and is stored for the next reload, as without one. The refresh rates of the mode row lock with
   the row. Any other risky change still gets `PendingChange`.
+- **The keymap is different:** whoever changes the layouts, the variants or the XKB options again can still use the
+  computer. So another change of one of them, for any keyboard, keeps the one that waits and is tried after it, and a
+  revert takes back the last one alone. If the new change is refused or fails, the earlier one still waits.
+- **Layouts added after the others** are stored at once (`Tried::Stored`), if those before them keep their variants: the
+  user still types with the first one.
 - **What a trial returns:** `Tried::Waits` with the `Trial` while the change waits to be kept or reverted,
   `Tried::Stored` for a change that needed no safety net and was stored at once, and `Tried::Unchanged` for a reset of a
   setting without a stored value.

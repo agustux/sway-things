@@ -191,7 +191,8 @@ Space and the headings separate the groups. The headings take no focus in a wide
   value back, and the row shows it again. While the change waits, its row shows the tried value. When the banner
   appears, _Revert_ gets the focus, so a stray key press undoes the change instead of keeping it, and screen readers
   announce the banner. One risky change at a time: another one is refused at its row until this one is kept or reverted.
-  The last output, the last keyboard and the last pointing device can't be disabled; the row says why.
+  Only between changes of the layouts, variants and XKB options, the next one keeps the one that waits. The last output,
+  the last keyboard and the last pointing device can't be disabled; the row says why.
 - **Badges** for settings that can't apply live: "Applies after re-login" (environment variables, Xwayland), "Applies
   after reload".
 - **Reload banner:** once a change that applies after a reload is saved in a running session, a banner above every page

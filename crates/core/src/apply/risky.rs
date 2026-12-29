@@ -23,6 +23,7 @@ use crate::devices::{Devices, Lockout, Sending};
 use crate::generate::Validate;
 use crate::include::{IncludeStatus, WriteAccess};
 use crate::ipc::{Client, Compositor};
+use crate::registry::input::{XKB_LAYOUT, XKB_OPTIONS, XKB_VARIANT};
 use crate::registry::{Apply, Block, Scope, Setting, Value};
 use crate::state::{State, StateError};
 use crate::sway_outputs::Outputs;
@@ -30,6 +31,10 @@ use crate::view::{SettingView, Source};
 
 /// The preference that says how long a risky change waits to be kept.
 const TIMEOUT: &str = crate::registry::app::SAFETY_NET_TIMEOUT;
+
+/// The settings of the keymap. Whoever changes one of them again can still use the computer, so that
+/// keeps the change that waited ([`Applier::try_risky_all`]).
+const KEYMAP: [&str; 3] = [XKB_LAYOUT, XKB_VARIANT, XKB_OPTIONS];
 
 /// When a risky change that wasn't kept is reverted. It only measures time: the caller reverts.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -81,7 +86,8 @@ pub enum Tried {
     Waits(Trial),
     /// The change needed no safety net and was stored at once: it sends nothing (a value sway is
     /// to choose again, which it does at its next reload), or nothing could bring back what was
-    /// before (the mode of an output that is off).
+    /// before (the mode of an output that is off), or it only adds keyboard layouts after those
+    /// there are.
     Stored(Applied),
     /// Nothing changes: only resets of settings without a stored value. Nothing was sent.
     Unchanged,
@@ -268,6 +274,11 @@ impl<V: Validate> Applier<V> {
     /// too sends that one at its default before. `None` if nothing changes (only resets of
     /// settings without a stored value): nothing was sent then.
     ///
+    /// Another value for what waits takes its place, and a revert goes back to what was before the
+    /// first. Only for the keymap (layouts, variants and options) the change that waited is kept
+    /// instead, so a revert takes back the last one alone. Layouts added after those there are
+    /// can't lock anyone out, so they are stored at once.
+    ///
     /// # Errors
     ///
     /// Like [`Applier::try_risky`], for any of the settings.
@@ -296,20 +307,16 @@ impl<V: Validate> Applier<V> {
                 tried.key == crate::outputs::POSITION
                     || changes.iter().any(|(key, _)| tried.key == *key)
             });
-        if !same_keys {
-            let key = earlier.key();
-            self.pending = Some(earlier);
-            return Err(ApplyError::PendingChange { key });
-        }
-        let again = changes.iter().all(|(key, change)| {
-            earlier.values().any(|tried| {
-                tried.key == *key
-                    && match change {
-                        Some(value) => !tried.reset && *value == tried.value,
-                        None => tried.reset,
-                    }
-            })
-        });
+        let again = same_keys
+            && changes.iter().all(|(key, change)| {
+                earlier.values().any(|tried| {
+                    tried.key == *key
+                        && match change {
+                            Some(value) => !tried.reset && *value == tried.value,
+                            None => tried.reset,
+                        }
+                })
+            });
         if again {
             let trial = Trial {
                 commands: earlier.sent.clone(),
@@ -317,6 +324,20 @@ impl<V: Validate> Applier<V> {
             };
             self.pending = Some(earlier);
             return Ok(Tried::Waits(trial));
+        }
+        let is_keymap = |key: &str| KEYMAP.contains(&key);
+        if earlier.whole.is_none()
+            && earlier.values().all(|tried| is_keymap(tried.key))
+            && changes.iter().all(|(key, _)| is_keymap(key))
+        {
+            return self
+                .keep_and_try(earlier, device, changes, status, access)
+                .await;
+        }
+        if !same_keys {
+            let key = earlier.key();
+            self.pending = Some(earlier);
+            return Err(ApplyError::PendingChange { key });
         }
         let before = (self.state.clone(), self.waiting.clone(), self.unsaved_since);
         match self.try_fresh(device, changes, status, access, true).await {
@@ -344,6 +365,27 @@ impl<V: Validate> Applier<V> {
                 Err(error)
             }
         }
+    }
+
+    /// Keeps `earlier`, which waited, and tries `changes` after it. If that doesn't work, `earlier`
+    /// still waits.
+    async fn keep_and_try(
+        &mut self,
+        earlier: Pending,
+        device: Option<&str>,
+        changes: &[(&str, Option<Value>)],
+        status: &IncludeStatus,
+        access: &WriteAccess,
+    ) -> Result<Tried, ApplyError> {
+        let before = (self.state.clone(), self.waiting.clone(), self.unsaved_since);
+        self.pending = Some(earlier.clone());
+        self.keep(access)?;
+        let tried = self.try_fresh(device, changes, status, access, false).await;
+        if matches!(tried, Err(_) | Ok(Tried::Unchanged)) {
+            (self.state, self.waiting, self.unsaved_since) = before;
+            self.pending = Some(earlier);
+        }
+        tried
     }
 
     /// [`Applier::try_risky_all`] while nothing waits, or `replacing` the change that waited: then
@@ -389,7 +431,8 @@ impl<V: Validate> Applier<V> {
         );
         let (session, runs_as_tried) =
             as_running(&self.state, &settings_changed, device, outputs.as_ref());
-        let snapshot = snapshot(&settings, device, &session, status, self.compositor, known);
+        let mut snapshot = snapshot(&settings, device, &session, status, self.compositor, known);
+        drop_leftover_variants(&mut snapshot, &session, device);
         let now = (&session, &snapshot);
         let then = (&tried, &over);
         let commands = sequence(now, then, &settings, device)?;
@@ -417,14 +460,16 @@ impl<V: Validate> Applier<V> {
             let value = values.iter().find(|value| value.key == setting.key())?;
             switches(setting, &value.value)
         });
+        let adds_layouts = self.only_adds_layouts(&settings_changed, device, &tried, status);
         let Some(client) = &mut self.client else {
             return Err(ApplyError::NoSession { key });
         };
         let sent = send_guarded(client, key, device, switches, &commands, &undo).await?;
-        if undo.is_empty() {
+        if undo.is_empty() || adds_layouts {
             // Nothing can bring back what was before (the mode of an output that is off, which
             // sway doesn't report): there is nothing to revert to, and nothing the change could
-            // lock the user out of. It is stored at once.
+            // lock the user out of. Or the layouts the user types with are still there. It is
+            // stored at once.
             let effect = Effect::Live { commands: sent };
             self.store_untried(tried, &settings_changed, device, &effect);
             return Ok(Tried::Stored(Applied {
@@ -455,6 +500,45 @@ impl<V: Validate> Applier<V> {
             commands: sent,
             countdown,
         }))
+    }
+
+    /// Whether `changed`, which makes the state `tried`, only adds keyboard layouts after those in
+    /// effect, which keep their variants.
+    fn only_adds_layouts(
+        &self,
+        changed: &[(&'static Setting, Option<Value>)],
+        device: Option<&str>,
+        tried: &State,
+        status: &IncludeStatus,
+    ) -> bool {
+        let is_layouts = |setting: &Setting| [XKB_LAYOUT, XKB_VARIANT].contains(&setting.key());
+        if !changed.iter().all(|(setting, _)| is_layouts(setting)) {
+            return false;
+        }
+        let known = Known {
+            devices: None,
+            outputs: None,
+        };
+        let list = |state: &State, key: &str| {
+            let setting = state.registry().get(key)?;
+            let view = SettingView::of(setting, device, state, status, self.compositor, known);
+            match view.value {
+                Value::List(items) => Some(items),
+                _ => None,
+            }
+        };
+        let lists = |state: &State| Some((list(state, XKB_LAYOUT)?, list(state, XKB_VARIANT)?));
+        let (Some((before, variants_before)), Some((after, variants_after))) =
+            (lists(&self.state), lists(tried))
+        else {
+            return false;
+        };
+        let variant =
+            |variants: &[String], index: usize| variants.get(index).cloned().unwrap_or_default();
+        after.len() > before.len()
+            && after.starts_with(&before)
+            && (0..before.len())
+                .all(|index| variant(&variants_before, index) == variant(&variants_after, index))
     }
 
     /// The state as it would be with `changes`, which also checks the keys, the device and the
@@ -948,6 +1032,29 @@ fn snapshot(
             )
         })
         .collect()
+}
+
+/// Drops the variants in `values` that have no layout (in `values`, else in `state`): they are left
+/// over from a layout that is gone, have no effect, and sway couldn't be sent them.
+fn drop_leftover_variants(
+    values: &mut BTreeMap<String, Value>,
+    state: &State,
+    device: Option<&str>,
+) {
+    let stored = || {
+        let of_device = device.and_then(|device| state.get(XKB_LAYOUT, Some(device)));
+        of_device
+            .or_else(|| state.get(XKB_LAYOUT, None))
+            .cloned()
+            .or_else(|| state.registry().get(XKB_LAYOUT).map(Setting::default_value))
+    };
+    let layouts = match values.get(XKB_LAYOUT).cloned().or_else(stored) {
+        Some(Value::List(layouts)) => layouts.len(),
+        _ => return,
+    };
+    if let Some(Value::List(variants)) = values.get_mut(XKB_VARIANT) {
+        variants.truncate(layouts);
+    }
 }
 
 /// `state` as the session runs: where an output runs with something else than what is stored
