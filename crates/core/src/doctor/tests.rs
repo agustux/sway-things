@@ -1274,3 +1274,44 @@ fn the_lids_switch_is_checked_against_the_users_binding_and_logind() {
     checkup.lid_docked = Some(crate::power::logind::Action::Suspend);
     none(&block_on(checkup.diagnose()), Code::LidDocked);
 }
+
+/// The findings about missing programs for `shared` and `config` with an empty `$PATH`: their
+/// setting and message.
+fn missing_programs(shared: &str, config: &str) -> Vec<(Option<&'static str>, String)> {
+    let setup = Setup::new(shared, config);
+    let mut checkup = setup.checkup();
+    checkup.path = Some(setup.dir.path().join("no-programs").into());
+    with(&block_on(checkup.diagnose()), Code::ToolMissing)
+        .into_iter()
+        .map(|finding| (finding.key, finding.message.english()))
+        .collect()
+}
+
+#[test]
+fn a_setting_without_its_program_is_a_problem() {
+    let idle = "version = 1\n\n[idle]\nenabled = true\n";
+    assert_eq!(
+        missing_programs(idle, INCLUDE),
+        [(
+            Some("idle.enabled"),
+            "idle.enabled needs swayidle, but it isn't installed.".to_owned()
+        )]
+    );
+    // Nothing is said by a checkup that doesn't look at the machine.
+    let setup = Setup::new(idle, INCLUDE);
+    assert_eq!(with(&setup.diagnose(), Code::ToolMissing).len(), 0);
+}
+
+#[test]
+fn a_wallpaper_needs_swaybg_or_what_the_config_names() {
+    let color = "version = 1\n\n[wallpaper]\ncolor = \"#102030\"\n";
+    assert_eq!(
+        missing_programs(color, INCLUDE),
+        [(
+            Some("wallpaper.color"),
+            "wallpaper.color needs swaybg, but it isn't installed.".to_owned()
+        )]
+    );
+    let own = format!("swaybg_command -\n{INCLUDE}");
+    assert_eq!(missing_programs(color, &own).len(), 0);
+}

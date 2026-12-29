@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-29 12:38+0100\n"
+"POT-Creation-Date: 2026-12-29 12:39+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2553,6 +2553,11 @@ msgstr ""
 msgid ""
 "it isn't known which compositor to generate for, because no sway session "
 "runs and `sway --version` names none"
+msgstr ""
+
+#: crates/core/src/doctor/helpers.rs
+#, rust-format
+msgid "{key} needs {program}, but it isn't installed."
 msgstr ""
 
 #: crates/core/src/doctor/kanshi.rs
