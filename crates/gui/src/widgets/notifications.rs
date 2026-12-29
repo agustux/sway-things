@@ -587,7 +587,7 @@ fn notes(
             trf(
                 msg!(
                     "swaync {version} is built with GTK 3, so only the colors reach it. “Frosted \
-                      glass” and “Rounded corners” need swaync 0.12 or newer."
+                      glass”, “Rounded corners” and “Slides in and out” need swaync 0.12 or newer."
                 ),
                 &[("version", &server.version)],
             ),
