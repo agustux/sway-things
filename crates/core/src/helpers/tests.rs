@@ -112,7 +112,8 @@ fn the_entries_follow_the_sidebar() {
 fn what_a_setting_or_a_page_needs_is_in_the_catalog() {
     let mut wanted: BTreeSet<String> = Registry::builtin()
         .iter()
-        .flat_map(|setting| setting.requirements().tools)
+        .map(Setting::requirements)
+        .flat_map(|needed| needed.tools.iter().chain(needed.one_of))
         .map(|program| (*program).to_owned())
         .collect();
     let capture = tools::ALL
@@ -205,5 +206,72 @@ fn a_choice_needs_the_program_it_names() {
     assert_eq!(
         missing("version = 1\n\n[notifications]\nstart = \"none\"\n", &[]),
         NOTHING
+    );
+}
+
+/// The setting with `key`.
+fn setting(key: &str) -> &'static Setting {
+    Registry::builtin().get(key).unwrap()
+}
+
+/// What `key` lacks for `text` as settings.toml where only `installed` are there.
+fn lack(text: &str, key: &str, installed: &[&str]) -> Lack {
+    let (_dir, state) = state(text);
+    let look = Look::with(|program| installed.contains(&program), Installer::default());
+    Lack::of(&state, setting(key), &look)
+}
+
+#[test]
+fn a_setting_lacks_each_program_it_needs_once() {
+    let clipboard = lack("", "clipboard.enabled", &[]);
+    // wl-paste and wl-copy are one package.
+    assert_eq!(
+        clipboard.text().english(),
+        "Requires cliphist and wl-clipboard"
+    );
+    assert_eq!(
+        lack("", "clipboard.enabled", &["wl-copy", "wl-paste"])
+            .names()
+            .english(),
+        "cliphist"
+    );
+    assert!(lack("", "lock.look", &["swaylock"]).is_empty());
+    assert!(lack("", "windows.gaps.inner", &[]).is_empty());
+}
+
+#[test]
+fn one_of_several_programs_is_enough() {
+    let none = lack("", "night_light.enabled", &[]);
+    assert_eq!(none.text().english(), "Requires wlsunset or gammastep");
+    let fedora = Installer {
+        manager: Some(packages::Manager::Dnf),
+        ..Installer::default()
+    };
+    // Only one of them is to be installed.
+    assert_eq!(none.to_install(fedora).len(), 1);
+    assert!(lack("", "night_light.enabled", &["gammastep"]).is_empty());
+}
+
+#[test]
+fn what_is_told_elsewhere_is_left_out() {
+    let lock = lack("", "idle.lock", &[]);
+    assert_eq!(lock.names().english(), "swayidle and swaylock");
+    let swayidle = of_program("swayidle").unwrap();
+    assert_eq!(lock.without(&[swayidle]).names().english(), "swaylock");
+}
+
+#[test]
+fn media_keys_with_the_on_screen_display_need_only_that() {
+    let on = "[shortcuts.media]\nvolume = true\nvolume_osd = true\n";
+    assert_eq!(
+        lack("", "shortcuts.media.volume", &[]).names().english(),
+        "wpctl"
+    );
+    assert!(lack(on, "shortcuts.media.volume", &[]).is_empty());
+    assert_eq!(
+        lack(on, "shortcuts.media.volume_osd", &[])
+            .names()
+            .english(),
+        "swayosd"
     );
 }

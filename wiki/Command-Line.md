@@ -55,7 +55,10 @@ with what the app reads.
   list. A value may start with `-`.
 - **`--json`** gives an object per setting: `key`, `device`, `value` (a boolean, a number, a list of strings, or a
   string), `source` (`kind`: `shared`, `host`, `config` or `default`, with `file`, `line` and `for_type` where they
-  apply), `line` (the sway line), `overridden_by` (`file`, `line`) and `unsupported`. Without a key, an array.
+  apply), `line` (the sway line), `overridden_by` (`file`, `line`), `unsupported` and `missing` (the programs it needs
+  that aren't installed). Without a key, an array.
+- **Missing programs:** `set` stores a setting whose program isn't installed and warns that it does nothing without it,
+  with the command that installs it; `get` says _Requires swaylock_.
 - **Risky settings:** in a terminal (stdin and stderr), `set` and `reset` try the value, ask `Keep? [y/N]` on stderr
   with the seconds left and keep it only on `y`; anything else, the end of input or the timeout reverts it. Without a
   terminal they refuse unless `--yes` is given ([safety net](Applying-Settings.md#risky-settings-safety-net)).

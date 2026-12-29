@@ -44,6 +44,7 @@ use std::path::PathBuf;
 
 use crate::conflict::{Known, Report};
 use crate::gsettings::{self, GSettingsStore};
+use crate::helpers::Lack;
 use crate::i18n::Text;
 use crate::include::IncludeStatus;
 use crate::ipc::{Compositor, Unmet};
@@ -89,6 +90,8 @@ pub enum Locked {
     ReadOnly(Text),
     /// The running compositor doesn't support the setting.
     Unsupported(Unmet),
+    /// A program the setting needs isn't installed.
+    Missing(Lack),
     /// The setting only matters while another one is set differently; the text says which
     /// ("Turn on “Blur” first").
     Needs(Text),
@@ -106,6 +109,7 @@ impl Locked {
             Self::Unsupported(Unmet::SwayFx { needed }) => {
                 Text::new(msg!("Requires SwayFX {version}")).arg("version", needed)
             }
+            Self::Missing(lack) => lack.text(),
             Self::Needs(text) => text.clone(),
         }
     }
@@ -129,6 +133,9 @@ pub struct SettingView {
     pub line: Option<String>,
     /// Why it can't be changed, or `None` if it can.
     pub locked: Option<Locked>,
+    /// Whether it is a switch that was turned on and can still be turned off: only a missing
+    /// program locks it.
+    pub switches_off: bool,
     /// For a stored setting that lives only in GSettings: what GSettings has now, if another tool
     /// changed it since. Apps use that until Sway Things writes its value again, at the next login
     /// or reload of sway.
@@ -294,8 +301,29 @@ impl SettingView {
             source,
             line,
             locked,
+            switches_off: false,
             changed_elsewhere,
         }
+    }
+}
+
+impl SettingView {
+    /// This view of a setting that lacks the programs of `lack`, which lock it if there are any.
+    /// What the compositor doesn't support and the include line come first.
+    #[must_use]
+    pub fn lacking(mut self, lack: Lack) -> Self {
+        let first = matches!(
+            self.locked,
+            Some(Locked::Unsupported(_) | Locked::ReadOnly(_))
+        );
+        if !first && !lack.is_empty() {
+            // What is on by default, or waits for another setting, does nothing to switch off.
+            self.switches_off = self.locked.is_none()
+                && self.value == Value::Bool(true)
+                && matches!(self.source, Source::Stored { .. });
+            self.locked = Some(Locked::Missing(lack));
+        }
+        self
     }
 }
 
@@ -402,6 +430,7 @@ mod tests {
     use crate::conflict::Known;
     use crate::generate::Locations;
     use crate::gsettings::{GSettingsStore, MemoryGSettings};
+    use crate::helpers::{Lack, Look};
     use crate::include::IncludeStatus;
     use crate::ipc::{Compositor, Unmet};
     use crate::paths::Layer;
@@ -797,5 +826,43 @@ mod tests {
             "{reads:?}"
         );
         assert!(!reads.contains("cursor.theme"), "{reads:?}");
+    }
+
+    #[test]
+    fn a_missing_program_locks_a_setting_that_can_still_be_switched_off() {
+        let key = "idle.enabled";
+        let lack = |state: &State| {
+            Lack::of(
+                state,
+                Registry::builtin().get(key).unwrap(),
+                &Look::default(),
+            )
+        };
+        let off = setup("version = 1\n");
+        let locked = view(&off, key, None, INCLUDE).lacking(lack(&off.state));
+        assert_eq!(
+            locked.locked.as_ref().unwrap().to_string(),
+            "Requires swayidle"
+        );
+        assert!(!locked.switches_off);
+
+        let on = setup("version = 1\n\n[idle]\nenabled = true\n");
+        assert!(
+            view(&on, key, None, INCLUDE)
+                .lacking(lack(&on.state))
+                .switches_off
+        );
+        // On by default, and the switch above it is off: there is nothing to switch off.
+        let step = view(&off, "idle.lock", None, INCLUDE).lacking(lack(&off.state));
+        assert_eq!(step.value, Value::Bool(true));
+        assert!(!step.switches_off);
+        // Nothing lacks, nothing is locked.
+        let there = view(&on, key, None, INCLUDE).lacking(Lack::default());
+        assert_eq!(there.locked, None);
+        assert!(!there.switches_off);
+        // Without the include line nothing can be changed, installed or not.
+        let read_only = view(&on, key, None, "").lacking(lack(&on.state));
+        assert!(matches!(read_only.locked, Some(Locked::ReadOnly(_))));
+        assert!(!read_only.switches_off);
     }
 }

@@ -134,7 +134,11 @@ impl Setup {
         };
         Self {
             dir,
-            session: Session { applier, status },
+            session: Session {
+                applier,
+                status,
+                helpers: None,
+            },
         }
     }
 
@@ -1684,4 +1688,37 @@ fn export_import_and_history_replace_the_settings_and_can_be_undone() {
         setup.run(&["history", "restore", "nonsense", "--yes"]).exit,
         Exit::Failure
     );
+}
+
+#[test]
+fn a_missing_program_is_named() {
+    let mut setup = Setup::new("version = 1\n", INCLUDE, None);
+    let installer = Installer {
+        manager: Some(Manager::Zypper),
+        ..Installer::default()
+    };
+    setup.session.helpers = Some(helpers::Look::with(|_| false, installer));
+    let ran = setup.run(&["set", "clipboard.enabled", "true"]);
+    assert_eq!(ran.exit, Exit::Ok, "{ran:?}");
+    assert!(
+        ran.err.contains(
+            "clipboard.enabled does nothing without cliphist and wl-clipboard. Install \
+             it with this command:\n  sudo zypper install cliphist wl-clipboard"
+        ),
+        "{ran:?}"
+    );
+    let ran = setup.run(&["get", "clipboard.enabled"]);
+    assert!(
+        ran.out.contains("Requires cliphist and wl-clipboard"),
+        "{ran:?}"
+    );
+    let ran = setup.run(&["get", "clipboard.enabled", "--json"]);
+    assert!(ran.out.contains("\"missing\""), "{ran:?}");
+    // Switched off it needs nothing.
+    let ran = setup.run(&["set", "clipboard.enabled", "false"]);
+    assert!(!ran.err.contains("does nothing"), "{ran:?}");
+
+    setup.session.helpers = Some(helpers::Look::with(|_| true, installer));
+    let ran = setup.run(&["set", "clipboard.enabled", "true"]);
+    assert!(!ran.err.contains("does nothing"), "{ran:?}");
 }

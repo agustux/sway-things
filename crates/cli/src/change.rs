@@ -9,7 +9,8 @@ use sway_things_core::command::input::InputSelector;
 use sway_things_core::command::output::OutputSelector;
 use sway_things_core::conflict::{Known, SessionOutputs};
 use sway_things_core::generate::{Outcome, Validate};
-use sway_things_core::i18n::{tr, trf};
+use sway_things_core::helpers::Lack;
+use sway_things_core::i18n::{Text, tr, trf};
 use sway_things_core::include::WriteAccess;
 use sway_things_core::msg;
 use sway_things_core::paths::Layer;
@@ -50,6 +51,10 @@ pub(super) fn get<V: Validate>(
             desktop.as_ref(),
         );
         let view = in_effect(view, setting, device, state, &effect);
+        let view = match &session.helpers {
+            Some(look) => view.lacking(Lack::of(state, setting, look)),
+            None => view,
+        };
         output::Shown::of(setting, device, view, &session.status, known)
     };
     let paths = state.paths();
@@ -202,6 +207,7 @@ pub(super) async fn set<V: Validate>(
     }
     io.out(changed(setting, device, &value, &applied));
     warn_not_copied(&applied, io);
+    warn_lacking(session, setting, &value, io);
     persist(session, overwrite, &access, io).await
 }
 
@@ -210,6 +216,37 @@ pub(super) async fn set<V: Validate>(
 pub(super) fn warn_not_copied(applied: &Applied, io: &mut Io<'_, '_, '_>) {
     for error in &applied.not_copied {
         io.warn(error.text().translated());
+    }
+}
+
+/// Warns that `setting`, just set to `value`, does nothing because a program isn't installed, and
+/// says what installs it.
+fn warn_lacking<V: Validate>(
+    session: &Session<V>,
+    setting: &'static Setting,
+    value: &Value,
+    io: &mut Io<'_, '_, '_>,
+) {
+    let Some(look) = &session.helpers else {
+        return;
+    };
+    let lack = Lack::of(session.applier.state(), setting, look);
+    if lack.is_empty() || *value == Value::Bool(false) {
+        return;
+    }
+    let packages: Vec<_> = lack
+        .to_install(look.installer)
+        .iter()
+        .map(|helper| helper.package)
+        .collect();
+    let install = look.installer.install(&packages);
+    let text = Text::new(msg!("{setting} does nothing without {programs}."))
+        .arg("setting", setting.key())
+        .text("programs", lack.names());
+    let text = install.hint_after(text).translated();
+    match install.snippet() {
+        Some(snippet) => io.warn(format_args!("{text}\n  {}", snippet.text())),
+        None => io.warn(text),
     }
 }
 

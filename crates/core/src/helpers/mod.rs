@@ -6,7 +6,8 @@
 //! read this one catalog.
 //!
 //! Where one of several programs is enough, such as a notification daemon, they are one [`Job`].
-//! [`missing_for`] finds the settings that are on while the program they need isn't installed.
+//! [`Lack`] is what a setting needs that isn't installed, which locks its row, and [`missing_for`]
+//! finds the settings that are on while the program they need isn't installed.
 
 mod catalog;
 #[cfg(test)]
@@ -14,9 +15,10 @@ mod tests;
 
 use std::ffi::OsStr;
 
-use crate::bindings::ours::GROUPS;
+use crate::bindings::ours::{GROUPS, Group};
 use crate::delegate::find_program;
-use crate::i18n::Msg;
+use crate::i18n::{Msg, Text};
+use crate::msg;
 use crate::packages::{Installer, Package};
 use crate::registry::{self, Page, Registry, Setting, Value};
 use crate::state::State;
@@ -126,6 +128,102 @@ impl Look {
     /// Whether `helper` is installed.
     pub fn has(&self, helper: &Helper) -> bool {
         self.installed.contains(&helper.name)
+    }
+}
+
+/// The programs a setting needs that aren't installed.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct Lack {
+    /// Each of these is needed.
+    pub all: Vec<&'static Helper>,
+    /// One of these is needed, and none is installed.
+    pub one_of: Vec<&'static Helper>,
+}
+
+impl Lack {
+    /// What `setting` lacks with the settings in `state`, as `look` tells.
+    pub fn of(state: &State, setting: &Setting, look: &Look) -> Self {
+        let requirements = setting.requirements();
+        // With the on-screen display, swayosd-client does what the group's program does.
+        let tools = match Group::of(setting.key()) {
+            Some(group) if group.osd_on(state) => &[],
+            _ => requirements.tools,
+        };
+        let mut all: Vec<&'static Helper> = Vec::new();
+        for helper in tools.iter().filter_map(|program| of_program(program)) {
+            if !look.has(helper) && !all.contains(&helper) {
+                all.push(helper);
+            }
+        }
+        let mut one_of: Vec<&'static Helper> = requirements
+            .one_of
+            .iter()
+            .filter_map(|program| of_program(program))
+            .collect();
+        if one_of.iter().any(|helper| look.has(helper)) {
+            one_of.clear();
+        }
+        Self { all, one_of }
+    }
+
+    /// Whether nothing is missing.
+    pub fn is_empty(&self) -> bool {
+        self.all.is_empty() && self.one_of.is_empty()
+    }
+
+    /// What is left of it without the programs of `said`, which are told elsewhere.
+    #[must_use]
+    pub fn without(&self, said: &[&'static Helper]) -> Self {
+        Self {
+            all: self
+                .all
+                .iter()
+                .filter(|helper| !said.contains(helper))
+                .copied()
+                .collect(),
+            one_of: self.one_of.clone(),
+        }
+    }
+
+    /// The names of the programs: “grim and slurp”, “wlsunset or gammastep”.
+    pub fn names(&self) -> Text {
+        let name = |helper: &&'static Helper| Text::data(helper.name);
+        let one_of = self.one_of.iter().map(name).reduce(|first, second| {
+            // TRANSLATORS: Two programs of which one is enough, or a list of them and one more.
+            Text::new(msg!("{first} or {second}"))
+                .text("first", first)
+                .text("second", second)
+        });
+        self.all
+            .iter()
+            .map(name)
+            .chain(one_of)
+            .reduce(|first, second| {
+                // TRANSLATORS: Two programs that are both needed, or a list of them and one more.
+                Text::new(msg!("{first} and {second}"))
+                    .text("first", first)
+                    .text("second", second)
+            })
+            .unwrap_or_else(|| Text::data(""))
+    }
+
+    /// What it means for the setting: “Requires swaylock”.
+    pub fn text(&self) -> Text {
+        // TRANSLATORS: {programs} is a program or several: “swaylock”, “grim and slurp”.
+        Text::new(msg!("Requires {programs}")).text("programs", self.names())
+    }
+
+    /// What to install: each program that is needed, and of those of which one is enough the first
+    /// that `installer` has a package of.
+    pub fn to_install(&self, installer: Installer) -> Vec<&'static Helper> {
+        let packaged =
+            |helper: &&&'static Helper| installer.install(&[helper.package]).snippet().is_some();
+        let one = self
+            .one_of
+            .iter()
+            .find(packaged)
+            .or_else(|| self.one_of.first());
+        self.all.iter().chain(one).copied().collect()
     }
 }
 

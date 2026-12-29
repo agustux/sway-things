@@ -43,6 +43,7 @@ use sway_things_core::command;
 use sway_things_core::conflict::{Known, SessionOutputs};
 use sway_things_core::doctor::{Checkup, Found, Installed};
 use sway_things_core::generate::{Locations, SwayValidator, Validate};
+use sway_things_core::helpers;
 use sway_things_core::i18n::{tr, trf};
 use sway_things_core::include::IncludeStatus;
 use sway_things_core::msg;
@@ -570,6 +571,8 @@ pub struct Session<V> {
     pub applier: Applier<V>,
     /// Whether the user's config includes the generated files.
     pub status: IncludeStatus,
+    /// Which programs are installed, for the commands that say what a setting lacks.
+    pub helpers: Option<helpers::Look>,
 }
 
 /// Whether to color what goes to `stream`: `--color`, `NO_COLOR`, `CLICOLOR`, `CLICOLOR_FORCE`
@@ -611,7 +614,13 @@ async fn for_user(command: &Command, out: &mut Stream<'_>, err: &mut Stream<'_>)
             return fail_with(err, &error.text());
         }
     };
-    let mut session = Session { applier, status };
+    let helpers = matches!(command, Command::Get { .. } | Command::Set { .. })
+        .then(|| helpers::Look::read(std::env::var_os("PATH").as_deref()));
+    let mut session = Session {
+        applier,
+        status,
+        helpers,
+    };
     run_in(command, &mut session, &mut Terminal, out, err).await
 }
 
