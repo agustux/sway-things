@@ -22,11 +22,13 @@ use gtk::prelude::*;
 use sway_things_core::apply::Applier;
 use sway_things_core::bluetooth::stand_in::StandIn;
 use sway_things_core::generate::{Locations, SwayValidator};
+use sway_things_core::helpers;
 use sway_things_core::i18n::{self, DOMAIN};
 use sway_things_core::include::IncludeStatus;
 use sway_things_core::ipc::Compositor;
 use sway_things_core::look;
 use sway_things_core::network::stand_in::{self as nm_stand_in, StandIn as NmStandIn};
+use sway_things_core::packages::Installer;
 use sway_things_core::paths::Paths;
 use sway_things_core::pushln;
 use sway_things_core::region::locales;
@@ -67,22 +69,8 @@ const PRODUCTS: &[&str] = &[
     "GTK",
     "NetworkManager",
     "UPower",
-    "nm-connection-editor",
-    "blueman-manager",
-    "pwvucontrol",
-    "pavucontrol",
-    "grim",
-    "slurp",
     "wl-copy",
-    "cliphist",
-    "swappy",
-    "satty",
-    "wf-recorder",
-    "wl-screenrec",
     "wl-paste",
-    "wl-clipboard",
-    "fuzzel",
-    "system-config-printer",
     "CUPS",
     "cups-pk-helper",
     "PipeWire",
@@ -324,6 +312,17 @@ fn data() -> Vec<String> {
         .chain(STAND_IN_NAMES)
         .map(|text| (*text).to_owned())
         .collect();
+    // The programs of Helper Programs and the commands that install them.
+    let installer = Installer::detect();
+    for helper in helpers::all() {
+        data.push(helper.name.to_owned());
+        data.extend(
+            installer
+                .install(&[helper.package])
+                .snippet()
+                .map(|snippet| snippet.text().to_owned()),
+        );
+    }
     for item in items {
         data.push(item.label().to_owned());
         data.push(item.shown().to_owned());

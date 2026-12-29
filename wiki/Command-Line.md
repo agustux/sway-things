@@ -119,11 +119,9 @@ the CLI colors on a terminal and the app copies as plain text, so both print the
   drives a display is About's _Graphics_ row); the displays of the running sway (`GET_OUTPUTS`: make, model, mode,
   scale, on or off); and its input devices (`GET_INPUTS`: no switches, no devices with vendor 0 such as the ACPI
   buttons, one entry per device with its kinds and `vendor:product`); `no sway session` without a session. No serial
-  numbers. _Tools_: whether nm-connection-editor, blueman-manager, pwvucontrol, pavucontrol, system-config-printer and
-  the programs of Screenshots & Clipboard (grim, slurp, wl-copy, cliphist, swappy, satty, wf-recorder, wl-screenrec) are
-  in `PATH`, without a version, and for a missing one the command that installs it with the distribution's package
-  manager (`packages::package`; none where the distribution doesn't package it). `--json` adds `gpus`, `displays` and
-  `inputs` (`null` without a session) and `install`, the commands by program. The CLI doesn't link GTK, so it runs
+  numbers. _Tools_: which programs of the catalog (`helpers`) are in `PATH` and which aren't, without a version, in two
+  lines. `--json` has `tools`, each program with whether it is installed, and adds `gpus`, `displays` and `inputs`
+  (`null` without a session) and `install`, the commands by program. The CLI doesn't link GTK, so it runs
   `sway-things-gui --version` (a `GApplication` option handled before the app registers on the bus, so it needs no
   display and reaches no running instance) and reads its `GTK` line; without the app the value is `unknown`. BlueZ (no
   version on D-Bus, `bluetoothd` in a different `libexec` per distribution) and wlroots (reported neither by IPC nor by

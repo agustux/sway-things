@@ -209,10 +209,9 @@ fn doctor_reports_without_writing() {
         out.contains("\n    Displays: none\n    Input devices: none\n"),
         "{out}"
     );
-    // Not installed, with the command for the distribution the tests run on, if it is known.
+    // Nothing is in its $PATH.
     assert!(
-        out.contains("\n    nm-connection-editor: not installed")
-            && out.contains("\n    blueman-manager: not installed"),
+        out.contains("\n    Installed: none\n    Not installed: pwvucontrol, "),
         "{out}"
     );
     assert!(

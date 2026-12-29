@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-29 11:37+0100\n"
+"POT-Creation-Date: 2026-12-29 12:38+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -3221,6 +3221,207 @@ msgstr ""
 msgid ""
 "GTK apps keep their own setting, because dconf isn't installed to keep "
 "GSettings values"
+msgstr ""
+
+#. TRANSLATORS: A job that one of several programs is enough for.
+#: crates/core/src/helpers/catalog.rs
+msgid "Sound mixer"
+msgstr ""
+
+#. TRANSLATORS: What a helper program is for.
+#: crates/core/src/helpers/catalog.rs
+msgid "Advanced sound settings"
+msgstr ""
+
+#. TRANSLATORS: What a helper program is for.
+#: crates/core/src/helpers/catalog.rs
+msgid "Advanced network settings"
+msgstr ""
+
+#. TRANSLATORS: What a helper program is for.
+#: crates/core/src/helpers/catalog.rs
+msgid "Signs in to a VPN of your work or school"
+msgstr ""
+
+#. TRANSLATORS: What a helper program is for.
+#: crates/core/src/helpers/catalog.rs
+msgid "Advanced Bluetooth settings"
+msgstr ""
+
+#. TRANSLATORS: What a helper program is for.
+#: crates/core/src/helpers/catalog.rs
+msgid "Advanced printer settings"
+msgstr ""
+
+#. TRANSLATORS: What a helper program is for.
+#: crates/core/src/helpers/catalog.rs
+msgid "Finds scanners and scans"
+msgstr ""
+
+#. TRANSLATORS: What a helper program is for.
+#: crates/core/src/helpers/catalog.rs
+msgid "Connects USB printers and scanners that need no driver"
+msgstr ""
+
+#. TRANSLATORS: A job that one of several programs is enough for.
+#: crates/core/src/helpers/catalog.rs
+msgid "Scan app"
+msgstr ""
+
+#. TRANSLATORS: What a helper program is for.
+#: crates/core/src/helpers/catalog.rs
+msgid "Scans with more options"
+msgstr ""
+
+#. TRANSLATORS: What a helper program is for.
+#: crates/core/src/helpers/catalog.rs
+msgid "Switches between display profiles"
+msgstr ""
+
+#. TRANSLATORS: What a helper program is for.
+#: crates/core/src/helpers/catalog.rs
+msgid "Mirrors a display"
+msgstr ""
+
+#. TRANSLATORS: What a helper program is for.
+#: crates/core/src/helpers/catalog.rs
+msgid "Draws the wallpaper"
+msgstr ""
+
+#. TRANSLATORS: What a helper program is for.
+#: crates/core/src/helpers/catalog.rs
+msgid "Downloads the wallpaper photos"
+msgstr ""
+
+#. TRANSLATORS: What a helper program is for.
+#: crates/core/src/helpers/catalog.rs
+msgid "Changes the brightness of external displays"
+msgstr ""
+
+#. TRANSLATORS: A job that one of several programs is enough for.
+#: crates/core/src/helpers/catalog.rs crates/core/src/registry/night_light.rs
+msgid "Night light"
+msgstr ""
+
+#. TRANSLATORS: What a helper program is for.
+#: crates/core/src/helpers/catalog.rs
+msgid "Makes the screen warmer in the evening"
+msgstr ""
+
+#. TRANSLATORS: What a helper program is for.
+#: crates/core/src/helpers/catalog.rs
+msgid "Sets up the look of Qt 6 apps"
+msgstr ""
+
+#. TRANSLATORS: What a helper program is for.
+#: crates/core/src/helpers/catalog.rs
+msgid "Sets up the look of Qt 5 apps"
+msgstr ""
+
+#. TRANSLATORS: What a helper program is for.
+#: crates/core/src/helpers/catalog.rs
+msgid "Picks the Kvantum theme of Qt apps"
+msgstr ""
+
+#. TRANSLATORS: What a helper program is for.
+#: crates/core/src/helpers/catalog.rs
+msgid "Shows a bar on your displays"
+msgstr ""
+
+#. TRANSLATORS: A job that one of several programs is enough for.
+#: crates/core/src/helpers/catalog.rs crates/gui/src/widgets/notifications.rs
+msgid "Notification daemon"
+msgstr ""
+
+#. TRANSLATORS: What a helper program is for.
+#: crates/core/src/helpers/catalog.rs
+msgid "Shows notifications"
+msgstr ""
+
+#. TRANSLATORS: What a helper program is for.
+#: crates/core/src/helpers/catalog.rs
+msgid ""
+"Shows the volume and brightness on the screen when you press a media key"
+msgstr ""
+
+#. TRANSLATORS: What a helper program is for.
+#: crates/core/src/helpers/catalog.rs
+msgid "Changes the volume with the media keys"
+msgstr ""
+
+#. TRANSLATORS: What a helper program is for.
+#: crates/core/src/helpers/catalog.rs
+msgid "Changes the brightness with the media keys"
+msgstr ""
+
+#. TRANSLATORS: What a helper program is for.
+#: crates/core/src/helpers/catalog.rs
+msgid "Controls media players with the media keys"
+msgstr ""
+
+#. TRANSLATORS: What a helper program is for.
+#: crates/core/src/helpers/catalog.rs
+msgid "Starts the apps of the autostart folders"
+msgstr ""
+
+#. TRANSLATORS: What a helper program is for.
+#: crates/core/src/helpers/catalog.rs
+msgid "Takes screenshots"
+msgstr ""
+
+#. TRANSLATORS: What a helper program is for.
+#: crates/core/src/helpers/catalog.rs
+msgid "Selects an area of the displays"
+msgstr ""
+
+#. TRANSLATORS: What a helper program is for.
+#: crates/core/src/helpers/catalog.rs
+msgid "Copies to the clipboard"
+msgstr ""
+
+#. TRANSLATORS: A job that one of several programs is enough for.
+#: crates/core/src/helpers/catalog.rs
+msgid "Screenshot editor"
+msgstr ""
+
+#. TRANSLATORS: What a helper program is for.
+#: crates/core/src/helpers/catalog.rs
+msgid "Edits screenshots"
+msgstr ""
+
+#. TRANSLATORS: A job that one of several programs is enough for.
+#: crates/core/src/helpers/catalog.rs
+msgid "Screen recorder"
+msgstr ""
+
+#. TRANSLATORS: What a helper program is for.
+#: crates/core/src/helpers/catalog.rs
+msgid "Records the screen"
+msgstr ""
+
+#. TRANSLATORS: What a helper program is for.
+#: crates/core/src/helpers/catalog.rs
+msgid "Keeps the clipboard history"
+msgstr ""
+
+#. TRANSLATORS: A job that one of several programs is enough for.
+#: crates/core/src/helpers/catalog.rs
+msgid "Clipboard history menu"
+msgstr ""
+
+#. TRANSLATORS: What a helper program is for.
+#: crates/core/src/helpers/catalog.rs
+msgid "Shows the clipboard history to pick from"
+msgstr ""
+
+#. TRANSLATORS: What a helper program is for.
+#: crates/core/src/helpers/catalog.rs
+msgid "Locks and turns off the screens when you are away"
+msgstr ""
+
+#. TRANSLATORS: What a helper program is for.
+#: crates/core/src/helpers/catalog.rs
+msgid "Locks the screen"
 msgstr ""
 
 #: crates/core/src/include/instructions.rs
@@ -8749,10 +8950,6 @@ msgid "Night Light"
 msgstr ""
 
 #: crates/core/src/registry/night_light.rs
-msgid "Night light"
-msgstr ""
-
-#: crates/core/src/registry/night_light.rs
 msgid "Warmer colors in the evening and at night, with wlsunset or gammastep"
 msgstr ""
 
@@ -12026,69 +12223,6 @@ msgstr ""
 msgid "other"
 msgstr ""
 
-#. TRANSLATORS: A missing tool in the system details, with the command that installs
-#. it: "not installed (sudo zypper install swappy)".
-#: crates/core/src/system/mod.rs
-#, rust-format
-msgid "{value} ({command})"
-msgstr ""
-
-#. TRANSLATORS: What a tool is for, in the system details.
-#: crates/core/src/system/mod.rs
-msgid "Advanced network settings"
-msgstr ""
-
-#. TRANSLATORS: What a tool is for, in the system details.
-#: crates/core/src/system/mod.rs
-msgid "Advanced Bluetooth settings"
-msgstr ""
-
-#. TRANSLATORS: What a tool is for, in the system details.
-#: crates/core/src/system/mod.rs
-msgid "Advanced sound settings"
-msgstr ""
-
-#. TRANSLATORS: What a tool is for, in the system details.
-#: crates/core/src/system/mod.rs
-msgid "Advanced printer settings"
-msgstr ""
-
-#. TRANSLATORS: What a tool is for, in the system details.
-#: crates/core/src/system/mod.rs
-msgid "Takes screenshots"
-msgstr ""
-
-#. TRANSLATORS: What a tool is for, in the system details.
-#: crates/core/src/system/mod.rs
-msgid "Selects an area of the displays"
-msgstr ""
-
-#. TRANSLATORS: What a tool is for, in the system details.
-#: crates/core/src/system/mod.rs
-msgid "Copies to the clipboard"
-msgstr ""
-
-#. TRANSLATORS: What a tool is for, in the system details.
-#: crates/core/src/system/mod.rs
-msgid "Keeps the clipboard history"
-msgstr ""
-
-#. TRANSLATORS: What a tool is for, in the system details.
-#: crates/core/src/system/mod.rs
-msgid "Edits screenshots"
-msgstr ""
-
-#. TRANSLATORS: What a tool is for, in the system details.
-#: crates/core/src/system/mod.rs
-msgid "Records the screen"
-msgstr ""
-
-#. TRANSLATORS: What a tool is for, in the system details, for one Sway Things doesn't
-#. describe.
-#: crates/core/src/system/mod.rs
-msgid "Used by a page"
-msgstr ""
-
 #. TRANSLATORS: A value of the system details: a version that couldn't be found.
 #: crates/core/src/system/mod.rs
 msgid "unknown"
@@ -12154,6 +12288,21 @@ msgstr ""
 #. TRANSLATORS: A label of the system details: the input devices sway reports.
 #: crates/core/src/system/mod.rs
 msgid "Input devices"
+msgstr ""
+
+#. TRANSLATORS: A label of the system details, before the names of programs.
+#. TRANSLATORS: A value in the About section: a tool that is installed.
+#: crates/core/src/system/mod.rs crates/gui/src/widgets/bar/backend.rs
+#: crates/gui/src/widgets/environment/portals.rs
+#: crates/gui/src/widgets/page_view/about.rs
+msgid "Installed"
+msgstr ""
+
+#. TRANSLATORS: A label of the system details, before the names of programs.
+#. TRANSLATORS: A value in the About section: a tool that isn't installed.
+#: crates/core/src/system/mod.rs crates/gui/src/widgets/look.rs
+#: crates/gui/src/widgets/page_view/about.rs
+msgid "Not installed"
 msgstr ""
 
 #. TRANSLATORS: A label of the system details: the Linux distribution.
@@ -12910,13 +13059,6 @@ msgstr ""
 #: crates/gui/src/widgets/shortcuts/gesture_dialog.rs
 #: crates/gui/src/widgets/shortcuts/mode_dialog.rs
 msgid "Cancel"
-msgstr ""
-
-#. TRANSLATORS: A value in the About section: a tool that is installed.
-#: crates/gui/src/widgets/bar/backend.rs
-#: crates/gui/src/widgets/environment/portals.rs
-#: crates/gui/src/widgets/page_view/about.rs
-msgid "Installed"
 msgstr ""
 
 #: crates/gui/src/widgets/bar/backend.rs
@@ -15582,11 +15724,6 @@ msgstr ""
 msgid "Needs {packages}"
 msgstr ""
 
-#. TRANSLATORS: A value in the About section: a tool that isn't installed.
-#: crates/gui/src/widgets/look.rs crates/gui/src/widgets/page_view/about.rs
-msgid "Not installed"
-msgstr ""
-
 #: crates/gui/src/widgets/look.rs crates/gui/src/widgets/printers/scanners.rs
 #, rust-format
 msgid "Open {app}"
@@ -16537,10 +16674,6 @@ msgstr ""
 
 #: crates/gui/src/widgets/notifications.rs
 msgid "Send Test Notification"
-msgstr ""
-
-#: crates/gui/src/widgets/notifications.rs
-msgid "Notification daemon"
 msgstr ""
 
 #: crates/gui/src/widgets/notifications.rs

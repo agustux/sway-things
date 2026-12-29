@@ -20,7 +20,7 @@ pub(crate) const ABOUT_TEXTS: [&str; 7] = [
 /// The labels the System Details dialog shows besides the values: its groups (upper case, as
 /// headings), the rows of what doesn't run in tests (no bus, no sound server, no session) and the
 /// tools.
-const DETAILS_TEXTS: [&str; 18] = [
+const DETAILS_TEXTS: [&str; 13] = [
     "Software",
     "Services",
     "Hardware",
@@ -32,13 +32,8 @@ const DETAILS_TEXTS: [&str; 18] = [
     "Sound server",
     "Displays",
     "No sway session",
-    "nm-connection-editor",
-    "blueman-manager",
-    "pwvucontrol",
-    "grim",
-    "wl-copy",
-    "wf-recorder",
-    "Records the screen",
+    "Installed",
+    "Not installed",
 ];
 
 /// About & Maintenance starts with four rows, _System Details…_ and the project's links; the
@@ -202,7 +197,7 @@ pub(crate) fn check_system_details() -> Outcome {
         copied.starts_with(&start)
             && copied.contains("\nServices\n  NetworkManager: not running\n  Sound server: not running\n")
             && copied.contains("\nHardware\n  Graphics: ")
-            && copied.contains("\n  Displays: no sway session\n  Input devices: no sway session\nTools\n  nm-connection-editor: "),
+            && copied.contains("\n  Displays: no sway session\n  Input devices: no sway session\nTools\n  Installed: "),
         &format!("  Copy System Details copied {copied:?}"),
     )?;
     dialog.close();

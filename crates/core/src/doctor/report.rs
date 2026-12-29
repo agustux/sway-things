@@ -128,7 +128,7 @@ pub fn system_lines(details: &Details) -> Vec<Line> {
                 format!(
                     "    {}: {}",
                     line.label.translated(),
-                    line.value_text().translated()
+                    line.value.text().translated()
                 ),
             )]);
         }

@@ -94,6 +94,7 @@ Each module starts with a doc comment that says what it is for; this map is wher
 | core | `sway_outputs`, `outputs` | the outputs as sway reports them; displays, kanshi, workspace placement, mirroring ([Outputs](Outputs.md)) |
 | core | `bindings`, `swayosd` | every key binding of the config and of Sway Things, the bindings the Keyboard Shortcuts page writes, and how a change of them is sent; whether SwayOSD, which the media keys can show, is installed and its server runs ([Key bindings](Reading-Sway.md#key-bindings)) |
 | core | `brightness`, `night_light`, `packages` | the backlights through logind, the external monitors through ddcutil, the night light's tools and their location from the time zone, and the install command of the distribution for a missing program ([Backends](Backends-Session-Tools.md#brightness-and-night-light)) |
+| core | `helpers` | the catalog of every program Sway Things works with: what it is for, its package, the pages that use it and what starts it, which of them are installed, and which setting that is on lacks its program (`missing_for`). Helper Programs, System Details and the checkup read it; a test fails when a setting or a page needs a program that isn't in it |
 | core | `capture` | screenshots, the clipboard history and screen recording: the keys of Screenshots & Clipboard, the tools they run, notifications ([Backends](Backends-Session-Tools.md#screenshots-clipboard-and-recording)) |
 | core | `session` | what the commands, hooks and the app share in a sway session: `process` finds the processes Sway Things started in `/proc` again, `lock` keeps two of them from doing one thing at once ([Backends](Backends-Session-Tools.md#screenshots-clipboard-and-recording)) |
 | core | `power` | the power profile through power-profiles-daemon and the computer's batteries with their charge limit through UPower ([Power](Backends-Services.md#power)); `power::idle`: swayidle started by its hook with the idle settings, and what swayidle runs (swaylock, the screens over IPC, logind's suspend on one power source); `power::lock_screen`: swaylock's config of the lock screen's look ([Idle and lock](Backends-Session-Tools.md#idle-and-lock)) |
@@ -131,7 +132,7 @@ top-level module fails the test until it has a layer there and here.
 | 1 sway | `command`, `sway_config`, `ipc` |
 | 2 registry | `registry` |
 | 3 state | `paths`, `state`, `include`, `ui_state`, `devices`, `gsettings`, `conflict`, `live`, `sway_outputs` |
-| 4 features | `apps`, `bar`, `bindings`, `bluetooth`, `brightness`, `capture`, `cursor`, `editor`, `environment`, `look`, `network`, `night_light`, `notifications`, `outputs`, `packages`, `power`, `printers`, `region`, `scanners`, `sound`, `swayosd`, `system`, `theme`, `wallpaper`, `xkb` |
+| 4 features | `apps`, `bar`, `bindings`, `bluetooth`, `brightness`, `capture`, `cursor`, `editor`, `environment`, `helpers`, `look`, `network`, `night_light`, `notifications`, `outputs`, `packages`, `power`, `printers`, `region`, `scanners`, `sound`, `swayosd`, `system`, `theme`, `wallpaper`, `xkb` |
 | 5 assembly | `participant`, `generate`, `view` |
 | 6 use cases | `apply`, `doctor` |
 

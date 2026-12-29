@@ -30,6 +30,7 @@ pub mod editor;
 pub mod environment;
 pub mod generate;
 pub mod gsettings;
+pub mod helpers;
 pub mod hook_program;
 pub mod i18n;
 pub mod include;

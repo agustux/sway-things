@@ -433,6 +433,180 @@ pub const FONT_AWESOME: Package = Package {
     nix: Nix::Font("font-awesome"),
 };
 
+/// gammastep, a night light.
+pub const GAMMASTEP: Package = Package {
+    name: "gammastep",
+    programs: &["gammastep"],
+    home: "https://gitlab.com/chinstrap/gammastep",
+    apk: Name::Missing,
+    emerge: Name::As("x11-misc/gammastep"),
+    ..SAME
+};
+
+/// swaybg, which draws the wallpaper.
+pub const SWAYBG: Package = Package {
+    name: "swaybg",
+    programs: &["swaybg"],
+    home: "https://github.com/swaywm/swaybg",
+    emerge: Name::As("gui-apps/swaybg"),
+    ..SAME
+};
+
+/// kanshi, which switches between display profiles.
+pub const KANSHI: Package = Package {
+    name: "kanshi",
+    programs: &["kanshi"],
+    home: "https://gitlab.freedesktop.org/emersion/kanshi",
+    emerge: Name::As("gui-apps/kanshi"),
+    ..SAME
+};
+
+/// wl-mirror, which shows a display on another one.
+pub const WL_MIRROR: Package = Package {
+    name: "wl-mirror",
+    programs: &["wl-mirror"],
+    home: "https://github.com/Ferdi265/wl-mirror",
+    ..SAME
+};
+
+/// mako, a notification daemon.
+pub const MAKO: Package = Package {
+    name: "mako",
+    programs: &["mako", "makoctl"],
+    home: "https://github.com/emersion/mako",
+    apt: Name::As("mako-notifier"),
+    emerge: Name::As("gui-apps/mako"),
+    ..SAME
+};
+
+/// `SwayNotificationCenter`, a notification daemon with a panel.
+pub const SWAYNC: Package = Package {
+    name: "swaync",
+    programs: &["swaync", "swaync-client"],
+    home: "https://github.com/ErikReider/SwayNotificationCenter",
+    zypper: Name::As("SwayNotificationCenter"),
+    dnf: Name::As("SwayNotificationCenter"),
+    apt: Name::As("sway-notification-center"),
+    xbps: Name::As("SwayNotificationCenter"),
+    nix: Nix::Attribute("swaynotificationcenter"),
+    ..SAME
+};
+
+/// dunst, a notification daemon.
+pub const DUNST: Package = Package {
+    name: "dunst",
+    programs: &["dunst"],
+    home: "https://dunst-project.org",
+    emerge: Name::As("x11-misc/dunst"),
+    ..SAME
+};
+
+/// SwayOSD, the on-screen display of the media keys.
+pub const SWAYOSD: Package = Package {
+    name: "swayosd",
+    programs: &["swayosd-client", "swayosd-server"],
+    home: "https://github.com/ErikReider/SwayOSD",
+    zypper: Name::Missing,
+    dnf: Name::Missing,
+    xbps: Name::As("SwayOSD"),
+    apk: Name::Missing,
+    ..SAME
+};
+
+/// WirePlumber, whose wpctl sets the volume.
+pub const WIREPLUMBER: Package = Package {
+    name: "wireplumber",
+    programs: &["wpctl"],
+    home: "https://gitlab.freedesktop.org/pipewire/wireplumber",
+    emerge: Name::As("media-video/wireplumber"),
+    ..SAME
+};
+
+/// brightnessctl, which sets the brightness.
+pub const BRIGHTNESSCTL: Package = Package {
+    name: "brightnessctl",
+    programs: &["brightnessctl"],
+    home: "https://github.com/Hummer12007/brightnessctl",
+    ..SAME
+};
+
+/// playerctl, which controls media players.
+pub const PLAYERCTL: Package = Package {
+    name: "playerctl",
+    programs: &["playerctl"],
+    home: "https://github.com/altdesktop/playerctl",
+    emerge: Name::As("media-sound/playerctl"),
+    ..SAME
+};
+
+/// dex, which starts the XDG autostart entries.
+pub const DEX: Package = Package {
+    name: "dex",
+    programs: &["dex"],
+    home: "https://github.com/jceb/dex",
+    dnf: Name::As("dex-autostart"),
+    emerge: Name::As("x11-misc/dex"),
+    ..SAME
+};
+
+/// Document Scanner, GNOME's scan app.
+pub const SIMPLE_SCAN: Package = Package {
+    name: "simple-scan",
+    programs: &["simple-scan"],
+    home: "https://gitlab.gnome.org/GNOME/simple-scan",
+    emerge: Name::As("media-gfx/simple-scan"),
+    ..SAME
+};
+
+/// Skanpage, KDE's scan app.
+pub const SKANPAGE: Package = Package {
+    name: "skanpage",
+    programs: &["skanpage"],
+    home: "https://apps.kde.org/skanpage",
+    apk: Name::Missing,
+    nix: Nix::Attribute("kdePackages.skanpage"),
+    ..SAME
+};
+
+/// `XSane`, a scan app.
+pub const XSANE: Package = Package {
+    name: "xsane",
+    programs: &["xsane"],
+    home: "http://www.sane-project.org",
+    pacman: Name::Missing,
+    apk: Name::Missing,
+    emerge: Name::As("media-gfx/xsane"),
+    ..SAME
+};
+
+/// OpenConnect, which signs in to VPNs in the browser.
+pub const OPENCONNECT: Package = Package {
+    name: "openconnect",
+    programs: &["openconnect"],
+    home: "https://www.infradead.org/openconnect",
+    emerge: Name::As("net-vpn/openconnect"),
+    ..SAME
+};
+
+/// curl, which downloads files.
+pub const CURL: Package = Package {
+    name: "curl",
+    programs: &["curl"],
+    home: "https://curl.se",
+    emerge: Name::As("net-misc/curl"),
+    ..SAME
+};
+
+/// qt5ct, which sets up the look of Qt 5 apps.
+pub const QT5CT: Package = Package {
+    name: "qt5ct",
+    programs: &["qt5ct"],
+    home: "https://www.opencode.net/trialuser/qt5ct",
+    apk: Name::Missing,
+    nix: Nix::Attribute("libsForQt5.qt5ct"),
+    ..SAME
+};
+
 /// Everything in the table.
 pub const ALL: &[Package] = &[
     NM_CONNECTION_EDITOR,
@@ -474,4 +648,22 @@ pub const ALL: &[Package] = &[
     KVANTUM,
     NERD_FONT,
     FONT_AWESOME,
+    GAMMASTEP,
+    SWAYBG,
+    KANSHI,
+    WL_MIRROR,
+    MAKO,
+    SWAYNC,
+    DUNST,
+    SWAYOSD,
+    WIREPLUMBER,
+    BRIGHTNESSCTL,
+    PLAYERCTL,
+    DEX,
+    SIMPLE_SCAN,
+    SKANPAGE,
+    XSANE,
+    OPENCONNECT,
+    CURL,
+    QT5CT,
 ];

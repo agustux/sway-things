@@ -8,8 +8,8 @@
 //! software (the versions of Sway Things, the compositor, GTK, the distribution and the kernel),
 //! services (NetworkManager, the sound server, UPower, which says whether Bluetooth devices
 //! charge, CUPS, and whether cups-pk-helper is there), hardware (the graphics cards, the displays
-//! and the input devices, without serial numbers; see [`hardware`]) and tools (whether the
-//! programs the pages delegate to or run are installed, and how to install those that aren't). Not BlueZ (no version on D-Bus, and
+//! and the input devices, without serial numbers; see [`hardware`]) and tools (which
+//! [helper programs](crate::helpers) are installed). Not BlueZ (no version on D-Bus, and
 //! `bluetoothd` lives in a different place per distribution) and not wlroots (neither sway's IPC
 //! nor `sway --version` report it).
 
@@ -20,13 +20,12 @@ use std::path::{Path, PathBuf};
 
 use crate::bluetooth::Bluez;
 use crate::dbus::clean;
-use crate::delegate::{self, Tool};
+use crate::helpers::{self, Look};
 use crate::i18n::{Msg, Text};
 use crate::ipc::Compositor;
 use crate::msg;
 use crate::network::NetworkManager;
 use crate::os_release::{OS_RELEASE, field as os_release_field};
-use crate::packages::{self, Install, Installer};
 use crate::printers::Cups;
 use crate::sound::Sound;
 use hardware::{Display, Gpu, InputDevice};
@@ -52,30 +51,6 @@ pub const SWAY_THINGS_VERSION: &str = env!("CARGO_PKG_VERSION");
 
 /// The kernel release, as `uname -r` prints it.
 const KERNEL_RELEASE: &str = "/proc/sys/kernel/osrelease";
-
-/// The tools the pages delegate to, then those the keys of Screenshots & Clipboard run, in the
-/// order they are listed.
-pub const TOOLS: [Tool; 13] = [
-    delegate::NM_CONNECTION_EDITOR,
-    delegate::BLUEMAN,
-    delegate::PWVUCONTROL,
-    delegate::PAVUCONTROL,
-    delegate::SYSTEM_CONFIG_PRINTER,
-    Tool { program: "grim" },
-    Tool { program: "slurp" },
-    Tool { program: "wl-copy" },
-    Tool {
-        program: "cliphist",
-    },
-    Tool { program: "swappy" },
-    Tool { program: "satty" },
-    Tool {
-        program: "wf-recorder",
-    },
-    Tool {
-        program: "wl-screenrec",
-    },
-];
 
 /// Where D-Bus finds the system services it starts on demand, cups-pk-helper among them.
 const SYSTEM_SERVICES: [&str; 2] = [
@@ -118,10 +93,8 @@ pub struct Details {
     pub displays: Option<Vec<Display>>,
     /// The input devices of the running sway; `None` without a session.
     pub inputs: Option<Vec<InputDevice>>,
-    /// Whether each of [`TOOLS`] is installed, in that order.
-    pub tools: Vec<(Tool, bool)>,
-    /// What installs a missing tool.
-    pub installer: Installer,
+    /// Which of the [helper programs](crate::helpers) are installed.
+    pub helpers: Look,
 }
 
 /// A group of the details.
@@ -140,10 +113,6 @@ pub struct Line {
     pub label: Text,
     /// Its value.
     pub value: Value,
-    /// For a tool: what the pages use it for.
-    pub purpose: Option<Msg>,
-    /// For a tool that isn't installed: how to install it.
-    pub install: Option<Install>,
 }
 
 impl Line {
@@ -151,50 +120,7 @@ impl Line {
         Self {
             label: label.into(),
             value,
-            purpose: None,
-            install: None,
         }
-    }
-
-    /// The value as the copied text shows it, with the install command after a missing tool.
-    pub fn value_text(&self) -> Text {
-        match self.install.as_ref().and_then(Install::snippet) {
-            // TRANSLATORS: A missing tool in the system details, with the command that installs
-            // it: "not installed (sudo zypper install swappy)".
-            Some(snippet) => Text::new(msg!("{value} ({command})"))
-                .text("value", self.value.text())
-                .arg("command", snippet.text()),
-            None => self.value.text(),
-        }
-    }
-}
-
-/// What each tool of [`TOOLS`] is for.
-pub fn purpose(tool: Tool) -> Msg {
-    match tool.program {
-        // TRANSLATORS: What a tool is for, in the system details.
-        "nm-connection-editor" => msg!("Advanced network settings"),
-        // TRANSLATORS: What a tool is for, in the system details.
-        "blueman-manager" => msg!("Advanced Bluetooth settings"),
-        // TRANSLATORS: What a tool is for, in the system details.
-        "pwvucontrol" | "pavucontrol" => msg!("Advanced sound settings"),
-        // TRANSLATORS: What a tool is for, in the system details.
-        "system-config-printer" => msg!("Advanced printer settings"),
-        // TRANSLATORS: What a tool is for, in the system details.
-        "grim" => msg!("Takes screenshots"),
-        // TRANSLATORS: What a tool is for, in the system details.
-        "slurp" => msg!("Selects an area of the displays"),
-        // TRANSLATORS: What a tool is for, in the system details.
-        "wl-copy" => msg!("Copies to the clipboard"),
-        // TRANSLATORS: What a tool is for, in the system details.
-        "cliphist" => msg!("Keeps the clipboard history"),
-        // TRANSLATORS: What a tool is for, in the system details.
-        "swappy" | "satty" => msg!("Edits screenshots"),
-        // TRANSLATORS: What a tool is for, in the system details.
-        "wf-recorder" | "wl-screenrec" => msg!("Records the screen"),
-        // TRANSLATORS: What a tool is for, in the system details, for one Sway Things doesn't
-        // describe.
-        _ => msg!("Used by a page"),
     }
 }
 
@@ -259,8 +185,7 @@ impl Details {
             gpus: Vec::new(),
             displays: None,
             inputs: None,
-            tools: TOOLS.iter().map(|tool| (*tool, false)).collect(),
-            installer: Installer::default(),
+            helpers: Look::default(),
         }
     }
 
@@ -355,8 +280,7 @@ impl Details {
             gpus: local.gpus,
             displays,
             inputs,
-            tools: local.tools,
-            installer: local.installer,
+            helpers: local.helpers,
         }
     }
 
@@ -463,27 +387,26 @@ impl Details {
         hardware
     }
 
-    /// The lines of the tools: installed or not, with the command that installs a missing one.
+    /// The lines of the helper programs: the names of those that are installed, and of those
+    /// that aren't.
     fn tool_lines(&self) -> Vec<Line> {
-        self.tools
-            .iter()
-            .map(|(tool, installed)| {
-                let install = (!installed)
-                    .then(|| packages::of_program(tool.program))
-                    .flatten()
-                    .map(|package| self.installer.install(&[package]));
-                Line {
-                    label: Text::data(tool.program),
-                    value: if *installed {
-                        Value::Installed
-                    } else {
-                        Value::NotInstalled
-                    },
-                    purpose: Some(purpose(*tool)),
-                    install,
-                }
-            })
-            .collect()
+        let named = |installed: bool| {
+            let names: Vec<&str> = helpers::all()
+                .filter(|helper| self.helpers.has(helper) == installed)
+                .map(|helper| helper.name)
+                .collect();
+            if names.is_empty() {
+                Value::None
+            } else {
+                Value::Text(names.join(", "))
+            }
+        };
+        vec![
+            // TRANSLATORS: A label of the system details, before the names of programs.
+            Line::new(msg!("Installed"), named(true)),
+            // TRANSLATORS: A label of the system details, before the names of programs.
+            Line::new(msg!("Not installed"), named(false)),
+        ]
     }
 
     /// The lines About shows on the page: Sway Things, the compositor, the distribution and
@@ -536,7 +459,7 @@ impl Details {
                 text.push_str("  ");
                 text.push_str(&line.label.english());
                 text.push_str(": ");
-                text.push_str(&line.value_text().english());
+                text.push_str(&line.value.text().english());
                 text.push('\n');
             }
         }
@@ -554,8 +477,7 @@ struct Local {
     kernel: Option<String>,
     cups_pk_helper: bool,
     gpus: Vec<Gpu>,
-    tools: Vec<(Tool, bool)>,
-    installer: Installer,
+    helpers: Look,
 }
 
 impl Local {
@@ -572,11 +494,7 @@ impl Local {
                     .exists()
             }),
             gpus: hardware::gpus(Path::new(hardware::DRM), &hardware::PCI_IDS.map(Path::new)),
-            tools: TOOLS
-                .iter()
-                .map(|tool| (*tool, tool.find().is_some()))
-                .collect(),
-            installer: Installer::detect(),
+            helpers: Look::read(std::env::var_os("PATH").as_deref()),
         }
     }
 }
@@ -609,6 +527,15 @@ pub fn gtk_from_app_version(output: &str) -> Option<String> {
 mod tests {
     use super::*;
     use crate::version::{SwayFxVersion, SwayVersion};
+
+    /// The names of the helper programs that `wanted` picks, as the details list them.
+    fn names(wanted: impl Fn(&str) -> bool) -> String {
+        let names: Vec<&str> = helpers::all()
+            .map(|helper| helper.name)
+            .filter(|name| wanted(name))
+            .collect();
+        names.join(", ")
+    }
 
     fn details() -> Details {
         Details {
@@ -643,12 +570,10 @@ mod tests {
                 kinds: vec!["pointer".to_owned(), "keyboard".to_owned()],
                 ids: "046d:409f".to_owned(),
             }]),
-            tools: vec![
-                (delegate::NM_CONNECTION_EDITOR, true),
-                (delegate::BLUEMAN, false),
-                (delegate::PWVUCONTROL, false),
-            ],
-            installer: Installer::with(packages::Manager::Zypper),
+            helpers: Look::with(
+                |program| !["openconnect", "makoctl"].contains(&program),
+                crate::packages::Installer::default(),
+            ),
         }
     }
 
@@ -674,9 +599,9 @@ mod tests {
                  eDP-1: BOE 0x0BCA, 2880×1800 @ 120 Hz, scale 1.75\n  \
                  Logitech G502 X LS: pointer, keyboard · 046d:409f\n\
                  Tools\n  \
-                 nm-connection-editor: installed\n  \
-                 blueman-manager: not installed (sudo zypper install blueman)\n  \
-                 pwvucontrol: not installed\n"
+                 Installed: {}\n  \
+                 Not installed: openconnect, mako\n",
+                names(|name| !["openconnect", "mako"].contains(&name))
             )
         );
         let key: Vec<String> = details()
@@ -710,8 +635,7 @@ mod tests {
             gpus: Vec::new(),
             displays: None,
             inputs: None,
-            installer: Installer::default(),
-            ..details()
+            helpers: Look::default(),
         };
         assert_eq!(
             details.text(),
@@ -733,9 +657,9 @@ mod tests {
                  Displays: no sway session\n  \
                  Input devices: no sway session\n\
                  Tools\n  \
-                 nm-connection-editor: installed\n  \
-                 blueman-manager: not installed\n  \
-                 pwvucontrol: not installed\n"
+                 Installed: none\n  \
+                 Not installed: {}\n",
+                names(|_| true)
             )
         );
     }
