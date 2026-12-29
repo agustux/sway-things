@@ -1361,3 +1361,24 @@ fn a_second_clipboard_history_is_reported_only_while_ours_is_on() {
         Code::HistoryTwice,
     );
 }
+
+#[test]
+fn a_swaync_config_counts_for_the_daemon_that_runs_or_is_to_start() {
+    use crate::notifications::Daemon;
+    let left_out = |start: &str, server: Option<Daemon>| {
+        let setup = Setup::new(
+            &format!("version = 1\n\n[notifications]\nstart = \"{start}\"\n"),
+            INCLUDE,
+        );
+        let look = daemon_look(&setup, server);
+        let user = &look.files.swaync_user_config;
+        fs::create_dir_all(user.parent().unwrap()).unwrap();
+        fs::write(user, "{}").unwrap();
+        with(&diagnose_with(&setup, look), Code::SwayncOwnConfigUnused).len()
+    };
+    // None runs yet: the one chosen counts.
+    assert_eq!(left_out("swaync", None), 1);
+    assert_eq!(left_out("mako", None), 0);
+    // mako runs, so swaync's config doesn't matter.
+    assert_eq!(left_out("swaync", Some(Daemon::Mako)), 0);
+}
