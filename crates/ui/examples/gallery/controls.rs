@@ -10,10 +10,11 @@ use gtk::glib;
 use gtk::prelude::*;
 use sway_things_ui::ask::{Question, Weight, ask, choose, tell};
 use sway_things_ui::glyph::Shape;
+use sway_things_ui::linked::Part;
 use sway_things_ui::number::{Names, number};
 use sway_things_ui::{
     Check, Folding, Glyph, Meter, Password, Radio, Segments, Switch, Toggle, appear, choices,
-    open_inward, tabs, tabs_and_pages,
+    linked, open_inward, tabs, tabs_and_pages,
 };
 
 use super::item::{card, content, label, row, section};
@@ -494,6 +495,17 @@ pub fn page() -> gtk::Box {
         ),
     );
     content.append(&section("Details that unfold", &[details.upcast_ref()]));
+    let links = linked(
+        &[
+            Part::Text("Takes screenshots · "),
+            Part::Link("Screenshots & Clipboard", "screenshots"),
+            Part::Text(", "),
+            Part::Link("Lock Screen", "lock"),
+        ],
+        |label, target| label.set_tooltip_text(Some(&format!("Opened “{target}”"))),
+    );
+    links.add_css_class("st-dim");
+    content.append(&section("A text with links", &[links.upcast_ref()]));
     content.append(&section("Icons that change", &[icons().upcast_ref()]));
     content.append(&section(
         "Tabs",

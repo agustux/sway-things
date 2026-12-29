@@ -14,7 +14,7 @@ The look, with its colors, sizes and components, is in `crates/ui`. The building
 | Corner radius | 6 px for small parts (tiles on a canvas, keycaps), 8 px for inner boxes and icon tiles, 10 px for every frame, card, list and note, a pill (`999px`) for badges and chips. Exceptions: the Identify overlay (18 px) and an inner radius derived from its frame (a 6 px tile with a 2 px border gets 4 px) |
 | Tint of a small box | 6 % of the text color (`alpha(currentColor, 0.06)`); canvases, stages and compact cards 4 % |
 | Secondary text | `style::DIM` (`.st-dim`, the token `--st-dim`) at full size, never a smaller font or GTK's `.caption` or `.dim-label` (too faint for 4.5:1). Only the monospace sway directive under a row's title is smaller (0.85 em) |
-| Signs | never colored text: a [message](#messages) puts its sign in the color of its kind, on the first line of the text, and the text in the normal color |
+| Signs | never colored text: a [message](#messages) puts its sign in the color of its kind, on the first line of the text, and the text in the normal color. |
 | Text that wraps | `text::wrapped`, `text::dim`, `text::styled`, or `text::wrap` and `text::wrap_centered` on a label of its own: aligned to the start (or centered), wrapping also within long words such as paths |
 | Heading above a list | `list::heading_label` (or `list::heading` with the space around it): bold, as written, never in capitals |
 | Title inside a card or tile | GTK's `.heading` |
@@ -159,6 +159,8 @@ A control changes its shape instead of being swapped for another one. All of the
 - **Icons** (`Glyph`): an eye that opens, a chevron that turns, a loudspeaker, a microphone, the strength of a Wi-Fi, a
   battery, recording, a reset, a plus that becomes a cross, a magnifying glass that becomes one too, and a pen that
   becomes a tick. `copy_button` draws a tick once something was copied.
+- **A text with links** (`linked`): the links are in the accent and underlined under the pointer, Tab goes from one to
+  the next and Enter opens it. The caller gets what a link stands for; no browser opens.
 - **A color** (`color_button` with a `ColorPicker`): ready colors, a field with a slider for the hue and one for how
   opaque it is, and the code to type or to copy, as Hex, RGB or HSL. Any of the three can be typed at any time, also
   `36f` or `47 116 208`. It changes the setting at once. The color from before is the small part beside the new one, and
