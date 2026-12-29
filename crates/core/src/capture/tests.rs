@@ -629,3 +629,14 @@ fn other_failures_and_wl_screenrec_try_no_other_codec() {
     );
     assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 1);
 }
+
+#[test]
+fn each_shortcut_is_found_by_its_setting() {
+    for shortcut in shortcuts::SHORTCUTS {
+        assert_eq!(
+            Shortcut::of(shortcut.key).map(|found| found.key),
+            Some(shortcut.key)
+        );
+    }
+    assert!(Shortcut::of(HISTORY).is_none());
+}

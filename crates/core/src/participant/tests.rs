@@ -129,3 +129,19 @@ fn restarting_the_portals_restarts_the_screen_sharing_too() {
         [FollowUp::ReloadUserManager, FollowUp::RestartPortals]
     );
 }
+
+#[test]
+fn every_part_of_the_shortcuts_page_rewrites_the_bindings() {
+    use crate::participant::Participant as _;
+    let binds = |key: &str| super::lines::Bindings.binds(key);
+    for key in [
+        crate::registry::shortcuts::KEYS[0],
+        crate::capture::shortcuts::KEYS[0],
+        crate::apps::launchers::KEYS[0],
+        crate::registry::workspaces::NAME,
+        crate::outputs::keys::KEYS[0],
+    ] {
+        assert!(binds(key), "{key}");
+    }
+    assert!(!binds(crate::night_light::ENABLED));
+}
