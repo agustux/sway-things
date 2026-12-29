@@ -104,7 +104,7 @@ fn parts(text: &str, language: Language) -> Vec<(Range<usize>, Kind)> {
         if language == Language::Command {
             let word = rest.get(..long).unwrap_or_default();
             // After these comes the name of a program too.
-            is_first |= matches!(word, "sudo" | "|" | ";" | "&");
+            is_first |= matches!(word, "sudo" | "doas" | "|" | ";" | "&");
         }
         place += long;
     }
