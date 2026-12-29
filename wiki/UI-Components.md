@@ -95,7 +95,8 @@ A control changes its shape instead of being swapped for another one. All of the
   along until all of it shows, with the tabs and their heading always in view. With `Pages::set_still` the area and the
   tabs stay where they are instead, and a lower page leaves room below it. `Pages::renew` does the same for a page whose
   rows stay but say something else, such as for another device. `Segments::tabs` are tabs that come and go
-  (`set_names`), and `set_more` puts those that have no room into a menu at the end; the picked one is always there.
+  (`set_names`), and `set_more` puts those that have no room into a menu at the end; the picked one is always there. In
+  `Segments::new` the options and the menu share the room that is left, tabs keep their widths.
 - **Number** (`number`): a field with _less_ and _more_ side by side at its end. They go on while they are held and stop
   at the limits. The arrow keys and scrolling work as in GTK's field, so Tab stops only there.
 - **A short number** (`Disc`): what is seen of it is in the middle of the disc, whatever the font. The number of a

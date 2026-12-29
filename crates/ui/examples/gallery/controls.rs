@@ -41,6 +41,15 @@ fn sizes() -> Segments {
     sizes
 }
 
+/// More options than there is room for.
+fn many() -> Segments {
+    let names = ["German", "English (US)", "French", "Portuguese (Brazil)"];
+    let many = Segments::new(&names);
+    many.set_more("More");
+    many.set_size_request(260, -1);
+    many
+}
+
 /// Buttons that stay pressed.
 fn toggles() -> gtk::Box {
     let line = gtk::Box::new(gtk::Orientation::Horizontal, 6);
@@ -412,6 +421,12 @@ pub fn fields() -> gtk::Box {
             "What is set is none of them, and one can't be picked",
             "",
             &sizes(),
+        ),
+        row(
+            "Many options",
+            "Those without room are in the menu, and the others fill the rest",
+            "",
+            &many(),
         ),
         row(
             "Pressed buttons",
