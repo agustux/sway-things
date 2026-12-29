@@ -5,6 +5,9 @@
 //! moving along. If it would end below the visible area, the area around scrolls along.
 //!
 //! What is folded away can't be reached with the keyboard or by a screen reader.
+//!
+//! It cuts off what sticks out only until it is unfolded: from then on the ring of a focused button
+//! at its edge shows in full.
 
 use gtk::glib;
 use gtk::prelude::*;
@@ -174,6 +177,7 @@ mod imp {
             let mut way = self.way.get();
             way.aim(if open { 1.0 } else { 0.0 });
             self.way.set(way);
+            unfold.set_overflow(gtk::Overflow::Hidden);
             self.run();
         }
 
@@ -229,7 +233,13 @@ mod imp {
             if let Some(child) = self.child.borrow().as_ref() {
                 child.set_child_visible(open);
             }
-            self.obj().queue_resize();
+            let unfold = self.obj();
+            unfold.set_overflow(if open {
+                gtk::Overflow::Visible
+            } else {
+                gtk::Overflow::Hidden
+            });
+            unfold.queue_resize();
         }
 
         fn frame(&self, passed: Duration) -> glib::ControlFlow {

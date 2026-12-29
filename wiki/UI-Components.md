@@ -107,7 +107,8 @@ A control changes its shape instead of being swapped for another one. All of the
 - **What folds** (`Folding`): the chevron turns while the content unfolds. Where a link or a choice of the user leads
   into it, `set_open_at_once` opens it without a movement.
 - **What opens below the visible area** (`Unfold`, so sections, groups and messages too): the area scrolls along until
-  all of it shows, with what it belongs to always in view. If that is out of view, the area stays where the user is.
+  all of it shows, with what it belongs to always in view. If that is out of view, the area stays where the user is. It
+  cuts off what sticks out only while it moves, so the ring of a focused button at its edge shows in full.
 - **Everything to type in** (`Field`): once it has the focus, an outline closes around it. Texts, numbers, passwords,
   searches, times and names share it. While what is typed is wrong, the outline goes around the red edge.
 - **Enter in a field** takes what was typed: the outline opens again and the cursor goes. The focus stays, so Tab goes

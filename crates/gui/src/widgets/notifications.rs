@@ -21,6 +21,7 @@ use std::time::Duration;
 use gtk::glib;
 use gtk::prelude::*;
 use sway_things_core::notifications::files::{Files, Inclusion};
+use sway_things_core::notifications::handover::{self, Handover};
 use sway_things_core::notifications::starts::{self, Origin, StartLine};
 use sway_things_core::notifications::{Daemon, Notifications, Server, mako, swaync};
 use sway_things_core::push;
@@ -38,7 +39,7 @@ use super::shortcuts::ActionRow;
 use super::system_switch::{Answer, SystemSwitch};
 use crate::i18n::{msg, tr, trf, trf_rich};
 use crate::model::Model;
-use crate::widgets::message;
+use crate::widgets::{CopyBlock, message};
 
 /// How often the page reads the daemon while it is on screen: for changes that send no signal
 /// (mako 1.9's modes) and a daemon that was started or ended meanwhile.
@@ -56,6 +57,8 @@ struct Seen {
     dnd: Option<bool>,
     /// The config the running daemon was given with `-c`.
     config: Option<std::path::PathBuf>,
+    /// How to hand swaync over to our files, while it runs without them.
+    way: Option<Handover>,
 }
 
 /// The Do Not Disturb section's content.
@@ -68,6 +71,10 @@ struct Panel {
     test: gtk::Button,
     notes: gtk::Box,
     seen: RefCell<Seen>,
+    /// Whether systemd has swaync's unit, once asked.
+    swaync_unit: Cell<Option<bool>>,
+    /// What the notes shown were made from.
+    noted: RefCell<String>,
     /// While on screen: the timer that looks again and the task that follows the bus.
     watching: RefCell<Option<(glib::SourceId, glib::JoinHandle<()>)>>,
     /// The window the page is in, and our handler of its `suspended`, while mapped.
@@ -127,6 +134,8 @@ pub fn panel(model: &Model, on_daemon: impl Fn(Option<Daemon>) + 'static) -> gtk
         test,
         notes,
         seen: RefCell::default(),
+        swaync_unit: Cell::default(),
+        noted: RefCell::default(),
         watching: RefCell::default(),
         window: RefCell::default(),
         reading: Cell::new(false),
@@ -325,17 +334,19 @@ async fn read_and_show(panel: &Rc<Panel>) {
         Some(bus) => read(&bus).await,
         None => (None, None),
     };
+    let chosen = chosen(&panel.model);
+    let lines = start_lines(&panel.model, chosen);
     let config = server
         .as_ref()
         .and_then(|server| server.pid)
         .and_then(starts::config_arg);
-    let seen = Seen {
+    let mut seen = Seen {
         server,
         dnd,
         config,
+        way: None,
     };
-    let chosen = chosen(&panel.model);
-    let lines = start_lines(&panel.model, chosen);
+    seen.way = handover_of(panel, &seen, &lines).await;
     show(panel, &seen, &lines, chosen);
     let about = seen.server.as_ref().map(|server| server.daemon).or(chosen);
     panel.seen.replace(seen);
@@ -343,6 +354,21 @@ async fn read_and_show(panel: &Rc<Panel>) {
         .shortcut_row
         .set_visible(about == Some(Daemon::Swaync));
     (panel.on_daemon)(about);
+}
+
+/// How to hand the swaync that runs over to our files, if it runs without them.
+async fn handover_of(panel: &Panel, seen: &Seen, lines: &[StartLine]) -> Option<Handover> {
+    let server = seen.server.as_ref()?;
+    let files = panel.model.daemon_files()?;
+    if server.daemon != Daemon::Swaync || swaync_uses_ours(seen, &files) {
+        return None;
+    }
+    let has_unit = match panel.swaync_unit.get() {
+        Some(known) => known,
+        None => handover::has_unit().await,
+    };
+    panel.swaync_unit.set(Some(has_unit));
+    Some(Handover::of(&files, server.pid, lines, has_unit))
 }
 
 async fn read(bus: &Notifications) -> (Option<Server>, Option<bool>) {
@@ -385,12 +411,43 @@ fn show(panel: &Panel, seen: &Seen, lines: &[StartLine], chosen: Option<Daemon>)
         .dnd_subtitle
         .set_text(&dnd_subtitle(seen, files.as_ref()));
     panel.daemon.set_text(&daemon_text(seen, lines));
+    // The page looks every few seconds: the same notes stay, with the focus and what is selected.
+    let noted = noted(&panel.model, seen, lines, chosen, files.as_ref());
+    if panel.noted.replace(noted.clone()) == noted {
+        return;
+    }
     while let Some(child) = panel.notes.first_child() {
         panel.notes.remove(&child);
     }
     for note in notes(&panel.model, seen, lines, chosen, files.as_ref()) {
         panel.notes.append(&note);
     }
+}
+
+/// Everything the [`notes`] depend on.
+fn noted(
+    model: &Model,
+    seen: &Seen,
+    lines: &[StartLine],
+    chosen: Option<Daemon>,
+    files: Option<&Files>,
+) -> String {
+    let installed = seen
+        .server
+        .is_none()
+        .then(|| Daemon::KNOWN.map(Daemon::installed));
+    let files = files.map(|files| {
+        (
+            files,
+            files.mako_inclusion(),
+            files.may_create_mako_config(),
+            files.mako_ours_target(),
+            files.swaync_user_config.is_file(),
+        )
+    });
+    let (server, config, way) = (&seen.server, &seen.config, &seen.way);
+    let stores = stores_swaync(model);
+    format!("{server:?} {config:?} {way:?} {lines:?} {chosen:?} {installed:?} {files:?} {stores}")
 }
 
 fn dnd_subtitle(seen: &Seen, files: Option<&Files>) -> String {
@@ -495,7 +552,7 @@ fn notes(
         if chosen.is_some() {
             push!(text, "\n{}", tr(msg!("Start with sway, below")));
         }
-        notes.push(note(message::Kind::Warning, &text, None, &[]));
+        notes.push(note(message::Kind::Warning, &text, &[], &[]));
     }
     let Some(files) = files else {
         return notes;
@@ -505,22 +562,8 @@ fn notes(
     if about == Some(Daemon::Mako) {
         notes.extend(mako_note(files));
     }
-    if running == Some(Daemon::Swaync) && !swaync_uses_ours(seen, files) {
-        let command = format!(
-            "swaync -c {} -s {}",
-            files.shown(&files.swaync_config),
-            files.shown(&files.swaync_style)
-        );
-        notes.push(note(
-            message::Kind::Warning,
-            tr(msg!(
-                "swaync runs with its own config. For these settings to reach it, start it \
-                     like this instead, or remove the line that starts it and choose it under \
-                     “Start with sway”:"
-            )),
-            Some(&command),
-            &[],
-        ));
+    if let Some(way) = &seen.way {
+        notes.push(handover_note(model, files, way));
     }
     if (about == Some(Daemon::Swaync) || chosen == Some(Daemon::Swaync))
         && files.swaync_user_config.is_file()
@@ -541,11 +584,79 @@ fn notes(
                 ),
                 &[("version", &server.version)],
             ),
-            None,
+            &[],
             &[],
         ));
     }
     notes
+}
+
+/// That swaync runs with its own config, with what to do about it, step by step.
+fn handover_note(model: &Model, files: &Files, way: &Handover) -> gtk::Widget {
+    let restart = CopyBlock::command(&way.restart);
+    if way.unit.is_none() && way.lines.is_empty() {
+        return note(
+            message::Kind::Warning,
+            tr(msg!(
+                "swaync runs with its own config, so these settings don't reach it. This command \
+                 restarts it with them:"
+            )),
+            &[restart.widget().upcast_ref()],
+            &[],
+        );
+    }
+    let mut steps = Vec::new();
+    let mut step = |text: crate::i18n::Rich, copy: &CopyBlock, button: Option<&gtk::Widget>| {
+        steps.push(message::step(
+            message::Marker::Number(steps.len() + 1),
+            &[
+                crate::widgets::text::wrapped(text).upcast_ref(),
+                copy.widget().upcast_ref(),
+            ],
+            button,
+        ));
+    };
+    if let Some(unit) = &way.unit {
+        step(
+            tr(msg!(
+                "systemd starts swaync whenever a program asks for it. Open a drop-in for its \
+                 service with this command:"
+            ))
+            .into(),
+            &CopyBlock::command(&unit.edit),
+            None,
+        );
+        step(
+            tr(msg!("Write these lines into it, then save it:")).into(),
+            &CopyBlock::line(&unit.lines),
+            None,
+        );
+    }
+    for (line, instead) in &way.lines {
+        let place = format!("{}:{}", files.shown(&line.file), line.line);
+        let open = crate::editor::button(model, &line.file, Some(line.line));
+        step(
+            trf_rich(
+                msg!("{place} starts swaync too. Write this there instead:"),
+                &[("place", &place)],
+            ),
+            &CopyBlock::line(instead),
+            Some(open.upcast_ref()),
+        );
+    }
+    step(
+        tr(msg!("Restart swaync with this command:")).into(),
+        &restart,
+        None,
+    );
+    note(
+        message::Kind::Warning,
+        tr(msg!(
+            "swaync runs with its own config, so these settings don't reach it. To change that:"
+        )),
+        &[message::steps(&steps).upcast_ref()],
+        &[],
+    )
 }
 
 /// Whether anything of swaync's own settings is stored: then the user started from their
@@ -568,19 +679,19 @@ fn mako_note(files: &Files) -> Option<gtk::Widget> {
         Inclusion::NoConfig if files.may_create_mako_config() => return None,
         Inclusion::NoConfig => trf(
             msg!(
-                "mako reads {file}, which doesn't exist, and Sway Things doesn't create it while mako runs with a config of its own or a system-wide one exists. For these settings and Do Not Disturb to reach mako, create it with this line, then run makoctl reload:"
+                "mako reads {file}, which doesn't exist, and Sway Things doesn't create it while mako runs with a config of its own or a system-wide one exists. For these settings and Do Not Disturb to reach mako, create it with this line:"
             ),
             &[("file", &shown)],
         ),
         Inclusion::Malformed => trf(
             msg!(
-                "{file} names the file of Sway Things in a way mako refuses, and with it the whole config. Write the line like this, after your own options and before the first [section], then run makoctl reload:"
+                "{file} names the file of Sway Things in a way mako refuses, and with it the whole config. Write the line like this, after your own options and before the first [section]:"
             ),
             &[("file", &shown)],
         ),
         Inclusion::Missing | Inclusion::InSection => trf(
             msg!(
-                "For these settings and Do Not Disturb to reach mako, add this line to {file}, after your own options and before the first [section], then run makoctl reload:"
+                "For these settings and Do Not Disturb to reach mako, add this line to {file}, after your own options and before the first [section]:"
             ),
             &[("file", &shown)],
         ),
@@ -601,7 +712,14 @@ fn mako_note(files: &Files) -> Option<gtk::Widget> {
     Some(note(
         message::Kind::Warning,
         &text,
-        Some(&files.mako_include_line()),
+        &[
+            CopyBlock::line(&files.mako_include_line())
+                .widget()
+                .upcast_ref(),
+            crate::widgets::text::wrapped(tr(msg!("Then have mako read it with this command:")))
+                .upcast_ref(),
+            CopyBlock::command(mako::RELOAD).widget().upcast_ref(),
+        ],
         &[],
     ))
 }
@@ -626,7 +744,7 @@ fn offer(model: &Model) -> gtk::Widget {
                 "No notification daemon runs, and none is installed. Install one, such as mako, \
                  then start it here."
             )),
-            None,
+            &[],
             &[],
         );
     };
@@ -647,7 +765,7 @@ fn offer(model: &Model) -> gtk::Widget {
             Value::Choice(daemon.program().to_owned())
         )
     ));
-    note(message::Kind::Warning, text, None, &[&button])
+    note(message::Kind::Warning, text, &[], &[&button])
 }
 
 /// _Import My swaync Config_: the user's config as a starting point.
@@ -683,23 +801,20 @@ fn import_note(model: &Model, files: &Files) -> gtk::Widget {
             }
         }
     ));
-    note(message::Kind::Info, &text, None, &[&button])
+    note(message::Kind::Info, &text, &[], &[&button])
 }
 
-/// A note of `kind` about the page: `text`, the line `copy` in a block to copy, and `buttons`.
+/// A note of `kind` about the page: `text`, what is `below` it, and `buttons`.
 fn note(
     kind: message::Kind,
     text: impl Into<crate::i18n::Rich>,
-    copy: Option<&str>,
+    below: &[&gtk::Widget],
     buttons: &[&gtk::Button],
 ) -> gtk::Widget {
     let label = crate::widgets::text::wrapped(text);
     label.set_selectable(true);
-    let copy = copy.map(crate::widgets::CopyBlock::line);
     let mut parts: Vec<&gtk::Widget> = vec![label.upcast_ref()];
-    if let Some(copy) = &copy {
-        parts.push(copy.widget().upcast_ref());
-    }
+    parts.extend(below);
     message::framed(kind, &message::blocks(&parts), buttons).upcast()
 }
 

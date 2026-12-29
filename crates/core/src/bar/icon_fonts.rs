@@ -97,8 +97,14 @@ pub struct Missing {
 }
 
 impl Missing {
-    /// What the bar shows without the font, and how to install it on the distribution of
-    /// `manager`: its package, else where to get it.
+    /// The command that installs the font on the distribution of `manager`, if it has a package.
+    pub fn install_command(&self, manager: Option<Manager>) -> Option<String> {
+        let manager = manager?;
+        Some(manager.install_command(&[self.font.package(manager)?]))
+    }
+
+    /// What the bar shows without the font, and how to get it: with [`Missing::install_command`],
+    /// which is shown after it, else from where.
     pub fn describe(&self, manager: Option<Manager>) -> (Text, Text) {
         let font = self.font.name();
         let message = match (self.items.is_empty(), &self.family) {
@@ -115,10 +121,8 @@ impl Missing {
                 Text::new(msg!("The bar needs {font}, which isn't installed.")).arg("font", font)
             }
         };
-        let package = manager.and_then(|manager| Some((manager, self.font.package(manager)?)));
-        let hint = match (package, self.font) {
-            (Some((manager, package)), _) => Text::new(msg!("Install it: {command}"))
-                .arg("command", manager.install_command(&[package])),
+        let hint = match (self.install_command(manager), self.font) {
+            (Some(_), _) => msg!("Install it with this command:").into(),
             (None, IconFont::FontAwesome) => {
                 Text::new(msg!("Install Font Awesome from {home}, or a Nerd Font."))
                     .arg("home", self.font.home())

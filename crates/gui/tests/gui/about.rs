@@ -285,6 +285,17 @@ pub(crate) fn check_checkup() -> Outcome {
             "  Regenerate can be pressed while read-only",
         )?;
     }
+    // What a hint says to write is there to copy.
+    let line = format!(
+        "include {}/*.conf",
+        read_only.locations.directory().display()
+    );
+    ensure(
+        all::<sway_things_ui::Code>(&content)
+            .iter()
+            .any(|code| code.text() == line),
+        &format!("  no block with {line:?} to copy"),
+    )?;
     let instructions = button_labeled(&content, "Show Instructions")
         .ok_or_else(|| "  the missing include line has no Show Instructions".to_owned())?;
     instructions.emit_clicked();

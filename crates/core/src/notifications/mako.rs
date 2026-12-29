@@ -16,6 +16,9 @@ use crate::command::Hook;
 use crate::push;
 use crate::registry::notifications::{self as keys, mako};
 
+/// The command that has mako read its config again.
+pub const RELOAD: &str = "makoctl reload";
+
 /// The section that hides every notification while Do Not Disturb is on.
 pub const DND_SECTION: &str = "[mode=do-not-disturb]";
 

@@ -57,8 +57,8 @@ impl<V: Validate> Checkup<'_, V> {
                     .text("action", action.text()),
                 )
                 .with_hint(msg!(
-                    "Set HandleLidSwitchDocked=ignore. “Change…” under “Lid and Power Button” on \
-                     the Power & Battery page shows the command."
+                    "“Change…” under “Lid and Power Button” on the Power & Battery page shows the \
+                     command that turns this off."
                 ))
                 .for_setting(key, None),
             );

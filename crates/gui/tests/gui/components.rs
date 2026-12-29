@@ -2359,6 +2359,29 @@ fn check_unfold_height() -> Outcome {
     )
 }
 
+/// What is unfolded cuts nothing off, so the ring of a focused button at its edge shows, while
+/// what is on its way or folded away shows nothing beside its part.
+fn check_unfold_edges() -> Outcome {
+    let unfold = Unfold::new(&gtk::Button::with_label("Last"));
+    let column = gtk::Box::new(gtk::Orientation::Vertical, 0);
+    column.append(&unfold);
+    let window = gtk::Window::builder().child(&column).build();
+    window.present();
+    let cuts = || unfold.overflow() == gtk::Overflow::Hidden;
+    ensure(cuts(), "  what is folded away isn't cut off")?;
+    unfold.set_open(true);
+    let moves = unfold.is_moving();
+    ensure(moves == cuts(), "  it isn't cut off on its way open")?;
+    ensure(
+        run_until(Duration::from_secs(5), || !unfold.is_moving()) && !cuts(),
+        "  the ring of a focused button at the edge is cut off",
+    )?;
+    unfold.set_open(false);
+    ensure(cuts(), "  it isn't cut off while it folds away")?;
+    window.destroy();
+    Ok(())
+}
+
 /// What unfolds below the area scrolls into view, unless the user looks at something else.
 fn check_unfold_scroll() -> Outcome {
     let check = || {
@@ -2683,6 +2706,10 @@ pub(crate) fn check_components() -> Vec<(String, Outcome)> {
         (
             "components: an unfolded part gets the height it wants".to_owned(),
             check_unfold_height(),
+        ),
+        (
+            "components: an unfolded part cuts off no focus ring".to_owned(),
+            check_unfold_edges(),
         ),
         (
             "components: a part that unfolds into view".to_owned(),

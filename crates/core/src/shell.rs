@@ -7,6 +7,32 @@
 
 use std::path::{Path, PathBuf};
 
+/// Something the user runs or writes themselves, as a text to copy.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Snippet {
+    /// A command for a terminal.
+    Command(String),
+    /// A line for a config file, or several.
+    Line(String),
+}
+
+impl Snippet {
+    /// `command` or `line`.
+    pub fn id(&self) -> &'static str {
+        match self {
+            Self::Command(_) => "command",
+            Self::Line(_) => "line",
+        }
+    }
+
+    /// The text to copy.
+    pub fn text(&self) -> &str {
+        match self {
+            Self::Command(text) | Self::Line(text) => text,
+        }
+    }
+}
+
 /// `text` in single quotes for a shell.
 pub fn quoted(text: &str) -> String {
     format!("'{}'", text.replace('\'', "'\\''"))

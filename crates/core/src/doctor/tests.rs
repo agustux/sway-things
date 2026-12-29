@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Sway Things contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+use crate::shell::Snippet;
 use std::cell::RefCell;
 use std::fs;
 use std::future::{Future, ready};
@@ -231,13 +232,12 @@ fn a_missing_include_line_comes_with_the_instructions() {
     assert_eq!(diagnosis.severity(), Severity::Problem);
     let include = one(&diagnosis, Code::IncludeMissing);
     assert_eq!(include.severity, Severity::Problem);
-    let hint = include.hint.as_ref().unwrap().english();
-    assert!(
-        hint.ends_with(&format!(
-            "\n\n    include {}/*.conf",
+    assert_eq!(
+        include.snippets,
+        [Snippet::Line(format!(
+            "include {}/*.conf",
             setup.locations.directory().display()
-        )),
-        "{hint}"
+        ))]
     );
     assert_eq!(include.file.as_deref(), Some(setup.config().as_path()));
     // Nothing generated is in effect, so nothing conflicts with it.
@@ -296,12 +296,7 @@ fn lines_after_the_include_and_conflicts_are_listed() {
     );
     assert_eq!(after.line, Some(2));
     assert!(
-        after
-            .hint
-            .as_ref()
-            .unwrap()
-            .english()
-            .starts_with("Move `include ")
+        matches!(after.snippets.as_slice(), [Snippet::Line(line)] if line.starts_with("include "))
     );
 
     let wins = one(&diagnosis, Code::ConfigWins);
@@ -996,11 +991,11 @@ fn the_default_apps_and_the_autostart_runner_are_checked() {
     let diagnosis = diagnose(&check, &without);
     none(&diagnosis, Code::DesktopSway);
     let missing = one(&diagnosis, Code::AutostartNoRunner);
-    assert!(
-        missing
-            .hint
-            .as_ref()
-            .is_some_and(|hint| hint.english().ends_with("autostart.runner systemd"))
+    assert_eq!(
+        missing.snippets,
+        [Snippet::Command(
+            "sway-things set autostart.runner systemd".to_owned()
+        )]
     );
     // Both the session and Sway Things' dex: twice.
     let twice = Setup::new("version = 1\n\n[autostart]\nrunner = \"dex\"\n", INCLUDE);
@@ -1036,6 +1031,7 @@ fn daemon_look(setup: &Setup, server: Option<crate::notifications::Daemon>) -> s
         installed: vec![Daemon::Mako],
         activatable: Vec::new(),
         running_config: None,
+        swaync_unit: false,
     }
 }
 
@@ -1121,8 +1117,13 @@ fn mako_without_the_include_is_reported_with_the_line() {
     let diagnosis = with_daemon(&setup, Some(crate::notifications::Daemon::Mako));
     let missing = one(&diagnosis, Code::MakoIncludeMissing);
     assert!(missing.message.english().contains("Do Not Disturb"));
-    let hint = missing.hint.as_ref().unwrap().english();
-    assert!(hint.contains("include=~/config/mako/sway-things"), "{hint}");
+    assert_eq!(
+        missing.snippets,
+        [
+            Snippet::Line("include=~/config/mako/sway-things".to_owned()),
+            Snippet::Command("makoctl reload".to_owned()),
+        ]
+    );
     fs::write(&mako, "include = ~/config/mako/sway-things\n").unwrap();
     let diagnosis = with_daemon(&setup, Some(crate::notifications::Daemon::Mako));
     assert!(
@@ -1155,14 +1156,28 @@ fn swaync_without_our_files_is_reported_while_something_is_set_for_it() {
         &format!("exec swaync\n{INCLUDE}"),
     );
     let diagnosis = with_daemon(&setup, Some(crate::notifications::Daemon::Swaync));
-    let hint = one(&diagnosis, Code::SwayncNotHandedOver)
-        .hint
-        .clone()
-        .unwrap();
+    let finding = one(&diagnosis, Code::SwayncNotHandedOver);
+    let place = format!("{}:1 starts swaync.", setup.config().display());
+    let hint = finding.hint.as_ref().unwrap().english();
+    assert!(hint.starts_with(&place), "{hint}");
+    let [Snippet::Line(line), Snippet::Command(restart)] = finding.snippets.as_slice() else {
+        panic!("{:?}", finding.snippets);
+    };
     assert!(
-        hint.english()
-            .contains("swaync -c ~/config/sway-things/swaync/config.json")
+        line.starts_with("exec swaync -c ~/config/sway-things/swaync/config.json"),
+        "{line}"
     );
+    assert!(restart.starts_with("pkill -x swaync; "), "{restart}");
+    // With its unit there, the drop-in comes first.
+    let mut look = daemon_look(&setup, Some(crate::notifications::Daemon::Swaync));
+    look.swaync_unit = true;
+    let diagnosis = diagnose_with(&setup, look);
+    let kinds: Vec<&str> = one(&diagnosis, Code::SwayncNotHandedOver)
+        .snippets
+        .iter()
+        .map(Snippet::id)
+        .collect();
+    assert_eq!(kinds, ["line", "command", "line", "command"]);
     // Running with ours, as its command line says, it is fine.
     let mut look = daemon_look(&setup, Some(crate::notifications::Daemon::Swaync));
     look.running_config = Some(look.files.swaync_config.clone());
@@ -1189,11 +1204,12 @@ fn a_swaync_config_of_the_user_s_left_out_is_reported() {
     fs::create_dir_all(user.parent().unwrap()).unwrap();
     fs::write(&user, "{}").unwrap();
     let diagnosis = diagnose_with(&setup, look.clone());
-    let hint = one(&diagnosis, Code::SwayncOwnConfigUnused)
-        .hint
-        .clone()
-        .unwrap();
-    assert!(hint.english().contains("import-swaync"));
+    assert_eq!(
+        one(&diagnosis, Code::SwayncOwnConfigUnused).snippets,
+        [Snippet::Command(
+            "sway-things notifications import-swaync".to_owned()
+        )]
+    );
     let setup = Setup::new(
         "version = 1\n\n[notifications]\nstart = \"swaync\"\n\n[notifications.swaync]\nother = \"{}\"\n",
         INCLUDE,

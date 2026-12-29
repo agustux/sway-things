@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-28 14:16+0100\n"
+"POT-Creation-Date: 2026-12-28 21:13+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1317,9 +1317,9 @@ msgstr ""
 msgid "The bar needs {font}, which isn't installed."
 msgstr ""
 
-#: crates/core/src/bar/icon_fonts.rs crates/core/src/doctor/environment.rs
-#, rust-format
-msgid "Install it: {command}"
+#: crates/core/src/bar/icon_fonts.rs crates/core/src/doctor/capture.rs
+#: crates/core/src/doctor/environment.rs
+msgid "Install it with this command:"
 msgstr ""
 
 #: crates/core/src/bar/icon_fonts.rs
@@ -1975,9 +1975,9 @@ msgstr ""
 
 #: crates/core/src/doctor/apps.rs
 msgid ""
-"Set XDG_CURRENT_DESKTOP=sway before sway starts. Put it in the line that "
-"starts sway, as XDG_CURRENT_DESKTOP=sway sway, or use DesktopNames=sway in "
-"the session file of your login manager. sway 1.11 and newer ship that file."
+"The variable has to be set before sway starts. sway 1.11 and newer come with "
+"a session file for the login manager that sets it. Where a line of your own "
+"starts sway, write it like this:"
 msgstr ""
 
 #: crates/core/src/doctor/apps.rs
@@ -2024,13 +2024,11 @@ msgid ""
 msgstr ""
 
 #: crates/core/src/doctor/apps.rs
-#, rust-format
-msgid "Have Sway Things start them with systemd: sway-things set {key} systemd"
+msgid "This command has Sway Things start them with systemd:"
 msgstr ""
 
 #: crates/core/src/doctor/apps.rs
-#, rust-format
-msgid "Have Sway Things start them with dex: sway-things set {key} dex"
+msgid "This command has Sway Things start them with dex:"
 msgstr ""
 
 #: crates/core/src/doctor/apps.rs
@@ -2055,8 +2053,11 @@ msgid ""
 msgstr ""
 
 #: crates/core/src/doctor/apps.rs
-#, rust-format
-msgid "Keep one. Remove the line from your config, or set {key} to none."
+msgid "Keep one, and remove the line from your config."
+msgstr ""
+
+#: crates/core/src/doctor/apps.rs
+msgid "Keep one. This command stops Sway Things from starting them:"
 msgstr ""
 
 #: crates/core/src/doctor/bar.rs
@@ -2090,8 +2091,7 @@ msgstr ""
 
 #: crates/core/src/doctor/bar.rs
 msgid ""
-"“Switch Back” on the Bar page, or sway-things set bar.backend none, brings "
-"yours back."
+"“Switch Back” on the Bar page brings yours back, and so does this command:"
 msgstr ""
 
 #: crates/core/src/doctor/bar.rs
@@ -2104,12 +2104,11 @@ msgstr ""
 #: crates/core/src/doctor/bar.rs
 msgid ""
 "Choose “Use Sway Things' Bar” on the Bar page again, or switch back with "
-"sway-things set bar.backend none."
+"this command:"
 msgstr ""
 
 #: crates/core/src/doctor/bar.rs
-#, rust-format
-msgid "Run {command} to start it again."
+msgid "This command starts it again:"
 msgstr ""
 
 #: crates/core/src/doctor/bar.rs
@@ -2119,8 +2118,7 @@ msgid ""
 msgstr ""
 
 #: crates/core/src/doctor/bar.rs
-#, rust-format
-msgid "To use the bar of the Bar page there: {line}"
+msgid "To use the bar of the Bar page there, write the line like this:"
 msgstr ""
 
 #: crates/core/src/doctor/bar.rs
@@ -2132,8 +2130,7 @@ msgid "No waybar runs."
 msgstr ""
 
 #: crates/core/src/doctor/bar.rs
-#, rust-format
-msgid "It starts with sway. To start it now, run {command}."
+msgid "It starts with sway. This command starts it now:"
 msgstr ""
 
 #: crates/core/src/doctor/bar.rs
@@ -2170,10 +2167,9 @@ msgid ""
 msgstr ""
 
 #: crates/core/src/doctor/bar.rs
-#, rust-format
 msgid ""
 "To have sway start the bar of the Bar page instead, turn the service off "
-"with this command and reload sway: {command}"
+"with this command and reload sway:"
 msgstr ""
 
 #: crates/core/src/doctor/bar.rs
@@ -2196,17 +2192,17 @@ msgid ""
 msgstr ""
 
 #: crates/core/src/doctor/bar.rs
-msgid "Start waybar with -c and -s pointing at the files of Sway Things."
+msgid ""
+"Its systemd service starts it. Open a drop-in for the service with this "
+"command, write the lines below into it, then log in again:"
 msgstr ""
 
 #: crates/core/src/doctor/bar.rs
-#, rust-format
-msgid "Change the line that starts it to: {line}"
+msgid "Write the line that starts it like this:"
 msgstr ""
 
-#: crates/core/src/doctor/capture.rs
-#, rust-format
-msgid "Install them: {command}"
+#: crates/core/src/doctor/bar.rs
+msgid "Start waybar with this command instead:"
 msgstr ""
 
 #: crates/core/src/doctor/capture.rs
@@ -2264,8 +2260,8 @@ msgstr ""
 
 #: crates/core/src/doctor/daemon.rs
 msgid ""
-"Choose one under “Start with sway” on the Notifications page, or add exec "
-"mako to your sway config."
+"Choose one under “Start with sway” on the Notifications page, or add a line "
+"like this to your sway config:"
 msgstr ""
 
 #: crates/core/src/doctor/daemon.rs
@@ -2321,21 +2317,31 @@ msgid ""
 msgstr ""
 
 #: crates/core/src/doctor/daemon.rs
-#, rust-format
 msgid ""
-"Add {line} to it, after your own options and before the first [section]. "
-"Then run makoctl reload."
+"Add this line to it, after your own options and before the first [section], "
+"then run the command:"
+msgstr ""
+
+#: crates/core/src/doctor/daemon.rs
+#, rust-format
+msgid "{place} starts swaync. Write the first line below there instead."
+msgstr ""
+
+#: crates/core/src/doctor/daemon.rs
+msgid ""
+"systemd starts swaync too, whenever a program asks for it. Open a drop-in "
+"for its service with the first command, write the lines from [Service] on "
+"into it, then run the second command:"
+msgstr ""
+
+#: crates/core/src/doctor/daemon.rs
+msgid "This command restarts swaync with the files of Sway Things:"
 msgstr ""
 
 #: crates/core/src/doctor/daemon.rs
 msgid ""
 "swaync runs with its own config, so what is set on the Notifications page "
 "doesn't reach it."
-msgstr ""
-
-#: crates/core/src/doctor/daemon.rs
-#, rust-format
-msgid "Start it with: swaync -c {config} -s {style}"
 msgstr ""
 
 #: crates/core/src/doctor/daemon.rs
@@ -2348,7 +2354,7 @@ msgstr ""
 #: crates/core/src/doctor/daemon.rs
 msgid ""
 "Import it as a starting point with “Import My swaync Config” on the "
-"Notifications page, or with sway-things notifications import-swaync."
+"Notifications page, or with this command:"
 msgstr ""
 
 #: crates/core/src/doctor/environment.rs
@@ -2378,22 +2384,13 @@ msgid ""
 msgstr ""
 
 #: crates/core/src/doctor/environment.rs
-msgid "Set XDG_CURRENT_DESKTOP=sway before sway starts."
+msgid ""
+"The variable has to be set before sway starts, for example with this line:"
 msgstr ""
 
 #: crates/core/src/doctor/environment.rs
 #, rust-format
 msgid "{package} isn't installed, so {purpose} don't work."
-msgstr ""
-
-#: crates/core/src/doctor/environment.rs
-msgid "Sway Things passes them at login. Log out and in again, or reload sway."
-msgstr ""
-
-#: crates/core/src/doctor/environment.rs
-msgid ""
-"Turn on “Pass session variables to systemd and D-Bus” on the Environment "
-"page, or run `sway-things set environment.pass_session_variables true`."
 msgstr ""
 
 #: crates/core/src/doctor/environment.rs
@@ -2403,13 +2400,23 @@ msgid ""
 msgstr ""
 
 #: crates/core/src/doctor/environment.rs
+msgid "Sway Things passes them at login. Log out and in again, or reload sway."
+msgstr ""
+
+#: crates/core/src/doctor/environment.rs
+msgid ""
+"Turn on “Pass session variables to systemd and D-Bus” on the Environment "
+"page, or run this command:"
+msgstr ""
+
+#: crates/core/src/doctor/environment.rs
 msgid "No portal answers on the session bus."
 msgstr ""
 
 #: crates/core/src/doctor/environment.rs
 msgid ""
 "xdg-desktop-portal starts when an app asks for it. If screen sharing still "
-"fails, `journalctl --user -u xdg-desktop-portal` says why."
+"fails, this command says why:"
 msgstr ""
 
 #: crates/core/src/doctor/environment.rs
@@ -2450,13 +2457,12 @@ msgstr ""
 #: crates/core/src/doctor/environment.rs
 msgid ""
 "Create Sway Things' configuration on the Environment page, under “Portals” "
-"and “Details”, or run `sway-things set environment.portal_config true`."
+"and “Details”, or run this command:"
 msgstr ""
 
 #: crates/core/src/doctor/environment.rs
 #, rust-format
-msgid ""
-"Your own {file} decides. For screen sharing, put the lines above into it."
+msgid "Your own {file} decides. For screen sharing, put these lines into it:"
 msgstr ""
 
 #: crates/core/src/doctor/files.rs
@@ -2694,8 +2700,7 @@ msgid ""
 msgstr ""
 
 #: crates/core/src/doctor/kanshi.rs
-#, rust-format
-msgid "Run {command} to write the file again and have kanshi read it"
+msgid "This command writes the file again and has kanshi read it:"
 msgstr ""
 
 #: crates/core/src/doctor/kanshi.rs
@@ -2735,8 +2740,8 @@ msgstr ""
 
 #: crates/core/src/doctor/lid.rs
 msgid ""
-"Set HandleLidSwitchDocked=ignore. “Change…” under “Lid and Power Button” on "
-"the Power & Battery page shows the command."
+"“Change…” under “Lid and Power Button” on the Power & Battery page shows the "
+"command that turns this off."
 msgstr ""
 
 #: crates/core/src/doctor/mod.rs
@@ -2880,8 +2885,8 @@ msgstr[1] ""
 #: crates/core/src/doctor/mod.rs
 #, rust-format
 msgid ""
-"Move `include {pattern}` to the end of {file}, unless those lines are meant "
-"to win. The conflicts below name the settings they change."
+"Unless those lines are meant to win, move this line to the end of {file}. "
+"The conflicts below name the settings they change."
 msgstr ""
 
 #: crates/core/src/doctor/mod.rs
@@ -3788,13 +3793,13 @@ msgstr ""
 #: crates/core/src/outputs/kanshi.rs
 #, rust-format
 msgid ""
-"Put the line {line} at the top of {file}, above your profiles, and take the "
-"line that includes it further down away."
+"Take the line that includes the file of Sway Things out of {file}, and put "
+"this one at its top, above your profiles:"
 msgstr ""
 
 #: crates/core/src/outputs/kanshi.rs
 #, rust-format
-msgid "Put the line {line} at the top of {file}, above your profiles."
+msgid "Put this line at the top of {file}, above your profiles:"
 msgstr ""
 
 #: crates/core/src/outputs/kanshi.rs
@@ -8953,7 +8958,7 @@ msgid "Start with sway"
 msgstr ""
 
 #: crates/core/src/registry/notifications.rs
-msgid "Started from Sway Things’ include, while your config starts none"
+msgid "Started at login, unless another one runs by then"
 msgstr ""
 
 #: crates/core/src/registry/notifications.rs
@@ -14056,10 +14061,13 @@ msgid ""
 msgstr ""
 
 #: crates/gui/src/widgets/bar/status.rs
-#, rust-format
 msgid ""
 "waybar runs as a systemd service. Point it at the files of Sway Things with "
-"a drop-in: run {command} and add:"
+"a drop-in, which this command opens:"
+msgstr ""
+
+#: crates/gui/src/widgets/bar/status.rs
+msgid "Write these lines into it, then log in again:"
 msgstr ""
 
 #: crates/gui/src/widgets/bar/status.rs
@@ -16597,13 +16605,6 @@ msgid "Start with sway, below"
 msgstr ""
 
 #: crates/gui/src/widgets/notifications.rs
-msgid ""
-"swaync runs with its own config. For these settings to reach it, start it "
-"like this instead, or remove the line that starts it and choose it under "
-"“Start with sway”:"
-msgstr ""
-
-#: crates/gui/src/widgets/notifications.rs
 #, rust-format
 msgid ""
 "swaync {version} is built with GTK 3, so only the colors reach it. “Frosted "
@@ -16611,12 +16612,42 @@ msgid ""
 msgstr ""
 
 #: crates/gui/src/widgets/notifications.rs
+msgid ""
+"swaync runs with its own config, so these settings don't reach it. This "
+"command restarts it with them:"
+msgstr ""
+
+#: crates/gui/src/widgets/notifications.rs
+msgid ""
+"systemd starts swaync whenever a program asks for it. Open a drop-in for its "
+"service with this command:"
+msgstr ""
+
+#: crates/gui/src/widgets/notifications.rs
+msgid "Write these lines into it, then save it:"
+msgstr ""
+
+#: crates/gui/src/widgets/notifications.rs
+#, rust-format
+msgid "{place} starts swaync too. Write this there instead:"
+msgstr ""
+
+#: crates/gui/src/widgets/notifications.rs
+msgid "Restart swaync with this command:"
+msgstr ""
+
+#: crates/gui/src/widgets/notifications.rs
+msgid ""
+"swaync runs with its own config, so these settings don't reach it. To change "
+"that:"
+msgstr ""
+
+#: crates/gui/src/widgets/notifications.rs
 #, rust-format
 msgid ""
 "mako reads {file}, which doesn't exist, and Sway Things doesn't create it "
 "while mako runs with a config of its own or a system-wide one exists. For "
-"these settings and Do Not Disturb to reach mako, create it with this line, "
-"then run makoctl reload:"
+"these settings and Do Not Disturb to reach mako, create it with this line:"
 msgstr ""
 
 #: crates/gui/src/widgets/notifications.rs
@@ -16624,15 +16655,14 @@ msgstr ""
 msgid ""
 "{file} names the file of Sway Things in a way mako refuses, and with it the "
 "whole config. Write the line like this, after your own options and before "
-"the first [section], then run makoctl reload:"
+"the first [section]:"
 msgstr ""
 
 #: crates/gui/src/widgets/notifications.rs
 #, rust-format
 msgid ""
 "For these settings and Do Not Disturb to reach mako, add this line to "
-"{file}, after your own options and before the first [section], then run "
-"makoctl reload:"
+"{file}, after your own options and before the first [section]:"
 msgstr ""
 
 #: crates/gui/src/widgets/notifications.rs
@@ -16640,6 +16670,10 @@ msgstr ""
 msgid ""
 "The file of Sway Things lands in {target}, where the folder of mako's config "
 "points"
+msgstr ""
+
+#: crates/gui/src/widgets/notifications.rs
+msgid "Then have mako read it with this command:"
 msgstr ""
 
 #: crates/gui/src/widgets/notifications.rs

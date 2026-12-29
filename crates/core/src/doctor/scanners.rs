@@ -28,7 +28,7 @@ pub(super) fn findings(look: &Look, findings: &mut Vec<Finding>) {
         };
         let finding = Finding::new(code, severity, hint.text());
         findings.push(match hint.command() {
-            Some(command) => finding.with_hint(Text::data(command)),
+            Some(command) => finding.with_command(command),
             None => finding,
         });
     }

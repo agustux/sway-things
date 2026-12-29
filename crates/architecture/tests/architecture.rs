@@ -259,6 +259,7 @@ fn the_rules_match_the_baseline() {
     violations.extend(rules::file_cycles(&graph));
     violations.extend(rules::key_literals(&graph, &keys));
     violations.extend(rules::hook_literals(&graph));
+    violations.extend(rules::copied_commands(&graph));
     violations.extend(rules::stand_ins(&graph));
     violations.extend(rules::hand_built(&graph));
     violations.extend(rules::gtk_controls(&graph));

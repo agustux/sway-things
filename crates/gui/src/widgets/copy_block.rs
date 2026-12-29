@@ -5,6 +5,7 @@
 //! into a config file. The text comes from Sway Things or from the user's files and is only ever
 //! shown as plain text.
 
+use sway_things_core::shell::Snippet;
 use sway_things_ui::code::Language;
 use sway_things_ui::{Code, copy_button};
 
@@ -34,6 +35,14 @@ impl CopyBlock {
     /// A block with the line `text`.
     pub fn line(text: &str) -> Self {
         Self::new(Kind::Line, text)
+    }
+
+    /// A block with `snippet`.
+    pub fn of(snippet: &Snippet) -> Self {
+        match snippet {
+            Snippet::Command(text) => Self::command(text),
+            Snippet::Line(text) => Self::line(text),
+        }
     }
 
     /// A block of `kind` with `text`.

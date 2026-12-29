@@ -373,6 +373,11 @@ fn json<V>(
                 "message": finding.message.english(),
                 "details": finding.details.iter().map(Text::english).collect::<Vec<_>>(),
                 "hint": finding.hint.as_ref().map(Text::english),
+                "copy": finding
+                    .snippets
+                    .iter()
+                    .map(|snippet| json!({"kind": snippet.id(), "text": snippet.text()}))
+                    .collect::<Vec<_>>(),
                 "file": finding.file.as_ref().map(|file| file.display().to_string()),
                 "line": finding.line,
                 "key": finding.key,

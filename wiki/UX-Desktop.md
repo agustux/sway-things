@@ -237,11 +237,13 @@ settings go into files of Sway Things in the daemon's own format (see
 - **Notes** below it, each with what to do and, for a line or a command, a copy button: no daemon runs and none is
   started (_Start mako with Sway_, mako preferred, else the installed one); two daemons are started (with their lines:
   only the first to start shows notifications); mako's config doesn't include ours (the line to add, after the user's
-  own options and before the first `[section]`, where mako takes it); swaync runs with its own config (the command that
-  starts it with ours); _Import My swaync Config_ while swaync is the daemon or chosen and the user has a config of
-  their own that wasn't imported, so their look isn't dropped silently; that a swaync built with GTK 3 (before 0.12)
-  takes only the colors. For a mako started with `-c`, or with a system-wide config, the note is about that config, and
-  no config is created for it; behind a symbolic link it says where our file lands.
+  own options and before the first `[section]`, where mako takes it, and the command that has mako read it); swaync runs
+  with its own config (step by step: the drop-in for its systemd service, the line to write in place of each line of the
+  user's config that starts it, with a button that opens the editor there, and the command that restarts it); _Import My
+  swaync Config_ while swaync is the daemon or chosen and the user has a config of their own that wasn't imported, so
+  their look isn't dropped silently; that a swaync built with GTK 3 (before 0.12) takes only the colors. For a mako
+  started with `-c`, or with a system-wide config, the note is about that config, and no config is created for it;
+  behind a symbolic link it says where our file lands.
 - **Switching daemons:** choosing another daemon ends one Sway Things started; one the user started is left alone, and a
   banner says how to switch.
 - **Daemon:** _Start with sway_ (none, mako, SwayNotificationCenter, dunst) for a setup whose config starts none; the

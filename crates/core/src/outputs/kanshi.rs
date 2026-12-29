@@ -85,22 +85,20 @@ impl KanshiFiles {
         std::fs::read_to_string(&self.ours).is_ok_and(|text| text.starts_with(HEADER))
     }
 
-    /// How the user puts the include of ours at the top of their kanshi config, in words: kanshi
-    /// applies the first profile that matches, so ours come first. Sway Things never edits the
+    /// How the user puts [`KanshiFiles::include_line`], which is shown after it, at the top of
+    /// their kanshi config: kanshi applies the first profile that matches, so ours come first. Sway Things never edits the
     /// user's config; [`KanshiFiles::include_command`] is the command for it.
     pub fn how_to_include(&self) -> Text {
         let text = std::fs::read_to_string(&self.config).unwrap_or_default();
         let message = if self.includes_ours(&text) {
             msg!(
-                "Put the line {line} at the top of {file}, above your profiles, and take the \
-                 line that includes it further down away."
+                "Take the line that includes the file of Sway Things out of {file}, and put this \
+                 one at its top, above your profiles:"
             )
         } else {
-            msg!("Put the line {line} at the top of {file}, above your profiles.")
+            msg!("Put this line at the top of {file}, above your profiles:")
         };
-        Text::new(message)
-            .arg("line", self.include_line())
-            .arg("file", self.config.display())
+        Text::new(message).arg("file", self.config.display())
     }
 
     /// A command for a terminal that the user runs themselves to put the include of ours at the
@@ -643,19 +641,15 @@ mod tests {
         assert_eq!(files.include_command(), None);
         // The way to put it first, in words.
         let how = files.how_to_include().english();
-        assert!(how.starts_with("Put the line include "), "{how}");
-        assert!(
-            how.ends_with("and take the line that includes it further down away."),
-            "{how}"
-        );
+        assert!(how.starts_with("Take the line that includes "), "{how}");
         std::fs::write(&files.config, "profile {}\n").unwrap();
         let how = files.how_to_include().english();
-        assert!(
-            how.ends_with(&format!(
-                "at the top of {}, above your profiles.",
+        assert_eq!(
+            how,
+            format!(
+                "Put this line at the top of {}, above your profiles:",
                 files.config.display()
-            )),
-            "{how}"
+            )
         );
         assert!(!matches("/a/*.conf", "/a/b/c.conf"));
         // `?` is one character, but never a slash.

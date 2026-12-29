@@ -19,6 +19,8 @@
 //!
 //! - [`KEY_LITERALS`] (R4): no registry key as a string literal outside `core::registry`.
 //! - [`HOOK_LITERALS`] (R4): no `sway-things hook` in a string literal outside `core::command`.
+//! - [`COPIED_COMMANDS`] (R4): no text of the checkup spells out a command to run, which a
+//!   snippet gives to copy.
 //! - [`STAND_INS`] (R5): a module `stand_in` is declared behind
 //!   `#[cfg(any(test, feature = "test-support"))]`.
 //! - [`BLOCKING_DOCS`] (R5): a function of the core has a `# Blocking` section in its docs exactly
@@ -145,6 +147,8 @@ pub const FRONT_END_VALUES: &[&str] = &[
 pub const KEY_LITERALS: &str = "R4-key-literals";
 /// The rule against hooks spelled out in string literals (R4).
 pub const HOOK_LITERALS: &str = "R4-hook-literals";
+/// The rule against commands spelled out in the texts of the checkup (R4).
+pub const COPIED_COMMANDS: &str = "R4-copied-commands";
 /// The rule that stand-ins are built only for tests (R5).
 pub const STAND_INS: &str = "R5-stand-ins";
 /// The rule that the docs of a core function say whether it blocks (R5).
@@ -902,6 +906,54 @@ pub fn hook_literals(graph: &Graph) -> Vec<Violation> {
                 to: hook,
                 location: format!("{}:{}", module.file, literal.line),
             })
+        })
+        .collect()
+}
+
+/// What a text says before a command it wants run, and the programs such commands start with.
+const SPELLED_OUT: &[&str] = &[
+    "run {command}",
+    "it: {",
+    "them: {",
+    "with: {",
+    "to: {",
+    "sway-things doctor",
+    "sway-things hook",
+    "sway-things notifications",
+    "sway-things set",
+    "swaync -",
+    "systemctl ",
+    "journalctl ",
+    "makoctl ",
+];
+
+/// The texts of `core::doctor` that spell out a command or a line to write (R4). In a text it
+/// can't be copied: it goes into a snippet of the finding, which the app shows with a button. The
+/// report itself, which the command line prints, is left out.
+pub fn copied_commands(graph: &Graph) -> Vec<Violation> {
+    let modules = graph.modules();
+    literals::literals(graph)
+        .into_iter()
+        .filter_map(|literal| {
+            let module = &modules[literal.module];
+            // A text starts with a capital letter, a name filled in or a quote, a command doesn't.
+            let text = literal
+                .value
+                .starts_with(|first: char| first.is_uppercase() || "{“".contains(first));
+            let lower = literal.value.to_lowercase();
+            let command = SPELLED_OUT.iter().find(|command| lower.contains(*command))?;
+            (text && within(module, "core::doctor") && !within(module, "core::doctor::report"))
+                .then(|| Violation {
+                    rule: COPIED_COMMANDS,
+                    from: module.name.clone(),
+                    to: command.trim().to_owned(),
+                    location: format!("{}:{}", module.file, literal.line),
+                    message: format!(
+                        "{} spells out a command or a line in the text {:?}, where it can't be copied. Give it to \
+                         the finding with `with_command` or `with_line`",
+                        module.name, literal.value
+                    ),
+                })
         })
         .collect()
 }

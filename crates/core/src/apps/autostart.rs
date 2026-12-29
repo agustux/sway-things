@@ -493,9 +493,7 @@ pub struct Systemd {
 /// Asks the systemd user session about `xdg-desktop-autostart.target`, with a timeout of two
 /// seconds per question. Without `systemctl` or a user session, nothing is available.
 pub async fn systemd() -> Systemd {
-    let load =
-        crate::systemd::output(&["show", "--property=LoadState", "--value", SYSTEMD_TARGET]).await;
-    let available = load.as_deref().map(str::trim) == Some("loaded");
+    let available = crate::systemd::is_loaded(SYSTEMD_TARGET).await;
     if !available {
         return Systemd::default();
     }

@@ -17,6 +17,7 @@
 pub mod bus;
 pub mod click;
 pub mod files;
+pub mod handover;
 pub mod mako;
 mod session;
 #[cfg(any(test, feature = "test-support"))]

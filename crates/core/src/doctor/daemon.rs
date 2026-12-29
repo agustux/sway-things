@@ -9,7 +9,8 @@ use crate::generate::Validate;
 use crate::i18n::Text;
 use crate::msg;
 use crate::notifications::files::{Files, Inclusion};
-use crate::notifications::starts::{self, Origin};
+use crate::notifications::handover::{self, Handover};
+use crate::notifications::starts::{self, Origin, StartLine};
 use crate::notifications::{Daemon, Notifications, Server, mako};
 use crate::registry::Value;
 use crate::registry::notifications::START;
@@ -28,6 +29,8 @@ pub struct DaemonLook {
     pub activatable: Vec<Daemon>,
     /// The config the running daemon was given with `-c` ([`starts::config_arg`]).
     pub running_config: Option<std::path::PathBuf>,
+    /// Whether systemd has swaync's unit ([`handover::has_unit`]), asked while swaync runs.
+    pub swaync_unit: bool,
 }
 
 impl DaemonLook {
@@ -52,12 +55,17 @@ impl DaemonLook {
             )
         })
         .await;
+        let swaync = server
+            .as_ref()
+            .is_some_and(|server| server.daemon == Daemon::Swaync);
+        let swaync_unit = swaync && handover::has_unit().await;
         Some(Self {
             files,
             server,
             installed,
             activatable,
             running_config,
+            swaync_unit,
         })
     }
 }
@@ -123,9 +131,10 @@ impl<V: Validate> Checkup<'_, V> {
                     msg!("No notification daemon runs, and your sway config starts none."),
                 )
                 .with_hint(msg!(
-                    "Choose one under “Start with sway” on the Notifications page, or add exec \
-                     mako to your sway config."
-                )),
+                    "Choose one under “Start with sway” on the Notifications page, or add a line \
+                     like this to your sway config:"
+                ))
+                .with_line("exec mako"),
             ),
             None => {}
         }
@@ -157,7 +166,7 @@ impl<V: Validate> Checkup<'_, V> {
         }
         let running = look.server.as_ref().map(|server| server.daemon);
         self.mako_include(look, running, chosen, findings);
-        self.swaync_handover(look, running, findings);
+        self.swaync_handover(look, running, &lines, findings);
         self.swaync_own_config(look, running, chosen, findings);
     }
 
@@ -233,13 +242,12 @@ impl<V: Validate> Checkup<'_, V> {
                 message.arg("file", files.mako_config.display()),
             )
             .in_file(&files.mako_config)
-            .with_hint(
-                Text::new(msg!(
-                    "Add {line} to it, after your own options and before the first [section]. Then \
-                     run makoctl reload."
-                ))
-                .arg("line", files.mako_include_line()),
-            ),
+            .with_hint(msg!(
+                "Add this line to it, after your own options and before the first [section], then \
+                 run the command:"
+            ))
+            .with_line(files.mako_include_line())
+            .with_command(mako::RELOAD),
         );
     }
 
@@ -259,6 +267,7 @@ impl<V: Validate> Checkup<'_, V> {
         &self,
         look: &DaemonLook,
         running: Option<Daemon>,
+        lines: &[StartLine],
         findings: &mut Vec<Finding>,
     ) {
         if running != Some(Daemon::Swaync) || Self::swaync_runs_ours(look) {
@@ -271,22 +280,44 @@ impl<V: Validate> Checkup<'_, V> {
         if !stored {
             return;
         }
-        let files = &look.files;
-        findings.push(
-            Finding::new(
-                Code::SwayncNotHandedOver,
-                Severity::Warning,
-                msg!(
-                    "swaync runs with its own config, so what is set on the Notifications page \
+        let pid = look.server.as_ref().and_then(|server| server.pid);
+        let way = Handover::of(&look.files, pid, lines, look.swaync_unit);
+        let mut hint = Vec::new();
+        for (line, _) in &way.lines {
+            hint.push(
+                Text::new(msg!(
+                    "{place} starts swaync. Write the first line below there instead."
+                ))
+                .arg("place", format!("{}:{}", line.file.display(), line.line)),
+            );
+        }
+        hint.push(if way.unit.is_some() {
+            Text::new(msg!(
+                "systemd starts swaync too, whenever a program asks for it. Open a drop-in for its \
+                 service with the first command, write the lines from [Service] on into it, then \
+                 run the second command:"
+            ))
+        } else {
+            Text::new(msg!(
+                "This command restarts swaync with the files of Sway Things:"
+            ))
+        });
+        let mut finding = Finding::new(
+            Code::SwayncNotHandedOver,
+            Severity::Warning,
+            msg!(
+                "swaync runs with its own config, so what is set on the Notifications page \
                      doesn't reach it."
-                ),
-            )
-            .with_hint(
-                Text::new(msg!("Start it with: swaync -c {config} -s {style}"))
-                    .arg("config", files.shown(&files.swaync_config))
-                    .arg("style", files.shown(&files.swaync_style)),
             ),
-        );
+        )
+        .with_hint(Text::join(hint, "\n"));
+        for (_, line) in way.lines {
+            finding = finding.with_line(line);
+        }
+        if let Some(unit) = way.unit {
+            finding = finding.with_command(unit.edit).with_line(unit.lines);
+        }
+        findings.push(finding.with_command(way.restart));
     }
 
     /// swaync on our config while the user has a swaync config of their own that was never
@@ -317,8 +348,9 @@ impl<V: Validate> Checkup<'_, V> {
             .in_file(&files.swaync_user_config)
             .with_hint(msg!(
                 "Import it as a starting point with “Import My swaync Config” on the Notifications \
-                 page, or with sway-things notifications import-swaync."
-            )),
+                 page, or with this command:"
+            ))
+            .with_command("sway-things notifications import-swaync"),
         );
     }
 }

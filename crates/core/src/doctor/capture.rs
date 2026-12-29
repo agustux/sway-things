@@ -35,23 +35,25 @@ impl<V: Validate> Checkup<'_, V> {
                 Some(manager.install_command(&names))
             });
             let hint = match command {
-                Some(command) => Text::new(msg!("Install them: {command}")).arg("command", command),
+                Some(_) => msg!("Install it with this command:").into(),
                 None => Text::new(msg!(
                     "Install the packages {packages} with your package manager."
                 ))
                 .arg("packages", packages.join(", ")),
             };
-            findings.push(
-                Finding::new(
-                    Code::ToolMissing,
-                    Severity::Problem,
-                    Text::new(msg!("{key} is on, but {programs} isn't installed."))
-                        .arg("key", key)
-                        .arg("programs", names.join(", ")),
-                )
-                .with_hint(hint)
-                .for_setting(key, None),
-            );
+            let finding = Finding::new(
+                Code::ToolMissing,
+                Severity::Problem,
+                Text::new(msg!("{key} is on, but {programs} isn't installed."))
+                    .arg("key", key)
+                    .arg("programs", names.join(", ")),
+            )
+            .with_hint(hint)
+            .for_setting(key, None);
+            findings.push(match command {
+                Some(command) => finding.with_command(command),
+                None => finding,
+            });
         }
     }
 
@@ -91,8 +93,10 @@ mod tests {
     use super::Checkup;
     use crate::capture::tools;
     use crate::generate::SwayValidator;
+    use crate::i18n::Text;
     use crate::packages::Manager;
 
+    /// The hint, and the text to copy after it.
     fn hint(manager: Option<Manager>, programs: Vec<tools::Program>) -> String {
         let mut findings = Vec::new();
         Checkup::<SwayValidator>::tools(
@@ -100,11 +104,9 @@ mod tests {
             manager,
             &mut findings,
         );
-        findings[0]
-            .hint
-            .as_ref()
-            .map(crate::i18n::Text::english)
-            .unwrap_or_default()
+        let hint = findings[0].hint.as_ref().map(Text::english);
+        let texts = findings[0].snippets.iter().map(|it| it.text().to_owned());
+        hint.into_iter().chain(texts).collect::<Vec<_>>().join(" ")
     }
 
     #[test]
@@ -114,7 +116,7 @@ mod tests {
                 Some(Manager::Apt),
                 vec![tools::GRIM, tools::WL_COPY, tools::WL_PASTE]
             ),
-            "Install them: sudo apt install grim wl-clipboard"
+            "Install it with this command: sudo apt install grim wl-clipboard"
         );
         // satty isn't packaged for Debian: the packages are named instead.
         assert_eq!(

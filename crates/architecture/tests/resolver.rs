@@ -817,6 +817,29 @@ fn a_registry_key_as_a_literal_is_reported_outside_the_registry_only() -> Result
 }
 
 #[test]
+fn a_command_in_a_text_of_the_checkup_is_reported() -> Result {
+    let graph = graph(&[
+        ("lib.rs", "mod doctor; mod outputs;"),
+        ("outputs.rs", "const A: &str = \"Run {command} again\";"),
+        (
+            "doctor.rs",
+            "const RUN: &str = \"Run {command} again\";\n\
+             const SET: &str = \"Turn it on with sway-things set a true.\";\n\
+             const COMMAND: &str = \"sway-things set a true\";\n\
+             const FACT: &str = \"{place}: {command}\";",
+        ),
+    ])?;
+    assert_eq!(
+        violations(rules::copied_commands(&graph)),
+        [
+            found(rules::COPIED_COMMANDS, "core::doctor", "run {command}"),
+            found(rules::COPIED_COMMANDS, "core::doctor", "sway-things set"),
+        ]
+    );
+    Ok(())
+}
+
+#[test]
 fn a_spelled_out_hook_is_reported_by_module_and_hook_outside_command() -> Result {
     let graph = graph(&[
         ("lib.rs", "mod command; mod outputs;"),
