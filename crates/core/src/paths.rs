@@ -424,12 +424,37 @@ impl Locations {
     }
 }
 
+/// The `file://` URL of the absolute `path`, with the bytes a URL can't hold percent-encoded, or
+/// `None` for a path that isn't absolute or has a control character.
+pub fn file_url(path: &str) -> Option<String> {
+    if !path.starts_with('/') || path.chars().any(char::is_control) {
+        return None;
+    }
+    let mut url = String::from("file://");
+    for byte in path.bytes() {
+        if byte.is_ascii_alphanumeric() || b"/-._~".contains(&byte) {
+            url.push(char::from(byte));
+        } else {
+            crate::push!(url, "%{byte:02X}");
+        }
+    }
+    Some(url)
+}
+
 #[cfg(test)]
 mod tests {
     use std::path::{Path, PathBuf};
 
     use super::{Paths, PathsError, xdg_dir};
     use crate::paths::Layer;
+
+    #[test]
+    fn a_file_url_holds_any_absolute_path_without_control_characters() {
+        use super::file_url;
+        assert_eq!(file_url("/a b/ä.css").unwrap(), "file:///a%20b/%C3%A4.css");
+        assert_eq!(file_url("relative.css"), None);
+        assert_eq!(file_url("/x\n.css"), None);
+    }
 
     #[test]
     fn files_are_named_after_the_host() {

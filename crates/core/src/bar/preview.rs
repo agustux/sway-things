@@ -533,7 +533,7 @@ impl Rewrite<'_> {
                 } else {
                     self.base?.join(url)
                 };
-                style::file_url(&normalized(&path).to_string_lossy())
+                crate::paths::file_url(&normalized(&path).to_string_lossy())
             }
         }
     }
@@ -799,7 +799,7 @@ mod tests {
             &mut scoped,
         );
         assert_eq!(read.extra, Extra::Read(extra.clone()));
-        let icon = style::file_url(&dir.path().join("i.svg").to_string_lossy()).unwrap();
+        let icon = crate::paths::file_url(&dir.path().join("i.svg").to_string_lossy()).unwrap();
         assert_eq!(
             read.css,
             format!(".r #clock {{\n  color: red;\n  background: url(\"{icon}\");\n}}\n")

@@ -159,23 +159,6 @@ pub fn css_font_family(family: &str) -> String {
         .join(", ")
 }
 
-/// The `file://` URL of the absolute `path`, with the bytes a URL can't hold percent-encoded, or
-/// `None` for a path that isn't absolute or has a control character.
-pub fn file_url(path: &str) -> Option<String> {
-    if !path.starts_with('/') || path.chars().any(char::is_control) {
-        return None;
-    }
-    let mut url = String::from("file://");
-    for byte in path.bytes() {
-        if byte.is_ascii_alphanumeric() || b"/-._~".contains(&byte) {
-            url.push(char::from(byte));
-        } else {
-            push!(url, "%{byte:02X}");
-        }
-    }
-    Some(url)
-}
-
 /// A Pango font description split for CSS: the family, the weight, whether italic, and the
 /// size with its unit (`pt`, or `px` for an absolute size).
 #[derive(Debug, Clone, PartialEq)]
@@ -1119,9 +1102,6 @@ mod tests {
     #[test]
     fn values_can_t_break_out_of_the_css() {
         assert_eq!(css_string("a\"b\\c\nd}"), "\"a\\\"b\\\\cd}\"");
-        assert_eq!(file_url("/a b/ä.css").unwrap(), "file:///a%20b/%C3%A4.css");
-        assert_eq!(file_url("relative.css"), None);
-        assert_eq!(file_url("/x\n.css"), None);
         let look = Look {
             colors: Colors {
                 background: Color::rgb(1, 2, 3),

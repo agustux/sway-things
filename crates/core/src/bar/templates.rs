@@ -511,7 +511,7 @@ pub fn logos(
         .iter()
         .filter_map(|agent| {
             let path = files.dir.join("icons").join(format!("{agent}.svg"));
-            let url = super::style::file_url(path.to_str()?)?;
+            let url = crate::paths::file_url(path.to_str()?)?;
             path.is_file().then(|| ((*agent).to_owned(), url))
         })
         .collect()
