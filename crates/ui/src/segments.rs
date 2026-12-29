@@ -289,7 +289,9 @@ mod imp {
                 return;
             };
             let to = if offered { 1.0 } else { 0.0 };
-            let moves = segments.is_mapped() && motion::enabled(&*segments);
+            // Before the options have their places there is nothing to move from.
+            let placed = self.edges.get().is_some();
+            let moves = placed && segments.is_mapped() && motion::enabled(&*segments);
             let room = {
                 let mut rooms = self.rooms.borrow_mut();
                 let count = self.buttons.borrow().len();
@@ -342,7 +344,12 @@ mod imp {
             more.set_child_visible(needed);
             if needed {
                 let used: i32 = places.iter().map(|(_, long)| long).sum();
-                let long = self.menu_width();
+                // The options left it its part of the room.
+                let long = if self.packed.get() {
+                    self.menu_width()
+                } else {
+                    (width - used).max(self.menu_width())
+                };
                 let mirrored = self.obj().direction() == gtk::TextDirection::Rtl;
                 let start = if mirrored { width - used - long } else { used };
                 more.allocate(long, height, -1, Some(shift(start)));
@@ -369,7 +376,10 @@ mod imp {
             };
             let mirrored = self.obj().direction() == gtk::TextDirection::Rtl;
             let mut start = 0;
-            let fits = super::fits(&natural, self.picked.get(), room);
+            let mut fits = super::fits(&natural, self.picked.get(), room);
+            if room < width && !self.packed.get() {
+                super::fill(&mut fits, room);
+            }
             fits.into_iter()
                 .map(|long| {
                     let place = if mirrored {
@@ -526,6 +536,17 @@ fn fits(long: &[i32], picked: Option<usize>, room: i32) -> Vec<i32> {
             long
         })
         .collect()
+}
+
+/// Shares what is left of `room` among the options of the lengths `long` that are there, and the menu
+/// beside them, pixel by pixel. The menu gets its part by what stays free after them.
+fn fill(long: &mut [i32], room: i32) {
+    let left = (room - long.iter().sum::<i32>()).max(0);
+    let there = long.iter().filter(|long| **long > 0).count();
+    let count = i32::try_from(there).unwrap_or(0) + 1;
+    for (index, long) in (1..).zip(long.iter_mut().filter(|long| **long > 0)) {
+        *long += left / count + i32::from(index <= left % count);
+    }
 }
 
 glib::wrapper! {
@@ -742,7 +763,7 @@ impl Segments {
 
 #[cfg(test)]
 mod tests {
-    use super::fits;
+    use super::{fill, fits};
 
     #[test]
     fn what_has_no_room_goes_from_the_end() {
@@ -751,6 +772,17 @@ mod tests {
         assert_eq!(fits(&long, Some(0), 160), [40, 50, 60, 0]);
         // The small one doesn't jump the queue.
         assert_eq!(fits(&long, Some(0), 120), [40, 50, 0, 0]);
+    }
+
+    #[test]
+    fn the_room_beside_the_menu_is_shared() {
+        let mut long = [40, 50, 0, 20];
+        // 11 are left: 3 for each option, 2 for the menu
+        fill(&mut long, 121);
+        assert_eq!(long, [43, 53, 0, 23]);
+        fill(&mut long, 100);
+        assert_eq!(long, [43, 53, 0, 23]);
+        fill(&mut [], 50);
     }
 
     #[test]

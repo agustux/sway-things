@@ -13,6 +13,7 @@ mod arrange;
 mod controls;
 mod find;
 mod item;
+mod keyboards;
 mod messages;
 mod page;
 mod pickers;

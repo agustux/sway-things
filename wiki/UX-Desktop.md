@@ -181,7 +181,8 @@ a line per item. What is rare or technical is in a dialog or a tooltip, not on e
   or files, a system entry is switched off with a file of Sway Things, `X-GNOME-Autostart-enabled=false` is only read by
   GNOME. Sway Things' entries have _Remove_ and _Start Now_, the user's own lines and files _Open in Editor_.
 - **Add App…** lists the apps menus show, searchable by name, the ones added already marked _Added already_. Its first
-  item, _Run a Command…_, asks for a command line instead, which sway runs with the shell at login.
+  item, _Run a Command…_, asks for a command line instead, which sway runs with the shell at login. One that is in the
+  list already can't be added again.
 - **Start autostart entries with** (_Your session or config_, _systemd_, _dex_) below the list: sway doesn't start the
   XDG autostart entries itself. Below it a line for what runs them in this session: systemd's target, a line of the
   user's (with _Open in Editor_), or Sway Things, with _Start Them Now_. With nothing, a warning with the button that

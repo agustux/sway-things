@@ -1754,7 +1754,7 @@ fn layouts_and_variants_are_tried_kept_and_reverted_as_one_change() {
     assert_eq!((pending.key(), keys), (LAYOUT, vec![LAYOUT, VARIANT]));
     // Another risky change waits for this one.
     assert!(matches!(
-        setup.try_risky(LAYOUT, None, layouts(&["fr"]), ""),
+        setup.try_risky(KEYBOARD_EVENTS, None, Value::Bool(true), ""),
         Err(ApplyError::PendingChange { key: LAYOUT })
     ));
 
@@ -1796,6 +1796,112 @@ fn layouts_and_variants_are_tried_kept_and_reverted_as_one_change() {
         setup.applier.state().get(VARIANT, None),
         Some(&layouts(&["nodeadkeys"]))
     );
+}
+
+#[test]
+fn another_change_of_the_keymap_keeps_the_one_that_waits() {
+    const OPTIONS: &str = "input.keyboard.xkb_options";
+    let sway = laptop();
+    let mut setup = Setup::live(
+        &sway,
+        "version = 1\n\n[input.keyboard]\nxkb_layout = [\"us\", \"de\", \"fr\"]\n",
+    );
+    let stored = |setup: &Setup| setup.applier.state().get(LAYOUT, None).cloned();
+    setup
+        .try_risky(LAYOUT, None, layouts(&["us", "de"]), "")
+        .unwrap();
+    // The same again still waits.
+    setup
+        .try_risky(LAYOUT, None, layouts(&["us", "de"]), "")
+        .unwrap();
+    assert_eq!(stored(&setup), Some(layouts(&["us", "de", "fr"])));
+
+    setup.try_risky(LAYOUT, None, layouts(&["de"]), "").unwrap();
+    assert_eq!(stored(&setup), Some(layouts(&["us", "de"])));
+    assert_eq!(setup.applier.pending().unwrap().value(), &layouts(&["de"]));
+    // Only the last one goes back.
+    assert_eq!(
+        block_on(setup.applier.revert()).unwrap(),
+        live(&[r#"input type:keyboard xkb_layout "us,de""#])
+    );
+    assert_eq!(stored(&setup), Some(layouts(&["us", "de"])));
+
+    // The same between two settings of the keymap.
+    setup.try_risky(LAYOUT, None, layouts(&["de"]), "").unwrap();
+    setup
+        .try_risky(OPTIONS, None, layouts(&["ctrl:nocaps"]), "")
+        .unwrap();
+    assert_eq!(stored(&setup), Some(layouts(&["de"])));
+    assert_eq!(setup.applier.pending().unwrap().key(), OPTIONS);
+}
+
+#[test]
+fn the_change_that_waits_isnt_kept_if_the_next_one_fails() {
+    let sway = laptop();
+    let mut setup = Setup::live(&sway, "version = 1\n");
+    setup.try_risky(LAYOUT, None, layouts(&["de"]), "").unwrap();
+    let too_many = Value::List(vec!["nodeadkeys".to_owned(); 2]);
+    assert!(setup.try_risky(VARIANT, None, too_many, "").is_err());
+    assert_eq!(setup.applier.state().get(LAYOUT, None), None);
+    assert_eq!(setup.applier.save_due(), None);
+    assert_eq!(setup.applier.pending().unwrap().value(), &layouts(&["de"]));
+}
+
+#[test]
+fn a_layout_added_after_the_others_is_stored_at_once() {
+    let sway = laptop();
+    // A variant is left over from a layout that is gone.
+    let mut setup = Setup::live(
+        &sway,
+        "version = 1\n\n[input.keyboard]\nxkb_variant = [\"\", \"dvorak\"]\n",
+    );
+    let users = "input type:keyboard xkb_layout de\n";
+    let waits = setup
+        .try_risky_all(
+            &[
+                (LAYOUT, Some(layouts(&["de", "us"]))),
+                (VARIANT, Some(layouts(&[]))),
+            ],
+            users,
+        )
+        .unwrap();
+    assert!(waits.is_none());
+    assert!(setup.applier.pending().is_none());
+    assert_eq!(
+        setup.applier.state().get(LAYOUT, None),
+        Some(&layouts(&["de", "us"]))
+    );
+    assert_eq!(
+        setup.applier.state().get(VARIANT, None),
+        Some(&layouts(&[]))
+    );
+    assert_eq!(
+        sway.commands().last().map(String::as_str),
+        Some(r#"input type:keyboard xkb_variant ",""#)
+    );
+
+    // It keeps what waits, and isn't lost with it.
+    setup
+        .try_risky(LAYOUT, None, layouts(&["us", "de"]), users)
+        .unwrap();
+    let waits = setup.try_risky_all(&[(LAYOUT, Some(layouts(&["us", "de", "fr"])))], users);
+    assert!(waits.unwrap().is_none());
+    assert_eq!(
+        setup.applier.state().get(LAYOUT, None),
+        Some(&layouts(&["us", "de", "fr"]))
+    );
+
+    // Before the others, or with another variant for one of them, it waits.
+    for changes in [
+        vec![(LAYOUT, Some(layouts(&["gb", "us", "de", "fr"])))],
+        vec![
+            (LAYOUT, Some(layouts(&["us", "de", "fr", "gb"]))),
+            (VARIANT, Some(layouts(&["dvorak"]))),
+        ],
+    ] {
+        assert!(setup.try_risky_all(&changes, users).unwrap().is_some());
+        block_on(setup.applier.revert()).unwrap();
+    }
 }
 
 #[test]

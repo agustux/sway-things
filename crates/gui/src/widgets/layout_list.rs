@@ -4,16 +4,19 @@
 //! The keyboard layouts of the Keyboard page, below the row of the layouts setting: a row per
 //! layout with its variant, reordered by drag and drop or with Alt+↑ and Alt+↓, removed with ✕
 //! or Delete, and _Add Layout…_, a popover that searches the layouts and variants of the XKB
-//! rules.
+//! rules. A layout with the same variant is there once, and at most [`MAX_LAYOUTS`] can be added.
 //!
 //! The layouts and the variants are two settings. Every change tries both as one change through
-//! the safety net ([`Model::try_risky_all`]), so a layout and its variant stay together. The last
-//! layout can't be removed. The list follows the device the row of the layouts is for.
+//! the safety net ([`Model::try_risky_all`]), so a layout and its variant stay together. A layout
+//! that is added is stored at once. The last layout can't be removed. The list follows the device
+//! the row of the layouts is for.
 
 use gtk::prelude::*;
 use gtk::subclass::prelude::*;
 use gtk::{gdk, glib};
 use sway_things_core::registry::{Registry, Value};
+use sway_things_core::xkb::MAX_LAYOUTS;
+use sway_things_ui::badge::{self, Look};
 
 use super::SettingRow;
 use crate::i18n::{Msg, msg, tr, trf};
@@ -32,6 +35,20 @@ type Shown = (Vec<String>, Vec<String>, Option<String>);
 /// What the drag handle and the keyboard offer, for its tooltip and screen readers.
 const HOW_TO_MOVE: Msg =
     msg!("Drag to reorder, or press Alt+Up or Alt+Down. Delete removes the layout.");
+
+/// Said of a layout that is in the list, where it could be added.
+const ADDED: Msg = msg!("Added already");
+/// Why no layout can be added, and why those after the fourth do nothing.
+const NO_MORE: Msg = msg!("sway uses up to 4 layouts");
+
+/// A layout to add, with its row.
+#[derive(Debug)]
+struct Choice {
+    layout: String,
+    variant: String,
+    row: gtk::ListBoxRow,
+    added: gtk::Label,
+}
 
 mod imp {
     use std::cell::{Cell, OnceCell, RefCell};
@@ -55,8 +72,13 @@ mod imp {
         pub(super) add: gtk::MenuButton,
         pub(super) search: gtk::SearchEntry,
         pub(super) results: gtk::ListBox,
-        /// The layout and the variant of each row of `results`.
-        pub(super) choices: RefCell<Vec<(String, String)>>,
+        /// What can be added. The rows in `results` are named by their place here, as the search
+        /// sorts them.
+        pub(super) choices: RefCell<Vec<super::Choice>>,
+        /// The place of each choice in what the search found, and `None` for those it didn't.
+        pub(super) found: RefCell<Vec<Option<usize>>>,
+        /// The variants in effect, also those left over without a layout.
+        pub(super) variants: RefCell<Vec<String>>,
         /// The layouts and variants (as many as layouts) the rows show, and why they are locked.
         pub(super) shown: RefCell<Option<super::Shown>>,
         /// The row to give the focus once the list is built again, after a move by keyboard.
@@ -86,6 +108,48 @@ mod imp {
     }
 
     impl WidgetImpl for LayoutList {}
+
+    #[derive(Debug, Default)]
+    pub struct LayoutRow;
+
+    #[glib::object_subclass]
+    impl ObjectSubclass for LayoutRow {
+        const NAME: &'static str = "StLayoutRow";
+        type Type = super::LayoutRow;
+        type ParentType = gtk::Widget;
+
+        fn class_init(klass: &mut Self::Class) {
+            klass.set_css_name("row");
+            klass.set_accessible_role(gtk::AccessibleRole::ListItem);
+            klass.set_layout_manager_type::<gtk::BinLayout>();
+        }
+    }
+
+    impl ObjectImpl for LayoutRow {
+        fn dispose(&self) {
+            while let Some(child) = self.obj().first_child() {
+                child.unparent();
+            }
+        }
+    }
+
+    impl WidgetImpl for LayoutRow {}
+}
+
+glib::wrapper! {
+    /// The row of a layout. It takes the focus itself, which GTK's own row does only in a
+    /// [`gtk::ListBox`] and a box never.
+    pub struct LayoutRow(ObjectSubclass<imp::LayoutRow>)
+        @extends gtk::Widget,
+        @implements gtk::Accessible, gtk::Buildable, gtk::ConstraintTarget;
+}
+
+impl LayoutRow {
+    fn new(content: &gtk::Box) -> Self {
+        let row: Self = glib::Object::builder().property("focusable", true).build();
+        content.set_parent(&row);
+        row
+    }
 }
 
 glib::wrapper! {
@@ -146,10 +210,8 @@ impl LayoutList {
     }
 
     /// The rows of the layouts, in order.
-    pub fn rows(&self) -> Vec<gtk::ListBoxRow> {
-        let rows = self.imp().list.rows();
-        let rows = rows.into_iter().map(gtk::prelude::Cast::downcast);
-        rows.filter_map(Result::ok).collect()
+    pub fn rows(&self) -> Vec<gtk::Widget> {
+        self.imp().list.rows()
     }
 
     /// The _Add Layout…_ button.
@@ -157,12 +219,23 @@ impl LayoutList {
         &self.imp().add
     }
 
-    /// Adds `layout` with `variant` (empty for none) at the end, through the safety net.
+    /// Adds `layout` with `variant` (empty for none) at the end, unless it is there or there is no
+    /// room for another one.
     pub fn add(&self, layout: &str, variant: &str) {
         let (mut layouts, mut variants) = self.shown();
+        if layouts.len() >= MAX_LAYOUTS || self.has(layout, variant) {
+            return;
+        }
         layouts.push(layout.to_owned());
         variants.push(variant.to_owned());
         self.change(layouts, variants);
+    }
+
+    /// Whether `layout` with `variant` is in the list.
+    fn has(&self, layout: &str, variant: &str) -> bool {
+        let (layouts, variants) = self.shown();
+        let mut pairs = layouts.iter().zip(&variants);
+        pairs.any(|pair| pair == (&layout.to_owned(), &variant.to_owned()))
     }
 
     /// Moves the layout at `from` with its variant to `to`, through the safety net.
@@ -209,7 +282,9 @@ impl LayoutList {
         let (Some(row), Some(model)) = (imp.row.get(), imp.model.get()) else {
             return;
         };
-        let (old_layouts, mut old_variants) = self.shown();
+        let (old_layouts, _) = self.shown();
+        // Also what was left over from a layout that is gone, or the next one would get it.
+        let mut old_variants = imp.variants.borrow().clone();
         // Rendering pads the variants again; stored, they end with the last one there is.
         trim(&mut variants);
         trim(&mut old_variants);
@@ -247,6 +322,7 @@ impl LayoutList {
             Some(Value::List(variants)) => variants,
             _ => Vec::new(),
         };
+        imp.variants.replace(variants.clone());
         variants.resize(layouts.len(), String::new());
         let locked = row.locked();
         let shown = Some((layouts, variants, locked));
@@ -274,10 +350,12 @@ impl LayoutList {
         }
         imp.updating.set(false);
         let sensitive = locked.is_none();
-        for widget in [imp.list.upcast_ref::<gtk::Widget>(), imp.add.upcast_ref()] {
-            widget.set_sensitive(sensitive);
-            widget.set_tooltip_text(locked.as_deref());
-        }
+        imp.list.set_sensitive(sensitive);
+        imp.list.set_tooltip_text(locked.as_deref());
+        let is_full = count >= MAX_LAYOUTS;
+        imp.add.set_sensitive(sensitive && !is_full);
+        let why = locked.or_else(|| is_full.then(|| tr(NO_MORE).to_owned()));
+        imp.add.set_tooltip_text(why.as_deref());
         if let Some(index) = imp.focus.take()
             && let Some(item) = self.rows().get(index)
         {
@@ -293,7 +371,7 @@ impl LayoutList {
         count: usize,
         layout: &str,
         variant: &str,
-    ) -> (gtk::ListBoxRow, gtk::Image) {
+    ) -> (LayoutRow, gtk::Image) {
         let label = xkb::layout_label(layout);
         let content = gtk::Box::new(gtk::Orientation::Horizontal, 12);
 
@@ -307,7 +385,9 @@ impl LayoutList {
         crate::widgets::text::wrap(&name);
         content.append(&name);
 
-        let variants = variant_choices(layout, variant);
+        let mut variants = variant_choices(layout, variant);
+        // One that another row has would make them the same.
+        variants.retain(|(name, _)| name == variant || !self.has(layout, name));
         let labels: Vec<&str> = variants.iter().map(|(_, label)| label.as_str()).collect();
         let dropdown = crate::widgets::fields::drop_down(&labels);
         dropdown.set_valign(gtk::Align::Center);
@@ -337,6 +417,12 @@ impl LayoutList {
             }
         ));
         content.append(&dropdown);
+        if index >= MAX_LAYOUTS {
+            let unused = badge::badge(tr(msg!("Not in effect")), None, Look::Attention);
+            unused.set_valign(gtk::Align::Center);
+            unused.set_tooltip_text(Some(tr(NO_MORE)));
+            content.append(&unused);
+        }
 
         let remove = gtk::Button::from_icon_name("window-close-symbolic");
         remove.add_css_class("flat");
@@ -358,9 +444,7 @@ impl LayoutList {
         ));
         content.append(&remove);
 
-        let item = gtk::ListBoxRow::new();
-        item.set_activatable(false);
-        item.set_child(Some(&content));
+        let item = LayoutRow::new(&content);
         item.update_property(&[
             gtk::accessible::Property::Label(&trf(
                 msg!("{layout}, layout {position} of {count}"),
@@ -377,7 +461,7 @@ impl LayoutList {
     }
 
     /// Delete on the row of the layout at `index` removes it.
-    fn add_keys(&self, item: &gtk::ListBoxRow, index: usize) {
+    fn add_keys(&self, item: &LayoutRow, index: usize) {
         let keys = gtk::EventControllerKey::new();
         keys.connect_key_pressed(glib::clone!(
             #[weak(rename_to = list)]
@@ -423,16 +507,26 @@ impl LayoutList {
             self,
             move |_, result| list.choose(result)
         ));
+        imp.results.set_sort_func(glib::clone!(
+            #[weak(rename_to = list)]
+            self,
+            #[upgrade_or]
+            gtk::Ordering::Equal,
+            move |one, other| list.place(one).cmp(&list.place(other)).into()
+        ));
         imp.search.connect_search_changed(glib::clone!(
             #[weak(rename_to = list)]
             self,
-            move |_| list.imp().results.invalidate_filter()
+            move |_| list.search()
         ));
         imp.search.connect_activate(glib::clone!(
             #[weak(rename_to = list)]
             self,
             move |_| {
-                if let Some(first) = list.first_result() {
+                // The entry says a moment later that its text changed.
+                list.search();
+                let first = list.first_result();
+                if let Some(first) = first.filter(gtk::prelude::WidgetExt::is_sensitive) {
                     list.choose(&first);
                 }
             }
@@ -457,6 +551,7 @@ impl LayoutList {
             self,
             move |_| {
                 list.fill_results();
+                list.mark_added();
                 list.imp().search.grab_focus();
             }
         ));
@@ -476,69 +571,106 @@ impl LayoutList {
         }
         let mut choices = Vec::new();
         for layout in &xkb::rules().layouts {
-            imp.results
-                .append(&result_row(layout.item.shown(), &layout.item.name));
-            choices.push((layout.item.name.clone(), String::new()));
+            let name = &layout.item.name;
+            choices.push(Choice::new(name, "", layout.item.shown()));
             for variant in &layout.variants {
-                imp.results.append(&result_row(
-                    variant.shown(),
-                    &format!("{}({})", layout.item.name, variant.name),
-                ));
-                choices.push((layout.item.name.clone(), variant.name.clone()));
+                choices.push(Choice::new(name, &variant.name, variant.shown()));
             }
         }
+        imp.found.replace(vec![None; choices.len()]);
+        let rows: Vec<_> = choices.iter().map(|choice| choice.row.clone()).collect();
         imp.choices.replace(choices);
+        for (index, row) in rows.iter().enumerate() {
+            row.set_widget_name(&index.to_string());
+            imp.results.append(row);
+        }
+    }
+
+    /// Greys out the layouts that are in the list.
+    fn mark_added(&self) {
+        for choice in &*self.imp().choices.borrow() {
+            let added = self.has(&choice.layout, &choice.variant);
+            choice.row.set_sensitive(!added);
+            choice.added.set_visible(added);
+        }
+    }
+
+    /// Sorts the results by how well they match what is typed, with the best one picked.
+    fn search(&self) {
+        let imp = self.imp();
+        let found = xkb::rules().find(&imp.search.text());
+        let places: std::collections::HashMap<_, _> = found
+            .iter()
+            .enumerate()
+            .map(|(place, found)| ((found.layout, found.variant), place))
+            .collect();
+        let place = |choice: &Choice| {
+            let names = (choice.layout.as_str(), choice.variant.as_str());
+            places.get(&names).copied()
+        };
+        let found = imp.choices.borrow().iter().map(place).collect();
+        imp.found.replace(found);
+        imp.results.invalidate_sort();
         imp.results.invalidate_filter();
+        let first = self.first_result();
+        imp.results.select_row(first.as_ref());
+        if let Some(scroller) = imp
+            .results
+            .ancestor(gtk::ScrolledWindow::static_type())
+            .and_downcast::<gtk::ScrolledWindow>()
+        {
+            scroller.vadjustment().set_value(0.0);
+        }
+    }
+
+    /// Where the row `result` goes: what was found in its order, then the rest in that of the rules.
+    fn place(&self, result: &gtk::ListBoxRow) -> (usize, usize) {
+        let index = index_of(result);
+        let found = index.and_then(|index| self.imp().found.borrow().get(index).copied()?);
+        (found.unwrap_or(usize::MAX), index.unwrap_or(usize::MAX))
     }
 
     /// Whether the result row `result` matches the search: without one, the layouts that aren't
     /// exotic; while searching, every layout and variant that matches.
     fn is_result_shown(&self, result: &gtk::ListBoxRow) -> bool {
         let imp = self.imp();
-        let query = imp.search.text().trim().to_lowercase();
+        let Some(index) = index_of(result) else {
+            return false;
+        };
+        if !imp.search.text().trim().is_empty() {
+            return imp.found.borrow().get(index).copied().flatten().is_some();
+        }
         let choices = imp.choices.borrow();
-        let Some((layout, variant)) = usize::try_from(result.index())
-            .ok()
-            .and_then(|index| choices.get(index))
-        else {
-            return false;
-        };
-        let Some(known) = xkb::rules().layout(layout) else {
-            return false;
-        };
-        if query.is_empty() {
-            return variant.is_empty() && !known.item.extra;
-        }
-        if variant.is_empty() {
-            xkb::matches(&known.item, &query)
-        } else {
-            known
-                .variant(variant)
-                .is_some_and(|item| xkb::matches(item, &query))
-        }
+        choices.get(index).is_some_and(|choice| {
+            let known = xkb::rules().layout(&choice.layout);
+            choice.variant.is_empty() && known.is_some_and(|known| !known.item.extra)
+        })
     }
 
     /// The first result the search shows.
     fn first_result(&self) -> Option<gtk::ListBoxRow> {
-        let mut child = self.imp().results.first_child();
-        while let Some(widget) = child {
-            if let Ok(result) = widget.clone().downcast::<gtk::ListBoxRow>()
-                && result.is_child_visible()
-                && self.is_result_shown(&result)
-            {
-                return Some(result);
-            }
-            child = widget.next_sibling();
-        }
-        None
+        self.results().into_iter().next()
+    }
+
+    /// The results the search shows, the best first.
+    pub fn results(&self) -> Vec<gtk::ListBoxRow> {
+        let children = std::iter::successors(self.imp().results.first_child(), |child| {
+            child.next_sibling()
+        });
+        children
+            .filter_map(|child| child.downcast::<gtk::ListBoxRow>().ok())
+            .filter(|result| self.is_result_shown(result))
+            .collect()
     }
 
     /// Adds the layout and variant of the result row `result`, and closes the popover.
     fn choose(&self, result: &gtk::ListBoxRow) {
         let imp = self.imp();
-        let choice = usize::try_from(result.index())
-            .ok()
-            .and_then(|index| imp.choices.borrow().get(index).cloned());
+        let choice = index_of(result).and_then(|index| {
+            let choices = imp.choices.borrow();
+            let choice = choices.get(index)?;
+            Some((choice.layout.clone(), choice.variant.clone()))
+        });
         imp.add.popdown();
         if let Some((layout, variant)) = choice {
             self.add(&layout, &variant);
@@ -546,25 +678,49 @@ impl LayoutList {
     }
 }
 
-/// A result of the search: the description, and the name sway takes below it.
-fn result_row(label: &str, name: &str) -> gtk::ListBoxRow {
-    let content = gtk::Box::new(gtk::Orientation::Vertical, 2);
-    content.set_margin_top(6);
-    content.set_margin_bottom(6);
-    content.set_margin_start(8);
-    content.set_margin_end(8);
-    let title = gtk::Label::new(Some(label));
-    crate::widgets::text::wrap(&title);
-    let detail = gtk::Label::new(Some(name));
-    detail.set_xalign(0.0);
-    detail.add_css_class("monospace");
-    detail.add_css_class(style::DIM);
-    content.append(&title);
-    content.append(&detail);
-    let row = gtk::ListBoxRow::new();
-    row.set_child(Some(&content));
-    row.update_property(&[gtk::accessible::Property::Label(label)]);
-    row
+/// The place in the choices of the result row `result`.
+fn index_of(result: &gtk::ListBoxRow) -> Option<usize> {
+    result.widget_name().parse().ok()
+}
+
+impl Choice {
+    /// A layout called `label`: its name, and below it the one sway takes.
+    fn new(layout: &str, variant: &str, label: &str) -> Self {
+        let name = if variant.is_empty() {
+            layout.to_owned()
+        } else {
+            format!("{layout}({variant})")
+        };
+        let title = gtk::Label::new(Some(label));
+        crate::widgets::text::wrap(&title);
+        let detail = gtk::Label::new(Some(&name));
+        detail.set_xalign(0.0);
+        detail.add_css_class("monospace");
+        detail.add_css_class(style::DIM);
+        let texts = gtk::Box::new(gtk::Orientation::Vertical, 2);
+        texts.set_hexpand(true);
+        texts.append(&title);
+        texts.append(&detail);
+        let added = gtk::Label::new(Some(tr(ADDED)));
+        added.add_css_class(style::DIM);
+        added.set_visible(false);
+        let content = gtk::Box::new(gtk::Orientation::Horizontal, 12);
+        content.set_margin_top(6);
+        content.set_margin_bottom(6);
+        content.set_margin_start(8);
+        content.set_margin_end(8);
+        content.append(&texts);
+        content.append(&added);
+        let row = gtk::ListBoxRow::new();
+        row.set_child(Some(&content));
+        row.update_property(&[gtk::accessible::Property::Label(label)]);
+        Self {
+            layout: layout.to_owned(),
+            variant: variant.to_owned(),
+            row,
+            added,
+        }
+    }
 }
 
 /// The variants to pick for `layout`: none first, then those of the XKB rules. `current` is

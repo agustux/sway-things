@@ -3,7 +3,11 @@
 
 //! The Keyboard page: layouts, XKB options, the model and the active layout.
 
+use sway_things_ui::key_picture::KeyText;
+use sway_things_ui::{KeyPicture, Segments};
+
 use super::*;
+
 /// The checks of the Keyboard page's own widgets.
 pub(crate) fn check_keyboard() -> Vec<(String, Outcome)> {
     vec![
@@ -14,6 +18,18 @@ pub(crate) fn check_keyboard() -> Vec<(String, Outcome)> {
         (
             "keyboard page: layouts are added and the last one stays".to_owned(),
             check_layout_add_remove(),
+        ),
+        (
+            "keyboard page: a leftover variant is dropped".to_owned(),
+            check_leftover_variant(),
+        ),
+        (
+            "keyboard page: the search for a layout".to_owned(),
+            check_layout_search(),
+        ),
+        (
+            "keyboard page: the picture follows the layouts".to_owned(),
+            check_layout_picture(),
         ),
         ("keyboard page: XKB options".to_owned(), check_xkb_options()),
         (
@@ -46,6 +62,13 @@ pub(crate) fn check_layout_move() -> Outcome {
         &format!("  the list shows {:?}", list.shown()),
     )?;
     ensure(list.rows().len() == 2, "  the list has no row per layout")?;
+    // The keys that move and remove a layout work on its row.
+    for row in list.rows() {
+        ensure(
+            row.grab_focus() && GtkWindowExt::focus(&window).as_ref() == Some(&row),
+            "  the row of a layout can't have the focus",
+        )?;
+    }
     list.move_layout(1, 0);
     wait_for_model(&fixture.model)?;
     let banner = window.safety_banner().unwrap_or_default();
@@ -87,7 +110,7 @@ pub(crate) fn check_layout_add_remove() -> Outcome {
     let removes: Vec<gtk::Button> = list
         .rows()
         .iter()
-        .flat_map(|row| all::<gtk::Button>(row.upcast_ref()))
+        .flat_map(all::<gtk::Button>)
         .filter(|button| !button.is::<gtk::ToggleButton>())
         .collect();
     ensure(
@@ -107,18 +130,138 @@ pub(crate) fn check_layout_add_remove() -> Outcome {
         &format!("  the list shows {:?} after adding", list.shown()),
     )?;
     ensure(
-        window.safety_banner().is_some(),
-        "  adding a layout shows no banner",
+        window.safety_banner().is_none() && shown(&fixture.model, LAYOUTS)?.1,
+        "  an added layout isn't stored at once",
     )?;
-    window.revert_button().emit_clicked();
+    // The same is there once, with another variant it isn't the same.
+    list.add("de", "nodeadkeys");
+    wait_for_model(&fixture.model)?;
+    ensure(list.rows().len() == 2, "  a layout is there twice")?;
+    list.set_variant(1, "");
+    wait_for_model(&fixture.model)?;
+    ensure(window.safety_banner().is_some(), "  a variant isn't tried")?;
+    // Another change keeps the one that waits.
+    list.add("de", "nodeadkeys");
     wait_for_model(&fixture.model)?;
     ensure(
-        list.shown() == (strings(&["us"]), strings(&[""])),
-        &format!("  the list shows {:?} after Revert", list.shown()),
+        window.safety_banner().is_none()
+            && list.shown()
+                == (
+                    strings(&["us", "de", "de"]),
+                    strings(&["", "", "nodeadkeys"]),
+                ),
+        &format!("  the list shows {:?} after another change", list.shown()),
+    )?;
+    list.add("fr", "");
+    wait_for_model(&fixture.model)?;
+    list.add("gb", "");
+    wait_for_model(&fixture.model)?;
+    ensure(
+        list.rows().len() == 4 && !list.add_button().is_sensitive(),
+        "  a fifth layout can be added",
+    )?;
+    window.destroy();
+    Ok(())
+}
+
+/// A variant that was left over doesn't come back with the next layout.
+pub(crate) fn check_leftover_variant() -> Outcome {
+    let sway = laptop();
+    let stored = "version = 1\n\n[input.keyboard]\nxkb_variant = [\"\", \"dvorak\"]\n";
+    let fixture = live_fixture(&sway, stored)?;
+    let window = open(&fixture, Page::Keyboard)?;
+    let list = widget::<LayoutList>(&window)?;
+    list.add("de", "");
+    wait_for_model(&fixture.model)?;
+    ensure(
+        list.shown() == (strings(&["us", "de"]), strings(&["", ""])),
+        &format!("  the list shows {:?}", list.shown()),
+    )?;
+    window.destroy();
+    Ok(())
+}
+
+/// The search has the best layout first, and one that is in the list can't be picked.
+pub(crate) fn check_layout_search() -> Outcome {
+    let sway = laptop();
+    let fixture = live_fixture(&sway, STORED)?;
+    let window = open(&fixture, Page::Keyboard)?;
+    let list = widget::<LayoutList>(&window)?;
+    let popover = list.add_button().popover().ok_or("  no popover")?;
+    list.add_button().popup();
+    let entry = all::<gtk::SearchEntry>(popover.upcast_ref())
+        .into_iter()
+        .next()
+        .ok_or("  no search")?;
+    entry.set_text("english us");
+    let is_us = |row: &gtk::ListBoxRow| {
+        let labels = all::<gtk::Label>(row.upcast_ref());
+        labels.iter().any(|label| label.text() == "English (US)")
+    };
+    ensure(
+        run_until(Duration::from_secs(5), || {
+            list.results().first().is_some_and(is_us)
+        }),
+        "  English (US) isn't the first result",
     )?;
     ensure(
-        !shown(&fixture.model, LAYOUTS)?.1 && !shown(&fixture.model, VARIANTS)?.1,
-        "  the reverted layouts are stored",
+        list.results()
+            .first()
+            .is_some_and(|row| !row.is_sensitive()),
+        "  a layout that is in the list can be added",
+    )?;
+    entry.set_text("gb");
+    entry.emit_activate();
+    wait_for_model(&fixture.model)?;
+    ensure(
+        list.shown().0 == strings(&["us", "gb"]),
+        &format!("  Enter adds {:?}", list.shown()),
+    )?;
+    window.destroy();
+    Ok(())
+}
+
+/// The picture shows the first layout, and one that was added by itself. With several, they can be
+/// picked.
+pub(crate) fn check_layout_picture() -> Outcome {
+    let sway = laptop();
+    let fixture = live_fixture(&sway, STORED)?;
+    let window = open(&fixture, Page::Keyboard)?;
+    let list = widget::<LayoutList>(&window)?;
+    let whole = widget::<LayoutPicture>(&window)?;
+    let picture = all::<KeyPicture>(whole.upcast_ref())
+        .into_iter()
+        .next()
+        .ok_or("  no picture")?;
+    let layouts = all::<Segments>(whole.upcast_ref())
+        .into_iter()
+        .next()
+        .ok_or("  nothing to pick a layout with")?;
+    let types = |text: &str| {
+        let text = Some(KeyText::Types(text.to_owned()));
+        run_until(Duration::from_secs(10), || {
+            picture.keys().iter().any(|key| key.texts[0] == text)
+        })
+    };
+    ensure(types("q") && !layouts.is_visible(), "  no US layout alone")?;
+    ensure(
+        picture.keys().iter().all(|key| key.texts[2].is_none()),
+        "  the US layout has an AltGr",
+    )?;
+    list.add("de", "nodeadkeys");
+    wait_for_model(&fixture.model)?;
+    ensure(types("ü"), "  the added layout doesn't show")?;
+    ensure(
+        layouts.is_visible() && layouts.picked() == Some(1),
+        "  the layouts can't be picked",
+    )?;
+    layouts.pick(0);
+    ensure(types("["), "  the picked layout doesn't show")?;
+    list.remove(1);
+    wait_for_model(&fixture.model)?;
+    ensure(
+        !layouts.is_visible(),
+        "  the layout that is gone can be picked",
     )?;
     window.destroy();
     Ok(())

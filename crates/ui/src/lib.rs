@@ -48,6 +48,7 @@
 //! - [`Ink`]: how much ink is left, in its color.
 //! - [`Checklist`]: some of several, in an order of one's own.
 //! - [`SmallDesktop`]: a small desktop on which the notification panel slides in and out.
+//! - [`KeyPicture`]: a keyboard with what is on its keys.
 //! - [`Busy`]: the ring of such a wait alone, beside a text.
 //! - [`tokens`] and [`style`]: the colors and sizes of the look, and its stylesheet.
 
@@ -81,6 +82,7 @@ mod group;
 mod hsv;
 pub mod icon_tile;
 mod ink;
+pub mod key_picture;
 pub mod linked;
 pub mod loupe;
 pub mod message;
@@ -148,6 +150,7 @@ pub use glyph::Glyph;
 pub use group::Group;
 pub use icon_tile::icon_tile;
 pub use ink::Ink;
+pub use key_picture::KeyPicture;
 pub use linked::linked;
 pub use message::Message;
 pub use meter::Meter;

@@ -17,6 +17,7 @@ use gtk::prelude::*;
 use gtk::subclass::prelude::*;
 use sway_things_core::registry::Value;
 use sway_things_ui::Folding;
+use sway_things_ui::search::finds;
 use sway_things_ui::{Check, Radio, Switch};
 
 use super::SettingRow;
@@ -465,7 +466,7 @@ impl OptionBrowser {
                     check,
                     name: option.name.clone(),
                     // Search matches the English description and the one shown.
-                    description: format!("{}\n{}", option.label(), option.shown()).to_lowercase(),
+                    description: format!("{}\n{}", option.label(), option.shown()),
                     extra: option.extra,
                     group: index,
                 });
@@ -474,7 +475,7 @@ impl OptionBrowser {
             imp.groups_box.append(&folding);
             groups.push(Group {
                 folding,
-                label: format!("{}\n{}", group.item.label(), group.item.shown()).to_lowercase(),
+                label: format!("{}\n{}", group.item.label(), group.item.shown()),
                 none,
             });
         }
@@ -566,18 +567,21 @@ impl OptionBrowser {
     /// options. While searching, the groups with a match are open.
     fn filter(&self) {
         let imp = self.imp();
-        let query = imp.search.text().trim().to_lowercase();
+        let query = imp.search.text().trim().to_owned();
         let checks = imp.checks.borrow();
         for (index, group) in imp.groups.borrow().iter().enumerate() {
-            let group_matches = !query.is_empty() && group.label.contains(&query);
+            let group_matches = !query.is_empty() && finds(&query, &group.label);
             let mut any = false;
             for check in checks.iter().filter(|check| check.group == index) {
                 let shown = if query.is_empty() {
                     !check.extra
                 } else {
+                    // A word may name the group, the others the option.
                     group_matches
-                        || check.name.to_lowercase().contains(&query)
-                        || check.description.contains(&query)
+                        || finds(
+                            &query,
+                            &format!("{}\n{}\n{}", group.label, check.name, check.description),
+                        )
                 };
                 check.check.widget().set_visible(shown);
                 any |= shown;

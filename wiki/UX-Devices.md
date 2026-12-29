@@ -23,9 +23,16 @@ Settings of input devices (Mouse & Touchpad, Keyboard) apply to all devices of a
 - **Keyboard layouts:** below the _Layouts_ row, a row per layout: a drag handle, its name, a drop-down of its variants
   and ✕. Drag a layout by its handle, and the others make room. Or press Alt+↑ / Alt+↓ on its row to move it and Delete
   to remove it. The last layout can't be removed. _Add Layout…_ opens a search over the layouts and their variants
-  (name, language, country); picking a variant adds the layout with it. A layout and its variant change together, as one
-  change through the safety net. _Active layout_ switches the layout in use now (only in a session), and _Try it_ is a
-  field to type in.
+  (name, language, country), the best match first; picking a variant adds the layout with it. A layout with the same
+  variant is there once: the search shows it greyed out as _Added already_, and the drop-down of another row leaves it
+  out. sway uses up to 4 layouts, so no fifth one can be added, and those a config has after the fourth say _Not in
+  effect_. A layout and its variant change together, as one change through the safety net. Only a layout that is added
+  is saved at once, as the ones before it stay as they are. Below them, a picture of a keyboard shows what is on the
+  keys of a layout, with what they do with Shift, AltGr and both, the keyboard model and the XKB options in effect. With
+  several layouts, buttons above it pick which one it shows, and a layout that was just added or got another variant
+  shows by itself. A legend below it explains the colors that are in it. Keys whose character no installed font has are
+  empty, and a message says how to install the Noto fonts. _Active layout_ switches the layout in use now (only in a
+  session), and _Try it_ is a field to type in.
 - **XKB options:** below the _XKB options_ row, the common ones as controls: _Caps Lock key_ (Caps Lock, Ctrl, Escape,
   Swap with Escape, Off), _Swap left Ctrl and Alt_, _Compose key_ and _Switch layouts with_. _All XKB options_ opens
   every option of the XKB rules by group, with a search, inline on the page, so the safety-net banner stays reachable.

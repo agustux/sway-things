@@ -9,8 +9,9 @@
 focus and motion, and on a page many states are hard to bring about.
 
 It is an example of the crate (`crates/ui/examples/gallery/`), so it is never installed. It is safe on any computer:
-what it shows is made up, and it reads and changes no setting. Only a click on the button that picks a color from the
-screen looks at the system: `grim` takes a picture of each screen, which stays in memory.
+what it shows is made up, except the keyboard layouts, which it reads from the system's XKB files, and it reads and
+changes no setting. Only a click on the button that picks a color from the screen looks at the system: `grim` takes a
+picture of each screen, which stays in memory.
 
 Two other things have the name too: `crates/gui/tests/gui/gallery.rs` builds the messages of today's pages for the
 [contrast check](GUI-Tests.md#gui), and the [website](Website.md) has a gallery of screenshots.

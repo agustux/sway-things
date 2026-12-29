@@ -23,6 +23,7 @@ SourceLicense:  %{shrink:
     ISC AND
     MIT AND
     (MIT OR Apache-2.0) AND
+    (MIT OR Apache-2.0 OR Zlib) AND
     (MIT OR Apache-2.0 OR BSD-1-Clause) AND
     ((MIT OR Apache-2.0) AND Unicode-3.0) AND
     (MIT OR Apache-2.0 OR LGPL-2.1-or-later) AND
@@ -40,6 +41,7 @@ License:        %{shrink:
     ISC AND
     MIT AND
     (MIT OR Apache-2.0) AND
+    (MIT OR Apache-2.0 OR Zlib) AND
     (MIT OR Apache-2.0 OR BSD-1-Clause) AND
     ((MIT OR Apache-2.0) AND Unicode-3.0) AND
     (MIT OR Apache-2.0 OR LGPL-2.1-or-later) AND
@@ -52,6 +54,7 @@ BuildRequires:  cargo-rpm-macros >= 25
 BuildRequires:  pkgconfig(gtk4) >= 4.18
 BuildRequires:  pkgconfig(gtk4-layer-shell-0)
 BuildRequires:  pkgconfig(libpulse)
+BuildRequires:  pkgconfig(xkbcommon)
 # msgfmt, with the ITS rules for the AppStream metainfo
 BuildRequires:  gettext
 BuildRequires:  desktop-file-utils

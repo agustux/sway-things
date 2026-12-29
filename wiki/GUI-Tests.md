@@ -9,9 +9,10 @@
 draws no frames in a container): the window with each page open (config lines shown, groups expanded), drawn in light
 and dark and scrolled through a window height at a time, must reach WCAG AA contrast (4.5:1, large text 3:1). The check
 reads what GTK draws: the render nodes say where each text is and which colors are painted under it (after opacity; the
-worst stop of a gradient), and the rendered pixels give the text color as the user sees it. The same check runs on a
-gallery that only the tests build (`gallery.rs`): every kind of message inline and framed, and every block of one, so a
-message a page shows only in a rare state is checked too.
+worst stop of a gradient), and the rendered pixels give the text color as the user sees it. Lone characters, such as
+those on the keys of the keyboard layout's picture, count together by color, font and background, since a stroke can be
+thinner than a pixel. The same check runs on a gallery that only the tests build (`gallery.rs`): every kind of message
+inline and framed, and every block of one, so a message a page shows only in a rare state is checked too.
 
 GTK runs on one thread, so the tests are a plain program (`harness = false`) that runs its checks group by group
 (`links`, `bluetooth`, `contrast (dark)`, …) and reports every check at the end. A check that panics fails its group
@@ -100,9 +101,12 @@ measurement's lines.
   safety-net banner and is removed on Keep, a device's own value resets to the value of all mice, _Reset Page_ removes
   all but risky values, names those in its note, and _Undo_ puts the others back, an unsupported setting shows its
   requirement as a badge, and the page with the indicators is checked for contrast in light and dark.
-- Keyboard page: a layout moved with its variant is one change with one banner and Keep stores both, a layout added is
-  gone after Revert, the last layout can't be removed, the swap switch and an option of the browser try the options
-  through the safety net, the model is a drop-down, and _Active layout_ lists sway's layouts and switches them.
+- Keyboard page: the row of a layout takes the focus, a layout moved with its variant is one change with one banner and
+  Keep stores both, a layout added is stored at once, none is there twice and no fifth one can be added, another change
+  keeps the one that waits, a leftover variant is dropped, the last layout can't be removed, the search has the best
+  layout first and doesn't add one that is there, the picture shows an added layout and the one that is picked, the swap
+  switch and an option of the browser try the options through the safety net, the model is a drop-down, and _Active
+  layout_ lists sway's layouts and switches them.
 - Keyboard Shortcuts (`shortcuts.rs`): every binding of the config and of Sway Things is listed and found by keys (also
   typed as _super+shift+q_) and command; the ⋮ menu offers the cheat sheet, which has every binding in effect and is
   exported as a PDF with no file left beside it; a click on a row opens its dialog, a click on the field listens,

@@ -14,8 +14,8 @@
 #   PROFILE           the cargo profile (default release)
 #   CARGO_TARGET_DIR  cargo's target directory (default target)
 #
-# Needs cargo, pkg-config and the development files of GTK 4.18, gtk4-layer-shell and libpulse (unless --data-only),
-# checked before the build, and msgfmt (GNU gettext). README.md#from-source names the packages.
+# Needs cargo, pkg-config and the development files of GTK 4.18, gtk4-layer-shell, libpulse and libxkbcommon (unless
+# --data-only), checked before the build, and msgfmt (GNU gettext). README.md#from-source names the packages.
 
 set -euo pipefail
 
@@ -71,7 +71,7 @@ else
   require_hint pkg-config "pkg-config or pkgconf; README.md#from-source names the packages"
   # The libraries the -sys crates link, checked first: a missing one would fail halfway through the build, in the
   # build script of a crate.
-  for library in 'gtk4 >= 4.18' gtk4-layer-shell-0 libpulse; do
+  for library in 'gtk4 >= 4.18' gtk4-layer-shell-0 libpulse xkbcommon; do
     if ! pkg-config --exists "$library"; then
       echo "error: needs the development files of $library (pkg-config doesn't find them); README.md#from-source" \
         "names the packages of each distribution" >&2

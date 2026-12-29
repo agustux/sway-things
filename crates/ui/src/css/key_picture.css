@@ -1,0 +1,37 @@
+/* SPDX-FileCopyrightText: 2026 Sway Things contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+
+/* A picture of a keyboard. The boxes in it are not seen: the picture is drawn with their colors. */
+
+.st-ui st-key-picture > .key {
+  color: var(--st-control);
+}
+
+.st-ui st-key-picture > .edge {
+  color: var(--st-line);
+}
+
+.st-ui st-key-picture > .dim {
+  color: var(--st-dim);
+}
+
+.st-ui st-key-picture > .alt-gr {
+  color: var(--st-ink);
+}
+
+.st-ui st-key-picture > .accent {
+  color: var(--st-error);
+}
+
+/* What its colors mean. */
+
+.st-ui .st-key-legend .alt-gr {
+  color: var(--st-ink);
+  font-weight: 700;
+}
+
+.st-ui .st-key-legend .accent {
+  color: var(--st-error);
+  font-weight: 700;
+}

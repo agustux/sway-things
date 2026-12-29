@@ -95,7 +95,8 @@ A control changes its shape instead of being swapped for another one. All of the
   along until all of it shows, with the tabs and their heading always in view. With `Pages::set_still` the area and the
   tabs stay where they are instead, and a lower page leaves room below it. `Pages::renew` does the same for a page whose
   rows stay but say something else, such as for another device. `Segments::tabs` are tabs that come and go
-  (`set_names`), and `set_more` puts those that have no room into a menu at the end; the picked one is always there.
+  (`set_names`), and `set_more` puts those that have no room into a menu at the end; the picked one is always there. In
+  `Segments::new` the options and the menu share the room that is left, tabs keep their widths.
 - **Number** (`number`): a field with _less_ and _more_ side by side at its end. They go on while they are held and stop
   at the limits. The arrow keys and scrolling work as in GTK's field, so Tab stops only there.
 - **A short number** (`Disc`): what is seen of it is in the middle of the disc, whatever the font. The number of a
@@ -150,6 +151,11 @@ A control changes its shape instead of being swapped for another one. All of the
 - **A small desktop** (`SmallDesktop`): a bar with a bell, two tiled windows and the notification panel over them, in
   the colors, corners, width and place it is given, with its widgets in their order. It slides or is there at once, its
   further buttons fold out, and a click beside it or `Esc` closes it. It never touches the real panel.
+- **A keyboard** (`KeyPicture`): what is on its keys, as printed on them: Shift above, AltGr in the accent color at the
+  right, accents that wait for the next letter in red, and a letter once, as the capital. It takes the keys with their
+  places, so it knows no layout. It gets as wide as there is room, up to 780 px, and its texts with it. It is only
+  looked at, and not mirrored from right to left. A key stays empty if no installed font has its character, and
+  `missing` says which those are. `legend` is the line below it: a character in its color, then what the color means.
 - **What is on which display** (`Places`): a screen for each display with small things on it, such as the numbers of
   workspaces. A click sends one to the next display, and it can be dragged to another one, which lights up. It glides
   there, and the others make room. All things are as big as the biggest one, and the screens go below each other where

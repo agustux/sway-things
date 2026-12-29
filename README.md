@@ -310,20 +310,23 @@ sudo pacman -Syu sway-things
 
 ### From source
 
-The build needs Rust 1.89 or newer, a C compiler, pkg-config, the development files of GTK 4.18, gtk4-layer-shell and
-libpulse, gettext, [just](https://just.systems/) and git. Install them with the line of your distribution:
+The build needs Rust 1.89 or newer, a C compiler, pkg-config, the development files of GTK 4.18, gtk4-layer-shell,
+libpulse and libxkbcommon, gettext, [just](https://just.systems/) and git. Install them with the line of your
+distribution:
 
 ```sh
 # openSUSE Tumbleweed and Slowroll
-sudo zypper install cargo gcc pkgconf gtk4-devel gtk4-layer-shell-devel libpulse-devel gettext-tools just git
+sudo zypper install cargo gcc pkgconf gtk4-devel gtk4-layer-shell-devel libpulse-devel \
+  libxkbcommon-devel gettext-tools just git
 # Fedora
-sudo dnf install cargo gcc pkgconf-pkg-config gtk4-devel gtk4-layer-shell-devel pulseaudio-libs-devel gettext just git
+sudo dnf install cargo gcc pkgconf-pkg-config gtk4-devel gtk4-layer-shell-devel pulseaudio-libs-devel \
+  libxkbcommon-devel gettext just git
 # Debian 13
-sudo apt install cargo-web gcc pkgconf libgtk-4-dev libgtk4-layer-shell-dev libpulse-dev gettext just git
+sudo apt install cargo-web gcc pkgconf libgtk-4-dev libgtk4-layer-shell-dev libpulse-dev libxkbcommon-dev gettext just git
 # Ubuntu 26.04 and 26.10
-sudo apt install cargo gcc pkgconf libgtk-4-dev libgtk4-layer-shell-dev libpulse-dev gettext just git
+sudo apt install cargo gcc pkgconf libgtk-4-dev libgtk4-layer-shell-dev libpulse-dev libxkbcommon-dev gettext just git
 # Arch Linux
-sudo pacman -S --needed rust gcc pkgconf gtk4 gtk4-layer-shell libpulse gettext just git
+sudo pacman -S --needed rust gcc pkgconf gtk4 gtk4-layer-shell libpulse libxkbcommon gettext just git
 ```
 
 Then build and install it:

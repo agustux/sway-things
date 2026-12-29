@@ -17,6 +17,7 @@ use sway_things_ui::color_code::Format;
 use sway_things_ui::color_picker;
 use sway_things_ui::date;
 use sway_things_ui::font_picker;
+use sway_things_ui::key_picture::{KeyText, PictureKey};
 use sway_things_ui::loupe::{self, Loupe, Picture, Screen};
 use sway_things_ui::message::{Kind, Placement};
 use sway_things_ui::name;
@@ -28,10 +29,10 @@ use sway_things_ui::style::{ROOT, Sheet};
 use sway_things_ui::tile;
 use sway_things_ui::tokens::Wishes;
 use sway_things_ui::{
-    Check, Checklist, Code, ColorPicker, DatePicker, Field, Folding, FontPicker, Glyph, Message,
-    Meter, Pages, Password, Pinned, Places, Radio, Reorder, Room, Scene, Search, Segments, Shelf,
-    Shortcut, Sidebar, Slider, Swap, TurnButton, Unfold, WaitButton, choices, copy_button, glyph,
-    reveal, tabs,
+    Check, Checklist, Code, ColorPicker, DatePicker, Field, Folding, FontPicker, Glyph, KeyPicture,
+    Message, Meter, Pages, Password, Pinned, Places, Radio, Reorder, Room, Scene, Search, Segments,
+    Shelf, Shortcut, Sidebar, Slider, Swap, TurnButton, Unfold, WaitButton, choices, copy_button,
+    glyph, reveal, tabs,
 };
 
 /// Long enough for every movement to end.
@@ -1914,6 +1915,36 @@ fn check_offer() -> Outcome {
         !auto.is_visible() && long() == without,
         "  it is still there",
     )?;
+    // Shown, but without its place yet
+    let fresh = Segments::new(&["Off", "Auto", "1"]);
+    let place = steps.parent().and_downcast::<gtk::Box>();
+    place.ok_or("  no place")?.append(&fresh);
+    fresh.offer(1, false);
+    let auto = fresh.option(1).ok_or("  no option")?;
+    ensure(
+        run_until(ARRIVES, || !auto.is_visible()),
+        "  one that goes before it has a place stays",
+    )?;
+    window.destroy();
+    Ok(())
+}
+
+/// The picture of a keyboard is as high as its width asks for, within limits.
+fn check_key_picture() -> Outcome {
+    let key = |x| PictureKey {
+        row: 0,
+        x,
+        width: 4,
+        below: None,
+        texts: [Some(KeyText::Types("a".to_owned())), None, None, None],
+    };
+    let picture = KeyPicture::new("German", vec![key(0), key(4)]);
+    let window = shown(&picture)?;
+    let high = |wide| picture.measure(gtk::Orientation::Vertical, wide).1;
+    ensure(high(660) == 220, "  it isn't in the shape of a keyboard")?;
+    ensure(high(3000) < 300, "  it gets too large")?;
+    picture.show("French", vec![key(0)]);
+    ensure(picture.keys().len() == 1, "  it shows the old keys")?;
     window.destroy();
     Ok(())
 }
@@ -2563,6 +2594,10 @@ pub(crate) fn check_components() -> Vec<(String, Outcome)> {
             check_moves(),
         ),
         ("components: a button that waits".to_owned(), check_button()),
+        (
+            "components: the picture of a keyboard".to_owned(),
+            check_key_picture(),
+        ),
         (
             "components: a wait that began before it was shown".to_owned(),
             check_shown_later(),

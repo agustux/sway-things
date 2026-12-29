@@ -10,6 +10,7 @@
 //! package. All of it is only shown, never run.
 
 mod install;
+mod noto;
 mod table;
 #[cfg(test)]
 mod tests;
@@ -21,6 +22,7 @@ use crate::delegate::find_program;
 use crate::os_release::{OS_RELEASE, field as os_release_field};
 
 pub use install::Install;
+pub use noto::fonts_with;
 pub use table::*;
 
 /// Something Sway Things may ask the user to install, and its package on each distribution.

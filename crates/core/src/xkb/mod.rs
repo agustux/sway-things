@@ -54,7 +54,9 @@
 //! assert_eq!(rules.options_of("grp")[0].name, "grp:alt_shift_toggle");
 //! ```
 
+mod find;
 mod parse;
+pub mod picture;
 #[cfg(test)]
 mod tests;
 
@@ -65,6 +67,7 @@ use std::path::{Path, PathBuf};
 
 use crate::sway_config::{Disk, Files};
 
+pub use find::Found;
 pub use parse::parse;
 
 /// The XKB config root when `$XKB_CONFIG_ROOT` isn't set.
@@ -72,6 +75,9 @@ pub const DEFAULT_ROOT: &str = "/usr/share/X11/xkb";
 
 /// The rules sway uses when the config doesn't name others.
 pub const RULES: &str = "evdev";
+
+/// How many layouts a keyboard can have: XKB ignores those after them.
+pub const MAX_LAYOUTS: usize = 4;
 
 /// The largest rules file read, in bytes. xkeyboard-config's `evdev.xml` has about 250 KiB.
 pub const MAX_FILE_SIZE: usize = 4 * 1024 * 1024;

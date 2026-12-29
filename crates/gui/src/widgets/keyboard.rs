@@ -4,8 +4,8 @@
 //! The Keyboard page's own parts, which [`PageView`](super::PageView) adds to the rows built from
 //! the registry:
 //!
-//! - below the layouts: the [`LayoutList`] and _Active layout_, which switches the layout in use
-//!   now;
+//! - below the layouts: the [`LayoutList`], the picture of what is on the keys
+//!   ([`LayoutPicture`]) and _Active layout_, which switches the layout in use now;
 //! - the keyboard model as a drop-down of the models of the XKB rules;
 //! - below the model, at the end of the section: _Try it_, a field to type in;
 //! - below the XKB options: the common options ([`xkb_options::common`]) and the
@@ -22,6 +22,7 @@ use sway_things_ui::Row;
 
 use super::SettingRow;
 use super::layout_list::{LAYOUTS, LayoutList};
+use super::layout_picture::LayoutPicture;
 use super::rows::{follow, plain_row};
 use super::xkb_options::{self, OptionBrowser};
 use crate::i18n::{Msg, msg, tr};
@@ -72,6 +73,7 @@ pub fn below(model: &Model, row: &SettingRow) -> Vec<gtk::Widget> {
     match setting.key() {
         LAYOUTS => vec![
             LayoutList::new(model, row).upcast(),
+            LayoutPicture::new(model, row).upcast(),
             active_layout(model, row),
         ],
         MODEL => vec![try_it()],

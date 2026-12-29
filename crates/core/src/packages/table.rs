@@ -433,6 +433,36 @@ pub const FONT_AWESOME: Package = Package {
     nix: Nix::Font("font-awesome"),
 };
 
+/// The Noto fonts, which have the characters of nearly every script.
+pub const NOTO_FONTS: Package = Package {
+    name: "Noto",
+    programs: &[],
+    home: "https://fonts.google.com/noto",
+    zypper: Name::As("google-noto-fonts"),
+    dnf: Name::As("google-noto-fonts-all"),
+    apt: Name::As("fonts-noto-core"),
+    pacman: Name::As("noto-fonts"),
+    xbps: Name::As("noto-fonts-ttf"),
+    apk: Name::As("font-noto-all"),
+    emerge: Name::As("media-fonts/noto"),
+    nix: Nix::Font("noto-fonts"),
+};
+
+/// The Noto fonts for Chinese, Japanese and Korean, which are packages of their own.
+pub const NOTO_CJK_FONTS: Package = Package {
+    name: "Noto CJK",
+    programs: &[],
+    home: "https://github.com/notofonts/noto-cjk",
+    zypper: Name::As("google-noto-sans-cjk-fonts"),
+    dnf: Name::As("google-noto-sans-cjk-fonts"),
+    apt: Name::As("fonts-noto-cjk"),
+    pacman: Name::As("noto-fonts-cjk"),
+    xbps: Name::As("noto-fonts-cjk"),
+    apk: Name::As("font-noto-cjk"),
+    emerge: Name::As("media-fonts/noto-cjk"),
+    nix: Nix::Font("noto-fonts-cjk-sans"),
+};
+
 /// gammastep, a night light.
 pub const GAMMASTEP: Package = Package {
     name: "gammastep",
@@ -648,6 +678,8 @@ pub const ALL: &[Package] = &[
     KVANTUM,
     NERD_FONT,
     FONT_AWESOME,
+    NOTO_FONTS,
+    NOTO_CJK_FONTS,
     GAMMASTEP,
     SWAYBG,
     KANSHI,
