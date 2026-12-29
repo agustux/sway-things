@@ -151,6 +151,11 @@ A control changes its shape instead of being swapped for another one. All of the
 - **A small desktop** (`SmallDesktop`): a bar with a bell, two tiled windows and the notification panel over them, in
   the colors, corners, width and place it is given, with its widgets in their order. It slides or is there at once, its
   further buttons fold out, and a click beside it or `Esc` closes it. It never touches the real panel.
+- **A keyboard** (`KeyPicture`): what is on its keys, as printed on them: Shift above, AltGr in the accent color at the
+  right, accents that wait for the next letter in red, and a letter once, as the capital. It takes the keys with their
+  places, so it knows no layout. It gets as wide as there is room, up to 780 px, and its texts with it. It is only
+  looked at, and not mirrored from right to left. A key stays empty if no installed font has its character, and
+  `missing` says which those are. `legend` is the line below it: a character in its color, then what the color means.
 - **What is on which display** (`Places`): a screen for each display with small things on it, such as the numbers of
   workspaces. A click sends one to the next display, and it can be dragged to another one, which lights up. It glides
   there, and the others make room. All things are as big as the biggest one, and the screens go below each other where

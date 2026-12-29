@@ -619,7 +619,7 @@ fn workspaces(displays: &[&str]) -> gtk::Box {
 }
 
 /// The sections of the page of the controls.
-pub fn sections() -> [gtk::Box; 10] {
+pub fn sections() -> [gtk::Box; 11] {
     [
         section("Again, and back", &[turns().upcast_ref()]),
         section(
@@ -642,6 +642,10 @@ pub fn sections() -> [gtk::Box; 10] {
         section(
             "The notification panel on a small desktop",
             &[panel_on_a_desktop().upcast_ref()],
+        ),
+        section(
+            "What is on the keys",
+            &[super::keyboards::keyboards().upcast_ref()],
         ),
         section(
             "An option that comes and goes",
