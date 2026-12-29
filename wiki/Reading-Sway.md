@@ -113,6 +113,13 @@ from the rules registry of xkeyboard-config. It only reads.
   Unknown elements, translated descriptions (`xml:lang`) and entries without a name are skipped, and a name that turns
   up twice keeps its first entry. Property tests feed the parser arbitrary bytes.
 - **Translations** of the descriptions (the `xkeyboard-config` gettext domain) are not read yet.
+- **What is on the keys** (`xkb::picture`): `Picture::read` compiles the keymap of a model, a layout, a variant and the
+  options with libxkbcommon, as sway does, and returns each key with its place, its width and what it does alone, with
+  Shift, with AltGr and with both: a text, a dead key's accent or the name of a keysym. Levels that change nothing are
+  left out, and the two with AltGr also where no key is AltGr. A name that doesn't compile has no picture. The library
+  is linked rather than `xkbcli` run, which many systems don't have while sway and GTK need the library. A keymap
+  doesn't say where its keys are, so `Form` has the places of four keyboards (ANSI, ISO, ABNT2, JIS), told from the
+  model or, without one, from where the layout is used.
 
 ## Sway config parser
 

@@ -48,7 +48,7 @@ jobs:
       - name: Install Build Dependencies
         run: |
           apt-get update -qq
-          apt-get install -qq -y --no-install-recommends ca-certificates rustup gcc libc6-dev pkgconf libgtk-4-dev libgtk4-layer-shell-dev libpulse-dev
+          apt-get install -qq -y --no-install-recommends ca-certificates rustup gcc libc6-dev pkgconf libgtk-4-dev libgtk4-layer-shell-dev libpulse-dev libxkbcommon-dev
       - name: Install Rust
         id: rust
         run: |
@@ -313,7 +313,7 @@ jobs:
       - name: Install Build Dependencies
         run: |
           apt-get update -qq
-          apt-get install -qq -y --no-install-recommends ca-certificates rustup gcc libc6-dev pkgconf libgtk-4-dev libgtk4-layer-shell-dev libpulse-dev
+          apt-get install -qq -y --no-install-recommends ca-certificates rustup gcc libc6-dev pkgconf libgtk-4-dev libgtk4-layer-shell-dev libpulse-dev libxkbcommon-dev
       - name: Install Rust
         id: rust
         env:
@@ -364,7 +364,7 @@ jobs:
       - name: Install Build Dependencies
         run: |
           apt-get update -qq
-          apt-get install -qq -y --no-install-recommends ca-certificates rustup gcc libc6-dev pkgconf libgtk-4-dev libgtk4-layer-shell-dev libpulse-dev \
+          apt-get install -qq -y --no-install-recommends ca-certificates rustup gcc libc6-dev pkgconf libgtk-4-dev libgtk4-layer-shell-dev libpulse-dev libxkbcommon-dev \
             gettext desktop-file-utils appstream groff-base zsh fish
       - name: Install Rust
         id: rust
@@ -412,7 +412,7 @@ jobs:
       - name: Install Build Dependencies
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -qq -y --no-install-recommends pkgconf libglib2.0-dev libpulse-dev
+          sudo apt-get install -qq -y --no-install-recommends pkgconf libglib2.0-dev libpulse-dev libxkbcommon-dev
       - name: Install Rust
         run: |
           rustup toolchain install stable --profile minimal --component clippy --no-self-update

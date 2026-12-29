@@ -55,6 +55,7 @@
 //! ```
 
 mod parse;
+pub mod picture;
 #[cfg(test)]
 mod tests;
 

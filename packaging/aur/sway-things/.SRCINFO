@@ -14,6 +14,7 @@ pkgbase = sway-things
 	depends = gtk4-layer-shell
 	depends = libgcc
 	depends = libpulse
+	depends = libxkbcommon
 	depends = pango
 	depends = sway
 	optdepends = webp-pixbuf-loader: WebP wallpapers
