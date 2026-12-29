@@ -18,15 +18,16 @@ pub const ROOT: &str = "st-ui";
 const OWN_WINDOWS: &str = "tooltip, window.st-question, window.st-dialog";
 
 /// Above the user's `gtk.css`.
-const PRIORITY: u32 = gtk::STYLE_PROVIDER_PRIORITY_USER + 1;
+pub(crate) const PRIORITY: u32 = gtk::STYLE_PROVIDER_PRIORITY_USER + 1;
 
 /// The names of the files with the rules, below `src/css/`, in their order.
-pub const FILES: [&str; 5] = [
+pub const FILES: [&str; 6] = [
     "base.css",
     "controls.css",
     "pickers.css",
     "message.css",
     "sidebar.css",
+    "small_desktop.css",
 ];
 
 /// The rules.
@@ -36,6 +37,7 @@ const RULES: &str = concat!(
     include_str!("css/pickers.css"),
     include_str!("css/message.css"),
     include_str!("css/sidebar.css"),
+    include_str!("css/small_desktop.css"),
 );
 
 /// The stylesheet on a display.

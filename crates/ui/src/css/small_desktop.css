@@ -1,0 +1,165 @@
+/* SPDX-FileCopyrightText: 2026 Sway Things contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+
+/* A small desktop with the notification panel. The colors and the corners of the panel are those
+ * of the daemon, which the component sets for each desktop. */
+
+.st-ui st-small-desktop {
+  background-image: linear-gradient(
+    160deg,
+    var(--st-fill),
+    color-mix(in srgb, var(--st-fill) 45%, var(--st-sidebar))
+  );
+  border-radius: var(--st-control-radius);
+  font-size: 0.85em;
+}
+
+.st-ui st-small-desktop > .bar {
+  background-color: var(--panel);
+  color: var(--panel-text);
+  min-height: 26px;
+  padding: 0 4px 0 12px;
+}
+
+.st-ui st-small-desktop > .bar > button {
+  all: unset;
+  border-radius: var(--st-small-radius);
+  min-height: 24px;
+  min-width: 32px;
+}
+
+.st-ui st-small-desktop > .bar > button:hover,
+.st-ui st-small-desktop > .panel button.more:hover {
+  background-color: color-mix(in srgb, var(--panel-text) 14%, transparent);
+}
+
+.st-ui st-small-desktop > .bar > button:focus-visible,
+.st-ui st-small-desktop > .panel button.more:focus-visible {
+  outline: 2px solid var(--panel-text);
+  outline-offset: -2px;
+}
+
+.st-ui st-small-desktop > .window {
+  background-color: var(--st-window);
+  border-radius: var(--st-small-radius);
+  padding: 18px;
+}
+
+.st-ui st-small-desktop > .window > .line {
+  background-color: var(--st-line);
+  border-radius: 3px;
+  min-height: 6px;
+}
+
+.st-ui st-small-desktop > .panel {
+  background-color: var(--panel);
+  border: 1px solid color-mix(in srgb, var(--panel-text) 16%, transparent);
+  border-radius: var(--panel-corners);
+  color: var(--panel-text);
+}
+
+/* The scroll bar is in the space around the content, not over it. */
+.st-ui st-small-desktop > .panel .inside {
+  padding: 8px;
+}
+
+.st-ui st-small-desktop > .panel .button {
+  background-color: color-mix(in srgb, var(--panel-text) 9%, transparent);
+  border-radius: calc(var(--panel-corners) * 0.8);
+  font-weight: 500;
+  padding: 8px 4px;
+}
+
+.st-ui st-small-desktop > .panel grid .button {
+  font-size: 0.9em;
+  min-height: 48px;
+}
+
+.st-ui st-small-desktop > .panel st-unfold .button {
+  padding: 8px 14px;
+}
+
+.st-ui st-small-desktop > .panel .button.on {
+  background-color: var(--panel-on);
+}
+
+.st-ui st-small-desktop > .panel button.more {
+  all: unset;
+  border-radius: calc(var(--panel-corners) * 0.8);
+  font-weight: 500;
+  margin-bottom: 5px;
+  padding: 8px;
+}
+
+/* What follows keeps its distance, whichever of the two is last. */
+.st-ui st-small-desktop > .panel grid,
+.st-ui st-small-desktop > .panel st-unfold > box {
+  margin-bottom: 5px;
+}
+
+.st-ui st-small-desktop > .panel .part {
+  margin: 7px 4px;
+}
+
+.st-ui st-small-desktop > .panel .title {
+  font-size: 1.15em;
+  font-weight: 700;
+}
+
+.st-ui st-small-desktop > .panel .pill {
+  background-color: color-mix(in srgb, var(--panel-text) 9%, transparent);
+  border-radius: 99px;
+  font-size: 0.9em;
+  font-weight: 600;
+  padding: 4px 10px;
+}
+
+.st-ui st-small-desktop > .panel .switch {
+  background-color: color-mix(in srgb, var(--panel-text) 18%, transparent);
+  border-radius: 99px;
+  min-width: 28px;
+  padding: 2px;
+}
+
+.st-ui st-small-desktop > .panel .switch > box {
+  background-color: var(--panel-text);
+  border-radius: 99px;
+  min-height: 12px;
+  min-width: 12px;
+}
+
+.st-ui st-small-desktop > .panel .level > trough {
+  background-color: color-mix(in srgb, var(--panel-text) 18%, transparent);
+  border: none;
+  border-radius: 99px;
+  min-height: 6px;
+  min-width: 0;
+}
+
+.st-ui st-small-desktop > .panel .level > trough > progress {
+  background-color: var(--panel-on);
+  background-image: none;
+  border: none;
+  border-radius: 99px;
+  min-height: 6px;
+}
+
+.st-ui st-small-desktop > .panel .cover {
+  -gtk-icon-size: 18px;
+  background-color: var(--panel-on);
+  border-radius: calc(var(--panel-corners) * 0.6);
+  min-height: 34px;
+  min-width: 34px;
+}
+
+.st-ui st-small-desktop > .panel .notification {
+  background-color: color-mix(in srgb, var(--panel-text) 9%, transparent);
+  border-radius: calc(var(--panel-corners) * 0.8);
+  margin-bottom: 5px;
+  padding: 8px 10px;
+}
+
+.st-ui st-small-desktop > .panel .notification .name {
+  font-weight: 600;
+}

@@ -4,17 +4,22 @@
 //! Buttons that do something again or take it back, rows that change their places, choices with a
 //! picture, and options that come and go.
 
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
+use std::rc::Rc;
 use std::time::Duration;
 
 use gtk::prelude::*;
 use gtk::{gdk, glib, graphene};
+use sway_things_core::theme::Rgb;
 use sway_things_ui::choices::{previews, side_by_side, width_of};
 use sway_things_ui::places::Thing;
 use sway_things_ui::reorder::drag_picture;
+use sway_things_ui::small_desktop::{
+    PanelButton, PanelColors, PanelLook, PanelPart, PanelTexts, Side,
+};
 use sway_things_ui::{
-    Checklist, Pages, Places, Reorder, Room, Segments, Slider, Switch, TurnButton, choices,
-    fades_in,
+    Checklist, Pages, Places, Reorder, Room, Segments, Slider, SmallDesktop, Switch, TurnButton,
+    choices, fades_in,
 };
 
 use super::item::{card, label, row, section};
@@ -379,6 +384,196 @@ fn picked_in_order() -> gtk::Box {
     whole
 }
 
+/// The buttons of a panel: those below the line fold out.
+fn picked_in_two_parts() -> gtk::Box {
+    let offered = [
+        ("wifi", "Wi-Fi"),
+        ("bluetooth", "Bluetooth"),
+        ("sound", "Sound"),
+        ("dnd", "Do Not Disturb"),
+        ("microphone", "Microphone"),
+        ("awake", "Keep awake"),
+        ("region", "Screenshot of an area"),
+        ("display", "Screenshot of the screen"),
+        ("settings", "Sway Things"),
+    ]
+    .map(|(id, name)| (id.to_owned(), name.to_owned()));
+    let list = Checklist::divided(&offered, "more");
+    let mut picked = offered[..7].to_vec();
+    picked.insert(4, ("more".to_owned(), "More controls".to_owned()));
+    list.show(&picked);
+    let whole = card(&[]);
+    whole.add_css_class("sample-movables");
+    whole.append(&list);
+    whole
+}
+
+/// The parts of the panel, with their names.
+const PARTS: [(PanelPart, &str); 7] = [
+    (PanelPart::Buttons, "Buttons"),
+    (PanelPart::Title, "Title and Clear All"),
+    (PanelPart::Notifications, "Notifications"),
+    (PanelPart::Quiet, "Do Not Disturb"),
+    (PanelPart::Player, "Media player"),
+    (PanelPart::Volume, "Volume"),
+    (PanelPart::Brightness, "Brightness"),
+];
+
+/// The look and the texts of the sample panel.
+fn sample_panel() -> (PanelLook, PanelTexts) {
+    let button = |icon: &'static str, name: &str, on: bool| PanelButton {
+        icon: Some(icon),
+        name: name.to_owned(),
+        on,
+    };
+    let look = PanelLook {
+        side: Side::Right,
+        slides: true,
+        width: 280,
+        parts: vec![
+            PanelPart::Buttons,
+            PanelPart::Title,
+            PanelPart::Notifications,
+        ],
+        first: vec![
+            button("network-wireless-symbolic", "Wi-Fi", true),
+            button("bluetooth-active-symbolic", "Bluetooth", true),
+            button("audio-volume-high-symbolic", "Sound", true),
+            button("notifications-disabled-symbolic", "Do Not Disturb", false),
+        ],
+        more: vec![
+            button("audio-input-microphone-symbolic", "Microphone", true),
+            button("weather-clear-symbolic", "Keep Awake", false),
+            button("edit-cut-symbolic", "Screenshot Area", false),
+        ],
+        colors: PanelColors {
+            background: Rgb::from_u8(0x20, 0x20, 0x24),
+            text: Rgb::from_u8(0xf4, 0xf4, 0xf5),
+            highlight: Rgb::from_u8(0x28, 0x55, 0x77),
+        },
+        corners: 10,
+    };
+    let words = PanelTexts {
+        bell: "Open or close the panel".to_owned(),
+        more: "More controls".to_owned(),
+        title: "Notifications".to_owned(),
+        clear: "Clear All".to_owned(),
+        quiet: "Do Not Disturb".to_owned(),
+        song: (
+            "Moonlight Sonata".to_owned(),
+            "Ludwig van Beethoven".to_owned(),
+        ),
+        notifications: [
+            ("Backup finished", "All files are saved."),
+            ("Lunch at 12:30", "In 10 minutes"),
+        ]
+        .map(|(title, text)| (title.to_owned(), text.to_owned()))
+        .to_vec(),
+    };
+    (look, words)
+}
+
+/// The notification panel on a small desktop, with a switch for the slide, the sides, the width and
+/// what is on it.
+fn panel_on_a_desktop() -> gtk::Box {
+    let (look, words) = sample_panel();
+    let desktop = SmallDesktop::new("Tue 29 Dec, 14:20", words, &look);
+    desktop.set_open(true);
+    let open = gtk::Button::with_label("Close Panel");
+    let say = |open: &gtk::Button, is_open: bool| {
+        open.set_label(if is_open { "Close Panel" } else { "Open Panel" });
+    };
+    desktop.connect_asked(glib::clone!(
+        #[weak]
+        open,
+        move |is_open| say(&open, is_open)
+    ));
+    open.connect_clicked(glib::clone!(
+        #[weak]
+        desktop,
+        move |open| {
+            desktop.set_open(!desktop.is_open());
+            say(open, desktop.is_open());
+        }
+    ));
+    let whole = panel_settings(&desktop, look, &open);
+    let place = gtk::Box::new(gtk::Orientation::Vertical, 0);
+    place.add_css_class("sample-places");
+    place.append(&desktop);
+    whole.prepend(&place);
+    whole
+}
+
+/// The card below `desktop` that changes the `look` of its panel, with `open` in its first row.
+fn panel_settings(desktop: &SmallDesktop, look: PanelLook, open: &gtk::Button) -> gtk::Box {
+    let look = Rc::new(RefCell::new(look));
+    let slides = Switch::new();
+    slides.set_active(true);
+    let places = Segments::new(&["Left", "Top", "Bottom", "Right"]);
+    places.show(Some(3));
+    slides.connect_active_notify(glib::clone!(
+        #[weak]
+        desktop,
+        #[strong]
+        look,
+        move |slides| {
+            look.borrow_mut().slides = slides.active();
+            desktop.show_look(&look.borrow());
+        }
+    ));
+    let widths = Segments::new(&["Narrow", "Usual", "Wide"]);
+    widths.show(Some(1));
+    widths.connect_picked(glib::clone!(
+        #[weak]
+        desktop,
+        #[strong]
+        look,
+        move |_, at| {
+            look.borrow_mut().width = [200, 280, 400].get(at as usize).copied().unwrap_or(280);
+            desktop.show_look(&look.borrow());
+        }
+    ));
+    let parts = Checklist::new(&PARTS.map(|(_, name)| (name.to_owned(), name.to_owned())));
+    parts.show(
+        &["Buttons", "Title and Clear All", "Notifications"]
+            .map(|name| (name.to_owned(), name.to_owned())),
+    );
+    parts.connect_changed(glib::clone!(
+        #[weak]
+        desktop,
+        #[strong]
+        look,
+        move |picked| {
+            let part = |name: &String| PARTS.iter().find(|(_, one)| one == name);
+            look.borrow_mut().parts = picked.iter().filter_map(part).map(|(id, _)| *id).collect();
+            desktop.show_look(&look.borrow());
+        }
+    ));
+    places.connect_picked(glib::clone!(
+        #[weak]
+        desktop,
+        move |_, at| {
+            let all = [Side::Left, Side::Top, Side::Bottom, Side::Right];
+            look.borrow_mut().side = all.get(at as usize).copied().unwrap_or_default();
+            desktop.show_look(&look.borrow());
+        }
+    ));
+    let whole = card(&[
+        row("This is how the panel looks and moves", "", "", open),
+        row("Slides in and out", "From the side it is on", "", &slides),
+        row("Position", "", "", &places),
+        row("Width", "", "", &widths),
+        row(
+            "Widgets",
+            "What the panel shows, from the top",
+            "",
+            &gtk::Box::default(),
+        ),
+    ]);
+    whole.append(&parts);
+    whole
+}
+
 /// An option that comes and goes, such as a mode that only the device can choose.
 fn comes_and_goes() -> gtk::Box {
     let steps = Segments::new(&["Off", "Auto", "1", "2"]);
@@ -424,7 +619,7 @@ fn workspaces(displays: &[&str]) -> gtk::Box {
 }
 
 /// The sections of the page of the controls.
-pub fn sections() -> [gtk::Box; 8] {
+pub fn sections() -> [gtk::Box; 10] {
     [
         section("Again, and back", &[turns().upcast_ref()]),
         section(
@@ -439,6 +634,14 @@ pub fn sections() -> [gtk::Box; 8] {
         section(
             "Some of several, in an order",
             &[picked_in_order().upcast_ref()],
+        ),
+        section(
+            "Some of several, in two parts",
+            &[picked_in_two_parts().upcast_ref()],
+        ),
+        section(
+            "The notification panel on a small desktop",
+            &[panel_on_a_desktop().upcast_ref()],
         ),
         section(
             "An option that comes and goes",
