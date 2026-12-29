@@ -296,4 +296,14 @@ mod tests {
         }
         assert_eq!(names(&["unplug", "scale", "2"]), Some(Vec::new()));
     }
+
+    #[test]
+    fn a_mode_of_two_words_needs_its_height() {
+        use super::mode_words;
+        assert_eq!(mode_words(&["1920", "1080"]), Some(2));
+        assert_eq!(mode_words(&["--custom", "1920", "1080"]), Some(3));
+        assert_eq!(mode_words(&["1920x1080@60Hz"]), Some(1));
+        assert_eq!(mode_words(&["1920"]), None);
+        assert_eq!(mode_words(&["--custom", "1920"]), None);
+    }
 }
