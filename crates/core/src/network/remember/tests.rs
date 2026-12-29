@@ -140,3 +140,26 @@ fn answers_are_kept_found_and_forgotten() {
     assert_eq!(data["password-flags"], "2");
     assert!(!is_remembered(&data) && secrets.is_empty());
 }
+
+#[test]
+fn forgetting_a_sign_in_leaves_the_other_secrets() {
+    let form = format!("{FORM_PREFIX}Password");
+    let mut data = map(&[
+        (&format!("{form}-flags"), "0"),
+        ("password-flags", "0"),
+        ("gateway", "vpn.example.org"),
+    ]);
+    let mut secrets = map(&[
+        (&form, "pw"),
+        (&format!("{FORM_PREFIX}Username"), "ada"),
+        ("password", "pw"),
+        ("proxy-password", "other"),
+    ]);
+    forget(&mut data, &mut secrets);
+    assert_eq!(secrets, map(&[("proxy-password", "other")]));
+    assert!(!is_remembered(&data));
+    assert_eq!(
+        data.get("gateway").map(String::as_str),
+        Some("vpn.example.org")
+    );
+}

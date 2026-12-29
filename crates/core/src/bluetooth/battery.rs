@@ -632,4 +632,35 @@ mod tests {
         );
         assert_eq!(kernel(&dir.path().join("missing")), Vec::new());
     }
+
+    #[test]
+    fn the_kernels_states_and_coarse_levels_are_read() {
+        let dir = tempfile::tempdir().unwrap();
+        let read = |file: &str, text: &str| {
+            let supply = dir.path().join("hidpp_battery_1");
+            fs::create_dir_all(&supply).unwrap();
+            for (file, text) in [("scope", "Device"), ("type", "Battery"), (file, text)] {
+                fs::write(supply.join(file), format!("{text}\n")).unwrap();
+            }
+            kernel_supply(&supply, "hidpp_battery_1".to_owned()).unwrap()
+        };
+        for (status, charge) in [
+            ("Charging", Charge::Charging),
+            ("Discharging", Charge::Discharging),
+            ("Full", Charge::Full),
+            ("Unknown", Charge::Unknown),
+        ] {
+            assert_eq!(read("status", status).charge, charge, "{status}");
+        }
+        for (level, coarse) in [
+            ("Critical", Some(Coarse::Critical)),
+            ("Low", Some(Coarse::Low)),
+            ("Normal", Some(Coarse::Normal)),
+            ("High", Some(Coarse::High)),
+            ("Full", Some(Coarse::Full)),
+            ("Unknown", None),
+        ] {
+            assert_eq!(read("capacity_level", level).coarse, coarse, "{level}");
+        }
+    }
 }
