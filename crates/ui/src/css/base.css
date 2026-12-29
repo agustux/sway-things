@@ -522,6 +522,11 @@
 
 /* The title of a row and the small buttons beside it (src/row.rs): as high as they are, so the row
  * keeps its height when they appear. Their icons are as large as the text. */
+/* What a row has below its texts and its control. */
+.st-ui .st-row-below {
+  margin-top: 8px;
+}
+
 .st-ui .st-row-head {
   min-height: 28px;
 }
