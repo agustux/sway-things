@@ -142,6 +142,10 @@ pub(crate) fn check_links() -> Vec<(String, Outcome)> {
             "deep links: a member of a group expands it".to_owned(),
             check_open_group_link(),
         ),
+        (
+            "deep links: Esc closes a window opened directly at a page".to_owned(),
+            check_escape_closes(),
+        ),
     ]
 }
 
@@ -187,6 +191,48 @@ pub(crate) fn check_open_link() -> Outcome {
     )?;
     window.destroy();
     Ok(())
+}
+
+/// Esc closes a window that was opened directly at its page, as from the bar, once there is no
+/// search to end. It stays open otherwise: started without a link, or after another page.
+pub(crate) fn check_escape_closes() -> Outcome {
+    let fixture = fixture(SWAYFX, STORED, USERS, true)?;
+    let link =
+        |text: &str| Link::parse(text, Registry::builtin()).map_err(|error| error.to_string());
+    let open = || {
+        let window = Window::with_model(&fixture.model);
+        window.present();
+        settle(&window).map(|()| window)
+    };
+    let is_open = |window: &Window| {
+        window.escape();
+        // It closes at once, if it does.
+        window.is_visible()
+    };
+
+    let normal = open()?;
+    normal.show_page(Page::Displays);
+    ensure(is_open(&normal), "Esc closes a window started normally")?;
+    normal.open_from_outside(&link("sound")?, false);
+    ensure(
+        is_open(&normal),
+        "Esc closes a window that was open before the link",
+    )?;
+    normal.destroy();
+
+    let direct = open()?;
+    direct.open_from_outside(&link("displays")?, true);
+    direct.show_page(Page::Sound);
+    ensure(is_open(&direct), "Esc closes it on another page")?;
+    direct.destroy();
+
+    let direct = open()?;
+    direct.open_from_outside(&link("displays")?, true);
+    direct.open_from_outside(&link("sound")?, false);
+    direct.sidebar().search("volume");
+    ensure(is_open(&direct), "Esc closes it while it searches")?;
+    direct.sidebar().stop_search();
+    ensure(!is_open(&direct), "Esc doesn't close it")
 }
 
 /// A link to a setting of an input type without devices opens the page and points to nothing.

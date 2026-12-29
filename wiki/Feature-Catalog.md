@@ -555,4 +555,5 @@ One switch starts swayidle for every step, so suspending after a while is here t
       emerge, from the AUR with paru or yay, and the line for NixOS
 - [x] 🟢 "Show generated config": every file Sway Things writes, with its content
 - [x] 🟢 `Ctrl+Q` quits Sway Things and `Ctrl+W` closes its window, reverting a risky change that waits
+- [x] 🟢 `Esc` closes a window that was opened directly at a page, such as from the bar
 - [x] 🟢 "Sway Things" preferences section: accent source, safety-net timeout, editor command, show sway directives

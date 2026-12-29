@@ -9,7 +9,8 @@
 //! `sway-things-gui input.keyboard.repeat_rate`). The action `app.open` opens a link too, e.g.
 //! `gapplication action io.github.mowi12.SwayThings open "'keyboard'"`; an empty link only
 //! presents the window. `Ctrl+Q` quits with `app.quit` and `Ctrl+W` closes the window with GTK's
-//! own `window.close`.
+//! own `window.close`. A window that a link opened directly at a page is closed by Esc too
+//! ([`Window::escape`]).
 
 use std::cell::{Cell, RefCell};
 use std::ops::ControlFlow;
@@ -170,7 +171,7 @@ fn present(app: &gtk::Application, loading: &Rc<Loading>, link: Option<Link<'sta
         .find_map(|window| window.downcast::<Window>().ok())
     {
         if let Some(link) = link {
-            window.open_link(&link);
+            window.open_from_outside(&link, false);
         }
         window.present();
         return;
@@ -204,7 +205,7 @@ fn present(app: &gtk::Application, loading: &Rc<Loading>, link: Option<Link<'sta
             let window = Window::new(&app, &model);
             follow_hook_program(&window);
             if let Some(link) = loading.link.take() {
-                window.open_link(&link);
+                window.open_from_outside(&link, true);
             }
             window.present();
             crate::stalls::first_frame(&window);

@@ -141,7 +141,8 @@ Space and the headings separate the groups. The headings take no focus in a wide
   pages; `Enter` (or a click) opens one; `Esc` clears the search or goes back from the page to the sidebar. `Tab` goes
   to the marked page and then past the others to the page itself. Every control there is reachable with `Tab`. `Ctrl+W`
   closes the window and `Ctrl+Q` quits, as in GTK apps. Both revert a risky change that waits first, as closing the
-  window does. A dialog closes with `Esc`.
+  window does. A dialog closes with `Esc`, and so does a window that a deep link opened, such as one from the bar, until
+  it shows another page. Any other window stays open.
 - **Every page is listed** from the start. A page with settings in the registry shows them in rows, by section; a page
   that isn't built yet shows its header and a placeholder saying so.
 - **Narrow mode:** sway often gives the window half a screen or less. Below **960 px** only the icons of the groups stay
