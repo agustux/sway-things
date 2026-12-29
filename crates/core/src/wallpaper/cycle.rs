@@ -1131,4 +1131,18 @@ mod tests {
             Err(CycleError::NoCollection)
         ));
     }
+
+    #[test]
+    fn a_display_without_a_collection_shows_none() {
+        let dir = tempfile::tempdir().unwrap();
+        let paths = Paths::new(&dir.path().join("c"), &dir.path().join("s"), "host").unwrap();
+        let mut state = crate::state::State::load(crate::registry::Registry::builtin(), paths);
+        for (output, name) in [(None, "Holidays"), (Some("DP-1"), "")] {
+            let value = crate::registry::Value::Text(name.to_owned());
+            state.set(super::COLLECTION, output, value, None).unwrap();
+        }
+        let shown = super::shown(&state);
+        assert_eq!(shown.len(), 1);
+        assert_eq!(shown[0].output, None);
+    }
 }

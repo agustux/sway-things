@@ -970,3 +970,20 @@ fn the_notification_daemon_chosen_starts_from_the_hooks_file() {
     let files = generate(Registry::builtin(), &stored, SWAY_1_10);
     assert_eq!(text(&files, ConfigFile::Hooks), HEADER);
 }
+
+#[test]
+fn what_sway_says_without_naming_a_line_is_an_error_only_if_it_fails() {
+    let validate = |program: &str| {
+        block_on(super::SwayValidator::with_program(program).validate(Path::new("/dev/null")))
+            .unwrap()
+    };
+    // Both take any argument and print nothing.
+    assert_eq!(validate("true"), []);
+    assert_eq!(
+        validate("false"),
+        [ConfigError {
+            line: 0,
+            message: String::new(),
+        }]
+    );
+}

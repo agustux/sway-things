@@ -291,4 +291,23 @@ mod tests {
         assert_eq!(removed, ["app.wallpaper_folder", "wallpaper.collection"]);
         assert!(plan.kept.is_empty());
     }
+
+    #[test]
+    fn a_setting_kept_for_several_devices_is_named_once() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(
+            dir.path().join("settings.toml"),
+            "[input.keyboard]\nxkb_layout = [\"us\"]\n\n\
+             [device.\"1:1:Keyboard\".input.keyboard]\nxkb_layout = [\"de\"]\n",
+        )
+        .unwrap();
+        let state = State::load(
+            Registry::builtin(),
+            Paths::new(dir.path(), dir.path(), "host").unwrap(),
+        );
+        assert_eq!(state.entries().len(), 2);
+        let plan = PageReset::plan(&state, Page::Keyboard);
+        let kept: Vec<&str> = plan.kept.iter().map(|setting| setting.key()).collect();
+        assert_eq!(kept, ["input.keyboard.xkb_layout"]);
+    }
 }

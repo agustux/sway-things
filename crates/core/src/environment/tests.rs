@@ -690,3 +690,29 @@ fn the_look_of_qt_apps_takes_the_place_of_your_own_variable() {
     );
     assert!(super::written_instead(registry, &state, "EDITOR").is_none());
 }
+
+#[test]
+fn the_lines_of_the_session_come_from_the_users_folder_too() {
+    let dir = tempfile::tempdir().unwrap();
+    let config_home = dir.path().join("config");
+    std::fs::create_dir_all(config_home.join("environment.d")).unwrap();
+    std::fs::write(
+        config_home.join("environment.d/10-mine.conf"),
+        "SWAY_THINGS_TEST_ONLY=1\n",
+    )
+    .unwrap();
+    let dirs = Dirs {
+        config_home,
+        config_dirs: Vec::new(),
+        data_home: dir.path().join("data"),
+        data_dirs: Vec::new(),
+        desktops: Vec::new(),
+        path: None,
+        languages: Vec::new(),
+    };
+    assert!(
+        files::of_session(&dirs, &[])
+            .iter()
+            .any(|line| line.name == "SWAY_THINGS_TEST_ONLY" && line.value == "1")
+    );
+}

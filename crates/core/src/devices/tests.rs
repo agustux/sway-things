@@ -484,3 +484,16 @@ fn the_layout_is_switched_over_ipc() {
         Err(IpcError::CommandFailed { .. })
     ));
 }
+
+#[test]
+fn a_layout_index_one_past_the_last_is_no_layout() {
+    let devices = Devices::new(&inputs(
+        r#"[{"identifier": "1:1:a", "name": "a", "type": "keyboard",
+             "xkb_layout_names": ["English (US)", "German"], "xkb_active_layout_index": 2},
+            {"identifier": "1:1:b", "name": "b", "type": "keyboard",
+             "xkb_layout_names": ["English (US)", "German"], "xkb_active_layout_index": 1}]"#,
+    ));
+    let active = |identifier: &str| devices.get(identifier).unwrap().layouts().unwrap().active;
+    assert_eq!(active("1:1:a"), None);
+    assert_eq!(active("1:1:b"), Some(1));
+}

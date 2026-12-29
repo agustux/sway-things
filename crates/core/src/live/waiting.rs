@@ -131,3 +131,20 @@ impl Waiting {
             .retain(|change| change.until != Until::Reload || !change.written);
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{Until, Waiting};
+
+    #[test]
+    fn only_the_change_of_that_setting_and_device_is_forgotten() {
+        let mut waiting = Waiting::default();
+        for (key, device) in [("a", None), ("a", Some("1:1:Mouse")), ("b", None)] {
+            waiting.note(key, device, Until::Reload, None, None);
+        }
+        waiting.forget("a", None);
+        assert_eq!(waiting.get("a", None), None);
+        assert_eq!(waiting.get("a", Some("1:1:Mouse")), Some(Until::Reload));
+        assert_eq!(waiting.get("b", None), Some(Until::Reload));
+    }
+}

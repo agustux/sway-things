@@ -351,4 +351,17 @@ mod tests {
             let _ = fill(&text, &[("a", &value), ("b", &1)]);
         }
     }
+
+    #[test]
+    fn a_plain_text_has_no_verbatim_part() {
+        let owned = "a {b}".to_owned();
+        for rich in [
+            super::Rich::from("a {b}"),
+            super::Rich::from(&owned),
+            super::Rich::from(owned.clone()),
+        ] {
+            assert_eq!(rich.text(), "a {b}");
+            assert_eq!(rich.verbatim(), [] as [Range<usize>; 0]);
+        }
+    }
 }
