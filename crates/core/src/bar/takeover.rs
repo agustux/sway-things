@@ -620,4 +620,17 @@ mod tests {
             ["-b", "my bar"].map(OsString::from)
         );
     }
+
+    #[test]
+    fn a_bar_line_names_the_bar_only_before_a_subcommand() {
+        let ids = |text: &str| -> Vec<String> {
+            bars_of(&format!("{text}\nINCLUDE\n"), "")
+                .into_iter()
+                .map(|bar| bar.id)
+                .collect()
+        };
+        assert_eq!(ids("bar main position top"), ["main"]);
+        assert_eq!(ids("bar position top"), ["bar-0"]);
+        assert_eq!(ids("bar position"), ["bar-0"]);
+    }
 }

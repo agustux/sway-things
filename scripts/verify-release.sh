@@ -73,11 +73,12 @@ if ! git merge-base --is-ancestor "$commit" origin/main; then
 fi
 
 if ! $prerelease; then
-  if ! git show "$commit:CHANGELOG.md" 2>/dev/null | grep -q "^## ${version//./\\.} ("; then
+  if ! grep -q "^## ${version//./\\.} (" < <(git show "$commit:CHANGELOG.md" 2>/dev/null); then
     fail "CHANGELOG.md has no section \"## $version (…)\""
   fi
-  newest=$(git show "$commit:data/io.github.mowi12.SwayThings.metainfo.xml.in" |
-    grep -o -m 1 '<release [^>]*version="[^"]*"' | sed 's/.*version="//; s/"$//') || true
+  newest=$(grep -o -m 1 '<release [^>]*version="[^"]*"' \
+    < <(git show "$commit:data/io.github.mowi12.SwayThings.metainfo.xml.in") |
+    sed 's/.*version="//; s/"$//') || true
   if [[ $newest != "$version" ]]; then
     fail "the newest <release> of the metainfo is ${newest:-(none)}, not $version"
   fi

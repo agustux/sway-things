@@ -466,3 +466,46 @@ fn reloads_of_the_config_are_reported_whoever_asked() {
     assert!(matches!(block_on(reloads.next()), Some(Ok(()))));
     assert!(block_on(reloads.next()).is_none());
 }
+
+#[test]
+fn the_events_of_bars_and_bindings_are_read() {
+    const BAR: &str = r##"{"id": "bar-0", "mode": "dock", "position": "bottom",
+      "status_command": null, "font": "monospace 10", "workspace_buttons": true,
+      "workspace_min_width": 0, "binding_mode_indicator": true, "verbose": false,
+      "colors": {"background": "#000000ff", "statusline": "#ffffffff",
+        "separator": "#666666ff", "focused_background": "#000000ff",
+        "focused_statusline": "#ffffffff", "focused_separator": "#666666ff",
+        "focused_workspace_border": "#4c7899ff", "focused_workspace_bg": "#285577ff",
+        "focused_workspace_text": "#ffffffff", "inactive_workspace_border": "#333333ff",
+        "inactive_workspace_bg": "#222222ff", "inactive_workspace_text": "#888888ff",
+        "active_workspace_border": "#333333ff", "active_workspace_bg": "#5f676aff",
+        "active_workspace_text": "#ffffffff", "urgent_workspace_border": "#2f343aff",
+        "urgent_workspace_bg": "#900000ff", "urgent_workspace_text": "#ffffffff",
+        "binding_mode_border": "#2f343aff", "binding_mode_bg": "#900000ff",
+        "binding_mode_text": "#ffffffff"},
+      "gaps": {"top": 0, "right": 0, "bottom": 0, "left": 0}, "bar_height": 0,
+      "status_padding": 1, "status_edge_padding": 3}"##;
+    const BINDING: &str = r#"{"change": "run", "binding": {"command": "nop",
+      "event_state_mask": ["Mod4"], "input_code": 0, "symbol": "t",
+      "input_type": "keyboard"}}"#;
+    let sway = FakeSway::with_version(SWAY_1_10, |kind, _| {
+        let mut answer = HANG_UP.to_vec();
+        answer.extend(message(kind, r#"{"success": true}"#));
+        answer.extend(message(wire::EVENT | 0x04, BAR));
+        answer.extend(message(wire::EVENT | 0x05, BINDING));
+        answer
+    });
+    let client = sway.connect();
+    let mut events =
+        block_on(client.subscribe(&[EventType::BarConfigUpdate, EventType::Binding])).unwrap();
+    let bar = block_on(events.next());
+    assert!(
+        matches!(&bar, Some(Ok(Event::BarConfigUpdate(bar))) if bar.id == "bar-0"),
+        "{bar:?}"
+    );
+    let binding = block_on(events.next());
+    assert!(
+        matches!(&binding, Some(Ok(Event::Binding(event))) if event.binding.command == "nop"),
+        "{binding:?}"
+    );
+}

@@ -412,4 +412,14 @@ mod tests {
             ]
         );
     }
+
+    #[test]
+    fn a_time_is_shown_with_its_date_and_minute() {
+        let time = SystemTime::UNIX_EPOCH + std::time::Duration::from_secs(1_800_000_000);
+        let shown = super::local_time(time);
+        let read = jiff::civil::DateTime::strptime("%Y-%m-%d %H:%M", &shown).unwrap();
+        // 2027-01-15 08:00 UTC, at most a day off in any time zone.
+        let utc = jiff::civil::date(2027, 1, 15).at(8, 0, 0, 0);
+        assert!(read.duration_since(utc).as_hours().abs() <= 14, "{shown}");
+    }
 }

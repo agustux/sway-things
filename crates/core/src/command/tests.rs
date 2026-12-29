@@ -678,3 +678,25 @@ fn criteria_written_by_hand_name_one_app_or_none() {
         assert_eq!(single_app(raw).as_deref(), app, "{raw}");
     }
 }
+
+#[test]
+fn a_part_of_a_command_is_only_shown_for_where_it_works() {
+    let config_only = SwayCmd::new("xwayland").keyword("disable").config_only();
+    assert_eq!(
+        config_only.render_from(Target::Config, 1).unwrap(),
+        "disable"
+    );
+    assert_eq!(
+        config_only.render_from(Target::Ipc, 1),
+        Err(CommandError::Unavailable {
+            target: Target::Ipc
+        })
+    );
+    let runtime_only = SwayCmd::new("reload").runtime_only();
+    assert_eq!(
+        runtime_only.render_from(Target::Config, 0),
+        Err(CommandError::Unavailable {
+            target: Target::Config
+        })
+    );
+}

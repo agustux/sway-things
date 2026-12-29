@@ -655,3 +655,24 @@ fn a_daemon_counts_only_where_it_is_the_program_run() {
     );
     assert_eq!(starts::config_in(&args(&["mako"])), None);
 }
+
+#[test]
+fn a_daemon_started_through_bash_is_found() {
+    assert_eq!(starts::daemon_in("bash -c 'swaync'"), Some(Daemon::Swaync));
+    assert_eq!(
+        starts::daemon_in("/bin/sh -c 'sleep 1; mako'"),
+        Some(Daemon::Mako)
+    );
+}
+
+#[test]
+fn creating_only_the_users_mako_config_counts_as_written() {
+    let dir = tempfile::tempdir().unwrap();
+    let files = Files::new(Some(dir.path().to_owned()), &dir.path().join(".config"));
+    let text = format!("# {HEADER}\n");
+    assert!(files.write_mako(&text, false).unwrap());
+    // Ours is there already: the config that includes it is what is new.
+    assert!(files.write_mako(&text, true).unwrap());
+    assert!(files.mako_config.is_file());
+    assert!(!files.write_mako(&text, true).unwrap());
+}

@@ -532,4 +532,35 @@ All options specific to device `epson2:libusb:001:004':
         assert_eq!(default_paper("C"), "A4");
         assert_eq!(default_paper(""), "A4");
     }
+
+    #[test]
+    fn every_name_of_a_mode_is_known() {
+        for (value, kind) in [
+            ("Color", Some(ModeKind::Color)),
+            ("24bit Color", Some(ModeKind::Color)),
+            ("Gray", Some(ModeKind::Gray)),
+            ("True Grey", Some(ModeKind::Gray)),
+            ("Lineart", Some(ModeKind::Lineart)),
+            ("Line Art", Some(ModeKind::Lineart)),
+            ("Binary", Some(ModeKind::Lineart)),
+            ("Black & White", Some(ModeKind::Lineart)),
+            ("Monochrome", Some(ModeKind::Lineart)),
+            ("Halftone", None),
+        ] {
+            assert_eq!(mode_kind(value), kind, "{value}");
+        }
+    }
+
+    #[test]
+    fn an_area_needs_a_width_and_a_height() {
+        let area = |width: &str, height: &str| {
+            parse(&format!(
+                "  Geometry:\n    -x 0..{width}mm [0]\n    -y 0..{height}mm [0]\n"
+            ))
+            .area
+        };
+        assert_eq!(area("210", "297"), Some((210.0, 297.0)));
+        assert_eq!(area("0", "297"), None);
+        assert_eq!(area("210", "0"), None);
+    }
 }

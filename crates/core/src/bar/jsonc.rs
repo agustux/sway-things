@@ -281,4 +281,12 @@ mod tests {
             let _ = parse(&text);
         }
     }
+
+    #[test]
+    fn the_lines_of_comments_count() {
+        assert_eq!(
+            parse("// one\n// two\n/* three\n   four */\n/* open").unwrap_err(),
+            JsoncError::Comment { line: 5 }
+        );
+    }
 }

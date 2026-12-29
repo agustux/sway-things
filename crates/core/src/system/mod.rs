@@ -704,4 +704,13 @@ mod tests {
         assert_eq!(gtk_from_app_version("sway-things-gui 0.2.0\n"), None);
         assert_eq!(gtk_from_app_version("GTK 4.18; rm -rf\n"), None);
     }
+
+    #[test]
+    fn a_session_without_displays_says_none() {
+        let mut details = details();
+        details.displays = Some(Vec::new());
+        assert!(details.text().contains("\n  Displays: none\n"));
+        details.displays = None;
+        assert!(details.text().contains("\n  Displays: no sway session\n"));
+    }
 }

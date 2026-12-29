@@ -18,4 +18,58 @@ exclude_re = [
   'output\.rs:267:[0-9]+: replace < with <= in read_mode$',
   # A file of another size can't have the photo's SHA-256, so the size only saves hashing it.
   'download\.rs:48:[0-9]+: replace && with \|\| in is_downloaded$',
+  # Wrappers around a daemon: only a real one, or a stand-in in the containers, answers them.
+  'bluetooth/bluez\.rs:.* Bluez::(register_agent|set|call|call_unless)( |$)',
+  'network/nm\.rs:.* NetworkManager::(connect_hidden|connect_enterprise|kept_secrets)( |$)',
+  'network/agent\.rs:.* dbus::Agent::get_secrets( |$)',
+  'network/agent\.rs:.* VpnState::(nmcli|openconnect|take_failure)( |$)',
+  'notifications/bus\.rs:.* Notifications::mako_notification( |$)',
+  'notifications/session\.rs:.* Session::(files|bus)( |$)',
+  'capture/notify\.rs:.* Notifier::show_and_wait( |$)',
+  'power/(battery\.rs:.* Upower::batteries|logind\.rs:.* Logind::(offered|can))( |$)',
+  'region/(timedate\.rs:.* (Timedate::set_time|Timedate::call|connect)|geo\.rs:.* (place|failure))( |$)',
+  'sound/pulse\.rs:.* (Sound::link|availability|icon)( |$)',
+  'printers/(admin\.rs:.* call|discovery\.rs:.* resolve)( |$)',
+  # Wrappers around a program or a library that may not be there: SANE, fontconfig, GSettings, the
+  # program that opens a file, the folder of a scan and the rules of xkeyboard-config.
+  'scanners/(sane\.rs:.* (Sane::output|Scan::finish)|mod\.rs:.* ScanDir::new_in)( |$)',
+  'icon_fonts\.rs:.* <impl Fonts for FcList>::has_family( |$)',
+  'gsettings\.rs:.* Gio::keeps_values( |$)',
+  'capture/(mod\.rs:.* open_file|tools\.rs:.* run)( |$)',
+  'xkb/mod\.rs:.* XkbRules::load_on_disk( |$)',
+  # Whether a program is installed on this machine.
+  'night_light/mod\.rs:.* (Tool::find|Tool::installed|installed)( |$)',
+  'swayosd\.rs:.* (installed_in|server)( |$)',
+  'templates\.rs:.* Template::missing( |$)',
+  # The user's waybar, its systemd unit and the processes of the session.
+  'bar/unit\.rs:.* (session_age|failed_since|user_dir|UnitFile::read|UnitFile::read_blocking)( |$)',
+  'bar/process\.rs:.* (ensure|unit_comes_up|start_checked|stop_started|running)( |$)',
+  'bar/session\.rs:.* Session::(take_problem|modules|modules_unblocked)( |$)',
+  'session/process\.rs:.* (find_in|scan)( |$)',
+  # Paths from the environment and in the runtime directory.
+  'outputs/declared\.rs:.* Declared::(path|path_in)( |$)',
+  'outputs/lid\.rs:.* noted_in_session( |$)',
+  'lock_screen/mod\.rs:.* config_path( |$)',
+  'doctor/(daemon\.rs:.* DaemonLook::for_user|bar\.rs:.*::bar_running)( |$)',
+  # What only talks to sway over IPC, or runs from its hooks.
+  'outputs/hooks\.rs:.* HookEnv::kanshi_expected( |$)',
+  'outputs/hooks\.rs:.* (delete !|replace (&& with \|\||\|\| with &&)) in workspaces$',
+  'participant/sessions\.rs:.* Sessions::(fix_placement|follow_combination|follow)( |$)',
+  'apply/mod\.rs:.*::set_apps_dirs( |$)',
+  'apply/mod\.rs:.* delete match arm Apply::Relogin in .*::apply_live_as$',
+  'apply/mod\.rs:.* replace != with == in keep_other_files$',
+  'apply/risky\.rs:.* delete ! in send_guarded$',
+  # The texts of errors for developers.
+  "<impl fmt::Display for (Rich|TextError|ExpandError|DecodeError)>::fmt( |$)",
+  # Two groups of modules that the fallback of the table gives an icon as well.
+  'catalog\.rs:[0-9]+:[0-9]+: delete match arm "(group|image)" in icon$',
+  # Two colors of the same luminance have the same contrast in either order.
+  'theme\.rs:[0-9]+:[0-9]+: replace > with >= in ratio$',
+  # More always follows the end of a chunk, so waiting for one byte more changes nothing.
+  'http\.rs:392:[0-9]+: replace < with <= in Reader::dechunk$',
+  # The position stays on a `}` that is skipped as a stray one, or on a line break that is skipped as
+  # blank.
+  'kanshi_config\.rs:(555|567):[0-9]+: replace \+= with \*= in .*::profile_body$',
+  # The wildcards have no space, so the next filter leaves them out as well.
+  'outputs/profiles\.rs:1072:[0-9]+: replace && with \|\| in may_take_one_more$',
 ]

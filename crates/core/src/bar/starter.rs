@@ -908,4 +908,10 @@ mod tests {
             Starter::Nothing
         );
     }
+
+    #[test]
+    fn nothing_is_the_only_starter_that_isnt_elsewhere() {
+        assert!(!Starter::Nothing.is_elsewhere());
+        assert!(Starter::Unit.is_elsewhere());
+    }
 }

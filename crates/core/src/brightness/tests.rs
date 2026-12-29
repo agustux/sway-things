@@ -202,3 +202,21 @@ fn access_tells_missing_buses_from_missing_rights() {
     std::fs::write(dev.path().join("i2c-3"), "").unwrap();
     assert_eq!(ddc::access_in(dev.path()), Access::Granted);
 }
+
+#[test]
+fn a_keyboard_light_at_its_maximum_is_a_level_and_platform_backlights_are_known() {
+    let root = tempfile::tempdir().unwrap();
+    write_device(root.path(), "leds", "tpacpi::kbd_backlight", None, 2, 2);
+    write_device(
+        root.path(),
+        "backlight",
+        "thinkpad_screen",
+        Some("platform"),
+        5,
+        10,
+    );
+    let keyboard = device_in(root.path(), "tpacpi::kbd_backlight").unwrap();
+    assert_eq!(keyboard.brightness, Level::Raw(2));
+    let screen = device_in(root.path(), "thinkpad_screen").unwrap();
+    assert_eq!(screen.kind, Kind::Platform);
+}

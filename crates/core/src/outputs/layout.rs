@@ -1272,4 +1272,32 @@ mod tests {
             prop_assert!(others.iter().any(|other| touches(settled, *other)));
         }
     }
+
+    #[test]
+    fn a_display_from_right_below_a_row_leaves_what_stands_beside_it() {
+        let slot = super::Slot {
+            before: 0,
+            after: 1,
+            stacked: false,
+        };
+        // Two in a row and two below them; the one below on the left moves between the upper two.
+        let others = [
+            rect(0, 0, 1000, 1000),
+            rect(1000, 0, 1000, 1000),
+            rect(1000, 1000, 1000, 1000),
+        ];
+        let origin = rect(0, 1000, 1000, 1000);
+        let (placed, moved) =
+            super::insert_side_by_side(rect(500, 100, 1000, 1000), origin, &others, slot).unwrap();
+        assert_eq!(placed, rect(1000, 0, 1000, 1000));
+        // It wasn't in that row, so no gap closes there: the column on the right moves as one.
+        assert_eq!(
+            moved,
+            [
+                rect(0, 0, 1000, 1000),
+                rect(2000, 0, 1000, 1000),
+                rect(2000, 1000, 1000, 1000),
+            ]
+        );
+    }
 }

@@ -501,4 +501,22 @@ mod tests {
             ]
         );
     }
+
+    #[test]
+    fn a_card_of_which_only_the_model_is_known_shows_that_alone() {
+        let gpu = |model: Option<&str>, driver: Option<&str>| Gpu {
+            vendor: None,
+            model: model.map(str::to_owned),
+            ids: None,
+            driver: driver.map(str::to_owned),
+            drives_displays: false,
+        };
+        assert_eq!(gpu(Some("Krackan"), None).text(), "Krackan");
+        assert_eq!(
+            gpu(Some("Krackan"), Some("amdgpu")).text(),
+            "Krackan (amdgpu)"
+        );
+        assert_eq!(gpu(None, Some("amdgpu")).text(), "amdgpu");
+        assert_eq!(gpu(None, None).text(), "?");
+    }
 }

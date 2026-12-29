@@ -30,7 +30,7 @@ esac
 
 cd "$(dirname "$0")/.."
 
-if ! yq --version 2>/dev/null | grep -q mikefarah; then
+if ! grep -q mikefarah < <(yq --version 2>/dev/null); then
   echo "error: needs yq v4 from https://github.com/mikefarah/yq" >&2
   exit 1
 fi

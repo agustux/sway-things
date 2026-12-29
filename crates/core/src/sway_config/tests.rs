@@ -1109,3 +1109,17 @@ fn the_generated_bindings_parse_back() {
         ]
     );
 }
+
+#[test]
+fn a_file_in_memory_that_is_missing_is_an_error() {
+    let files = MemoryFiles::new().file("/etc/sway/config", "");
+    assert!(files.is_file(Path::new("/etc/sway/config")).unwrap());
+    assert!(!files.is_file(Path::new("/etc/sway")).unwrap());
+    assert_eq!(
+        files
+            .is_file(Path::new("/etc/sway/missing"))
+            .unwrap_err()
+            .kind(),
+        std::io::ErrorKind::NotFound
+    );
+}

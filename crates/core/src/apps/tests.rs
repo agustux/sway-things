@@ -850,3 +850,52 @@ fn an_app_in_a_terminal_starts_through_one() {
     );
     assert_eq!(launch::bus_name_and_path("htop.desktop"), None);
 }
+
+#[test]
+fn apps_are_offered_for_what_they_open() {
+    let home = Home::new(&["sway"]);
+    let app = |id: &str, text: &str| {
+        let path = home.write(
+            &format!("usr/share/applications/{id}"),
+            &format!("[Desktop Entry]\nType=Application\n{text}\n"),
+        );
+        installed::App::read(id, &path, &home.dirs).unwrap()
+    };
+    let foot = app(
+        "foot.desktop",
+        "Name=foot\nExec=foot\nCategories=System;TerminalEmulator;",
+    );
+    let term = app(
+        "term.desktop",
+        "Name=Term\nExec=term\nMimeType=x-scheme-handler/terminal;",
+    );
+    let old = app(
+        "old.desktop",
+        "Name=Old\nExec=old %u\nMimeType=x-scheme-handler/http;",
+    );
+    let imv = app("imv.desktop", "Name=imv\nExec=imv %F\nMimeType=image/png;");
+    let offered = |kind: Kind| -> Vec<&str> {
+        [&foot, &term, &old, &imv]
+            .into_iter()
+            .filter(|app| kind.offers(app))
+            .map(|app| app.name.as_str())
+            .collect()
+    };
+    assert_eq!(offered(Kind::Terminal), ["foot", "Term"]);
+    // A browser that only names http.
+    assert_eq!(offered(Kind::Browser), ["Old"]);
+    assert_eq!(offered(Kind::ImageViewer), ["imv"]);
+}
+
+#[test]
+fn a_runner_is_found_by_its_own_id_and_the_unit_wants_the_target() {
+    for runner in [Runner::Systemd, Runner::Dex] {
+        assert_eq!(Runner::from_id(runner.id()), Some(runner));
+    }
+    let unit = autostart::systemd_unit_text();
+    assert!(unit.starts_with(HEADER), "{unit}");
+    assert!(
+        unit.contains("\nWants=xdg-desktop-autostart.target\n"),
+        "{unit}"
+    );
+}

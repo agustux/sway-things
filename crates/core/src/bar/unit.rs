@@ -341,4 +341,21 @@ mod tests {
         assert!(!failed_in(&shown("activating", "@1003"), started));
         assert!(!failed_in("", started));
     }
+
+    #[test]
+    fn only_a_folder_of_links_that_start_units_counts() -> std::io::Result<()> {
+        let dir = tempfile::tempdir()?;
+        let link_in = |folder: &str| -> std::io::Result<()> {
+            let folder = dir.path().join(folder);
+            std::fs::create_dir_all(&folder)?;
+            std::os::unix::fs::symlink("/usr/lib/systemd/user/waybar.service", folder.join(SERVICE))
+        };
+        // A folder that starts other units, and one that starts nothing.
+        std::fs::create_dir(dir.path().join("sway-session.target.wants"))?;
+        link_in("backup")?;
+        assert!(!linked_in(dir.path()));
+        link_in("sway-session.target.upholds")?;
+        assert!(linked_in(dir.path()));
+        Ok(())
+    }
 }

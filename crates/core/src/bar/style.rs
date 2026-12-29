@@ -1428,4 +1428,48 @@ mod tests {
             }
         }
     }
+
+    #[test]
+    fn every_weight_of_a_font_is_read() {
+        for (name, weight) in [
+            ("Thin", 100),
+            ("Ultra-Light", 200),
+            ("Extra-Light", 200),
+            ("Light", 300),
+            ("Book", 400),
+            ("Regular", 400),
+            ("Normal", 400),
+            ("Medium", 500),
+            ("Semi-Bold", 600),
+            ("Demi-Bold", 600),
+            ("Bold", 700),
+            ("Ultra-Bold", 800),
+            ("Extra-Bold", 800),
+            ("Heavy", 900),
+            ("Black", 900),
+        ] {
+            let font = css_font(&format!("Inter {name} 11")).unwrap();
+            assert_eq!(font.family, "Inter", "{name}");
+            assert_eq!(font.weight, Some(weight), "{name}");
+        }
+    }
+
+    #[test]
+    fn the_opacity_and_the_padding_reach_the_style() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut state = state(dir.path());
+        for (key, value) in [
+            (keys::THEME, Value::Choice("custom".to_owned())),
+            (keys::OPACITY, Value::Decimal(0.6)),
+            (keys::SHAPE, Value::Choice("pills".to_owned())),
+            (keys::PADDING, Value::Integer(12)),
+        ] {
+            state.set(key, None, value, None).unwrap();
+        }
+        let look = preview(&state, None);
+        assert!((look.opacity - 0.6).abs() < f64::EPSILON);
+        // What sits in a pill has the padding less the inset around it.
+        let css = generated(&look, &[], &[]);
+        assert!(css.contains("padding: 0 9px;"), "{css}");
+    }
 }

@@ -361,4 +361,15 @@ mod tests {
             }
         }
     }
+
+    #[test]
+    fn very_dark_colors_have_the_linear_luminance_of_wcag() {
+        let gray = |channel: f64| Rgb {
+            r: channel,
+            g: channel,
+            b: channel,
+        };
+        assert!((gray(0.04).luminance() - 0.04 / 12.92).abs() < 1e-12);
+        assert!((gray(0.02).luminance() - 0.02 / 12.92).abs() < 1e-12);
+    }
 }

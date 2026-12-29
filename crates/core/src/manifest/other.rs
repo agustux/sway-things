@@ -135,3 +135,70 @@ pub fn keep(wanted: &[Wanted], manifest: &mut Manifest) -> Vec<Problem> {
     }
     problems
 }
+
+#[cfg(test)]
+mod tests {
+    use std::fs;
+    use std::path::Path;
+
+    use super::{Problem, Wanted, keep};
+    use crate::manifest::{HEADER, Manifest};
+
+    fn wanted(path: &Path, text: Option<&str>) -> [Wanted; 1] {
+        [Wanted {
+            path: path.to_owned(),
+            text: text.map(str::to_owned),
+        }]
+    }
+
+    #[test]
+    fn a_link_of_the_users_to_a_file_of_ours_stays() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut manifest = Manifest::load(&dir.path().join("manifest.toml"));
+        let (file, link) = (
+            dir.path().join("dotfiles.conf"),
+            dir.path().join("ours.conf"),
+        );
+        let text = format!("{HEADER}one\n");
+        fs::write(&file, &text).unwrap();
+        std::os::unix::fs::symlink(&file, &link).unwrap();
+        manifest.record(&link, &text).unwrap();
+        assert_eq!(keep(&wanted(&link, None), &mut manifest), []);
+        assert!(link.is_symlink() && file.is_file());
+        // Without the link it is a file of ours, which goes.
+        fs::remove_file(&link).unwrap();
+        fs::write(&link, &text).unwrap();
+        assert_eq!(keep(&wanted(&link, None), &mut manifest), []);
+        assert!(!link.exists());
+    }
+
+    #[test]
+    fn only_a_changed_file_that_is_recorded_is_told_of_when_it_should_go() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut manifest = Manifest::load(&dir.path().join("manifest.toml"));
+        let path = dir.path().join("ours.conf");
+        let text = format!("{HEADER}one\n");
+        // It starts with our header, but came from another machine.
+        fs::write(&path, &text).unwrap();
+        assert_eq!(keep(&wanted(&path, None), &mut manifest), []);
+        manifest.record(&path, "something else").unwrap();
+        assert_eq!(
+            keep(&wanted(&path, None), &mut manifest),
+            [Problem::Edited(path.clone())]
+        );
+        assert_eq!(fs::read_to_string(&path).unwrap(), text);
+    }
+
+    #[test]
+    fn a_file_that_cant_be_created_isnt_called_someone_elses() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut manifest = Manifest::load(&dir.path().join("manifest.toml"));
+        // Nobody can make a folder in /proc, not even root.
+        let path = Path::new("/proc/sway-things-test/ours.conf");
+        let problems = keep(&wanted(path, Some("text")), &mut manifest);
+        assert!(
+            matches!(problems.as_slice(), [Problem::Io(at, _)] if at == path),
+            "{problems:?}"
+        );
+    }
+}

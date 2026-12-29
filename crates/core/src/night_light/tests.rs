@@ -310,3 +310,20 @@ fn the_tables_of_the_database_are_read_in_turn() {
     assert!(location::of_zone("Europe/Copenhagen", dir.path()).is_some());
     assert_eq!(location::of_zone("Europe/Paris", dir.path()), None);
 }
+
+#[test]
+fn our_config_is_replaced_but_never_a_file_that_isnt_text() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("config.ini");
+    let old = format!("{HEADER}\n[general]\ntemp-day=5000\n");
+    let new = format!("{HEADER}\n[general]\ntemp-day=6000\n");
+    write_config(&path, &old).unwrap();
+    write_config(&path, &new).unwrap();
+    assert_eq!(std::fs::read_to_string(&path).unwrap(), new);
+    std::fs::write(&path, [0xff, 0xfe, 0x00]).unwrap();
+    assert!(matches!(
+        write_config(&path, &new),
+        Err(Problem::Write(at, _)) if at == path
+    ));
+    assert_eq!(std::fs::read(&path).unwrap(), [0xff, 0xfe, 0x00]);
+}

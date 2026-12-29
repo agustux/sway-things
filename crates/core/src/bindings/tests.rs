@@ -2158,3 +2158,98 @@ fn the_workspace_keys_replace_the_users_and_give_way_to_those_after_ours() {
         Some("Move the workspace to the display on the left")
     );
 }
+
+#[test]
+fn a_new_binding_clashes_with_a_keycode_only_on_the_same_key() {
+    let dir = tempfile::tempdir().unwrap();
+    let state = state(&dir);
+    let locations = locations();
+    let status = status(
+        "bindcode Mod4+38 exec one\nbindsym Mod4+Return exec two\n\
+         include ~/.config/sway/sway-things/*.conf\n",
+        &locations,
+    );
+    let path = locations.path(crate::registry::ConfigFile::Bindings);
+    let listing = Listing::new(&status, &state, &path, Some(&Us));
+    let users = |item: &str| -> Vec<String> {
+        listing
+            .users_of(&ours::parse_item(item).unwrap(), Some(&Us), None)
+            .iter()
+            .map(|row| row.line.keys.clone())
+            .collect()
+    };
+    assert_eq!(users("bindsym Mod4+a exec foot"), ["Mod4+38"]);
+    assert_eq!(users("bindsym Mod4+e exec foot"), Vec::<String>::new());
+    assert_eq!(users("bindsym Mod4+Return exec foot"), ["Mod4+Return"]);
+}
+
+#[test]
+fn only_the_binding_that_enters_a_mode_goes_with_it() {
+    let dir = tempfile::tempdir().unwrap();
+    let state = state(&dir);
+    let locations = locations();
+    let status = status(
+        "bindsym Mod4+r mode \"resize\"\nbindsym Mod4+o mode \"other\"\n\
+         bindsym Mod4+k kill resize\n\
+         mode \"resize\" bindsym Escape mode default\n\
+         mode \"other\" bindsym Escape mode default\n\
+         include ~/.config/sway/sway-things/*.conf\n",
+        &locations,
+    );
+    let path = locations.path(crate::registry::ConfigFile::Bindings);
+    let listing = Listing::new(&status, &state, &path, None);
+    let removal = modes::removal(&listing, "resize");
+    let keys: Vec<&str> = removal
+        .entries
+        .iter()
+        .map(|index| listing.rows()[*index].line.keys.as_str())
+        .collect();
+    assert_eq!(keys, ["Mod4+r"]);
+}
+
+#[test]
+fn only_a_binding_of_the_users_changed_here_can_be_restored() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut state = state(&dir);
+    set_items(
+        &mut state,
+        &[
+            "unbindsym Mod4+d => bindsym $mod+p exec menu",
+            "bindsym $mod+x exec foot",
+        ],
+    );
+    let locations = locations();
+    let status = status(USER, &locations);
+    let path = locations.path(crate::registry::ConfigFile::Bindings);
+    let listing = Listing::new(&status, &state, &path, None);
+    for row in listing.rows() {
+        let changed = matches!(row.kind, RowKind::Changed { .. } | RowKind::Removed { .. });
+        assert_eq!(edit::can_restore(row), changed, "{row:?}");
+    }
+    assert!(listing.rows().iter().any(edit::can_restore));
+}
+
+#[test]
+fn a_block_of_a_mode_with_markup_has_its_name() {
+    let files = MemoryFiles::new().file(
+        "/config",
+        "mode --pango_markup \"resize\" {\n    bindsym h resize shrink width 10px\n}\n",
+    );
+    let config = parse(Path::new("/config"), &files);
+    let parts: Vec<_> = config.directives.iter().filter_map(binding_parts).collect();
+    assert_eq!(parts.len(), 1);
+    assert_eq!((parts[0].0.as_str(), parts[0].1), ("resize", "bindsym"));
+}
+
+#[test]
+fn other_commands_of_pactl_arent_described_as_mute() {
+    let described = |command: &str| describe(command).map(|text| text.english());
+    assert_eq!(
+        described("exec pactl set-sink-mute @DEFAULT_SINK@ toggle").as_deref(),
+        Some("Mute or unmute the sound")
+    );
+    assert_ne!(
+        described("exec pactl set-default-sink headphones").as_deref(),
+        Some("Mute or unmute the sound")
+    );
+}

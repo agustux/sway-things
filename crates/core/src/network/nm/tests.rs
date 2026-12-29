@@ -402,3 +402,35 @@ fn a_family_without_addresses_is_disabled_and_search_domains_are_kept() {
     .unwrap();
     assert_eq!(peers[0]["preshared-key-flags"], value(0u32));
 }
+
+#[test]
+fn a_vpn_is_remembered_only_with_a_sign_in_that_is_kept() {
+    let vpn = |data: &[(&str, &str)]| -> Settings {
+        let data: HashMap<String, String> = data
+            .iter()
+            .map(|(key, value)| ((*key).to_owned(), (*value).to_owned()))
+            .collect();
+        HashMap::from([
+            (
+                "connection".to_owned(),
+                props(vec![("id", value("Work")), ("type", value("vpn"))]),
+            ),
+            ("vpn".to_owned(), props(vec![("data", value(data))])),
+        ])
+    };
+    assert!(super::snapshot::saved("/s/1", &vpn(&[("password-flags", "0")])).remembered);
+    assert!(!super::snapshot::saved("/s/1", &vpn(&[("password-flags", "2")])).remembered);
+    assert!(!super::snapshot::saved("/s/1", &vpn(&[])).remembered);
+}
+
+#[test]
+fn ipv6_name_servers_are_read_from_their_bytes() {
+    let mut quad9 = vec![0x26_u8, 0x20, 0, 0xfe];
+    quad9.resize(15, 0);
+    quad9.push(0xfe);
+    let properties = props(vec![("Nameservers", value(vec![quad9, vec![1, 2, 3]]))]);
+    assert_eq!(
+        super::snapshot::ip_config(&properties, "org.freedesktop.NetworkManager.IP6Config").dns,
+        ["2620:fe::fe"]
+    );
+}

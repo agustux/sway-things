@@ -1941,3 +1941,35 @@ fn the_panel_s_widgets_are_names_swaync_knows() {
         assert_eq!(check(name), Err(ValueError::NotAWidget), "{name}");
     }
 }
+
+#[test]
+fn a_broken_autostart_entry_and_a_font_that_is_none_are_refused() {
+    let check = |key: &str, value: Value| setting(key).check(&value);
+    assert!(
+        check(
+            "autostart.entries",
+            Value::List(vec!["exec foot".to_owned()])
+        )
+        .is_ok()
+    );
+    assert!(check("autostart.entries", Value::List(vec!["foot".to_owned()])).is_err());
+    // A font of the notification daemon, and its line of at most 255 characters.
+    let font = |text: String| check("notifications.mako.font", Value::Text(text));
+    assert_eq!(font("Noto Sans 11".to_owned()), Ok(()));
+    assert_eq!(font(" ".to_owned()), Err(ValueError::NotAFont));
+    assert_eq!(font("x".repeat(255)), Ok(()));
+    assert_eq!(font("x".repeat(256)), Err(ValueError::NotDaemonText));
+}
+
+#[test]
+fn an_opacity_too_low_to_offer_isnt_read_as_a_value() {
+    let read = |line: &str| read("windows.opacity", line);
+    assert_eq!(
+        read("for_window [all] opacity 0.5"),
+        Some(Ok(Value::Decimal(0.5)))
+    );
+    let Some(Err(ReadError::Unsupported(reason))) = read("for_window [all] opacity 0.05") else {
+        panic!("read as a value");
+    };
+    assert_eq!(reason.english(), "below 0.1: 0.05");
+}

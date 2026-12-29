@@ -332,3 +332,39 @@ fn a_display_without_a_picture_of_its_own_keeps_the_look_s() {
         ]
     );
 }
+
+#[test]
+fn a_display_shows_the_wallpaper_of_the_lines_that_name_it() {
+    let (_dir, state) = load("version = 1\n", "version = 1\n");
+    let image = |config: &str| {
+        let config = parse(
+            Path::new("/c"),
+            &MemoryFiles::new().file("/c", config.to_owned()),
+        );
+        Look::of(
+            &state,
+            Some(&config),
+            &[display("eDP-1", "Maker Panel 1", true)],
+            false,
+        )
+        .images
+        .into_iter()
+        .map(|image| image.path)
+        .next()
+    };
+    let shown = |path: &str| Some(PathBuf::from(path));
+    assert_eq!(
+        image("output eDP-1 bg /name.png fill\n"),
+        shown("/name.png")
+    );
+    assert_eq!(
+        image("output \"Maker Panel 1\" bg /identifier.png fill\n"),
+        shown("/identifier.png")
+    );
+    // The line of another display counts for nothing.
+    assert_eq!(image("output DP-9 bg /other.png fill\n"), None);
+    assert_eq!(
+        image("output eDP-1 bg /name.png fill\noutput DP-9 bg /other.png fill\n"),
+        shown("/name.png")
+    );
+}

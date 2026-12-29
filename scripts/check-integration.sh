@@ -141,7 +141,7 @@ sway --version
 # silently skips the file.
 config=$PWD/ci/integration/sway.conf
 swayfx=false
-if sway --version | grep -qi swayfx; then
+if grep -qi swayfx < <(sway --version); then
   config=$PWD/ci/integration/swayfx.conf
   swayfx=true
 fi

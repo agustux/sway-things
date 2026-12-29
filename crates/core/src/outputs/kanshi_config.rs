@@ -833,4 +833,11 @@ mod tests {
         assert_eq!(include_path("profile a {"), None);
         assert_eq!(include_path("include"), None);
     }
+
+    #[test]
+    fn a_backslash_alone_in_a_profile_is_passed() {
+        let found = profiles("profile desk {\n    \\\n    output eDP-1 enable\n}\n");
+        assert_eq!(found.len(), 1);
+        assert_eq!(found[0].outputs, ["eDP-1"]);
+    }
 }

@@ -920,4 +920,15 @@ mod tests {
             let _ = Message::decode(&bytes[..cut.index(bytes.len() + 1)]);
         }
     }
+
+    #[test]
+    fn as_many_values_as_allowed_are_read() {
+        let mut bytes = vec![2, 0, 0, 0, 0, 0, 0, 1, 4];
+        bytes.extend_from_slice(&[0x21, 0, 1, b'a', 0, 4, 0, 0, 0, 1]);
+        for _ in 1..MAX_VALUES {
+            bytes.extend_from_slice(&[0x21, 0, 0, 0, 4, 0, 0, 0, 1]);
+        }
+        bytes.push(tag::END);
+        assert!(Message::decode(&bytes).is_ok());
+    }
 }

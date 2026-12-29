@@ -851,4 +851,13 @@ mod tests {
         );
         assert_eq!(scoped.last.len(), 3);
     }
+
+    #[test]
+    fn a_stop_inside_parentheses_or_brackets_is_passed() {
+        let at = |text: &str| scan(&text.chars().collect::<Vec<_>>(), 0, &[';']);
+        assert_eq!(at("url(a;b);c"), Some(8));
+        assert_eq!(at("[a;b];c"), Some(5));
+        assert_eq!(at("a;b"), Some(1));
+        assert_eq!(at("(a;b)"), None);
+    }
 }

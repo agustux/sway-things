@@ -322,8 +322,8 @@ online() {
   done
   # rpm 4 names the key after the last eight digits of its fingerprint, rpm 6 after all of them.
   if command -v rpm >/dev/null &&
-    { rpm -q gpg-pubkey 2>/dev/null | grep -qi -e "^gpg-pubkey-${EXPECTED: -8}-" -e "^gpg-pubkey-$EXPECTED-" ||
-      rpmkeys --list 2>/dev/null | grep -qi "^$EXPECTED"; }; then
+    { grep -qi -e "^gpg-pubkey-${EXPECTED: -8}-" -e "^gpg-pubkey-$EXPECTED-" < <(rpm -q gpg-pubkey 2>/dev/null) ||
+      grep -qi "^$EXPECTED" < <(rpmkeys --list 2>/dev/null); }; then
     echo "FAILED: the signing key is still in rpm's keyring" >&2
     exit 1
   fi

@@ -390,4 +390,18 @@ mod tests {
             None
         ));
     }
+
+    #[test]
+    fn a_guess_needs_one_name_in_the_other_and_four_letters_in_both() {
+        let id = |window: &str, app: &str| {
+            find(&[wayland(1, window)], "", app, &Workspaces::default()).map(|window| window.id)
+        };
+        // Either name can be the longer one.
+        assert_eq!(id("konsole-profile", "konsole"), Some(1));
+        assert_eq!(id("konsole", "konsole-profile"), Some(1));
+        // Three letters are too few, in the window's name as in the app's.
+        assert_eq!(id("vim", "neovim"), None);
+        assert_eq!(id("neovim", "vim"), None);
+        assert_eq!(id("konsole", "kitty"), None);
+    }
 }

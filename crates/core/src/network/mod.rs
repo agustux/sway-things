@@ -899,4 +899,18 @@ mod tests {
             "NetworkManager gave up (reason 999)"
         );
     }
+
+    #[test]
+    fn the_states_of_a_connection_are_networkmanagers() {
+        for (number, state) in [
+            (0, ActiveState::Unknown),
+            (1, ActiveState::Activating),
+            (2, ActiveState::Activated),
+            (3, ActiveState::Deactivating),
+            (4, ActiveState::Deactivated),
+            (5, ActiveState::Unknown),
+        ] {
+            assert_eq!(ActiveState::from_nm(number), state, "{number}");
+        }
+    }
 }

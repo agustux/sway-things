@@ -1315,3 +1315,70 @@ fn a_wallpaper_needs_swaybg_or_what_the_config_names() {
     let own = format!("swaybg_command -\n{INCLUDE}");
     assert_eq!(missing_programs(color, &own).len(), 0);
 }
+
+#[test]
+fn the_copies_arent_checked_while_someone_elses_file_is_in_place_of_ours() {
+    let setup = Setup::new(
+        "version = 1\n\n[workspaces]\nplacement = \"round_robin\"\n",
+        INCLUDE,
+    );
+    let kanshi = setup.dir.path().join("config/kanshi");
+    fs::create_dir_all(&kanshi).unwrap();
+    let files = crate::outputs::kanshi::KanshiFiles::in_dir(&kanshi);
+    fs::write(
+        &files.config,
+        format!(
+            "include {}\nprofile Desk {{\n    output eDP-1 disable\n    \
+             exec ~/bin/arrange-workspaces\n}}\n",
+            files.ours.display()
+        ),
+    )
+    .unwrap();
+    let found = || {
+        let mut checkup = setup.checkup();
+        checkup.displays = crate::sway_outputs::Displays::Kanshi { start: false };
+        checkup.kanshi = Some(crate::outputs::kanshi::KanshiFiles::in_dir(&kanshi));
+        with(&block_on(checkup.diagnose()), Code::KanshiProfileCopy).len()
+    };
+    assert_eq!(found(), 1);
+    // Nothing is copied into a file that isn't ours.
+    fs::write(&files.ours, "profile mine {}\n").unwrap();
+    assert_eq!(found(), 0);
+}
+
+#[test]
+fn a_second_clipboard_history_is_reported_only_while_ours_is_on() {
+    let config = format!("exec wl-paste --watch cliphist store\n{INCLUDE}");
+    let on = "version = 1\n\n[clipboard]\nenabled = true\n";
+    let diagnosis = Setup::new(on, &config).diagnose();
+    assert_eq!(
+        one(&diagnosis, Code::HistoryTwice).severity,
+        Severity::Warning
+    );
+    none(&Setup::new(on, INCLUDE).diagnose(), Code::HistoryTwice);
+    none(
+        &Setup::new("version = 1\n", &config).diagnose(),
+        Code::HistoryTwice,
+    );
+}
+
+#[test]
+fn a_swaync_config_counts_for_the_daemon_that_runs_or_is_to_start() {
+    use crate::notifications::Daemon;
+    let left_out = |start: &str, server: Option<Daemon>| {
+        let setup = Setup::new(
+            &format!("version = 1\n\n[notifications]\nstart = \"{start}\"\n"),
+            INCLUDE,
+        );
+        let look = daemon_look(&setup, server);
+        let user = &look.files.swaync_user_config;
+        fs::create_dir_all(user.parent().unwrap()).unwrap();
+        fs::write(user, "{}").unwrap();
+        with(&diagnose_with(&setup, look), Code::SwayncOwnConfigUnused).len()
+    };
+    // None runs yet: the one chosen counts.
+    assert_eq!(left_out("swaync", None), 1);
+    assert_eq!(left_out("mako", None), 0);
+    // mako runs, so swaync's config doesn't matter.
+    assert_eq!(left_out("swaync", Some(Daemon::Mako)), 0);
+}
