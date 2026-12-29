@@ -1019,3 +1019,22 @@ fn the_lid_hook_turns_the_panel_off_only_while_its_switch_is_on() {
     assert_eq!(lid(LidAction::Closed, &off), [] as [&str; 0]);
     assert!(!note.exists());
 }
+
+#[test]
+fn a_display_that_is_off_or_has_no_scale_reports_none() {
+    let outputs = Outputs::new(
+        &serde_json::from_str::<Vec<_>>(
+            r#"[{"name": "DP-1", "active": false, "primary": false, "make": "A", "model": "B",
+                 "serial": "1", "scale": 1.5, "modes": []},
+                {"name": "DP-2", "active": true, "primary": false, "make": "A", "model": "B",
+                 "serial": "2", "scale": 0.0, "modes": []},
+                {"name": "DP-3", "active": true, "primary": false, "make": "A", "model": "B",
+                 "serial": "3", "scale": 1.5, "modes": []}]"#,
+        )
+        .unwrap(),
+    );
+    let scale = |identifier: &str| outputs.get(identifier).unwrap().scale();
+    assert_eq!(scale("A B 1"), None);
+    assert_eq!(scale("A B 2"), None);
+    assert_eq!(scale("A B 3"), Some(1.5));
+}

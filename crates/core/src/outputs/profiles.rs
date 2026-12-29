@@ -1709,4 +1709,24 @@ mod tests {
         profiles.remember(Profile::capture(&outputs(json)).unwrap());
         assert!(!kanshi_config(&profiles, PLACING).contains("Odd"));
     }
+
+    #[test]
+    fn a_profile_of_the_user_s_takes_one_display_more_only_if_it_names_enough() {
+        use crate::outputs::kanshi_config::{ANY, ONE};
+        let takes = |criteria: &[&str], names: &[&str]| {
+            let criteria: Vec<String> = criteria.iter().map(|text| (*text).to_owned()).collect();
+            super::may_take_one_more(&criteria, names)
+        };
+        let two = ["Dell U27 ABC", "Laptop Panel 1"];
+        assert!(takes(&["Dell U27 ABC", "Laptop Panel 1", ONE], &two));
+        assert!(takes(&["Dell U27 ABC", ANY], &two));
+        // Connectors can be any of the displays.
+        assert!(takes(&["DP-1", "DP-2", ONE], &two));
+        // Too few displays without a wildcard for any number of them, and too many.
+        assert!(!takes(&["Dell U27 ABC"], &two));
+        assert!(!takes(&["Dell U27 ABC", ONE], &two));
+        assert!(!takes(&["Dell U27 ABC", "Laptop Panel 1", ONE, ONE], &two));
+        // Two other displays can't be the one that is new.
+        assert!(!takes(&["Beamer X 1", "Beamer X 2", ANY], &two));
+    }
 }

@@ -892,4 +892,21 @@ mod tests {
             "profile mine {}\n"
         );
     }
+
+    #[test]
+    fn a_profile_of_only_a_wildcard_overrides_ours_for_one_display() {
+        let one = [("any".to_owned(), vec![super::ONE.to_owned()])];
+        let same = |criteria: &str| criteria.to_owned();
+        assert_eq!(super::overriding(&one, &["A"], same), ["any"]);
+        assert_eq!(
+            super::overriding(&one, &["A", "B"], same),
+            Vec::<String>::new()
+        );
+        // The include of another file names no display.
+        let include = [("#1".to_owned(), Vec::new())];
+        assert_eq!(
+            super::overriding(&include, &["A"], same),
+            Vec::<String>::new()
+        );
+    }
 }

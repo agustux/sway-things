@@ -980,4 +980,34 @@ mod tests {
         }
         assert_eq!(Scaling::from_name("stretch"), None);
     }
+
+    #[test]
+    fn the_pictures_are_counted_in_the_whole_tree() {
+        use serde_json::json;
+        let node = |name: &str, nodes: &[serde_json::Value], floating: &[serde_json::Value]| {
+            json!({
+                "id": 1, "name": name, "type": "con", "border": "none", "current_border_width": 0,
+                "layout": "splith", "orientation": "horizontal", "percent": null,
+                "rect": {"x": 0, "y": 0, "width": 0, "height": 0},
+                "window_rect": {"x": 0, "y": 0, "width": 0, "height": 0},
+                "deco_rect": {"x": 0, "y": 0, "width": 0, "height": 0},
+                "geometry": {"x": 0, "y": 0, "width": 0, "height": 0},
+                "urgent": false, "focused": false, "focus": [], "sticky": false,
+                "floating_nodes": floating, "nodes": nodes
+            })
+        };
+        let picture = node(super::TITLE, &[], &[]);
+        let tree = node(
+            "root",
+            &[
+                node("1", &[picture.clone(), node("foot", &[], &[])], &[]),
+                node("2", &[], &[picture]),
+            ],
+            &[],
+        );
+        assert_eq!(
+            super::pictures_shown(&serde_json::from_value(tree).unwrap()),
+            2
+        );
+    }
 }

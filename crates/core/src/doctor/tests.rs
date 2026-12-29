@@ -1315,3 +1315,33 @@ fn a_wallpaper_needs_swaybg_or_what_the_config_names() {
     let own = format!("swaybg_command -\n{INCLUDE}");
     assert_eq!(missing_programs(color, &own).len(), 0);
 }
+
+#[test]
+fn the_copies_arent_checked_while_someone_elses_file_is_in_place_of_ours() {
+    let setup = Setup::new(
+        "version = 1\n\n[workspaces]\nplacement = \"round_robin\"\n",
+        INCLUDE,
+    );
+    let kanshi = setup.dir.path().join("config/kanshi");
+    fs::create_dir_all(&kanshi).unwrap();
+    let files = crate::outputs::kanshi::KanshiFiles::in_dir(&kanshi);
+    fs::write(
+        &files.config,
+        format!(
+            "include {}\nprofile Desk {{\n    output eDP-1 disable\n    \
+             exec ~/bin/arrange-workspaces\n}}\n",
+            files.ours.display()
+        ),
+    )
+    .unwrap();
+    let found = || {
+        let mut checkup = setup.checkup();
+        checkup.displays = crate::sway_outputs::Displays::Kanshi { start: false };
+        checkup.kanshi = Some(crate::outputs::kanshi::KanshiFiles::in_dir(&kanshi));
+        with(&block_on(checkup.diagnose()), Code::KanshiProfileCopy).len()
+    };
+    assert_eq!(found(), 1);
+    // Nothing is copied into a file that isn't ours.
+    fs::write(&files.ours, "profile mine {}\n").unwrap();
+    assert_eq!(found(), 0);
+}
