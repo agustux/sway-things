@@ -755,4 +755,39 @@ mod tests {
         let imported = read(&found, &files).unwrap();
         assert!(imported.read.len() <= MAX_FILES);
     }
+
+    #[test]
+    fn an_include_that_isnt_next_to_the_config_is_found_in_waybars_folders() {
+        let files = MemoryFiles::new()
+            .var("HOME", "/home/u")
+            .file(
+                "/home/u/bars/config.jsonc",
+                r#"{"include": "shared.jsonc"}"#,
+            )
+            .file("/home/u/.config/waybar/shared.jsonc", r#"{"height": 31}"#);
+        let found = Found {
+            config: PathBuf::from("/home/u/bars/config.jsonc"),
+            style: None,
+        };
+        let imported = read(&found, &files).unwrap();
+        assert_eq!(value(&imported, keys::HEIGHT), Value::Integer(31));
+        assert_eq!(imported.notes, Vec::<Text>::new());
+    }
+
+    #[test]
+    fn a_display_given_alone_is_taken_like_a_list_of_one() {
+        for output in [r#""DP-1""#, r#"["DP-1"]"#] {
+            let files = MemoryFiles::new().var("HOME", "/home/u").file(
+                "/home/u/.config/waybar/config",
+                format!("{{\"output\": {output}}}"),
+            );
+            let found = find(&files, Path::new("/nowhere")).unwrap();
+            let imported = read(&found, &files).unwrap();
+            assert_eq!(
+                value(&imported, keys::OUTPUTS),
+                Value::List(vec!["DP-1".to_owned()]),
+                "{output}"
+            );
+        }
+    }
 }

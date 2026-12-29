@@ -271,4 +271,17 @@ mod tests {
             "//"
         ));
     }
+
+    #[test]
+    fn a_file_that_cant_be_read_as_text_is_left_alone() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("config.jsonc");
+        std::fs::write(&path, [0xff, 0xfe, 0x00]).unwrap();
+        let ours = format!("// {HEADER}\n{{}}\n");
+        assert!(matches!(
+            WaybarFiles::write(&path, "//", &ours),
+            Err(BarError::Io(at, _)) if at == path
+        ));
+        assert_eq!(std::fs::read(&path).unwrap(), [0xff, 0xfe, 0x00]);
+    }
 }

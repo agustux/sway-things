@@ -482,4 +482,15 @@ mod tests {
             ]
         );
     }
+
+    #[test]
+    fn the_names_of_the_stored_definitions_are_listed() {
+        let mut modules = Modules::default();
+        assert_eq!(modules.stored().count(), 0);
+        modules.set("cpu", object(json!({"interval": 5})));
+        modules.set("clock", object(json!({"format": "{:%H:%M}"})));
+        let mut stored: Vec<&str> = modules.stored().collect();
+        stored.sort_unstable();
+        assert_eq!(stored, ["clock", "cpu"]);
+    }
 }

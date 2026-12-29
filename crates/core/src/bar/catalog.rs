@@ -1311,4 +1311,18 @@ mod tests {
         // Only the programs checked can be missing.
         assert_eq!(present.missing(&["here", "gone", "other"]), ["gone"]);
     }
+
+    #[test]
+    fn the_clock_of_twelve_hours_starts_at_twelve() {
+        for (hour, shown) in [
+            (0, "12 AM"),
+            (1, "01 AM"),
+            (11, "11 AM"),
+            (12, "12 PM"),
+            (14, "02 PM"),
+            (23, "11 PM"),
+        ] {
+            assert_eq!(strftime("%I %p", (hour, 5, 0)), shown, "{hour}");
+        }
+    }
 }
