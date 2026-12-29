@@ -9,9 +9,11 @@
 //! color is painted over isn't seen and doesn't count. The text color is read
 //! from the rendered pixels: within the text's bounds, the pixel that differs most from the
 //! background is the core of a glyph stroke, after every opacity and blend. Antialiasing can only
-//! lower that contrast, so the check errs on the strict side. Text node colors aren't used: GTK
-//! versions disagree on what their getter returns. The measures themselves are the core's
-//! ([`sway_things_core::theme`]).
+//! lower that contrast, so the check errs on the strict side. The strokes of a lone character, such
+//! as the underscore on a key, can be thinner than a pixel and never show their color, so the lone
+//! characters of one color, font and background count as one text. Text node colors only tell them
+//! apart: GTK versions disagree on what their getter returns. The measures themselves are the
+//! core's ([`sway_things_core::theme`]).
 
 use gtk::gsk::{self, prelude::*};
 use gtk::{gdk, graphene, pango};
@@ -39,6 +41,8 @@ pub struct TextSample {
     /// The text and background color with the lowest contrast: over a gradient, the stop closest
     /// to the text.
     pub colors: Result<Colors, Unknown>,
+    /// For a text of one character, its color as GTK says it, faded by the opacity around it.
+    lone: Option<gdk::RGBA>,
 }
 
 /// The text and background color a user sees.
@@ -172,8 +176,9 @@ impl Pixels {
             index(bounds.y() + bounds.height(), self.height),
         );
         let mut colors = Vec::new();
-        for y in top..bottom {
-            for x in left..right {
+        // At least one, for a stroke that is thinner than a pixel.
+        for y in top..bottom.max(top + 1) {
+            for x in left..right.max(left + 1) {
                 let offset = y * self.stride + x * 4;
                 if let Some([r, g, b, _]) = self.data.get(offset..offset + 4) {
                     colors.push(Rgb::from_u8(*r, *g, *b));
@@ -194,7 +199,33 @@ pub fn text_samples(node: &gsk::RenderNode, pixels: &Pixels) -> Vec<TextSample> 
         clip: None,
     };
     walk(node, &context, pixels, &mut fills, &mut samples);
+    share_lone_colors(&mut samples);
     samples
+}
+
+/// Gives each lone character the colors of the one that stands out most among those of the same
+/// color, font and background.
+fn share_lone_colors(samples: &mut [TextSample]) {
+    let lone: Vec<(gdk::RGBA, String, Colors)> = samples
+        .iter()
+        .filter_map(|sample| {
+            let colors = *sample.colors.as_ref().ok()?;
+            Some((sample.lone?, sample.font.clone(), colors))
+        })
+        .collect();
+    for sample in samples {
+        let (Some(color), Ok(own)) = (sample.lone, &mut sample.colors) else {
+            continue;
+        };
+        let best = lone
+            .iter()
+            .filter(|(other, font, colors)| {
+                *other == color && *font == sample.font && colors.background == own.background
+            })
+            .map(|(_, _, colors)| *colors)
+            .max_by(|a, b| a.ratio().total_cmp(&b.ratio()));
+        *own = best.unwrap_or(*own);
+    }
 }
 
 fn walk(
@@ -252,12 +283,13 @@ fn walk(
                     .clip
                     .is_none_or(|clip| clip.contains_point(&center(&bounds)));
                 if visible {
-                    samples.push(sample(text, bounds, pixels, fills));
+                    samples.push(sample(text, bounds, context.opacity, pixels, fills));
                 }
             }
         }
-        // Lines and shadows around boxes, never under text.
+        // Lines and shadows around boxes and shapes, never under text.
         gsk::RenderNodeType::BorderNode
+        | gsk::RenderNodeType::StrokeNode
         | gsk::RenderNodeType::OutsetShadowNode
         | gsk::RenderNodeType::InsetShadowNode => {}
         other => fills.push(Fill {
@@ -304,6 +336,9 @@ fn wrapped(node: &gsk::RenderNode, context: &Context) -> Option<(gsk::RenderNode
         Some((clip.child(), context.clipped(&clip.clip())))
     } else if let Some(clip) = node.downcast_ref::<gsk::RoundedClipNode>() {
         Some((clip.child(), context.clipped(clip.clip().bounds())))
+    } else if let Some(shape) = node.downcast_ref::<gsk::FillNode>() {
+        // A shape filled with its child, such as a key: taken as the box around it.
+        Some((shape.child(), context.clipped(&shape.bounds())))
     } else if let Some(debug) = node.downcast_ref::<gsk::DebugNode>() {
         Some((debug.child(), context.clone()))
     } else {
@@ -319,6 +354,7 @@ fn paint(color: gdk::RGBA, context: &Context) -> (Rgb, f64) {
 fn sample(
     text: &gsk::TextNode,
     bounds: graphene::Rect,
+    opacity: f64,
     pixels: &Pixels,
     fills: &[Fill],
 ) -> TextSample {
@@ -373,6 +409,11 @@ fn sample(
         font: description.to_string(),
         large: is_large(&description),
         colors,
+        lone: (text.num_glyphs() == 1).then(|| {
+            let color = text.color();
+            #[expect(clippy::cast_possible_truncation, reason = "an opacity, only compared")]
+            color.with_alpha(color.alpha() * opacity as f32)
+        }),
     }
 }
 
@@ -397,7 +438,59 @@ fn is_large(description: &pango::FontDescription) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::{Rgb, ratio};
+    use gtk::{gdk, graphene};
+
+    use super::{Colors, Rgb, TextSample, Unknown, ratio, share_lone_colors};
+
+    /// A text drawn in the gray `drawn` on white, a lone character of `lone` if there is one.
+    fn sample(drawn: u8, lone: Option<gdk::RGBA>) -> TextSample {
+        TextSample {
+            bounds: graphene::Rect::zero(),
+            font: "Sans 9".to_owned(),
+            large: false,
+            colors: Ok(Colors {
+                foreground: Rgb::from_u8(drawn, drawn, drawn),
+                background: Rgb::from_u8(255, 255, 255),
+            }),
+            lone,
+        }
+    }
+
+    #[test]
+    fn a_thin_character_counts_as_the_others_of_its_color() {
+        let (dim, text) = (gdk::RGBA::new(0.4, 0.4, 0.4, 1.0), gdk::RGBA::BLACK);
+        let mut samples = [
+            sample(0xd0, Some(dim)),
+            sample(0x66, Some(dim)),
+            sample(0x00, Some(text)),
+            sample(0xd0, None),
+            TextSample {
+                colors: Err(Unknown::NoOpaqueBackground),
+                ..sample(0xd0, Some(dim))
+            },
+            TextSample {
+                font: "Sans 8".to_owned(),
+                ..sample(0xd0, Some(dim))
+            },
+        ];
+        share_lone_colors(&mut samples);
+        let drawn = |sample: &TextSample| {
+            let colors = sample.colors.as_ref().ok()?;
+            Some((colors.foreground.r * 255.0).round())
+        };
+        // Not those of another color or font, nor a longer text.
+        assert_eq!(
+            samples.each_ref().map(drawn),
+            [
+                Some(102.0),
+                Some(102.0),
+                Some(0.0),
+                Some(208.0),
+                None,
+                Some(208.0)
+            ]
+        );
+    }
 
     fn approx(actual: f64, expected: f64) {
         assert!((actual - expected).abs() < 0.01, "{actual} != {expected}");
