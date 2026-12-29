@@ -3,8 +3,7 @@
 
 //! The System Details dialog that About's _System Details…_ opens: every line of the system
 //! details by group (software, services, hardware, tools), read each time it opens, with
-//! _Copy System Details_ below them. A missing tool shows the command that installs it on
-//! this distribution, with a button that copies it; Sway Things never runs it.
+//! _Copy System Details_ below them.
 
 use std::cell::RefCell;
 use std::path::PathBuf;
@@ -13,14 +12,12 @@ use std::rc::Rc;
 use gtk::glib;
 use gtk::prelude::*;
 use sway_things_core::ipc::Compositor;
-use sway_things_core::system::{Details, Group, Line};
+use sway_things_core::system::{Details, Group};
 
 use super::about::{copy_button, info_row, read_details, shown};
 use crate::i18n::{msg, tr};
-use crate::style;
 use crate::widgets::Services;
 use crate::widgets::list::list_row;
-use crate::widgets::message;
 use sway_things_ui::Busy;
 
 /// Opens the dialog over the window of `from`, for the running or installed `compositor` and the
@@ -116,31 +113,8 @@ fn append_group(content: &gtk::Box, group: &Group) {
     list.add_css_class("st-section");
     list.update_property(&[gtk::accessible::Property::Label(tr(group.title))]);
     for line in &group.lines {
-        let row = match line.purpose {
-            Some(_) => tool_row(line),
-            None => info_row(&line.label.translated(), &shown(&line.value)).0,
-        };
+        let (row, _) = info_row(&line.label.translated(), &shown(&line.value));
         list.append(&list_row(&row));
     }
     content.append(&list);
-}
-
-/// The row of a tool: its name and what it is for, whether it is installed, and for a missing
-/// one how to install it.
-fn tool_row(line: &Line) -> gtk::Box {
-    let (top, _) = info_row(&line.label.translated(), &shown(&line.value));
-    let row = gtk::Box::new(gtk::Orientation::Vertical, 4);
-    row.append(&top);
-    if let Some(purpose) = line.purpose {
-        let label = gtk::Label::new(Some(tr(purpose)));
-        crate::widgets::text::wrap(&label);
-        label.add_css_class(style::DIM);
-        row.append(&label);
-    }
-    if let Some(install) = &line.install {
-        for part in message::how_to(install) {
-            row.append(&part);
-        }
-    }
-    row
 }

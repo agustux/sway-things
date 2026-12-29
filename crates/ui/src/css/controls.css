@@ -350,6 +350,17 @@
   margin-top: 4px;
 }
 
+/* A text with links in it: src/linked.rs */
+
+.st-ui label.st-linked > link {
+  color: var(--st-ink);
+  text-decoration: none;
+}
+
+.st-ui label.st-linked > link:hover {
+  text-decoration: underline;
+}
+
 /* The tick that says that something was copied: no box around it */
 
 .st-ui button st-tick.st-copied {

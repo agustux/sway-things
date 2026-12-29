@@ -118,7 +118,7 @@ click away in the binding's dialog.
   is on), greyed out while its group is off. While it is on and `swayosd-server` doesn't run, a warning below it says
   that the keys do nothing and has the line for the sway config (`exec swayosd-server`) and the command that starts the
   server now (`swaymsg exec swayosd-server`) to copy. When the config starts it, it says where, with that command, and
-  for an enabled user service it has the one that shows why it didn't start. Sway Things doesn't start it (no daemon);
+  for an enabled user service it has the one that shows why it didn't start. Sway Things doesn't start the server yet;
   the note is checked again when the window comes back to the front. The rows say what the keys do with it (_Raise the
   volume, with an on-screen display_). The keyboard backlight has no switch: `swayosd-client` has no action for it, and
   the server shows a change the hardware makes by itself.

@@ -23,7 +23,7 @@ Every setting is **defined once** in `crates/core/src/registry/`. Everything els
 | GSettings copy | `gsettings(INTERFACE, "cursor-theme")`: the value is copied there for the apps that read GSettings; a setting without a sway directive lives there only, see [GSettings](Backends-Desktop-Integration.md#gsettings) |
 | Font | `font(Font::Monospace)`: the text is a Pango font description, picked with GTK's font dialog (only monospace families for `Font::Monospace`) |
 | Apply mode | live, reload, tool-reload, re-login, risky (safety net) |
-| Requirements | `requires_tools(&["swayidle"])` → "Requires swayidle" indicator plus install hints (no setting needs a tool yet) |
+| Requirements | `requires_tools(&["swayidle"])` → the checkup reports the setting while it is on and the program is missing. The program has to be in the catalog of [helper programs](Architecture.md#module-map) |
 
 ```rust
 // crates/core/src/registry/input.rs

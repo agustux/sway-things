@@ -15,6 +15,7 @@ use serde_json::{Value as Json, json};
 use sway_things_core::doctor::report::{self, Line};
 use sway_things_core::doctor::{Checkup, Diagnosis, Fix, FixError, Severity};
 use sway_things_core::generate::{Outcome, Report, Validate};
+use sway_things_core::helpers;
 use sway_things_core::i18n::{Text, tr, trf};
 use sway_things_core::msg;
 use sway_things_core::system::{self, Details};
@@ -224,18 +225,16 @@ fn system_text(system: &Details, paint: Paint, out: &mut Stream<'_>) {
 /// input devices `null` without a session), whether each tool is installed, and the command that
 /// installs each missing one the distribution packages.
 fn system_json(system: &Details) -> Json {
-    let tools: serde_json::Map<String, Json> = system
-        .tools
-        .iter()
-        .map(|(tool, installed)| (tool.program.to_owned(), Json::Bool(*installed)))
+    let look = &system.helpers;
+    let tools: serde_json::Map<String, Json> = helpers::all()
+        .map(|helper| (helper.name.to_owned(), Json::Bool(look.has(helper))))
         .collect();
-    let install: serde_json::Map<String, Json> = system
-        .groups()
-        .into_iter()
-        .flat_map(|group| group.lines)
-        .filter_map(|line| {
-            let command = line.install.as_ref()?.snippet()?.text().to_owned();
-            Some((line.label.english(), Json::String(command)))
+    let install: serde_json::Map<String, Json> = helpers::all()
+        .filter(|helper| !look.has(helper))
+        .filter_map(|helper| {
+            let install = look.installer.install(&[helper.package]);
+            let command = install.snippet()?.text().to_owned();
+            Some((helper.name.to_owned(), Json::String(command)))
         })
         .collect();
     let gpus: Vec<Json> = system

@@ -162,6 +162,7 @@ Sway Things covers it all in one window:
 - **Region & Time:** time zone, automatic time, language and formats
 - **Accessibility:** high contrast, animations, the way to a larger cursor and larger text
 - **Environment:** environment variables, the XDG portal check, screen sharing
+- **Helper Programs:** which programs Sway Things works with, and how to install the missing ones
 - **About & Maintenance:** system details, the generated config, export and import
 
 The complete list is in the [Feature Catalog](wiki/Feature-Catalog.md).

@@ -885,3 +885,9 @@ st-page .st-bar-thumb {
 .st-bar-advanced {
   margin-top: 8px;
 }
+
+/* The Helper Programs page */
+
+label.st-not-installed {
+  color: var(--st-code-number);
+}

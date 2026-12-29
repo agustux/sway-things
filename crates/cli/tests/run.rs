@@ -22,10 +22,10 @@ use sway_things_cli::{
 };
 use sway_things_core::apply::{Applier, Countdown};
 use sway_things_core::command::{self, IdleAction, PowerSource, QuickSwitch};
-use sway_things_core::delegate;
 use sway_things_core::doctor::{Checkup, Found, Installed};
 use sway_things_core::generate::{ConfigError, Locations, Validate};
 use sway_things_core::gsettings::{MemoryGSettings, NoGSettings};
+use sway_things_core::helpers;
 use sway_things_core::i18n::Text;
 use sway_things_core::include::IncludeStatus;
 use sway_things_core::ipc::Compositor;
@@ -1396,11 +1396,10 @@ fn debian_details(compositor: Compositor) -> Details {
         }],
         displays: None,
         inputs: None,
-        tools: vec![
-            (delegate::NM_CONNECTION_EDITOR, false),
-            (delegate::BLUEMAN, true),
-        ],
-        installer: Installer::with(Manager::Apt),
+        helpers: helpers::Look::with(
+            |program| program != "nm-connection-editor",
+            Installer::with(Manager::Apt),
+        ),
     }
 }
 
@@ -1438,6 +1437,10 @@ fn doctor_starts_with_the_system_details() {
         &mut Stream::new(&mut out),
     ));
     let out = String::from_utf8(out).unwrap();
+    let others: Vec<&str> = helpers::all()
+        .map(|helper| helper.name)
+        .filter(|name| *name != "nm-connection-editor")
+        .collect();
     let expected = format!(
         "System\n  Software\n    Sway Things: {}\n    Compositor: sway 1.10.1\n    \
          GTK: 4.18.6\n    Distribution: Debian GNU/Linux 13 (trixie)\n    \
@@ -1446,9 +1449,9 @@ fn doctor_starts_with_the_system_details() {
          cups-pk-helper: not installed\n  Hardware\n    \
          Graphics: Meteor Lake-P [Intel Arc Graphics] (i915, 8086:7d55)\n    \
          Displays: no sway session\n    Input devices: no sway session\n  Tools\n    \
-         nm-connection-editor: not installed (sudo apt install nm-connection-editor)\n    \
-         blueman-manager: installed\n\nCompositor\n",
-        env!("CARGO_PKG_VERSION")
+         Installed: {}\n    Not installed: nm-connection-editor\n\nCompositor\n",
+        env!("CARGO_PKG_VERSION"),
+        others.join(", ")
     );
     assert!(out.starts_with(&expected), "{out}");
 
@@ -1464,6 +1467,12 @@ fn doctor_starts_with_the_system_details() {
         &mut Stream::new(&mut out),
     ));
     let json: serde_json::Value = serde_json::from_slice(&out).unwrap();
+    let tools: serde_json::Map<String, serde_json::Value> = helpers::all()
+        .map(|helper| {
+            let installed = helper.name != "nm-connection-editor";
+            (helper.name.to_owned(), installed.into())
+        })
+        .collect();
     assert_eq!(
         json["system"],
         serde_json::json!({
@@ -1486,7 +1495,7 @@ fn doctor_starts_with_the_system_details() {
             }],
             "displays": null,
             "inputs": null,
-            "tools": {"nm-connection-editor": false, "blueman-manager": true},
+            "tools": tools,
             "install": {"nm-connection-editor": "sudo apt install nm-connection-editor"},
         })
     );

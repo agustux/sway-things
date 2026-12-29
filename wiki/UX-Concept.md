@@ -56,13 +56,12 @@ a look of its own, calm and flat, and takes its accent color from sway. How its 
   like GNOME Settings' System Details: _Software_ (Sway Things, the compositor, GTK, the distribution, the kernel),
   _Services_ (NetworkManager, the sound server, UPower and CUPS, or _Not running_, and whether cups-pk-helper is
   installed), _Hardware_ (every graphics card with its driver and ids, the displays with their mode and scale and the
-  input devices with their kinds, or _No sway session_; no serial numbers) and _Tools_ (nm-connection-editor,
-  blueman-manager, pwvucontrol, pavucontrol, system-config-printer and the programs of Screenshots & Clipboard, each
-  with what it is for, _Installed_ or _Not installed_, and for a missing one [how to install it](#installing-programs)).
-  The dialog reads them each time it opens and Escape closes it; _Copy System Details_ below them copies them as a
-  plain-text block by group, the one `sway-things doctor` starts with, and then says _Copied_ for two seconds. Below the
-  button, a centered line of links with a symbolic icon each: _Website_ (a globe), _Source Code (GitHub)_ (code
-  brackets) and _Report a Bug_ (a bug). They open in the default browser; the section itself makes no network request.
+  input devices with their kinds, or _No sway session_; no serial numbers) and _Tools_ (the names of the
+  [helper programs](UX-System.md#helper-programs) in two lines, _Installed_ and _Not installed_). The dialog reads them
+  each time it opens and Escape closes it; _Copy System Details_ below them copies them as a plain-text block by group,
+  the one `sway-things doctor` starts with, and then says _Copied_ for two seconds. Below the button, a centered line of
+  links with a symbolic icon each: _Website_ (a globe), _Source Code (GitHub)_ (code brackets) and _Report a Bug_ (a
+  bug). They open in the default browser; the section itself makes no network request.
 - **Checkup** follows "About" on About & Maintenance: the checkup of `sway-things doctor`, run each time the section
   shows and again with _Check Again_ beside the summary, with a spinner that says the step (_Validating 10-input.conf
   with sway…_). Nothing runs in the background and nothing outside the page shows its result. The summary says
@@ -117,7 +116,7 @@ page of its group.
 | [**Screens**](UX-Screens.md) | Displays · Workspaces · Wallpaper · Brightness & Night Light |
 | [**Appearance**](UX-Appearance.md) | Windows · Apps Look & Feel · Bar |
 | [**Desktop**](UX-Desktop.md) | Window Behavior · Keyboard Shortcuts · Notifications · Apps & Autostart · Screenshots & Clipboard |
-| [**System**](UX-System.md) | Power & Battery · Lock Screen · Region & Time · Accessibility · Environment · About & Maintenance |
+| [**System**](UX-System.md) | Power & Battery · Lock Screen · Region & Time · Accessibility · Environment · Helper Programs · About & Maintenance |
 
 Space and the headings separate the groups. The headings take no focus in a wide window, so the arrow keys skip them.
 

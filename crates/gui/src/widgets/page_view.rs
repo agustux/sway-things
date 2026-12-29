@@ -57,6 +57,7 @@ mod about;
 mod backup;
 mod checkup;
 mod device_group;
+mod helper_programs;
 mod parts;
 mod reset;
 mod system_details;

@@ -29,6 +29,7 @@ pub mod environment;
 mod files;
 mod finding;
 mod found;
+mod helpers;
 mod kanshi;
 mod lid;
 pub mod report;
@@ -233,6 +234,10 @@ impl<V: Validate> Checkup<'_, V> {
                 .unwrap_or_default(),
             &mut findings,
         );
+        if let Some(path) = self.path.clone() {
+            let look = blocking::unblock(move || crate::helpers::Look::read(Some(&path))).await;
+            self.helpers(&look, &mut findings);
+        }
         self.history_twice(&mut findings);
         self.lid(&mut findings);
         progress(Step::Section(Section::Generated));

@@ -167,7 +167,7 @@ pub enum Code {
     SettingSkipped,
     /// A stored setting can't be copied to GSettings, so apps that read it there don't get it.
     SettingNotCopied,
-    /// A part of Screenshots & Clipboard is switched on, but a program it runs isn't installed.
+    /// A setting is on, but a program it needs isn't installed.
     ToolMissing,
     /// The clipboard history is on, and the user's config starts one of its own too.
     HistoryTwice,

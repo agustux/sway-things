@@ -375,6 +375,7 @@ pub const CORE_LAYERS: &[Layer] = &[
             "cursor",
             "editor",
             "environment",
+            "helpers",
             "look",
             "network",
             "night_light",

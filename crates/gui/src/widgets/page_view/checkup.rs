@@ -5,9 +5,10 @@
 //! `sway-things doctor`, run each time the section shows and with _Check Again_.
 //!
 //! A summary line comes first, then only the warnings and problems by the doctor's sections, each
-//! with the commands and lines its hint speaks of in blocks to copy, and with what can be done about it here: _Regenerate_ a generated file that is missing or out of
-//! date, _Overwrite…_ one changed outside, _Show Instructions_ while the include line is
-//! missing, and for a line of the user's config a ⋮ menu with _Go to Setting_, _Open in Editor_
+//! with the commands and lines its hint speaks of in blocks to copy, and with what can be done about it
+//! here: _Regenerate_ a generated file that is missing or out of date, _Overwrite…_ one changed
+//! outside, _Show Instructions_ while the include line is missing, _Go to Setting_ for one whose
+//! program is missing, and for a line of the user's config a ⋮ menu with _Go to Setting_, _Open in Editor_
 //! and _Copy Line_. The ok findings wait behind _Show all checks_. Then _Reload sway_ and
 //! _Copy Report_, which copies the system details and every finding as `doctor` prints them.
 
@@ -208,12 +209,15 @@ impl Ui {
         self.running.set(true);
         let compositor = model.compositor();
         let sway = model.socket();
+        let path = model.search_path();
         let endpoints = self.services.endpoints();
         let weak = Rc::downgrade(self);
         glib::spawn_future_local(async move {
             let (found, _) = Found::detect(&validator).await;
             let found = with_known(found, compositor);
-            let checkup = Checkup::for_user(&found, &state, &locations, &status, &validator).await;
+            let mut checkup =
+                Checkup::for_user(&found, &state, &locations, &status, &validator).await;
+            checkup.path = path;
             let diagnosis = checkup
                 .diagnose_with(|step| {
                     if let Some(ui) = weak.upgrade() {
@@ -391,6 +395,14 @@ impl Ui {
         }
         if matches!(finding.section(), Part::Config | Part::Conflicts) && finding.file.is_some() {
             controls.push(self.menu(finding).upcast());
+        } else if finding.code == Code::ToolMissing
+            && let Some(key) = finding.key
+        {
+            let button = gtk::Button::with_label(tr(msg!("Go to Setting")));
+            button.connect_clicked(move |button| {
+                crate::widgets::open_link(button, key);
+            });
+            controls.push(button.upcast());
         }
         controls
     }

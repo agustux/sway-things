@@ -43,6 +43,7 @@
 //!   and the note with _Undo_ over its bottom.
 //! - [`badge`](badge()): a word or two about the thing it is next to. [`icon_tile`](icon_tile()):
 //!   the icon in front of it.
+//! - [`linked`](linked()): a text with links in it.
 //! - [`Ink`]: how much ink is left, in its color.
 //! - [`Checklist`]: some of several, in an order of one's own.
 //! - [`Busy`]: the ring of such a wait alone, beside a text.
@@ -77,6 +78,7 @@ mod group;
 mod hsv;
 pub mod icon_tile;
 mod ink;
+pub mod linked;
 pub mod loupe;
 pub mod message;
 pub mod meter;
@@ -141,6 +143,7 @@ pub use glyph::Glyph;
 pub use group::Group;
 pub use icon_tile::icon_tile;
 pub use ink::Ink;
+pub use linked::linked;
 pub use message::Message;
 pub use meter::Meter;
 pub use note::NotePlace;

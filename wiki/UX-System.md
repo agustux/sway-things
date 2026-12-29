@@ -273,3 +273,32 @@ The Environment page sets environment variables for the whole session. They go i
   displays. While a file of the user's in `~/.config/xdg-desktop-portal-wlr` decides, the row is read only and the note
   names it with _Open in Editor_; it also says when ours replaces a file of the system, or when `XDG_CURRENT_DESKTOP`
   doesn't name sway.
+
+## Helper Programs
+
+Every program Sway Things works with, in a section for each group of the sidebar. The page only informs: a missing
+program is installed in a terminal, never by Sway Things. What is installed is looked up each time the page shows.
+
+```text
+CONNECTIONS
+openconnect                                                      Not installed
+Signs in to a VPN of your work or school · Network
+[ $ sudo zypper install openconnect                                     Copy ]
+
+DESKTOP
+Notification daemon                                           mako installed
+Shows notifications · Notifications
+Also works with swaync or dunst ›
+```
+
+- **A row** has the program's name, what it is for, the pages that use it as links, and at its end _Installed_ or _Not
+  installed_. While it is missing, the command that installs it stands below, always in view, with the icon that copies
+  it ([Installing programs](UX-Concept.md#installing-programs)). There is no button that installs: the command needs the
+  user's password, and the user should see what runs.
+- **A program Sway Things starts** says so: “Started by Sway Things while _setting_ is on”, with a link to the setting.
+- **Where one of several programs is enough** (the notification daemons, the launchers for the clipboard history, the
+  screenshot editors), they share a row named after the job. It names those that are installed and folds the others away
+  under “Also works with …”. With none installed it says “One of these is enough” and shows the command of each.
+- **What the distribution doesn't package** gets a short note instead of a command.
+
+The checkup reports a setting that is on while its program is missing, with the command and _Go to Setting_.
