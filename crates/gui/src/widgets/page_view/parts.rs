@@ -215,17 +215,23 @@ pub(super) fn row(model: &Model, setting: &'static Setting) -> Option<SettingRow
 }
 
 /// Whether `page` shows `setting` in a way of its own instead of its row: the Bar page's
-/// program (its card above the rows) and item lists (the lanes).
+/// program (its card above the rows) and item lists (the lanes), and the buttons of swaync's panel
+/// that fold out.
 pub(super) fn is_hidden(page: Page, setting: &Setting) -> bool {
-    page == Page::Bar && bar::is_hidden(setting.key())
+    match page {
+        Page::Bar => bar::is_hidden(setting.key()),
+        Page::Notifications => notifications::is_hidden(setting.key()),
+        _ => false,
+    }
 }
 
-/// The widgets that stand for the rows `page` doesn't show, by key, once the page is built.
-pub(super) fn anchors(page: Page) -> Vec<(&'static str, gtk::Widget)> {
-    if page == Page::Bar {
-        bar::finish()
-    } else {
-        Vec::new()
+/// The widgets that stand for the rows `page` doesn't show, by key, once the page is built with
+/// `rows`.
+pub(super) fn anchors(page: Page, rows: &[SettingRow]) -> Vec<(&'static str, gtk::Widget)> {
+    match page {
+        Page::Bar => bar::finish(),
+        Page::Notifications => notifications::anchors(rows),
+        _ => Vec::new(),
     }
 }
 
@@ -237,12 +243,13 @@ pub(super) fn finder(page: Page) -> Option<crate::widgets::shortcuts::Finder> {
         .flatten()
 }
 
-/// The widgets of `page` above `row`, in the row's list: the Bar page's sizes and presets.
+/// The widgets of `page` above `row`, in the row's list: the Bar page's sizes and presets, and the
+/// picture of swaync's panel on Notifications.
 pub(super) fn above(model: &Model, page: Page, row: &SettingRow) -> Vec<gtk::Widget> {
-    if page == Page::Bar {
-        bar::above(model, row)
-    } else {
-        Vec::new()
+    match page {
+        Page::Bar => bar::above(model, row),
+        Page::Notifications => notifications::above(model, row),
+        _ => Vec::new(),
     }
 }
 

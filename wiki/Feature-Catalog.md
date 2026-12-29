@@ -435,6 +435,8 @@ include.
 - [x] 🟡 Position, timeout, max visible, width (mako and swaync; dunst not yet)
 - [x] 🟡 Colors synced with the window colors, or custom; font (mako)
 - [x] 🟡 swaync's panel: widgets, button grid, a frosted style preset; import of an existing swaync config
+- [x] 🟡 swaync's panel slides in and out, folds out more buttons (keep awake, screenshots) and takes a stylesheet of
+      one's own
 - [x] 🟡 Clicking a notification shows its app
 - **Maybe:** 🟡 per-app rules · 🟡 dunst's look through a `dunstrc.d` drop-in
 

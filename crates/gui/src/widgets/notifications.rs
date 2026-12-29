@@ -22,22 +22,22 @@ use gtk::glib;
 use gtk::prelude::*;
 use sway_things_core::notifications::files::{Files, Inclusion};
 use sway_things_core::notifications::handover::{self, Handover};
-use sway_things_core::notifications::starts::{self, Origin, StartLine};
+use sway_things_core::notifications::starts::{self, Origin, PanelLine, StartLine};
 use sway_things_core::notifications::{Daemon, Notifications, Server, mako, swaync};
 use sway_things_core::packages;
 use sway_things_core::push;
-use sway_things_core::registry::Value;
 use sway_things_core::registry::notifications::{self as keys, swaync as swaync_keys};
+use sway_things_core::registry::{Setting, Value};
 use sway_things_core::sway_config::bindings::Action;
 use sway_things_ui::Checklist;
 
-use super::SettingRow;
 use super::list::{list_row, section_list};
 use super::live::follow_changes;
 use super::problem::Trouble;
 use super::rows::plain_row;
 use super::shortcuts::ActionRow;
 use super::system_switch::{Answer, SystemSwitch};
+use super::{SettingRow, notification_panel};
 use crate::i18n::{msg, tr, trf, trf_rich};
 use crate::model::Model;
 use crate::widgets::{CopyBlock, message};
@@ -448,7 +448,10 @@ fn noted(
     });
     let (server, config, way) = (&seen.server, &seen.config, &seen.way);
     let stores = stores_swaync(model);
-    format!("{server:?} {config:?} {way:?} {lines:?} {chosen:?} {installed:?} {files:?} {stores}")
+    let panel_lines = panel_lines(model);
+    format!(
+        "{server:?} {config:?} {way:?} {lines:?} {chosen:?} {installed:?} {files:?} {stores} {panel_lines:?}"
+    )
 }
 
 fn dnd_subtitle(seen: &Seen, files: Option<&Files>) -> String {
@@ -566,6 +569,9 @@ fn notes(
     if let Some(way) = &seen.way {
         notes.push(handover_note(model, files, way));
     }
+    if about == Some(Daemon::Swaync) {
+        notes.extend(panel_lines_note(model, files));
+    }
     if (about == Some(Daemon::Swaync) || chosen == Some(Daemon::Swaync))
         && files.swaync_user_config.is_file()
         && !stores_swaync(model)
@@ -658,6 +664,55 @@ fn handover_note(model: &Model, files: &Files, way: &Handover) -> gtk::Widget {
         &[message::steps(&steps).upcast_ref()],
         &[],
     )
+}
+
+/// The bindings of the user's that open the panel past our hook, while it slides: then it is gone at
+/// once, and a click beside it doesn't close it.
+fn panel_lines(model: &Model) -> Vec<PanelLine> {
+    let registry = sway_things_core::registry::Registry::builtin();
+    let slides = registry
+        .get(swaync_keys::SLIDE)
+        .and_then(|setting| model.view(setting, None))
+        .is_some_and(|view| view.value == Value::Bool(true));
+    match (model.status(), model.locations()) {
+        (Some(status), Some(locations)) if slides => {
+            starts::panel_lines(status.config(), locations.directory())
+        }
+        _ => Vec::new(),
+    }
+}
+
+/// The lines to write in place of [`panel_lines`], each with a button that opens the editor there.
+fn panel_lines_note(model: &Model, files: &Files) -> Option<gtk::Widget> {
+    let lines = panel_lines(model);
+    if lines.is_empty() {
+        return None;
+    }
+    let steps: Vec<_> = lines
+        .iter()
+        .enumerate()
+        .map(|(index, line)| {
+            let place = format!("{}:{}", files.shown(&line.file), line.line);
+            let text = trf_rich(msg!("Write this in {place} instead:"), &[("place", &place)]);
+            message::step(
+                message::Marker::Number(index + 1),
+                &[
+                    crate::widgets::text::wrapped(text).upcast_ref(),
+                    CopyBlock::line(&line.instead).widget().upcast_ref(),
+                ],
+                Some(crate::editor::button(model, &line.file, Some(line.line)).upcast_ref()),
+            )
+        })
+        .collect();
+    Some(note(
+        message::Kind::Info,
+        tr(msg!(
+            "Your sway config opens the panel with swaync-client. It then doesn't slide out, and a \
+             click beside it doesn't close it."
+        )),
+        &[message::steps(&steps).upcast_ref()],
+        &[],
+    ))
 }
 
 /// Whether anything of swaync's own settings is stored: then the user started from their
@@ -828,12 +883,36 @@ pub fn below(model: &Model, row: &SettingRow) -> Vec<gtk::Widget> {
     let Some(setting) = row.setting() else {
         return Vec::new();
     };
-    let offered: &[&str] = match setting.key() {
-        swaync_keys::WIDGETS => keys::WIDGETS,
-        swaync_keys::BUTTONS => keys::BUTTONS,
-        _ => return Vec::new(),
-    };
-    vec![checklist(model, row, offered)]
+    match setting.key() {
+        swaync_keys::WIDGETS => vec![checklist(model, row, keys::WIDGETS)],
+        swaync_keys::BUTTONS => vec![notification_panel::buttons(model, row)],
+        _ => Vec::new(),
+    }
+}
+
+/// The widgets the page shows above `row`: above the first of swaync's panel, a picture of it.
+pub fn above(model: &Model, row: &SettingRow) -> Vec<gtk::Widget> {
+    match row.setting().map(Setting::key) {
+        Some(swaync_keys::SLIDE) => notification_panel::preview(model),
+        _ => Vec::new(),
+    }
+}
+
+/// Whether the page shows setting `key` in a way of its own instead of its row: the buttons that
+/// fold out are in the list below the others.
+pub fn is_hidden(key: &str) -> bool {
+    key == swaync_keys::MORE_BUTTONS
+}
+
+/// The widgets among `rows` that stand for the rows the page doesn't show, by key.
+pub fn anchors(rows: &[SettingRow]) -> Vec<(&'static str, gtk::Widget)> {
+    let buttons = rows
+        .iter()
+        .find(|row| row.setting().map(Setting::key) == Some(swaync_keys::BUTTONS));
+    buttons
+        .map(|row| (swaync_keys::MORE_BUTTONS, row.clone().upcast()))
+        .into_iter()
+        .collect()
 }
 
 /// A list of the items `offered`, of which those of the row's value are picked, in its order. It
@@ -864,7 +943,7 @@ fn checklist(model: &Model, row: &SettingRow, offered: &'static [&'static str]) 
     list.upcast()
 }
 
-/// The name to show for a widget or button of swaync's panel.
+/// The name to show for a widget of swaync's panel.
 fn item_label(item: &str) -> String {
     let (kind, id) = item.split_once('#').unwrap_or((item, ""));
     let name = match kind {
@@ -876,11 +955,6 @@ fn item_label(item: &str) -> String {
         "backlight" => tr(msg!("Brightness")),
         "buttons-grid" => tr(msg!("Buttons")),
         "inhibitors" => tr(msg!("Apps that hold notifications back")),
-        "wifi" => tr(msg!("Wi-Fi")),
-        "bluetooth" => tr(msg!("Bluetooth")),
-        "sound" => tr(msg!("Sound")),
-        "microphone" => tr(msg!("Microphone")),
-        "settings" => tr(msg!("Sway Things")),
         other => other,
     };
     if id.is_empty() {

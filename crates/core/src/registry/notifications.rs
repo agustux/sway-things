@@ -567,7 +567,9 @@ fn swaync_panel() -> Vec<Setting> {
             panel,
         )
         .title(msg!("Buttons"))
-        .subtitle(msg!("Quick switches in the panel\u{2019}s button grid"))
+        .subtitle(msg!(
+            "Quick switches in the panel. Those below “More controls” fold out."
+        ))
         .keywords(&[msg!("quick settings"), msg!("toggles"), msg!("wi-fi")])
         .check_text(check_button)
         .build(),

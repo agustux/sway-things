@@ -238,12 +238,14 @@
   Printer names, models, locations, job titles and owners are only ever set as plain label text. The tests run it
   against the stand-ins of `printers::stand_in`.
 - **Notifications page** (`crates/gui/src/widgets/notifications.rs`): the Do Not Disturb section's panel (the switch,
-  the daemon that runs and what started it, _Send Test Notification_ and the notes with what to do) and the checklists
-  (`Checklist`) below the rows of swaync's widgets and buttons. The panel reads the daemon through `Model::daemon_bus`
-  on each change it reports (`live::follow_changes`), every three seconds while on screen (mapped, in a window that
-  isn't suspended on a hidden workspace) and after every change of the settings, one read at a time (asked during one,
-  it reads once more after it), and tells the page which daemon it is about, so only that daemon's sections show
-  ([Notifications](Backends-Session-Tools.md#notifications)).
+  the daemon that runs and what started it, _Send Test Notification_ and the notes with what to do) and the checklist
+  (`Checklist`) below the row of swaync's widgets. `notification_panel.rs` has the picture of swaync's panel
+  (`SmallDesktop`, from the core's `notifications::look`) and the divided `Checklist` that stores both lists of buttons;
+  the row of those that fold out isn't shown, and links to it lead to the list. The section's panel reads the daemon
+  through `Model::daemon_bus` on each change it reports (`live::follow_changes`), every three seconds while on screen
+  (mapped, in a window that isn't suspended on a hidden workspace) and after every change of the settings, one read at a
+  time (asked during one, it reads once more after it), and tells the page which daemon it is about, so only that
+  daemon's sections show ([Notifications](Backends-Session-Tools.md#notifications)).
 - **Bar page** (`crates/gui/src/widgets/bar/`): its parts share a `Ctx` while the page is built (the model and the steps
   Ctrl+Z takes back, each the values of the settings it changed before). What the page reads of files is the model's bar
   part (`Model::bar`, a `BarController` in `crates/gui/src/model/bar.rs`): the module definitions in `bar.jsonc`, the

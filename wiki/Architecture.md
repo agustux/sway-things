@@ -112,7 +112,7 @@ Each module starts with a doc comment that says what it is for; this map is wher
 | ui | `Switch`, `WaitButton` | a switch and a button that show when the system is still working ([UI Components](UI-Components.md#controls-that-wait)) |
 | ui | `Row`, `RowLayout`, `Group`, `Folding`, `PageHeader`, `Pinned`, `Empty`, `NotePlace` | what a page is made of: rows with their control, groups that unfold, the title, a head that stays in view, a page without content, the note with _Undo_ |
 | ui | `Sidebar`, `Search`, `Scene`, `Pages`, `tabs`, `Swap`, `reveal`, `appear` | the way around the app and what moves on it: pages, tabs and texts that give way to the next one, scrolling to a row that was searched |
-| ui | `Radio`, `Toggle`, `Slider`, `number`, `Field`, `choices`, `Checklist`, `Password`, `Shortcut`, `ColorPicker`, `FontPicker`, `DatePicker`, `loupe`, `TurnButton`, `ask` | the other controls, the pickers and questions |
+| ui | `Radio`, `Toggle`, `Slider`, `number`, `Field`, `choices`, `Checklist`, `SmallDesktop`, `Password`, `Shortcut`, `ColorPicker`, `FontPicker`, `DatePicker`, `loupe`, `TurnButton`, `ask` | the other controls, the pickers and questions |
 | ui | `Reorder`, `Room`, `Places`, `Shelf`, `tile` | what is dragged to another place, and pictures in rows |
 | ui | `Glyph`, `Disc`, `Swatch`, `Ink`, `Code`, `tip` | icons that follow a state, numbers, samples and levels, the text of a file, tooltips |
 | gui | `app`, `args`, `window`, `model`, `stalls` | the application, its argument, the main window, the settings behind it, the log of a blocked main context ([UI Architecture](UI-Architecture.md)) |
