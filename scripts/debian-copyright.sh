@@ -87,9 +87,9 @@ mapfile -t crates < <(jq -r '.packages[] | select(.source != null)
 own_exceptions() {
   local file license copyright
   while IFS= read -r -d '' file; do
-    license=$(head -n 5 "$tree/$file" | grep -o -m 1 'SPDX-License-Identifier: [^ ]*' | sed 's/.*: //') || true
+    license=$(grep -o -m 1 'SPDX-License-Identifier: [^ ]*' < <(head -n 5 "$tree/$file") | sed 's/.*: //') || true
     if [[ -n $license && $license != "$own_license" ]]; then
-      copyright=$(head -n 5 "$tree/$file" | grep -o -m 1 'SPDX-FileCopyrightText: .*[^ >-]' | sed 's/.*: //')
+      copyright=$(grep -o -m 1 'SPDX-FileCopyrightText: .*[^ >-]' < <(head -n 5 "$tree/$file") | sed 's/.*: //')
       printf '%s\t%s\t%s\n' "$file" "${copyright:-$own_copyright}" "$license"
     fi
   done < <(cd "$tree" && find . -path ./vendor -prune -o -path ./LICENSES -prune -o -type f -printf '%P\0' | sort -z)
