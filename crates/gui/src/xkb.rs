@@ -8,7 +8,7 @@ use std::future::Future;
 use std::sync::OnceLock;
 
 use gtk::{gio, glib};
-use sway_things_core::xkb::{Item, XkbRules};
+use sway_things_core::xkb::XkbRules;
 
 /// The rules [`preload`] read.
 static RULES: OnceLock<XkbRules> = OnceLock::new();
@@ -54,37 +54,4 @@ pub fn variant_label(layout: &str, variant: &str) -> String {
     rules()
         .variant(layout, variant)
         .map_or_else(|| variant.to_owned(), |known| known.shown().to_owned())
-}
-
-/// Whether `item` matches the lowercase `query`: its name, description (in English or as shown),
-/// short description, or one of its languages or countries.
-pub fn matches(item: &Item, query: &str) -> bool {
-    let contains = |text: &str| text.to_lowercase().contains(query);
-    contains(&item.name)
-        || item.description.as_deref().is_some_and(contains)
-        || contains(item.shown())
-        || item.short_description.as_deref().is_some_and(contains)
-        || item.languages.iter().any(|language| contains(language))
-        || item.countries.iter().any(|country| contains(country))
-}
-
-#[cfg(test)]
-mod tests {
-    use super::matches;
-    use sway_things_core::xkb::Item;
-
-    #[test]
-    fn search_matches_names_descriptions_languages_and_countries() {
-        let item = Item {
-            name: "de".to_owned(),
-            description: Some("German".to_owned()),
-            languages: vec!["ger".to_owned()],
-            countries: vec!["AT".to_owned()],
-            ..Item::default()
-        };
-        for query in ["de", "germ", "ger", "at"] {
-            assert!(matches(&item, query), "{query}");
-        }
-        assert!(!matches(&item, "french"));
-    }
 }

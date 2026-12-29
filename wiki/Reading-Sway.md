@@ -112,6 +112,11 @@ from the rules registry of xkeyboard-config. It only reads.
   file that declares entities is refused; the DTD the registry names is never loaded, so nothing is fetched or run.
   Unknown elements, translated descriptions (`xml:lang`) and entries without a name are skipped, and a name that turns
   up twice keeps its first entry. Property tests feed the parser arbitrary bytes.
+- **Search** (`XkbRules::find`): the layouts and variants with every word of the query in their names, codes, languages
+  or countries, a variant also by its layout. First what is called like the query (`english us` is _English (US)_, `gb`
+  is _English (UK)_), then whole words, starts of words and parts of words. Among those a layout comes before a variant
+  and an exotic one last.
+- **At most 4 layouts** (`MAX_LAYOUTS`): XKB ignores the others ([Sway Reference](Sway-Reference.md)).
 - **Translations** of the descriptions (the `xkeyboard-config` gettext domain) are not read yet.
 - **What is on the keys** (`xkb::picture`): `Picture::read` compiles the keymap of a model, a layout, a variant and the
   options with libxkbcommon, as sway does, and returns each key with its place, its width and what it does alone, with

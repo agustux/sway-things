@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-29 17:50+0100\n"
+"POT-Creation-Date: 2026-12-29 22:34+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -12902,7 +12902,7 @@ msgstr ""
 msgid "Remove"
 msgstr ""
 
-#: crates/gui/src/widgets/apps/dialogs.rs
+#: crates/gui/src/widgets/apps/dialogs.rs crates/gui/src/widgets/layout_list.rs
 msgid "Added already"
 msgstr ""
 
@@ -15765,8 +15765,17 @@ msgid ""
 msgstr ""
 
 #: crates/gui/src/widgets/layout_list.rs
+msgid "sway uses up to 4 layouts"
+msgstr ""
+
+#: crates/gui/src/widgets/layout_list.rs
 #, rust-format
 msgid "Variant of {layout}"
+msgstr ""
+
+#: crates/gui/src/widgets/layout_list.rs
+#: crates/gui/src/widgets/shortcuts/row.rs
+msgid "Not in effect"
 msgstr ""
 
 #: crates/gui/src/widgets/layout_list.rs
@@ -19211,10 +19220,6 @@ msgstr ""
 #: crates/gui/src/widgets/shortcuts/parts.rs
 #, rust-format
 msgid "Also on these keys: “{what}” at {place}"
-msgstr ""
-
-#: crates/gui/src/widgets/shortcuts/row.rs
-msgid "Not in effect"
 msgstr ""
 
 #: crates/gui/src/widgets/shortcuts/sheet.rs

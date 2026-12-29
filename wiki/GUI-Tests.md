@@ -101,8 +101,10 @@ measurement's lines.
   all but risky values, names those in its note, and _Undo_ puts the others back, an unsupported setting shows its
   requirement as a badge, and the page with the indicators is checked for contrast in light and dark.
 - Keyboard page: a layout moved with its variant is one change with one banner and Keep stores both, a layout added is
-  gone after Revert, the last layout can't be removed, the swap switch and an option of the browser try the options
-  through the safety net, the model is a drop-down, and _Active layout_ lists sway's layouts and switches them.
+  stored at once, none is there twice and no fifth one can be added, another change keeps the one that waits, a leftover
+  variant is dropped, the last layout can't be removed, the search has the best layout first and doesn't add one that is
+  there, the swap switch and an option of the browser try the options through the safety net, the model is a drop-down,
+  and _Active layout_ lists sway's layouts and switches them.
 - Keyboard Shortcuts (`shortcuts.rs`): every binding of the config and of Sway Things is listed and found by keys (also
   typed as _super+shift+q_) and command; the ⋮ menu offers the cheat sheet, which has every binding in effect and is
   exported as a PDF with no file left beside it; a click on a row opens its dialog, a click on the field listens,

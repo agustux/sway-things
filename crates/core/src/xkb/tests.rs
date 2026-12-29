@@ -522,6 +522,77 @@ fn disk_reads_no_more_than_the_limit() {
     );
 }
 
+/// The rules with a few layouts, in the order of the registry.
+fn layouts() -> XkbRules {
+    let item = |name: &str, description: &str, short: &str, countries: &[&str]| Item {
+        name: name.to_owned(),
+        description: Some(description.to_owned()),
+        short_description: Some(short.to_owned()),
+        countries: countries.iter().map(|&code| code.to_owned()).collect(),
+        ..Item::default()
+    };
+    let layout = |item, variants: Vec<Item>| super::Layout { item, variants };
+    XkbRules {
+        layouts: vec![
+            layout(
+                item("ml", "Bambara", "", &["ML"]),
+                vec![item("us-intl", "English (Mali, US, intl.)", "en", &[])],
+            ),
+            layout(item("by", "Belarusian", "by", &["BY"]), Vec::new()),
+            layout(
+                item("dz", "Berber (Algeria, Latin)", "kab", &["DZ"]),
+                vec![item(
+                    "qwerty-gb-deadkeys",
+                    "Kabyle (QWERTY, UK, with dead keys)",
+                    "kab",
+                    &[],
+                )],
+            ),
+            layout(
+                item("gb", "English (UK)", "en", &["GB"]),
+                vec![item("dvorak", "English (UK, Dvorak)", "en", &[])],
+            ),
+            layout(
+                item("us", "English (US)", "en", &["US"]),
+                vec![
+                    item("euro", "English (US, euro on 5)", "en", &[]),
+                    item("dvorak", "English (Dvorak)", "en", &[]),
+                ],
+            ),
+            layout(item("ng", "Igbo", "ig", &["NG"]), Vec::new()),
+        ],
+        ..XkbRules::default()
+    }
+}
+
+#[test]
+fn the_best_layout_is_found_first() {
+    let rules = layouts();
+    let find = |query: &str| -> Vec<String> {
+        let found = rules.find(query).into_iter();
+        found
+            .map(|found| format!("{}({})", found.layout, found.variant))
+            .collect()
+    };
+    // The whole name or the code comes first, in any case and without the brackets.
+    for query in ["english us", "US", "English (US)", "us english"] {
+        assert_eq!(find(query).first().map(String::as_str), Some("us()"));
+    }
+    assert_eq!(find("gb")[..2], ["gb()", "dz(qwerty-gb-deadkeys)"]);
+    assert_eq!(find("gb").last().map(String::as_str), Some("ng()"));
+    // A layout before its variants, and a part of a word last.
+    assert_eq!(
+        find("us"),
+        ["us()", "ml(us-intl)", "us(euro)", "us(dvorak)", "by()"]
+    );
+    assert_eq!(find("engl")[..2], ["gb()", "us()"]);
+    // A variant is found by its layout, in any order.
+    assert_eq!(find("dvorak us"), ["us(dvorak)"]);
+    assert_eq!(find("uk dvorak"), ["gb(dvorak)"]);
+    assert_eq!(find("english klingon"), [] as [&str; 0]);
+    assert_eq!(find(" ( "), [] as [&str; 0]);
+}
+
 /// The registry of this system, if it has one: it is read without errors and has the layouts
 /// every xkeyboard-config has.
 #[test]
@@ -535,6 +606,11 @@ fn the_registry_of_the_system_is_read() {
     assert!(rules.layout("us").is_some());
     assert!(rules.model("pc105").is_some());
     assert_ne!(rules.options_of("grp"), []);
+    for (query, layout) in [("english us", "us"), ("gb", "gb"), ("german", "de")] {
+        let found = rules.find(query);
+        let first = found.first().map(|found| (found.layout, found.variant));
+        assert_eq!(first, Some((layout, "")), "{query}");
+    }
 }
 
 proptest! {
