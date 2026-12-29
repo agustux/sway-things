@@ -32,6 +32,7 @@
 //! - [`Scene`]: one page after the other, each of which fades in. [`Pinned`] keeps the head of a page
 //!   in view while the rest scrolls.
 //! - [`Sidebar`]: the pages of the app beside the one that is shown, as icons in a narrow window.
+//! - [`announce`](announce()): what a screen reader says at once.
 //! - [`tip`] and [`ask`]: tooltips, keys, and questions in their own window.
 //! - [`TurnButton`]: a button to do something again or to take it back, whose arrow turns.
 //! - [`Reorder`]: rows that are dragged to another place. [`Room`]: the place for one that comes from
@@ -51,6 +52,7 @@
 
 #![warn(missing_docs)]
 
+mod announce;
 mod appear;
 pub mod ask;
 pub mod badge;
@@ -124,6 +126,7 @@ mod unfold;
 pub mod wait;
 mod wait_button;
 
+pub use announce::announce;
 pub use appear::{appear, fades_in, open_inward};
 pub use badge::badge;
 pub use busy::Busy;

@@ -833,8 +833,11 @@ fn store(form: &Form, ctx: &Rc<Ctx>, name: &str, add_to: Option<&'static str>) -
     let fail = |message: &str| {
         form.error.set_text(message);
         form.error.set_visible(true);
-        form.error
-            .announce(message, gtk::AccessibleAnnouncementPriority::High);
+        sway_things_ui::announce(
+            &form.error,
+            message,
+            gtk::AccessibleAnnouncementPriority::High,
+        );
         false
     };
     let definition = match collect(&form.fields, &form.buffer) {

@@ -364,7 +364,7 @@ pub fn basic(content: &gtk::Box, form: &Rc<Form>) {
                 Err(_) => tr(msg!("The test couldn't run")).to_owned(),
             };
             result.set_text(&said);
-            result.announce(&said, gtk::AccessibleAnnouncementPriority::Medium);
+            sway_things_ui::announce(&result, &said, gtk::AccessibleAnnouncementPriority::Medium);
         });
     });
     content.append(&list);

@@ -67,6 +67,23 @@ fn animated(check: impl FnOnce() -> Outcome) -> Outcome {
     outcome
 }
 
+/// Without an accessibility service (`GTK_A11Y=test`) an announcement is dropped. GTK's own
+/// function ends the program then, once the widget's context is realized, as after a moment on
+/// the screen.
+fn check_announce() -> Outcome {
+    let button = gtk::Button::with_label("Copy");
+    let window = shown(&button)?;
+    button.grab_focus();
+    run_until(Duration::from_millis(700), || false);
+    sway_things_ui::announce(
+        &button,
+        "Copied",
+        gtk::AccessibleAnnouncementPriority::Medium,
+    );
+    window.destroy();
+    Ok(())
+}
+
 /// What a switch says: wanted, confirmed, waiting.
 fn says(switch: &Switch) -> (bool, bool, bool) {
     (switch.active(), switch.state(), switch.waiting())
@@ -2553,6 +2570,10 @@ pub(crate) fn check_components() -> Vec<(String, Outcome)> {
         (
             "components: a long command has room for all its lines".to_owned(),
             check_long_command(),
+        ),
+        (
+            "components: an announcement without an accessibility service".to_owned(),
+            check_announce(),
         ),
         (
             "components: a folding part turns with its title, and can open at once".to_owned(),

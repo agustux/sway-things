@@ -269,12 +269,13 @@ SWAYSOCK=$socket "${cli_tests[@]}" -- --ignored
 
 # GTK draws with the CPU (cairo), so no GPU is needed. SwayFX gets no frames drawn in a container: its renderer needs
 # a render node, and Mesa's software rendering can only allocate buffers on a primary node, so no window would ever
-# paint. The tests check the app, not the compositor, so sway covers them.
+# paint. The tests check the app, not the compositor, so sway covers them. GTK_A11Y=test is what GTK falls back to
+# without an accessibility service, as in a small sway setup.
 if $swayfx; then
   echo "Skipping the GUI tests: SwayFX can't draw frames here"
 else
   echo "Running the GUI tests on $display"
-  if ! WAYLAND_DISPLAY=$display GDK_BACKEND=wayland GSK_RENDERER=cairo "${gui_tests[@]}" -- --ignored; then
+  if ! WAYLAND_DISPLAY=$display GDK_BACKEND=wayland GSK_RENDERER=cairo GTK_A11Y=test "${gui_tests[@]}" -- --ignored; then
     echo "sway's log:" >&2
     cat "$runtime/sway.log" >&2
     exit 1

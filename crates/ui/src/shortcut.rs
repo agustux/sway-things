@@ -71,7 +71,7 @@ impl Shortcut {
         self.imp().listens.set(true);
         self.add_css_class("st-listening");
         self.set_child(Some(&gtk::Label::new(Some(text))));
-        self.announce(text, gtk::AccessibleAnnouncementPriority::Medium);
+        crate::announce(self, text, gtk::AccessibleAnnouncementPriority::Medium);
     }
 
     /// Whether it waits.

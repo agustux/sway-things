@@ -216,7 +216,7 @@ impl Ctx {
     /// Says `text` to a screen reader.
     pub(crate) fn announce(&self, text: &str) {
         if let Some(widget) = self.voice.borrow().upgrade() {
-            widget.announce(text, gtk::AccessibleAnnouncementPriority::Medium);
+            sway_things_ui::announce(&widget, text, gtk::AccessibleAnnouncementPriority::Medium);
         }
     }
 

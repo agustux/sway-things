@@ -16,8 +16,9 @@ use syn::{Item, UseTree, Visibility};
 
 use crate::graph::{Graph, Module, Named};
 
-/// The top-level modules of the UI library that hold no component: how things move, wait and look.
-pub const NOT_COMPONENTS: &[&str] = &["motion", "style", "tokens", "wait"];
+/// The top-level modules of the UI library that hold no component: what is announced, and how things move,
+/// wait and look.
+pub const NOT_COMPONENTS: &[&str] = &["announce", "motion", "style", "tokens", "wait"];
 
 /// What the gallery doesn't name although a page can take it, each with where it is seen.
 pub const SEEN_IN: &[(&str, &str)] = &[

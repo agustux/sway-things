@@ -364,8 +364,11 @@ impl Sidebar {
                 &[("count", &n)],
             ),
         };
-        imp.results
-            .announce(&announcement, gtk::AccessibleAnnouncementPriority::Medium);
+        sway_things_ui::announce(
+            &imp.results,
+            &announcement,
+            gtk::AccessibleAnnouncementPriority::Medium,
+        );
     }
 
     /// Opens the result at `index`, marks it, and emits `link-activated`. The results stay after a

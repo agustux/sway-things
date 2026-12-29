@@ -52,7 +52,11 @@ pub fn copy_button(names: Names, copy: impl Fn(&gtk::Button) + 'static) -> gtk::
         stack.set_visible_child(&tick);
         tick.draw(true);
         name(button, &names.copied);
-        button.announce(&names.copied, gtk::AccessibleAnnouncementPriority::Medium);
+        crate::announce(
+            button,
+            &names.copied,
+            gtk::AccessibleAnnouncementPriority::Medium,
+        );
         let back = glib::timeout_add_local_once(
             STAYS,
             glib::clone!(
