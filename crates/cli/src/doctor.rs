@@ -233,7 +233,10 @@ fn system_json(system: &Details) -> Json {
         .groups()
         .into_iter()
         .flat_map(|group| group.lines)
-        .filter_map(|line| Some((line.label.english(), Json::String(line.install?))))
+        .filter_map(|line| {
+            let command = line.install.as_ref()?.snippet()?.text().to_owned();
+            Some((line.label.english(), Json::String(command)))
+        })
         .collect();
     let gpus: Vec<Json> = system
         .gpus

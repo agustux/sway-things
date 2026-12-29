@@ -58,12 +58,11 @@ a look of its own, calm and flat, and takes its accent color from sway. How its 
   installed), _Hardware_ (every graphics card with its driver and ids, the displays with their mode and scale and the
   input devices with their kinds, or _No sway session_; no serial numbers) and _Tools_ (nm-connection-editor,
   blueman-manager, pwvucontrol, pavucontrol, system-config-printer and the programs of Screenshots & Clipboard, each
-  with what it is for, _Installed_ or _Not installed_, and for a missing one the command that installs it with a copy
-  button, or _Not packaged for this distribution_). The dialog reads them each time it opens and Escape closes it; _Copy
-  System Details_ below them copies them as a plain-text block by group, the one `sway-things doctor` starts with, and
-  then says _Copied_ for two seconds. Below the button, a centered line of links with a symbolic icon each: _Website_ (a
-  globe), _Source Code (GitHub)_ (code brackets) and _Report a Bug_ (a bug). They open in the default browser; the
-  section itself makes no network request.
+  with what it is for, _Installed_ or _Not installed_, and for a missing one [how to install it](#installing-programs)).
+  The dialog reads them each time it opens and Escape closes it; _Copy System Details_ below them copies them as a
+  plain-text block by group, the one `sway-things doctor` starts with, and then says _Copied_ for two seconds. Below the
+  button, a centered line of links with a symbolic icon each: _Website_ (a globe), _Source Code (GitHub)_ (code
+  brackets) and _Report a Bug_ (a bug). They open in the default browser; the section itself makes no network request.
 - **Checkup** follows "About" on About & Maintenance: the checkup of `sway-things doctor`, run each time the section
   shows and again with _Check Again_ beside the summary, with a spinner that says the step (_Validating 10-input.conf
   with sway…_). Nothing runs in the background and nothing outside the page shows its result. The summary says
@@ -237,7 +236,7 @@ control ends at the row's edge, without room kept free for them.
 | **Overridden** | a line of the user's config before our include is dead while the value is stored | plain badge and a ⋮ menu | as above |
 | **Needs another setting** | the setting only matters while another one is set (blur passes while blur is on) | the control is disabled, the reason under the line (_Turn on “Blur” first_), which names a setting that can be found on the page | none; the stored value stays |
 | **Requires SwayFX** / **Requires sway ≥ x.y** | the running compositor lacks the setting | badge with a lock; the control is disabled, with the reason as tooltip | none |
-| **Requires _tool_** | backend tool not installed | page stays visible but disabled, with install commands for zypper / dnf / apt / pacman | (comes with the pages that need backends) |
+| **Requires _tool_** | backend tool not installed | page stays visible but disabled, with [how to install it](#installing-programs) | (comes with the pages that need backends) |
 | **Managed externally** | something else is in charge (e.g. a custom wallpaper script, file:line) | explanation + handover | Wallpaper: a notice per `exec` line that starts a wallpaper tool, with _Open Config in Editor_; other pages with their backends |
 
 - The ⋮ button appears only on a row with a conflict. _Let My Config Win_ isn't offered for risky settings; their reset
@@ -262,6 +261,23 @@ control ends at the row's edge, without room kept free for them.
   only between words, never with a hyphen, and puts each part of a long command (`&&`, `||`, `|`) on a line of its own
   ending in `\`; what is copied is the text as given. Its copy button sits inside it (_Copy Command_, _Copy Line_) and
   shows a check with _Copied_ for two seconds. The welcome screen keeps its labeled _Copy_ button, its main action.
+
+## Installing programs
+
+Where a program or font is missing, the page says what it is needed for and then how to install it, worded the same
+everywhere:
+
+- **Packaged:** the distribution's command in a block with _Copy Command_, for zypper, dnf, apt, pacman, xbps, apk and
+  emerge.
+- **Only in the AUR:** _This command builds it from the AUR_ and the command of paru or yay, whichever is installed.
+  Without one, the address of the package in the AUR.
+- **NixOS:** _Add this to environment.systemPackages in your NixOS configuration_ and the line in a block with _Copy
+  Line_. Fonts and services name the option they need.
+- **Not packaged:** _This distribution has no package of satty_ and where to get it. The rest of what is missing still
+  gets its command.
+- **Another distribution:** the name to look for and the program's home.
+
+Sway Things never runs any of it.
 
 ## First run: instructions only
 

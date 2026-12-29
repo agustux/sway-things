@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-28 21:47+0100\n"
+"POT-Creation-Date: 2026-12-29 11:37+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -227,7 +227,8 @@ msgstr ""
 msgid "{setting} is already {value}."
 msgstr ""
 
-#: crates/cli/src/change.rs
+#. TRANSLATORS: Two sentences after each other.
+#: crates/cli/src/change.rs crates/core/src/packages/install.rs
 #, rust-format
 msgid "{first} {second}"
 msgstr ""
@@ -1317,21 +1318,6 @@ msgstr ""
 msgid "The bar needs {font}, which isn't installed."
 msgstr ""
 
-#: crates/core/src/bar/icon_fonts.rs crates/core/src/doctor/capture.rs
-#: crates/core/src/doctor/environment.rs
-msgid "Install it with this command:"
-msgstr ""
-
-#: crates/core/src/bar/icon_fonts.rs
-#, rust-format
-msgid "Install Font Awesome from {home}, or a Nerd Font."
-msgstr ""
-
-#: crates/core/src/bar/icon_fonts.rs
-#, rust-format
-msgid "Install {font} from {home}."
-msgstr ""
-
 #: crates/core/src/bar/import.rs
 #, rust-format
 msgid "Can't read {path}: {error}"
@@ -2063,7 +2049,7 @@ msgid "waybar is the bar, but it isn't installed."
 msgstr ""
 
 #: crates/core/src/doctor/bar.rs
-msgid "Install the waybar package, or choose swaybar on the Bar page."
+msgid "Choose swaybar on the Bar page, or install Waybar."
 msgstr ""
 
 #: crates/core/src/doctor/bar.rs
@@ -2187,11 +2173,6 @@ msgstr ""
 
 #: crates/core/src/doctor/bar.rs
 msgid "Start waybar with this command instead:"
-msgstr ""
-
-#: crates/core/src/doctor/capture.rs
-#, rust-format
-msgid "Install the packages {packages} with your package manager."
 msgstr ""
 
 #: crates/core/src/doctor/capture.rs
@@ -2419,11 +2400,6 @@ msgstr ""
 
 #: crates/core/src/doctor/environment.rs
 msgid "file pickers of sandboxed apps and the dark style"
-msgstr ""
-
-#: crates/core/src/doctor/environment.rs
-#, rust-format
-msgid "Install the package {package}."
 msgstr ""
 
 #: crates/core/src/doctor/environment.rs
@@ -2928,30 +2904,6 @@ msgid ""
 msgstr ""
 
 #: crates/core/src/doctor/mod.rs
-msgid ""
-"Install the package gsettings-desktop-schemas, or a newer one. Sway Things "
-"writes the value when sway starts or reloads."
-msgstr ""
-
-#: crates/core/src/doctor/mod.rs
-msgid ""
-"The system's administrator locked the key. Reset the setting, or ask them to "
-"unlock it."
-msgstr ""
-
-#: crates/core/src/doctor/mod.rs
-msgid ""
-"Install dconf (the package dconf-service or dconf), then log in again. Sway "
-"Things writes the value when sway starts or reloads."
-msgstr ""
-
-#: crates/core/src/doctor/mod.rs
-msgid ""
-"The installed schema doesn't take this value. It may be older than Sway "
-"Things expects. Pick another value or reset the setting."
-msgstr ""
-
-#: crates/core/src/doctor/mod.rs
 #, rust-format
 msgid "{message} (from {settings})"
 msgstr ""
@@ -3034,6 +2986,30 @@ msgstr ""
 #: crates/core/src/doctor/mod.rs
 #, rust-format
 msgid "{place}: the config is too big, so the rest wasn't read."
+msgstr ""
+
+#: crates/core/src/doctor/mod.rs
+msgid ""
+"The package gsettings-desktop-schemas is missing or too old. Once it is "
+"there, Sway Things writes the value when sway starts or reloads."
+msgstr ""
+
+#: crates/core/src/doctor/mod.rs
+msgid ""
+"The system's administrator locked the key. Reset the setting, or ask them to "
+"unlock it."
+msgstr ""
+
+#: crates/core/src/doctor/mod.rs
+msgid ""
+"Log in again after installing dconf. Sway Things writes the value when sway "
+"starts or reloads."
+msgstr ""
+
+#: crates/core/src/doctor/mod.rs
+msgid ""
+"The installed schema doesn't take this value. It may be older than Sway "
+"Things expects. Pick another value or reset the setting."
 msgstr ""
 
 #. TRANSLATORS: A status word of `sway-things doctor`, in a column before each finding.
@@ -3141,9 +3117,7 @@ msgid "sane-airscan isn't installed, so SANE doesn't see driverless scanners."
 msgstr ""
 
 #: crates/core/src/doctor/scanners.rs
-msgid ""
-"Most scanners today are driverless. Install the package sane-airscan to find "
-"them."
+msgid "Most scanners today are driverless."
 msgstr ""
 
 #: crates/core/src/doctor/scanners.rs
@@ -3838,6 +3812,38 @@ msgstr ""
 #: crates/core/src/outputs/session.rs
 #, rust-format
 msgid "the displays can't be remembered in {file}: {error}"
+msgstr ""
+
+#: crates/core/src/packages/install.rs
+msgid "Install it with this command:"
+msgstr ""
+
+#: crates/core/src/packages/install.rs
+msgid "This command builds it from the AUR:"
+msgstr ""
+
+#: crates/core/src/packages/install.rs
+#, rust-format
+msgid "Add this to {option} in your NixOS configuration:"
+msgstr ""
+
+#: crates/core/src/packages/install.rs
+msgid "Add this to your NixOS configuration:"
+msgstr ""
+
+#: crates/core/src/packages/install.rs
+#, rust-format
+msgid "This distribution has no package of {name}. Get it from {home}."
+msgstr ""
+
+#: crates/core/src/packages/install.rs
+#, rust-format
+msgid "{name} is in the AUR, at {home}."
+msgstr ""
+
+#: crates/core/src/packages/install.rs
+#, rust-format
+msgid "Install {name} with your package manager, or get it from {home}."
 msgstr ""
 
 #: crates/core/src/paths.rs
@@ -11038,24 +11044,20 @@ msgid "Other connection"
 msgstr ""
 
 #: crates/core/src/scanners/look.rs
-#, rust-format
-msgid ""
-"SANE's scanimage isn't installed, so no scanner can be found or used. "
-"Install the package {package}."
+msgid "SANE's scanimage isn't installed, so no scanner can be found or used."
 msgstr ""
 
 #: crates/core/src/scanners/look.rs
 msgid ""
 "Most scanners today are driverless, and SANE finds them with sane-airscan, "
-"which isn't installed. If your scanner isn't listed, install the package "
-"sane-airscan."
+"which isn't installed. You need it if your scanner isn't listed."
 msgstr ""
 
 #: crates/core/src/scanners/look.rs
 #, rust-format
 msgid ""
 "{scanners} on the network can't be used yet, because SANE needs sane-airscan "
-"for driverless scanners. Install the package sane-airscan."
+"for driverless scanners."
 msgstr ""
 
 #: crates/core/src/scanners/look.rs
@@ -11077,7 +11079,7 @@ msgstr ""
 #, rust-format
 msgid ""
 "{devices} is plugged in over USB and works driverless with ipp-usb, which "
-"isn't installed. Install the package ipp-usb, then plug it in again."
+"isn't installed. Plug it in again afterwards."
 msgstr ""
 
 #: crates/core/src/scanners/look.rs
@@ -12402,7 +12404,7 @@ msgstr ""
 #: crates/gui/src/widgets/accessibility.rs
 msgid ""
 "Newer GTK apps don't see these settings, because no desktop portal passes "
-"them on. Install xdg-desktop-portal-gtk, then log in again."
+"them on. Install xdg-desktop-portal-gtk, then log in again:"
 msgstr ""
 
 #: crates/gui/src/widgets/app_opacity.rs
@@ -14661,9 +14663,7 @@ msgstr ""
 
 #: crates/gui/src/widgets/capture.rs
 #, rust-format
-msgid ""
-"{programs} isn't installed. Install the packages {packages} with your "
-"package manager."
+msgid "{programs} isn't installed. Install it:"
 msgstr ""
 
 #: crates/gui/src/widgets/capture.rs
@@ -15613,20 +15613,20 @@ msgstr ""
 #: crates/gui/src/widgets/look.rs
 msgid ""
 "Apps can't learn the style, because no desktop portal tells them. Install "
-"xdg-desktop-portal-gtk, then log in again."
+"xdg-desktop-portal-gtk, then log in again:"
 msgstr ""
 
 #: crates/gui/src/widgets/look.rs
 msgid ""
 "Apps can't read these settings, because GSettings has no "
-"org.gnome.desktop.interface. Install the package gsettings-desktop-schemas, "
-"then open Sway Things again."
+"org.gnome.desktop.interface. Install its schemas, then open Sway Things "
+"again:"
 msgstr ""
 
 #: crates/gui/src/widgets/look.rs
 msgid ""
 "Apps can't read these settings, because dconf isn't installed to keep them. "
-"Install dconf, then log in again."
+"Install it, then log in again:"
 msgstr ""
 
 #: crates/gui/src/widgets/message.rs
@@ -16976,10 +16976,6 @@ msgstr[1] ""
 msgid "System Details"
 msgstr ""
 
-#: crates/gui/src/widgets/page_view/system_details.rs
-msgid "Not packaged for this distribution"
-msgstr ""
-
 #: crates/gui/src/widgets/pages.rs
 msgid "Settings can't be loaded"
 msgstr ""
@@ -17785,8 +17781,8 @@ msgstr ""
 
 #: crates/gui/src/widgets/printers/mod.rs
 msgid ""
-"CUPS is the service that prints. Install it with this command. This page "
-"updates automatically."
+"CUPS is the service that prints. This page updates automatically once it is "
+"installed."
 msgstr ""
 
 #: crates/gui/src/widgets/printers/mod.rs

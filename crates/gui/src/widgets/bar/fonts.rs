@@ -13,7 +13,6 @@ use std::rc::Rc;
 use gtk::prelude::*;
 use gtk::{gio, glib};
 use sway_things_core::bar::icon_fonts::{self, FcList};
-use sway_things_core::packages::Manager;
 use sway_things_core::registry::{Value, bar as keys};
 
 use super::{Ctx, follow};
@@ -51,29 +50,23 @@ pub fn warnings(ctx: &Rc<Ctx>) -> gtk::Box {
         let asked = Rc::clone(&asked);
         glib::spawn_future_local(async move {
             let found = gio::spawn_blocking(move || {
-                let missing = icon_fonts::missing(&modules, font.as_deref(), &FcList::new(None));
-                (missing, Manager::detect())
+                icon_fonts::missing(&modules, font.as_deref(), &FcList::new(None))
             })
             .await;
             // A newer question replaced this one meanwhile.
             if *asked.borrow() != key {
                 return;
             }
-            let (missing, manager) = found.unwrap_or_default();
+            let missing = found.unwrap_or_default();
             while let Some(child) = holder.first_child() {
                 holder.remove(&child);
             }
             for missing in &missing {
-                let (message, hint) = missing.describe(manager);
-                let text = format!("{} {}", message.translated(), hint.translated());
-                holder.append(&match missing.install_command(manager) {
-                    Some(command) => message::command(message::Kind::Warning, &text, &command),
-                    None => message::framed(
-                        message::Kind::Warning,
-                        &crate::widgets::text::wrapped(&text),
-                        &[],
-                    ),
-                });
+                holder.append(&message::install(
+                    message::Kind::Warning,
+                    missing.describe().rich(),
+                    &[missing.font.package()],
+                ));
             }
             holder.set_visible(!missing.is_empty());
         });

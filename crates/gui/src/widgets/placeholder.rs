@@ -7,6 +7,8 @@
 use gtk::prelude::*;
 use sway_things_ui::Empty;
 
+use sway_things_core::shell::Snippet;
+
 use crate::i18n::{Rich, msg, tr};
 
 /// The icon `icon`, `title` and an explanation.
@@ -44,6 +46,12 @@ pub fn unbuilt() -> Empty {
 /// once the user ran it.
 pub fn add_command(empty: &Empty, command: &str) {
     empty.append(super::CopyBlock::command(command).widget());
+}
+
+/// Adds `snippet`, a command to run or lines for a config file, below the text, as
+/// [`add_command`] does.
+pub fn add_snippet(empty: &Empty, snippet: &Snippet) {
+    empty.append(super::CopyBlock::of(snippet).widget());
 }
 
 /// Shows `empty` in `slot` instead of what it holds. One there that says the same stays, so a page

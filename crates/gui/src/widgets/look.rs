@@ -21,7 +21,7 @@ use gtk::{gdk, gio, glib};
 use sway_things_core::delegate::Tool;
 use sway_things_core::gsettings::{Gio, INTERFACE};
 use sway_things_core::look::qt::{Coverage, Installed, QtTheme};
-use sway_things_core::packages::Manager;
+use sway_things_core::packages::{self, Installer};
 use sway_things_core::registry::look::{QT_THEME, QT_THEMES};
 use sway_things_core::registry::{Setting, Value};
 use sway_things_ui::Message;
@@ -88,10 +88,12 @@ fn installed(theme: QtTheme) -> Option<&'static Installed> {
 
 /// What to install for `theme`, for its item in the drop-down.
 fn missing(theme: QtTheme) -> String {
-    Manager::detect().map_or_else(
-        || tr(NOT_INSTALLED).to_owned(),
-        |manager| trf(NEEDS, &[("packages", &theme.packages(manager).join(" "))]),
-    )
+    let names = Installer::detect().names(theme.package());
+    if names.is_empty() {
+        tr(NOT_INSTALLED).to_owned()
+    } else {
+        trf(NEEDS, &[("packages", &names.join(" "))])
+    }
 }
 
 /// The look of Qt apps chosen in `model`, if not Qt's own.
@@ -149,7 +151,7 @@ fn fill(notes: &gtk::Box, model: &Model) {
             Coverage {
                 qt5: false,
                 qt6: false,
-            } => notes.append(&message::command(
+            } => notes.append(&message::install(
                 message::Kind::Warning,
                 trf(
                     msg!(
@@ -158,10 +160,7 @@ fn fill(notes: &gtk::Box, model: &Model) {
                     ),
                     &[("look", &label(theme))],
                 ),
-                // Elsewhere the packages go by the names Arch gives them, which are upstream's.
-                &crate::widgets::copy_block::install_command(
-                    theme.packages(Manager::detect().unwrap_or(Manager::Pacman)),
-                ),
+                &[theme.package()],
             )),
             Coverage {
                 qt5: false,
@@ -212,7 +211,7 @@ fn open(notes: &gtk::Box, button: &gtk::Button, tool: Tool) {
 pub fn note() -> gtk::Widget {
     note_with(tr(msg!(
         "Apps can't learn the style, because no desktop portal tells them. Install \
-         xdg-desktop-portal-gtk, then log in again."
+         xdg-desktop-portal-gtk, then log in again:"
     )))
 }
 
@@ -224,29 +223,32 @@ pub fn note_with(portal: &str) -> gtk::Widget {
         .and_then(|source| source.lookup(INTERFACE, true))
         .is_some();
     if !has_schema {
-        note_label(tr(msg!(
-            "Apps can't read these settings, because GSettings has no org.gnome.desktop.interface. \
-             Install the package gsettings-desktop-schemas, then open Sway Things again."
-        )))
+        above(message::install(
+            message::Kind::Warning,
+            tr(msg!(
+                "Apps can't read these settings, because GSettings has no \
+                 org.gnome.desktop.interface. Install its schemas, then open Sway Things again:"
+            )),
+            &[&packages::DESKTOP_SCHEMAS],
+        ))
         .upcast()
     } else if !Gio::keeps_values() {
-        note_label(tr(msg!(
-            "Apps can't read these settings, because dconf isn't installed to keep them. Install \
-             dconf, then log in again."
-        )))
+        above(message::install(
+            message::Kind::Warning,
+            tr(msg!(
+                "Apps can't read these settings, because dconf isn't installed to keep them. \
+                 Install it, then log in again:"
+            )),
+            &[&packages::DCONF],
+        ))
         .upcast()
     } else {
         portal_note(portal)
     }
 }
 
-/// A note above the page's rows: a warning, since something keeps the page from reaching apps.
-fn note_label(text: &str) -> Message {
-    let note = message::framed(
-        message::Kind::Warning,
-        &crate::widgets::text::wrapped(text),
-        &[],
-    );
+/// `note` above the page's rows: a warning, since something keeps the page from reaching apps.
+fn above(note: Message) -> Message {
     note.set_margin_bottom(12);
     note
 }
@@ -254,7 +256,11 @@ fn note_label(text: &str) -> Message {
 /// A note with `text`, shown once it is known that no Settings portal reports the style, so
 /// none runs that passes GSettings on. Hidden until then, and for good if one does.
 fn portal_note(text: &str) -> gtk::Widget {
-    let note = note_label(text);
+    let note = above(message::install(
+        message::Kind::Warning,
+        text,
+        &[&packages::PORTAL_GTK],
+    ));
     note.set_visible(false);
     glib::spawn_future_local(glib::clone!(
         #[weak]

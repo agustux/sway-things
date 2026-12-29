@@ -112,16 +112,16 @@ pub fn below(model: &Model, row: &SettingRow) -> Vec<gtk::Widget> {
         RECORDING => vec![recording_note(), recording_status()],
         FILE_NAME => vec![next_name(model, FILE_NAME, &shot::EXTENSIONS)],
         RECORDING_FILE_NAME => vec![next_name(model, RECORDING_FILE_NAME, &record::EXTENSIONS)],
-        AFTERWARDS => vec![note(editor_line())],
+        AFTERWARDS => vec![note(editor_line()).upcast()],
         _ => Vec::new(),
     }
 }
 
 /// A note with `text` below a row.
-fn note(text: impl Into<Rich>) -> gtk::Widget {
+fn note(text: impl Into<Rich>) -> gtk::Box {
     let note = crate::widgets::message::notes();
     note.append(&crate::widgets::text::dim(text));
-    note.upcast()
+    note
 }
 
 /// What takes the place of what for the bindings of the rows of `kind`, following the model.
@@ -156,29 +156,26 @@ pub(crate) fn clashes(model: &Model, kind: RowKind) -> gtk::Widget {
 /// The programs of `programs` that are missing and how to get them; else `fine`, if given.
 fn programs_note(programs: &[Program], fine: Option<String>) -> gtk::Widget {
     let missing = tools::missing(programs);
-    let text = if missing.is_empty() {
-        fine.map(Rich::from).unwrap_or_default()
-    } else {
-        missing_text(&missing)
-    };
-    let visible = !text.text().is_empty();
-    let widget = note(text);
+    if !missing.is_empty() {
+        return missing_note(&missing);
+    }
+    let visible = fine.is_some();
+    let widget = note(fine.unwrap_or_default());
     widget.set_visible(visible);
-    widget
+    widget.upcast()
 }
 
-/// That `missing` aren't installed, and which packages have them.
-fn missing_text(missing: &[Program]) -> Rich {
+/// That `missing` aren't installed, and how to install them.
+fn missing_note(missing: &[Program]) -> gtk::Widget {
     let names: Vec<&str> = missing.iter().map(|program| program.name).collect();
-    trf_rich(
-        msg!(
-            "{programs} isn't installed. Install the packages {packages} with your package manager."
-        ),
-        &[
-            ("programs", &names.join(", ")),
-            ("packages", &tools::packages(missing).join(", ")),
-        ],
-    )
+    let note = note(trf_rich(
+        msg!("{programs} isn't installed. Install it:"),
+        &[("programs", &names.join(", "))],
+    ));
+    for part in crate::widgets::message::install_parts(&tools::packages(missing)) {
+        note.append(&part);
+    }
+    note.upcast()
 }
 
 /// Which launcher shows the history, or that none is installed.
@@ -216,7 +213,7 @@ fn recording_note() -> gtk::Widget {
     });
     match fine {
         Some(fine) => programs_note(&tools::RECORDING, Some(fine)),
-        None => note(missing_text(&[tools::WF_RECORDER])),
+        None => missing_note(&[tools::WF_RECORDER]),
     }
 }
 

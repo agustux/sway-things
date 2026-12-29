@@ -25,6 +25,7 @@ use sway_things_core::night_light::{
     self, ENABLED, FROM, LATITUDE, LOCATION, LONGITUDE, Problem, SCHEDULE, Schedule, Settings,
     TEMPERATURE_DAY, TO, TOOL, Tool,
 };
+use sway_things_core::packages;
 use sway_things_core::participant::Done;
 use sway_things_core::registry::{ConfigFile, Page, Registry, Setting};
 
@@ -323,13 +324,13 @@ fn show_zone(label: &gtk::Label) {
 /// The note for what the notes show.
 fn note_for(model: &Model, shown: &Shown) -> Option<gtk::Widget> {
     Some(match shown {
-        Shown::NoTool => crate::widgets::message::command(
+        Shown::NoTool => crate::widgets::message::install(
             message::Kind::Warning,
             tr(msg!(
                 "The night light needs wlsunset or gammastep. Install one of them, wlsunset for \
                  example:"
             )),
-            &crate::widgets::copy_block::install_command(&[Tool::Wlsunset.name()]),
+            &[&packages::WLSUNSET],
         )
         .upcast(),
         Shown::External(line) => external_notice(model, line).upcast(),

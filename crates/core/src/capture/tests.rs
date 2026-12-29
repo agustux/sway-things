@@ -12,6 +12,7 @@ use crate::command::Target as Render;
 use crate::generate::{self, Locations};
 use crate::include::IncludeStatus;
 use crate::ipc::types::{Node, Output};
+use crate::packages;
 use crate::paths::Paths;
 use crate::registry::{ConfigFile, ValueError};
 use crate::sway_config::MemoryFiles;
@@ -436,7 +437,7 @@ fn the_parts_switched_on_say_what_they_miss() {
     );
     assert_eq!(
         tools::packages(&[tools::WL_COPY, tools::WL_PASTE, tools::GRIM]),
-        ["wl-clipboard", "grim"]
+        [&packages::WL_CLIPBOARD, &packages::GRIM]
     );
 }
 

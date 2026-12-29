@@ -50,8 +50,9 @@ use crate::generate::{
 };
 use crate::gsettings::{self, GSettingsError, GSettingsStore};
 use crate::hook_program::HookProgram;
-use crate::i18n::{Msg, Text};
+use crate::i18n::Text;
 use crate::include::{IncludeStatus, Inclusion, WriteAccess};
+use crate::packages::{self, Installer};
 use crate::registry::ConfigFile;
 use crate::state::{ProblemKind, State};
 use crate::sway_config::{Diagnostic, DiagnosticKind};
@@ -226,7 +227,10 @@ impl<V: Validate> Checkup<'_, V> {
                 self.state,
                 crate::capture::tools::Program::installed,
             ),
-            self.environment.as_ref().and_then(|check| check.packages),
+            self.environment
+                .as_ref()
+                .map(|check| check.installer)
+                .unwrap_or_default(),
             &mut findings,
         );
         self.history_twice(&mut findings);
@@ -483,7 +487,7 @@ impl<V: Validate> Checkup<'_, V> {
                         .arg("setting", key)
                         .text("reason", error.text()),
                 )
-                .with_hint(gsettings_hint(&error))
+                .with_gsettings_hint(&error)
                 .for_setting(key, None),
             );
         }
@@ -723,29 +727,6 @@ fn place(file: &Path, line: usize) -> String {
 }
 
 /// The settings behind a generated line: `windows.gaps.inner`, with the device if it is for one.
-/// What to do about a value GSettings can't take. Sway Things writes it again when sway starts
-/// or reloads.
-fn gsettings_hint(error: &GSettingsError) -> Msg {
-    match error {
-        GSettingsError::NoSchema { .. } | GSettingsError::NoKey { .. } => msg!(
-            "Install the package gsettings-desktop-schemas, or a newer one. Sway Things writes the \
-             value when sway starts or reloads."
-        ),
-        GSettingsError::NotWritable { .. } => msg!(
-            "The system's administrator locked the key. Reset the setting, or ask them to unlock \
-             it."
-        ),
-        GSettingsError::NotKept { .. } => msg!(
-            "Install dconf (the package dconf-service or dconf), then log in again. Sway Things \
-             writes the value when sway starts or reloads."
-        ),
-        GSettingsError::WrongType { .. } | GSettingsError::Rejected { .. } => msg!(
-            "The installed schema doesn't take this value. It may be older than Sway Things \
-             expects. Pick another value or reset the setting."
-        ),
-    }
-}
-
 fn setting_name(source: &Source) -> Text {
     let keys = source.keys.join(", ");
     match &source.device {
@@ -836,5 +817,40 @@ fn diagnostic_finding(diagnostic: &Diagnostic) -> Finding {
     match hint {
         Some(hint) => finding.with_hint(hint),
         None => finding,
+    }
+}
+
+impl Finding {
+    /// With what to do about a value GSettings can't take. Sway Things writes it again when sway
+    /// starts or reloads.
+    fn with_gsettings_hint(self, error: &GSettingsError) -> Self {
+        let install = |package| Installer::detect().install(&[package]);
+        match error {
+            GSettingsError::NoSchema { .. } | GSettingsError::NoKey { .. } => self
+                .with_install_after(
+                    msg!(
+                        "The package gsettings-desktop-schemas is missing or too old. Once it is \
+                         there, Sway Things writes the value when sway starts or reloads."
+                    ),
+                    &install(&packages::DESKTOP_SCHEMAS),
+                ),
+            GSettingsError::NotWritable { .. } => self.with_hint(msg!(
+                "The system's administrator locked the key. Reset the setting, or ask them to \
+                 unlock it."
+            )),
+            GSettingsError::NotKept { .. } => self.with_install_after(
+                msg!(
+                    "Log in again after installing dconf. Sway Things writes the value when sway \
+                     starts or reloads."
+                ),
+                &install(&packages::DCONF),
+            ),
+            GSettingsError::WrongType { .. } | GSettingsError::Rejected { .. } => {
+                self.with_hint(msg!(
+                    "The installed schema doesn't take this value. It may be older than Sway \
+                     Things expects. Pick another value or reset the setting."
+                ))
+            }
+        }
     }
 }

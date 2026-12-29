@@ -81,7 +81,8 @@ decides. How strings are marked and extracted is in [CONTRIBUTING](../CONTRIBUTI
   says what they do, never inside the sentence. A command that starts a service starts it for good: a system service
   with `sudo systemctl enable --now <unit>`, a user service with `systemctl --user enable --now <unit>`, its socket
   where it has one (`cups.socket`, `pipewire-pulse.socket`). The sentence says so: _This command starts it now and after
-  every restart_. Every other command for the system starts with `sudo`, as the install commands do.
+  every restart_. Every other command for the system starts with `sudo`, as the install commands do, except on Alpine
+  (`doas`) and with a helper of the AUR, which asks for the password itself.
 - **Typography:** typographic quotes (“ ” ‘ ’) and the apostrophe ’ are fine, as is "→" for a change of value.
 - **"For example"** instead of "e.g.", "that is" instead of "i.e.".
 

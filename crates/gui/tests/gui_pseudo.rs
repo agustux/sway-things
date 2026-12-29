@@ -396,12 +396,11 @@ fn data() -> Vec<String> {
     // The time zone of this machine, which Brightness & Night Light names below the location
     // (`Etc/UTC` in a container): a value, not text.
     data.extend(sway_things_core::night_light::location::zone());
-    // The packages of the portals, which the Portals row of Environment names when one is
-    // missing: names, not text.
+    // What a page asks to install where it is missing: names and addresses, not text.
     data.extend(
-        sway_things_core::environment::portals::Component::ALL
+        sway_things_core::packages::ALL
             .iter()
-            .map(|component| component.package().to_owned()),
+            .flat_map(|package| [package.name.to_owned(), package.home.to_owned()]),
     );
     data.extend(locale_data());
     data.extend(bar_data());

@@ -19,10 +19,11 @@ use std::rc::{Rc, Weak};
 
 use gtk::glib;
 use gtk::prelude::*;
+use sway_things_core::packages;
 use sway_things_core::participant::Done;
 use sway_things_core::power::idle::handover::{self, Event};
 use sway_things_core::power::idle::{
-    self, ENABLED, KEYS, LOCK, LOCK_AFTER, LOCK_BEFORE_SLEEP, Problem, SWAYIDLE, SWAYLOCK, Settings,
+    self, ENABLED, KEYS, LOCK, LOCK_AFTER, LOCK_BEFORE_SLEEP, Problem, Settings,
 };
 use sway_things_core::registry::{Registry, Setting};
 
@@ -141,13 +142,13 @@ impl IdleSection {
         let notes = crate::widgets::message::notes();
         let notes_row = list_row(&notes);
         notes_row.set_visible(false);
-        let swaylock_row = list_row(&crate::widgets::message::command(
+        let swaylock_row = list_row(&crate::widgets::message::install(
             message::Kind::Info,
             tr(msg!(
                 "Locking the screen needs swaylock. Install it to lock after a while and before \
                  sleep:"
             )),
-            &crate::widgets::copy_block::install_command(&[SWAYLOCK]),
+            &[&packages::SWAYLOCK],
         ));
         swaylock_row.set_visible(false);
         let mut rows = Vec::new();
@@ -345,13 +346,13 @@ impl Inner {
 /// The note for what the notes show.
 fn note_for(model: &Model, shown: &Shown) -> Option<gtk::Widget> {
     Some(match shown {
-        Shown::NoSwayidle => crate::widgets::message::command(
+        Shown::NoSwayidle => crate::widgets::message::install(
             message::Kind::Warning,
             tr(msg!(
                 "Locking and turning off after a while needs swayidle. Install it, and swaylock to \
                  lock the screen:"
             )),
-            &crate::widgets::copy_block::install_command(&[SWAYIDLE, SWAYLOCK]),
+            &[&packages::SWAYIDLE, &packages::SWAYLOCK],
         )
         .upcast(),
         Shown::External(line) => external_notice(model, line).upcast(),

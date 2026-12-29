@@ -17,6 +17,7 @@ use std::path::{Path, PathBuf};
 use crate::capture::tools::Program;
 use crate::manifest::HEADER;
 use crate::manifest::Wanted;
+use crate::packages;
 use crate::paths::Dirs;
 use crate::registry::Value;
 pub use crate::registry::environment::is_output_name;
@@ -82,35 +83,35 @@ pub const MENUS: [Menu; 5] = [
     Menu {
         program: Program {
             name: "fuzzel",
-            package: "fuzzel",
+            package: &packages::FUZZEL,
         },
         command: "fuzzel --dmenu",
     },
     Menu {
         program: Program {
             name: "wofi",
-            package: "wofi",
+            package: &packages::WOFI,
         },
         command: "wofi --dmenu",
     },
     Menu {
         program: Program {
             name: "rofi",
-            package: "rofi",
+            package: &packages::ROFI,
         },
         command: "rofi -dmenu",
     },
     Menu {
         program: Program {
             name: "bemenu",
-            package: "bemenu",
+            package: &packages::BEMENU,
         },
         command: "bemenu",
     },
     Menu {
         program: Program {
             name: "wmenu",
-            package: "wmenu",
+            package: &packages::WMENU,
         },
         command: "wmenu",
     },

@@ -251,13 +251,15 @@ only, below a root the tests replace): scanimage in `PATH`; sane-airscan as `lib
 USB devices plugged in (`/sys/bus/usb/devices`), those with an interface of class 7, subclass 1, protocol 4 (IPP over
 USB), and those libsane's udev hwdb or rules mark (`usb:vXXXXpYYYY*`, `ATTRS{idVendor}`/`ATTRS{idProduct}`), whose
 device file in `/dev/bus/usb` the user must be able to read and write (`access(2)`), with its group from `/etc/group`;
-and the distribution's family from `os-release`, for the package names. The hints and `sway-things doctor`'s _Scanners_
-section come from that ([Sway Reference](Sway-Reference-Services.md#sane-scanimage-and-the-driverless-scanners)).
-**Options:** `scanimage --device-name=NAME --all-options` is read by `scanners::options`: the sources (glass, feeder,
-both sides), the modes (color, gray, black and white, by the names the backend gives them: `Lineart`, `Binary`, …), the
-resolutions (a list as it is, a range as the common values within it) and the area from `-x` and `-y` in mm, which gives
-the paper sizes that fit (A4, Letter, Legal, A5, A6, 1.5 mm forgiven; Letter first in the Americas' locales). Only what
-the scanner offers is offered, with its own values. **Scanning:**
+and the distribution's package manager from `os-release`, for
+[how to install what is missing](Backends.md#installing-what-is-missing). The hints and `sway-things doctor`'s
+_Scanners_ section come from that
+([Sway Reference](Sway-Reference-Services.md#sane-scanimage-and-the-driverless-scanners)). **Options:**
+`scanimage --device-name=NAME --all-options` is read by `scanners::options`: the sources (glass, feeder, both sides),
+the modes (color, gray, black and white, by the names the backend gives them: `Lineart`, `Binary`, …), the resolutions
+(a list as it is, a range as the common values within it) and the area from `-x` and `-y` in mm, which gives the paper
+sizes that fit (A4, Letter, Legal, A5, A6, 1.5 mm forgiven; Letter first in the Americas' locales). Only what the
+scanner offers is offered, with its own values. **Scanning:**
 `scanimage --device-name=NAME --format=F --progress --batch=DIR/page-%04d.EXT` with `--batch-count=1` for one page, or
 without for every sheet of the feeder, then the device's options as separate arguments (`--source`, `--mode`,
 `--resolution`, `-l 0 -t 0 -x -y`). The pages go into a directory of ours,

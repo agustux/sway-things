@@ -204,7 +204,7 @@ async fn notify_shot(mut shot: Shot, err: &mut Stream<'_>) {
 fn edit(shot: &Shot) -> Result<(), CaptureError> {
     let editor = tools::editor().ok_or(CaptureError::Missing {
         program: SWAPPY.name,
-        package: SWAPPY.package,
+        package: SWAPPY.package.name,
     })?;
     let args: Vec<OsString> = match (&shot.path, editor == SATTY) {
         (Some(path), false) => vec!["-f".into(), path.into(), "-o".into(), path.into()],
@@ -337,7 +337,7 @@ async fn notify_stopped(recording: &rec::Recording, ended: bool, err: &mut Strea
 async fn start_recording(settings: &Settings, region: bool) -> Result<(), CaptureError> {
     let recorder = tools::recorder().ok_or(CaptureError::Missing {
         program: tools::WF_RECORDER.name,
-        package: tools::WF_RECORDER.package,
+        package: tools::WF_RECORDER.package.name,
     })?;
     let area = if region { Area::Region } else { Area::Display };
     let target = shot::target_in_session(area).await?;

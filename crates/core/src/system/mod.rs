@@ -26,7 +26,7 @@ use crate::ipc::Compositor;
 use crate::msg;
 use crate::network::NetworkManager;
 use crate::os_release::{OS_RELEASE, field as os_release_field};
-use crate::packages::{self, Manager};
+use crate::packages::{self, Install, Installer};
 use crate::printers::Cups;
 use crate::sound::Sound;
 use hardware::{Display, Gpu, InputDevice};
@@ -120,8 +120,8 @@ pub struct Details {
     pub inputs: Option<Vec<InputDevice>>,
     /// Whether each of [`TOOLS`] is installed, in that order.
     pub tools: Vec<(Tool, bool)>,
-    /// The package manager of the distribution, for the commands that install missing tools.
-    pub manager: Option<Manager>,
+    /// What installs a missing tool.
+    pub installer: Installer,
 }
 
 /// A group of the details.
@@ -142,9 +142,8 @@ pub struct Line {
     pub value: Value,
     /// For a tool: what the pages use it for.
     pub purpose: Option<Msg>,
-    /// For a tool that isn't installed: the command that installs it on this distribution, if
-    /// it packages the tool.
-    pub install: Option<String>,
+    /// For a tool that isn't installed: how to install it.
+    pub install: Option<Install>,
 }
 
 impl Line {
@@ -159,12 +158,12 @@ impl Line {
 
     /// The value as the copied text shows it, with the install command after a missing tool.
     pub fn value_text(&self) -> Text {
-        match &self.install {
+        match self.install.as_ref().and_then(Install::snippet) {
             // TRANSLATORS: A missing tool in the system details, with the command that installs
             // it: "not installed (sudo zypper install swappy)".
-            Some(command) => Text::new(msg!("{value} ({command})"))
+            Some(snippet) => Text::new(msg!("{value} ({command})"))
                 .text("value", self.value.text())
-                .arg("command", command),
+                .arg("command", snippet.text()),
             None => self.value.text(),
         }
     }
@@ -261,7 +260,7 @@ impl Details {
             displays: None,
             inputs: None,
             tools: TOOLS.iter().map(|tool| (*tool, false)).collect(),
-            manager: None,
+            installer: Installer::default(),
         }
     }
 
@@ -357,7 +356,7 @@ impl Details {
             displays,
             inputs,
             tools: local.tools,
-            manager: local.manager,
+            installer: local.installer,
         }
     }
 
@@ -470,12 +469,9 @@ impl Details {
             .iter()
             .map(|(tool, installed)| {
                 let install = (!installed)
-                    .then_some(self.manager)
+                    .then(|| packages::of_program(tool.program))
                     .flatten()
-                    .and_then(|manager| {
-                        packages::package(tool.program, manager)
-                            .map(|package| manager.install_command(&[package]))
-                    });
+                    .map(|package| self.installer.install(&[package]));
                 Line {
                     label: Text::data(tool.program),
                     value: if *installed {
@@ -559,7 +555,7 @@ struct Local {
     cups_pk_helper: bool,
     gpus: Vec<Gpu>,
     tools: Vec<(Tool, bool)>,
-    manager: Option<Manager>,
+    installer: Installer,
 }
 
 impl Local {
@@ -580,7 +576,7 @@ impl Local {
                 .iter()
                 .map(|tool| (*tool, tool.find().is_some()))
                 .collect(),
-            manager: Manager::detect(),
+            installer: Installer::detect(),
         }
     }
 }
@@ -652,7 +648,7 @@ mod tests {
                 (delegate::BLUEMAN, false),
                 (delegate::PWVUCONTROL, false),
             ],
-            manager: Some(Manager::Zypper),
+            installer: Installer::with(packages::Manager::Zypper),
         }
     }
 
@@ -714,7 +710,7 @@ mod tests {
             gpus: Vec::new(),
             displays: None,
             inputs: None,
-            manager: None,
+            installer: Installer::default(),
             ..details()
         };
         assert_eq!(

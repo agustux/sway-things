@@ -183,7 +183,8 @@ pub(crate) fn check_scanners_without_scanimage() -> Outcome {
             && hints
                 == [
                     "SANE's scanimage isn't installed, so no scanner can be found or used. \
-                     Install the package sane-utils.",
+                     Install it with this command:",
+                    "sudo apt install sane-utils",
                 ],
         &format!("  hints: {hints:?}"),
     )?;

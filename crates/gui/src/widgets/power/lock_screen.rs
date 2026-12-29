@@ -15,9 +15,10 @@ use std::rc::{Rc, Weak};
 
 use gtk::glib;
 use gtk::prelude::*;
-use sway_things_core::power::idle::{self, SWAYLOCK};
+use sway_things_core::packages;
+use sway_things_core::power::idle;
 use sway_things_core::power::lock_screen::{
-    self, BACKGROUND, BLUR, CLOCK, FOLDER, GRIM, IMAGE, INDICATOR, INDICATOR_SIZE, KEYS, LOOK,
+    self, BACKGROUND, BLUR, CLOCK, FOLDER, IMAGE, INDICATOR, INDICATOR_SIZE, KEYS, LOOK,
     SCREEN_BLUR, SCREEN_DARKEN, SHUFFLE,
 };
 use sway_things_core::registry::{Registry, Setting, Value};
@@ -88,23 +89,23 @@ impl LockScreenSection {
     pub fn new(content: &gtk::Box, model: &Model) -> Self {
         let title = tr(msg!("Style"));
         content.append(&heading(title, false));
-        let missing = crate::widgets::message::command(
+        let missing = crate::widgets::message::install(
             message::Kind::Info,
             tr(msg!(
                 "The lock screen is swaylock's. Install it to lock the screen:"
             )),
-            &crate::widgets::copy_block::install_command(&[SWAYLOCK]),
+            &[&packages::SWAYLOCK],
         );
         missing.set_margin_bottom(8);
         missing.set_visible(false);
         content.append(&missing);
-        let no_grim = crate::widgets::message::command(
+        let no_grim = crate::widgets::message::install(
             message::Kind::Warning,
             tr(msg!(
                 "The picture of the screen needs grim. Until it is installed, the background of \
                  the look shows."
             )),
-            &crate::widgets::copy_block::install_command(&[GRIM]),
+            &[&packages::GRIM],
         );
         no_grim.set_margin_bottom(8);
         no_grim.set_visible(false);

@@ -298,8 +298,7 @@ sandboxed apps and the dark style need on sway, for the Environment page and `sw
 
 - **Installed:** xdg-desktop-portal by its D-Bus service file (`$XDG_DATA_HOME`, `$XDG_DATA_DIRS`) whose `Exec` program
   exists, and xdg-desktop-portal-wlr and -gtk by their `.portal` file and their service. A missing one is shown with its
-  package and the install command of the distribution (`packages::Manager` from `os-release`'s `ID` and `ID_LIKE`:
-  zypper, dnf, apt, pacman) to copy; nothing is installed.
+  package and [how to install it](Backends.md#installing-what-is-missing).
 - **Configured:** the backends from the `.portal` files of `$XDG_DATA_HOME`, `$XDG_DATA_DIRS` and `/usr/share`, sorted
   as xdg-desktop-portal sorts them; the configuration that wins, searched as it searches; and the backend of
   `ScreenCast`, `Screenshot`, `FileChooser` and `Settings` under it, with the `UseIn` and gtk fallbacks. It needs a fix

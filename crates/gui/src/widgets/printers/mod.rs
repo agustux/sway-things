@@ -35,11 +35,10 @@ use gtk::glib;
 use gtk::prelude::*;
 use gtk::subclass::prelude::*;
 use sway_things_core::delegate;
-use sway_things_core::printers::{
-    Bus, Cups, Endpoint, Error, PACKAGE, START_COMMAND, Snapshot, Watch,
-};
+use sway_things_core::packages::{self, Installer};
+use sway_things_core::printers::{Bus, Cups, Endpoint, Error, START_COMMAND, Snapshot, Watch};
+use sway_things_core::shell::Snippet;
 
-use super::copy_block::install_command;
 use super::list::{heading, hint, labels_in, remove_row, section};
 use super::{placeholder, search_button};
 use crate::i18n::{Rich, msg, tr};
@@ -99,8 +98,8 @@ pub struct Missing {
     icon: String,
     title: String,
     text: Rich,
-    /// The command that helps, to copy.
-    command: Option<String>,
+    /// The command that helps, or a line for a config file, to copy.
+    snippet: Option<Snippet>,
 }
 
 /// The widgets of the section of the scanners, and what it shows.
@@ -613,22 +612,24 @@ impl PrintersPage {
             }
             Err(error) => {
                 imp.snapshot.replace(None);
-                let mut command = None;
+                let mut snippet = None;
                 let (icon, title, text): (_, _, Rich) = match &error {
                     Error::Unavailable(_) if !imp.service.borrow().is_installed() => {
-                        command = Some(install_command(&[PACKAGE]));
+                        let install = Installer::detect().install(&[&packages::CUPS]);
+                        snippet = install.snippet().cloned();
                         (
                             "printer-error-symbolic",
                             tr(msg!("CUPS isn't installed")),
-                            tr(msg!(
-                                "CUPS is the service that prints. Install it with this command. \
-                                 This page updates automatically."
-                            ))
-                            .into(),
+                            install
+                                .hint_after(msg!(
+                                    "CUPS is the service that prints. This page updates \
+                                     automatically once it is installed."
+                                ))
+                                .rich(),
                         )
                     }
                     Error::Unavailable(_) => {
-                        command = Some(START_COMMAND.to_owned());
+                        snippet = Some(Snippet::Command(START_COMMAND.to_owned()));
                         (
                             "printer-error-symbolic",
                             tr(msg!("CUPS isn't running")),
@@ -650,12 +651,12 @@ impl PrintersPage {
                         error.text().rich(),
                     ),
                 };
-                self.show_missing(icon, title, text, command);
+                self.show_missing(icon, title, text, snippet);
             }
         }
     }
 
-    /// Shows the placeholder with `icon`, `title`, `text` and the `command` that helps instead of
+    /// Shows the placeholder with `icon`, `title`, `text` and the `snippet` that helps instead of
     /// the printers; the scanners stay. It is only built again when one of them changes, so every
     /// poll doesn't make a screen reader read it again.
     pub(super) fn show_missing(
@@ -663,22 +664,22 @@ impl PrintersPage {
         icon: &str,
         title: &str,
         text: impl Into<Rich>,
-        command: Option<String>,
+        snippet: Option<Snippet>,
     ) {
         let imp = self.imp();
         let wanted = Missing {
             icon: icon.to_owned(),
             title: title.to_owned(),
             text: text.into(),
-            command,
+            snippet,
         };
         if imp.missing_shown.borrow().as_ref() != Some(&wanted) {
             while let Some(child) = imp.missing.first_child() {
                 imp.missing.remove(&child);
             }
             let placeholder = placeholder::new(icon, title, wanted.text.clone());
-            if let Some(command) = &wanted.command {
-                placeholder::add_command(&placeholder, command);
+            if let Some(snippet) = &wanted.snippet {
+                placeholder::add_snippet(&placeholder, snippet);
             }
             placeholder.set_hexpand(true);
             imp.missing.append(&placeholder);

@@ -296,9 +296,9 @@ impl PrintersPage {
         }
         for hint in &found.hints {
             let text = crate::widgets::text::wrapped(hint.text().translated());
-            let shown = match hint.command() {
-                Some(command) => {
-                    let block = crate::widgets::CopyBlock::command(&command);
+            let shown = match hint.snippet() {
+                Some(snippet) => {
+                    let block = crate::widgets::CopyBlock::of(&snippet);
                     let parts = [text.upcast_ref(), block.widget().upcast_ref()];
                     message::inline(message::Kind::Warning, &message::blocks(&parts))
                 }

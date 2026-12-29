@@ -11,7 +11,7 @@
 use gtk::glib;
 use gtk::prelude::*;
 use sway_things_core::environment::screencast::{self, Chooser};
-use sway_things_core::packages::Manager;
+use sway_things_core::packages;
 use sway_things_core::paths::Dirs;
 use sway_things_core::registry::Setting;
 use sway_things_core::registry::environment::{SCREENCAST_CHOOSER, SCREENCAST_OUTPUT};
@@ -19,7 +19,8 @@ use sway_things_core::registry::environment::{SCREENCAST_CHOOSER, SCREENCAST_OUT
 use super::{DIRS, tilde};
 use crate::i18n::{Msg, msg, tr, trf_rich};
 use crate::model::Model;
-use crate::widgets::{CopyBlock, SettingRow};
+use crate::widgets::SettingRow;
+use crate::widgets::message;
 
 // Messages used inside `glib::clone!` blocks, which xgettext can't look into: they are marked
 // out here.
@@ -136,25 +137,20 @@ fn fill(notes: &gtk::Box, model: &Model) {
         open.set_halign(gtk::Align::Start);
         notes.append(&open);
     } else {
-        let manager = Manager::detect();
-        let missing = |package: &str| manager.map(|manager| manager.install_command(&[package]));
         if !screencast::has_slurp(&dirs) {
             notes.append(&line(tr(msg!(
                 "To ask by clicking a display, install slurp:"
             ))));
-            if let Some(command) = missing(screencast::SLURP.package) {
-                notes.append(&to_copy(&command));
+            for part in message::install_parts(&[screencast::SLURP.package]) {
+                notes.append(&part);
             }
         }
         if screencast::menu(&dirs).is_none() {
             notes.append(&line(tr(msg!(
                 "To pick from a menu, install a launcher such as fuzzel:"
             ))));
-            if let Some(command) = screencast::MENUS
-                .first()
-                .and_then(|menu| missing(menu.program.package))
-            {
-                notes.append(&to_copy(&command));
+            for part in message::install_parts(&[&packages::FUZZEL]) {
+                notes.append(&part);
             }
         }
         if chooser != Chooser::Default {
@@ -183,9 +179,4 @@ fn fill(notes: &gtk::Box, model: &Model) {
 fn line(said: impl Into<crate::i18n::Rich>) -> gtk::Widget {
     let label = crate::widgets::text::dim(said);
     label.upcast()
-}
-
-/// A command to copy, in a block.
-fn to_copy(command: &str) -> gtk::Widget {
-    CopyBlock::command(command).widget().clone().upcast()
 }

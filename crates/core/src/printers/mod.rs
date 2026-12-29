@@ -458,9 +458,6 @@ pub struct Job {
     pub created: Option<i64>,
 }
 
-/// The package with CUPS's server: named the same on every distribution Sway Things is packaged
-/// for.
-pub const PACKAGE: &str = "cups";
 /// The command that makes CUPS ready now and at every boot, to show; never run. The socket is
 /// enough: systemd starts `cupsd` when something connects to it.
 pub const START_COMMAND: &str = "sudo systemctl enable --now cups.socket";

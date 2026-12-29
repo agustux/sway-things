@@ -38,6 +38,7 @@ use std::path::{Path, PathBuf};
 
 use crate::manifest::HEADER;
 use crate::manifest::Wanted;
+use crate::packages::{self, Package};
 use crate::paths::Dirs;
 use crate::registry::Value;
 use crate::registry::environment::PORTAL_CONFIG;
@@ -74,11 +75,11 @@ impl Component {
     pub const ALL: [Self; 3] = [Self::Portal, Self::Wlr, Self::Gtk];
 
     /// The package that installs it.
-    pub const fn package(self) -> &'static str {
+    pub const fn package(self) -> &'static Package {
         match self {
-            Self::Portal => "xdg-desktop-portal",
-            Self::Wlr => "xdg-desktop-portal-wlr",
-            Self::Gtk => "xdg-desktop-portal-gtk",
+            Self::Portal => &packages::PORTAL,
+            Self::Wlr => &packages::PORTAL_WLR,
+            Self::Gtk => &packages::PORTAL_GTK,
         }
     }
 

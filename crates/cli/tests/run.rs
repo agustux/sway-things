@@ -31,7 +31,7 @@ use sway_things_core::include::IncludeStatus;
 use sway_things_core::ipc::Compositor;
 use sway_things_core::ipc::stand_in::{FakeSway, SWAY_1_10, obedient};
 use sway_things_core::notifications::mako;
-use sway_things_core::packages::Manager;
+use sway_things_core::packages::{Installer, Manager};
 use sway_things_core::paths::Paths;
 use sway_things_core::registry::{Registry, Value};
 use sway_things_core::state::State;
@@ -1400,7 +1400,7 @@ fn debian_details(compositor: Compositor) -> Details {
             (delegate::NM_CONNECTION_EDITOR, false),
             (delegate::BLUEMAN, true),
         ],
-        manager: Some(Manager::Apt),
+        installer: Installer::with(Manager::Apt),
     }
 }
 

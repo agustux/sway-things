@@ -71,15 +71,6 @@ fn qt6ct_is_no_plugin_of_qt5() {
 }
 
 #[test]
-fn every_distribution_has_packages_for_each_look() {
-    for theme in QtTheme::ALL {
-        for manager in Manager::ALL {
-            assert!(!theme.packages(manager).is_empty(), "{theme:?} {manager:?}");
-        }
-    }
-    assert_eq!(
-        QtTheme::Kvantum.packages(Manager::Zypper),
-        ["kvantum-qt6", "kvantum-manager"]
-    );
+fn qtct_has_a_program_for_each_qt() {
     assert_eq!(QtTheme::Qtct.tools(), [QT6CT, QT5CT]);
 }

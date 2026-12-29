@@ -25,82 +25,8 @@ use std::path::{Path, PathBuf};
 use crate::delegate::find_program;
 use crate::i18n::Text;
 use crate::msg;
-
-/// The family of the distribution, for the names of the packages.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub enum Family {
-    /// Debian and Ubuntu.
-    Debian,
-    /// Fedora.
-    Fedora,
-    /// openSUSE.
-    Suse,
-    /// Arch Linux.
-    Arch,
-    /// Void Linux.
-    Void,
-    /// Another.
-    #[default]
-    Other,
-}
-
-impl Family {
-    /// The family `os-release` (its `ID` and `ID_LIKE`) names.
-    pub fn from_os_release(text: &str) -> Self {
-        let mut ids = Vec::new();
-        for line in text.lines() {
-            if let Some(value) = line
-                .strip_prefix("ID=")
-                .or_else(|| line.strip_prefix("ID_LIKE="))
-            {
-                ids.extend(
-                    value
-                        .trim_matches(['"', '\''])
-                        .split_whitespace()
-                        .map(str::to_owned),
-                );
-            }
-        }
-        let has = |id: &str| ids.iter().any(|known| known == id);
-        if has("debian") || has("ubuntu") {
-            Self::Debian
-        } else if has("fedora") || has("rhel") {
-            Self::Fedora
-        } else if has("opensuse") || has("suse") || ids.iter().any(|id| id.starts_with("opensuse"))
-        {
-            Self::Suse
-        } else if has("arch") {
-            Self::Arch
-        } else if has("void") {
-            Self::Void
-        } else {
-            Self::Other
-        }
-    }
-
-    /// The family of this system.
-    pub fn read() -> Self {
-        Self::read_at(Path::new("/"))
-    }
-
-    /// The family of the installation below `root`, from its os-release.
-    pub fn read_at(root: &Path) -> Self {
-        ["etc/os-release", "usr/lib/os-release"]
-            .iter()
-            .find_map(|file| fs::read_to_string(root.join(file)).ok())
-            .map(|text| Self::from_os_release(&text))
-            .unwrap_or_default()
-    }
-
-    /// The package with scanimage.
-    pub fn scanimage_package(self) -> &'static str {
-        match self {
-            Self::Debian => "sane-utils",
-            Self::Arch | Self::Void => "sane",
-            Self::Fedora | Self::Suse | Self::Other => "sane-backends",
-        }
-    }
-}
+use crate::packages::{self, Install, Installer, Manager};
+use crate::shell::Snippet;
 
 /// A USB device the user can't use.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -118,8 +44,8 @@ pub struct Denied {
     reason = "each is a program that is there or not, which the hints look at one by one"
 )]
 pub struct Look {
-    /// The family of the distribution.
-    pub family: Family,
+    /// What installs what is missing.
+    pub installer: Installer,
     /// Whether scanimage is installed.
     pub scanimage: bool,
     /// Whether sane-airscan is installed.
@@ -152,7 +78,11 @@ impl Look {
     ///
     /// Reads `/sys/bus/usb/devices`.
     pub fn read_at(root: &Path, path: Option<&OsStr>) -> Self {
-        let family = Family::read_at(root);
+        let installer = Installer {
+            manager: Manager::read_at(root),
+            // Nothing for scanners is only in the AUR.
+            aur: None,
+        };
         let ipp_usb = find_program("ipp-usb", path).is_some()
             || ["usr/sbin/ipp-usb", "usr/bin/ipp-usb"]
                 .iter()
@@ -173,7 +103,7 @@ impl Look {
             }
         }
         Self {
-            family,
+            installer,
             scanimage: find_program("scanimage", path).is_some(),
             airscan: has_backend(root, "airscan"),
             ipp_usb,
@@ -194,12 +124,13 @@ impl Look {
         let mut hints = Vec::new();
         if !self.scanimage {
             hints.push(Hint::NoScanimage {
-                package: self.family.scanimage_package(),
+                install: self.installer.install(&[&packages::SANE]),
             });
         }
         if !self.airscan && self.scanimage && (!unseen.is_empty() || !seen) {
             hints.push(Hint::NoAirscan {
                 unseen: unseen.to_vec(),
+                install: self.installer.install(&[&packages::SANE_AIRSCAN]),
             });
         } else if self.airscan && !unseen.is_empty() {
             hints.push(Hint::NotListed {
@@ -209,7 +140,7 @@ impl Look {
         if !self.ipp_usb_devices.is_empty() && !self.ipp_usb_running {
             hints.push(Hint::IppUsb {
                 devices: self.ipp_usb_devices.clone(),
-                installed: self.ipp_usb,
+                install: (!self.ipp_usb).then(|| self.installer.install(&[&packages::IPP_USB])),
             });
         }
         hints.extend(self.denied.iter().cloned().map(Hint::Access));
@@ -226,14 +157,16 @@ pub const IPP_USB_START: &str = "sudo systemctl enable --now ipp-usb";
 pub enum Hint {
     /// scanimage isn't installed.
     NoScanimage {
-        /// The package with it.
-        package: &'static str,
+        /// How to install it.
+        install: Install,
     },
     /// sane-airscan isn't installed: the driverless scanners Avahi finds aren't usable, or none
     /// is found at all.
     NoAirscan {
         /// The scanners Avahi finds that SANE doesn't list.
         unseen: Vec<String>,
+        /// How to install it.
+        install: Install,
     },
     /// sane-airscan is installed, but SANE doesn't list scanners Avahi finds.
     NotListed {
@@ -244,23 +177,29 @@ pub enum Hint {
     IppUsb {
         /// The devices.
         devices: Vec<String>,
-        /// Whether ipp-usb is installed.
-        installed: bool,
+        /// How to install ipp-usb, if it isn't.
+        install: Option<Install>,
     },
     /// The user can't use a USB scanner.
     Access(Denied),
 }
 
 impl Hint {
-    /// The command that does what [`Hint::text`] says, to copy and run in a terminal; never run.
-    pub fn command(&self) -> Option<String> {
+    /// What [`Hint::text`] says to run or to write, to copy; never run.
+    pub fn snippet(&self) -> Option<Snippet> {
         match self {
-            Self::IppUsb {
-                installed: true, ..
-            } => Some(IPP_USB_START.to_owned()),
+            Self::NoScanimage { install }
+            | Self::NoAirscan { install, .. }
+            | Self::IppUsb {
+                install: Some(install),
+                ..
+            } => install.snippet().cloned(),
+            Self::IppUsb { install: None, .. } => Some(Snippet::Command(IPP_USB_START.to_owned())),
             Self::Access(Denied {
                 group: Some(group), ..
-            }) if is_plain(group) => Some(format!("sudo usermod -aG {group} $USER")),
+            }) if is_plain(group) => {
+                Some(Snippet::Command(format!("sudo usermod -aG {group} $USER")))
+            }
             _ => None,
         }
     }
@@ -268,21 +207,20 @@ impl Hint {
     /// The hint in words.
     pub fn text(&self) -> Text {
         match self {
-            Self::NoScanimage { package } => Text::new(msg!(
-                "SANE's scanimage isn't installed, so no scanner can be found or used. Install \
-                 the package {package}."
-            ))
-            .arg("package", package),
-            Self::NoAirscan { unseen } if unseen.is_empty() => Text::new(msg!(
-                "Most scanners today are driverless, and SANE finds them with sane-airscan, \
-                 which isn't installed. If your scanner isn't listed, install the package \
-                 sane-airscan."
+            Self::NoScanimage { install } => install.hint_after(msg!(
+                "SANE's scanimage isn't installed, so no scanner can be found or used."
             )),
-            Self::NoAirscan { unseen } => Text::new(msg!(
-                "{scanners} on the network can't be used yet, because SANE needs sane-airscan for \
-                 driverless scanners. Install the package sane-airscan."
-            ))
-            .arg("scanners", unseen.join(", ")),
+            Self::NoAirscan { unseen, install } if unseen.is_empty() => install.hint_after(msg!(
+                "Most scanners today are driverless, and SANE finds them with sane-airscan, \
+                 which isn't installed. You need it if your scanner isn't listed."
+            )),
+            Self::NoAirscan { unseen, install } => install.hint_after(
+                Text::new(msg!(
+                    "{scanners} on the network can't be used yet, because SANE needs sane-airscan \
+                     for driverless scanners."
+                ))
+                .arg("scanners", unseen.join(", ")),
+            ),
             Self::NotListed { unseen } => Text::new(msg!(
                 "{scanners} is on the network, but SANE doesn't list it. Search again. If it stays \
                  missing, check that sane-airscan is turned on in /etc/sane.d/dll.d."
@@ -290,18 +228,23 @@ impl Hint {
             .arg("scanners", unseen.join(", ")),
             Self::IppUsb {
                 devices,
-                installed: true,
+                install: None,
             } => Text::new(msg!(
                 "{devices} is plugged in over USB and works driverless, but ipp-usb doesn't \
                  run. This command starts it now and after every restart. Plugging it in again \
                  works too."
             ))
             .arg("devices", devices.join(", ")),
-            Self::IppUsb { devices, .. } => Text::new(msg!(
-                "{devices} is plugged in over USB and works driverless with ipp-usb, which isn't \
-                 installed. Install the package ipp-usb, then plug it in again."
-            ))
-            .arg("devices", devices.join(", ")),
+            Self::IppUsb {
+                devices,
+                install: Some(install),
+            } => install.hint_after(
+                Text::new(msg!(
+                    "{devices} is plugged in over USB and works driverless with ipp-usb, which \
+                     isn't installed. Plug it in again afterwards."
+                ))
+                .arg("devices", devices.join(", ")),
+            ),
             Self::Access(Denied {
                 name,
                 group: Some(group),
@@ -612,16 +555,19 @@ mod tests {
     fn nothing_installed_says_to_install_scanimage() {
         let root = install(&[("etc/os-release", "NAME=Debian\nID=debian\n")]);
         let look = Look::read_at(root.path(), Some(&path(root.path())));
-        assert_eq!(look.family, Family::Debian);
+        assert_eq!(look.installer, Installer::with(Manager::Apt));
         assert!(!look.scanimage && !look.airscan && !look.ipp_usb);
         let hints = look.hints(false, &[]);
         assert_eq!(
             hints,
             [Hint::NoScanimage {
-                package: "sane-utils"
+                install: look.installer.install(&[&packages::SANE])
             }]
         );
-        assert!(hints[0].text().english().contains("sane-utils"));
+        assert_eq!(
+            hints[0].snippet(),
+            Some(Snippet::Command("sudo apt install sane-utils".to_owned()))
+        );
     }
 
     #[test]
@@ -633,9 +579,13 @@ mod tests {
         ]);
         let look = Look::read_at(root.path(), Some(&path(root.path())));
         assert!(look.scanimage && !look.airscan);
+        let install = look.installer.install(&[&packages::SANE_AIRSCAN]);
         assert_eq!(
             look.hints(false, &[]),
-            [Hint::NoAirscan { unseen: Vec::new() }]
+            [Hint::NoAirscan {
+                unseen: Vec::new(),
+                install: install.clone()
+            }]
         );
         // A scanner SANE lists, and none on the network it misses: nothing to say.
         assert_eq!(look.hints(true, &[]), []);
@@ -644,7 +594,8 @@ mod tests {
         assert_eq!(
             hints,
             [Hint::NoAirscan {
-                unseen: unseen.clone()
+                unseen: unseen.clone(),
+                install
             }]
         );
         assert!(
@@ -690,7 +641,7 @@ mod tests {
             look.hints(true, &[]),
             [Hint::IppUsb {
                 devices: vec!["Canon HP LaserJet MFP M28w".to_owned()],
-                installed: false
+                install: Some(look.installer.install(&[&packages::IPP_USB]))
             }]
         );
         // Installed and running: nothing to say.
@@ -751,8 +702,8 @@ mod tests {
             "{text}"
         );
         assert_eq!(
-            hint.command(),
-            (own_gid != 0).then(|| "sudo usermod -aG scanner $USER".to_owned())
+            hint.snippet(),
+            (own_gid != 0).then(|| Snippet::Command("sudo usermod -aG scanner $USER".to_owned()))
         );
     }
 
@@ -771,39 +722,30 @@ mod tests {
     }
 
     #[test]
-    fn families_are_told_from_os_release() {
-        let family = |text: &str| Family::from_os_release(text);
-        assert_eq!(family("ID=debian"), Family::Debian);
-        assert_eq!(
-            family("ID=linuxmint\nID_LIKE=\"ubuntu debian\""),
-            Family::Debian
-        );
-        assert_eq!(
-            family("ID=\"opensuse-tumbleweed\"\nID_LIKE=\"opensuse suse\""),
-            Family::Suse
-        );
-        assert_eq!(family("ID=fedora"), Family::Fedora);
-        assert_eq!(family("ID=arch"), Family::Arch);
-        assert_eq!(family("ID=void"), Family::Void);
-        assert_eq!(family("ID=nixos"), Family::Other);
-        assert_eq!(Family::Suse.scanimage_package(), "sane-backends");
-        assert_eq!(Family::Arch.scanimage_package(), "sane");
-    }
-
-    #[test]
     fn a_hint_gives_a_command_only_where_one_is_safe() {
-        let usb = |installed| Hint::IppUsb {
-            devices: vec!["HP LaserJet".to_owned()],
-            installed,
+        let usb = |install| {
+            let hint = Hint::IppUsb {
+                devices: vec!["HP LaserJet".to_owned()],
+                install,
+            };
+            hint.snippet().map(|snippet| snippet.text().to_owned())
         };
-        assert_eq!(usb(true).command().as_deref(), Some(IPP_USB_START));
-        assert_eq!(usb(false).command(), None);
+        assert_eq!(usb(None).as_deref(), Some(IPP_USB_START));
+        let install = |manager| Installer::with(manager).install(&[&packages::IPP_USB]);
+        assert_eq!(
+            usb(Some(install(Manager::Dnf))).as_deref(),
+            Some("sudo dnf install ipp-usb")
+        );
+        assert_eq!(usb(Some(install(Manager::Apk))), None);
         let access = |group: &str| {
             let hint = Hint::Access(Denied {
                 name: "Canon".to_owned(),
                 group: Some(group.to_owned()),
             });
-            (hint.command(), hint.text().english())
+            (
+                hint.snippet().map(|snippet| snippet.text().to_owned()),
+                hint.text().english(),
+            )
         };
         let (command, text) = access("scanner");
         assert_eq!(command.as_deref(), Some("sudo usermod -aG scanner $USER"));

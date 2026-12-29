@@ -241,9 +241,7 @@ its definition there.
   config, used or not, and the families of the bar's font that name an icon font (`Symbols Nerd Font`), and asks
   fontconfig whether an installed font covers each (`fc-list :charset=<hex>`, `fc-list <family>`, as argument arrays):
   any font that has the glyph counts, so a patched Nerd Font does for Symbols Nerd Font. Without `fc-list` nothing is
-  reported. A missing font names the items that need it, and how to install it: the package where the distribution has
-  one (`ttf-nerd-fonts-symbols` and `otf-font-awesome` on Arch, `nerdfonts-symbolsonly-fonts` and `fontawesome-fonts` on
-  openSUSE, `fontawesome-fonts-all` on Fedora, `fonts-font-awesome` on Debian and Ubuntu, which is Font Awesome 4.7
-  there), else the font's home: Debian 13, Ubuntu 26.04 and Fedora package no Nerd Font of symbols. The Bar page shows
-  the same as a warning below the preview; it asks again only when the definitions or the bar's font change, on the
-  blocking pool.
+  reported. A missing font names the items that need it, and
+  [how to install it](Backends.md#installing-what-is-missing); Debian's and Ubuntu's Font Awesome is 4.7. The Bar page
+  shows the same as a warning below the preview; it asks again only when the definitions or the bar's font change, on
+  the blocking pool.

@@ -12,6 +12,6 @@ use crate::i18n::{msg, tr};
 pub fn note() -> gtk::Widget {
     super::look::note_with(tr(msg!(
         "Newer GTK apps don't see these settings, because no desktop portal passes them on. \
-         Install xdg-desktop-portal-gtk, then log in again."
+         Install xdg-desktop-portal-gtk, then log in again:"
     )))
 }
