@@ -72,6 +72,8 @@ mod imp {
         pub hook_program: RefCell<Option<HookProgram>>,
         /// The version of it whose banner the user dismissed.
         pub hooks_dismissed: RefCell<Option<String>>,
+        /// The page the window was opened directly at, as long as it shows no other one.
+        pub opened_at: Cell<Option<Page>>,
         /// The page open last, to go back to from the welcome screen.
         pub last_page: Cell<Option<Page>>,
         /// Where the pages find the services of the system.
@@ -234,15 +236,12 @@ impl Window {
 
     /// The shortcuts of the window: Esc and Ctrl+F.
     fn add_shortcuts(&self) {
-        // Esc on the page goes back to the sidebar, in the sidebar it ends the search.
         let escape = gtk::Shortcut::new(
             gtk::ShortcutTrigger::parse_string("Escape"),
             Some(gtk::CallbackAction::new(|widget, _| {
                 widget
                     .downcast_ref::<Self>()
-                    .is_some_and(|window| {
-                        window.back_to_sidebar() || window.sidebar().stop_search()
-                    })
+                    .is_some_and(Self::escape)
                     .into()
             })),
         );
@@ -310,6 +309,32 @@ impl Window {
         }
     }
 
+    /// Opens what `link` points to for something outside the app, such as an item of a bar. If that
+    /// opened the window too, Esc closes it ([`Window::escape`]) until it shows another page of
+    /// the user's choice.
+    pub fn open_from_outside(&self, link: &Link, is_new: bool) {
+        let is_direct = is_new || self.is_opened_directly();
+        self.open_link(link);
+        self.imp().opened_at.set(is_direct.then(|| link.page()));
+    }
+
+    /// Whether the window was opened directly at the page it shows.
+    pub fn is_opened_directly(&self) -> bool {
+        self.imp().opened_at.get().is_some()
+    }
+
+    /// What Esc does: on the page it goes back to the sidebar, in the sidebar it ends the search. A
+    /// window that was opened directly at its page is closed, once there is no search to end and no
+    /// list of pages over the page. Returns whether it did anything.
+    pub fn escape(&self) -> bool {
+        let sidebar = self.sidebar();
+        if self.is_opened_directly() && !sidebar.is_searching() && !sidebar.view().is_open() {
+            self.close();
+            return true;
+        }
+        self.back_to_sidebar() || sidebar.stop_search()
+    }
+
     /// Opens `page` and marks it in the sidebar. A page built before comes back as it was left.
     fn open_page(&self, page: Page) {
         let imp = self.imp();
@@ -323,6 +348,9 @@ impl Window {
         });
         imp.scene.change_to(&view);
         imp.page.set(Some(page));
+        if imp.opened_at.get() != Some(page) {
+            imp.opened_at.set(None);
+        }
         if let Some(model) = imp.model.get() {
             model.showing(page);
         }
@@ -909,9 +937,9 @@ impl Window {
         self.imp().scene.is_moving()
     }
 
-    /// What Esc on the page does: moves the focus back to the open page in the sidebar, or to its
-    /// group's icon in a narrow window, or to the search result that was opened. Returns whether
-    /// the focus was on the page.
+    /// What [`Window::escape`] does on the page: moves the focus back to the open page in the
+    /// sidebar, or to its group's icon in a narrow window, or to the search result that was opened.
+    /// Returns whether the focus was on the page.
     pub fn back_to_sidebar(&self) -> bool {
         let imp = self.imp();
         let on_page = GtkWindowExt::focus(self).is_some_and(|focus| focus.is_ancestor(&imp.scene));
