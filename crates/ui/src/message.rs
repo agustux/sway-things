@@ -366,7 +366,7 @@ impl Message {
         self.set_text(text);
         self.set_open(true);
         if self.is_mapped() {
-            self.announce(text, gtk::AccessibleAnnouncementPriority::Medium);
+            crate::announce(self, text, gtk::AccessibleAnnouncementPriority::Medium);
         }
     }
 

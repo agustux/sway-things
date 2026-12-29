@@ -495,7 +495,7 @@ impl Window {
         safety.set_open(true);
         // Revert has the focus, so a stray key press undoes the change instead of keeping it.
         GtkWindowExt::set_focus(self, Some(&imp.revert));
-        safety.announce(&text, gtk::AccessibleAnnouncementPriority::High);
+        sway_things_ui::announce(safety, &text, gtk::AccessibleAnnouncementPriority::High);
         let tick = glib::timeout_add_local(
             Duration::from_millis(250),
             glib::clone!(

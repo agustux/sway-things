@@ -17,3 +17,6 @@ doc-valid-idents = [
   "SwayOSD",
   "..",
 ]
+disallowed-methods = [
+  { path = "gtk4::prelude::AccessibleExt::announce", reason = "it crashes without an accessibility service, use sway_things_ui::announce" },
+]

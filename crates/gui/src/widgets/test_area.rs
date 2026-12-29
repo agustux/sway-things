@@ -139,7 +139,7 @@ impl TestArea {
         );
         let last = &self.imp().last;
         last.set_text(&text);
-        last.announce(&text, gtk::AccessibleAnnouncementPriority::Medium);
+        sway_things_ui::announce(last, &text, gtk::AccessibleAnnouncementPriority::Medium);
     }
 }
 

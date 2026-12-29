@@ -159,6 +159,8 @@ A control changes its shape instead of being swapped for another one. All of the
 - **Icons** (`Glyph`): an eye that opens, a chevron that turns, a loudspeaker, a microphone, the strength of a Wi-Fi, a
   battery, recording, a reset, a plus that becomes a cross, a magnifying glass that becomes one too, and a pen that
   becomes a tick. `copy_button` draws a tick once something was copied.
+- **What is said at once** (`announce`): the text for screen readers, such as “Copied”. Always use it instead of GTK's
+  function of the same name, which ends the app when no accessibility service runs. Clippy checks that.
 - **A text with links** (`linked`): the links are in the accent and underlined under the pointer, Tab goes from one to
   the next and Enter opens it. The caller gets what a link stands for; no browser opens.
 - **A color** (`color_button` with a `ColorPicker`): ready colors, a field with a slider for the hue and one for how
