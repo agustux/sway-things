@@ -55,7 +55,7 @@ Sway Things gives sway what you know from a desktop settings app:
 
 It doesn't pull in a desktop environment, and it leaves your hand-written config alone.
 
-> **Status: 0.14.0.** Every page below is released. Before 1.0, settings and the command line may still change. The
+> **Status: 0.15.0.** Every page below is released. Before 1.0, settings and the command line may still change. The
 > [changelog](CHANGELOG.md) lists what each release brought.
 
 <p align="center">
@@ -151,7 +151,7 @@ Sway Things covers it all in one window:
 
 - **Window Behavior:** focus follows the mouse, floating windows, popups during fullscreen
 - **Keyboard Shortcuts:** every binding in one searchable list, conflicts, touchpad gestures, a cheat sheet to print
-- **Notifications:** Do Not Disturb, the look and behavior of mako and swaync
+- **Notifications:** Do Not Disturb, the look and behavior of mako and swaync, swaync's panel with its buttons
 - **Apps & Autostart:** terminal and launcher, default apps, what starts at login
 - **Screenshots & Clipboard:** screenshot keys, clipboard history, screen recording
 

@@ -2,6 +2,60 @@
 
 All notable changes to Sway Things, written for users. git-cliff drafts each section from the Conventional Commits.
 
+## 0.15.0 (2026-12-29)
+
+A page lists every program Sway Things works with and how to install it; settings whose program is missing are no longer
+hidden; swaync's notification panel can slide in and out, on a page that shows how it looks; and a copy button no longer
+crashes the app where no accessibility service runs.
+
+### Pages
+
+- **Helper Programs** is new: every program Sway Things works with, what it is for, the pages that use it and whether it
+  is installed. A missing one comes with the command that installs it, ready to copy. Where one of several programs is
+  enough, they share a row.
+- **Settings whose program is missing** stay in view, locked, with the command that installs it. Before, some were
+  hidden, such as the media keys. A switch that is already on can still be turned off.
+- **Notifications**, for swaync:
+  - A small desktop shows the panel with your colors, corners, position, width, widgets and buttons, and follows every
+    change.
+  - _Slides in and out_ lets the panel slide from the side it is on. A click beside it or Esc closes it. It is off by
+    default and needs swaync 0.12.
+  - More buttons: keep the computer awake, and a screenshot of an area or of the display. Those below _More controls_
+    fold out in the panel.
+  - _Your own stylesheet_ is read after the look, so its rules win. Importing your swaync config takes its `style.css`
+    along and leaves the file as it is.
+  - If a line in your sway config opens the panel past the slide, the page shows what to write instead.
+
+### App
+
+- Esc closes a window that was opened directly at a page, such as from the bar. The app started normally stays open.
+- **How to install something** is said the same way everywhere, with the command for openSUSE, Fedora, Debian, Ubuntu,
+  Arch, Void, Alpine and Gentoo, and the option on NixOS. On Arch it uses paru or yay for what is only in the AUR.
+- The commands and config lines in the checkup can be copied.
+
+### Command line
+
+- `sway-things doctor` reports a setting that is on while its program is missing, covers every helper program, and
+  prints what to run or write on a line of its own. `--json` lists it as `copy`.
+- `sway-things hook panel` opens and closes swaync's panel with the slide, for a binding or a bar of your own.
+
+### Bug reports
+
+- A click on a copy button no longer crashes the app where no accessibility service runs, as in a sway session without
+  at-spi2-core. The same happened with other messages for screen readers.
+- The settings of the Notifications page reach swaync also where its systemd service or your sway config starts it with
+  its own config. The page and `sway-things doctor` show how to hand it over, and a command that restarts it.
+- With _Frosted glass_, the Do Not Disturb switch and the sliders in swaync's panel can be seen again, and your accent
+  and corners reach all of the panel.
+- The focus ring of a button at the bottom of a section is no longer cut off.
+
+### Packages
+
+- **D-Bus:** zbus 6.9 fixes a vulnerability (RUSTSEC-2026-0724). A message with an unknown header field could cut the
+  app off from D-Bus.
+- **From source:** building needs Rust 1.89 or newer.
+- No new requirements.
+
 ## 0.14.0 (2026-12-28)
 
 Sway Things has a look and motion of its own, the same on every desktop; Wallpaper shows pictures and collections in
