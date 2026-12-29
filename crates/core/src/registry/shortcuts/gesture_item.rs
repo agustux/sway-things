@@ -78,17 +78,16 @@ pub fn parse_gesture_strict(text: &str) -> Result<GestureItem, GestureError> {
 
 fn parse_as(text: &str, strict: bool) -> Result<GestureItem, GestureError> {
     let separator = format!(" {CHANGE} ");
-    if let Some((from, to)) = text.split_once(&separator) {
-        if let Ok(from) = parse_line(from, strict)
+    if let Some((from, to)) = text.split_once(&separator)
+        && let Ok(from) = parse_line(from, strict)
             .map_err(|_| ())
             .and_then(|line| if line.unbind { Ok(line) } else { Err(()) })
-        {
-            let to = parse_line(to, strict)?;
-            if to.unbind {
-                return Err(GestureError::NotAGesture);
-            }
-            return Ok(GestureItem::Change { from, to });
+    {
+        let to = parse_line(to, strict)?;
+        if to.unbind {
+            return Err(GestureError::NotAGesture);
         }
+        return Ok(GestureItem::Change { from, to });
     }
     parse_line(text, strict).map(GestureItem::Line)
 }

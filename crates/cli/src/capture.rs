@@ -184,10 +184,10 @@ async fn notify_shot(mut shot: Shot, err: &mut Stream<'_>) {
     };
     match notifier.show_and_wait(&notification, LISTEN).await {
         Ok(Some(action)) if action == "open" => {
-            if let Some(path) = &shot.path {
-                if let Err(error) = open_file(path) {
-                    writeln!(err, "{}", error_line(&error));
-                }
+            if let Some(path) = &shot.path
+                && let Err(error) = open_file(path)
+            {
+                writeln!(err, "{}", error_line(&error));
             }
         }
         Ok(Some(action)) if action == "edit" => {
@@ -324,10 +324,10 @@ async fn notify_stopped(recording: &rec::Recording, ended: bool, err: &mut Strea
         replaces: recording.notification,
         image: None,
     };
-    if let (Ok(Some(_)), Some(file)) = (notifier.show_and_wait(&notification, LISTEN).await, file) {
-        if let Err(error) = open_file(file) {
-            writeln!(err, "{}", error_line(&error));
-        }
+    if let (Ok(Some(_)), Some(file)) = (notifier.show_and_wait(&notification, LISTEN).await, file)
+        && let Err(error) = open_file(file)
+    {
+        writeln!(err, "{}", error_line(&error));
     }
 }
 

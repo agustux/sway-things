@@ -83,10 +83,10 @@ impl Form {
 
     /// Sets the text of the text or number field `key`.
     pub(crate) fn set_text(&self, key: &str, text: &str) {
-        if let Some(Field::Text(entry) | Field::Number(entry, _)) = self.field(key) {
-            if entry.text() != text {
-                entry.set_text(text);
-            }
+        if let Some(Field::Text(entry) | Field::Number(entry, _)) = self.field(key)
+            && entry.text() != text
+        {
+            entry.set_text(text);
         }
     }
 
@@ -104,14 +104,13 @@ impl Form {
 
     /// Picks `value` in the choice field `key` (`None`: waybar's default).
     pub(crate) fn set_choice(&self, key: &str, value: Option<&Json>) {
-        if let Some(Field::Choice(dropdown, values)) = self.field(key) {
-            if let Some(at) = values
+        if let Some(Field::Choice(dropdown, values)) = self.field(key)
+            && let Some(at) = values
                 .iter()
                 .position(|candidate| candidate.as_ref() == value)
                 .and_then(|at| u32::try_from(at).ok())
-            {
-                dropdown.set_selected(at);
-            }
+        {
+            dropdown.set_selected(at);
         }
     }
 
@@ -279,11 +278,11 @@ fn build(ctx: &Rc<Ctx>, anchor: &gtk::Widget, name: &str, add_to: Option<&'stati
         let weak = Rc::downgrade(ctx);
         let closing = window.downgrade();
         reset.connect_clicked(move |_| {
-            if let Some(ctx) = weak.upgrade() {
-                if let Some(Ok(mut modules)) = ctx.model().bar().modules() {
-                    modules.reset(&name);
-                    ctx.model().bar().set_modules(modules);
-                }
+            if let Some(ctx) = weak.upgrade()
+                && let Some(Ok(mut modules)) = ctx.model().bar().modules()
+            {
+                modules.reset(&name);
+                ctx.model().bar().set_modules(modules);
             }
             if let Some(window) = closing.upgrade() {
                 window.close();
@@ -799,10 +798,10 @@ fn form(
         }
         let shown = format!("{} ({})", tr(option.title), option.key);
         labeled(content, &shown, field_widget(&field));
-        if option.kind == Kind::Format {
-            if let Field::Text(entry) = &field {
-                content.append(&preview(entry, name));
-            }
+        if option.kind == Kind::Format
+            && let Field::Text(entry) = &field
+        {
+            content.append(&preview(entry, name));
         }
         fields.push((option.key, field));
     }

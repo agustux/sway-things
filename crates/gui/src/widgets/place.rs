@@ -100,12 +100,11 @@ impl Place {
     /// Takes the focus off the page while its widgets are built again, if the focused widget is
     /// in `part`, so that GTK doesn't move it elsewhere when the widget goes.
     pub fn release(&self, part: &impl IsA<gtk::Widget>) {
-        if let Some(focus) = &self.focus {
-            if focus == part.upcast_ref() || focus.is_ancestor(part) {
-                if let Some(root) = focus.root() {
-                    root.set_focus(None::<&gtk::Widget>);
-                }
-            }
+        if let Some(focus) = &self.focus
+            && (focus == part.upcast_ref() || focus.is_ancestor(part))
+            && let Some(root) = focus.root()
+        {
+            root.set_focus(None::<&gtk::Widget>);
         }
     }
 
@@ -132,10 +131,10 @@ impl Place {
         } = self;
         let y = y.filter(|_| keep_focus_in_place);
         let anchor = focus.or_else(|| old.filter(|old| old.is_ancestor(&scroller)));
-        if let Some(anchor) = &anchor {
-            if !anchor.has_focus() {
-                anchor.grab_focus();
-            }
+        if let Some(anchor) = &anchor
+            && !anchor.has_focus()
+        {
+            anchor.grab_focus();
         }
         let place = Pending {
             scroller: scroller.downgrade(),

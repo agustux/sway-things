@@ -363,10 +363,10 @@ fn cups_pk_helper_makes_the_changes_cups_refuses() -> Result<()> {
 /// Polls `watch` until it reports a snapshot that satisfies `done`.
 async fn watched(watch: &mut Watch, done: impl Fn(&Snapshot) -> bool) -> Result<Snapshot> {
     for _ in 0..100 {
-        if let Some(snapshot) = watch.poll().await? {
-            if done(&snapshot) {
-                return Ok(snapshot);
-            }
+        if let Some(snapshot) = watch.poll().await?
+            && done(&snapshot)
+        {
+            return Ok(snapshot);
         }
         Timer::after(Duration::from_millis(100)).await;
     }

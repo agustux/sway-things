@@ -134,10 +134,10 @@ pub fn copy_stored(
         if setting.gsettings().is_none() {
             continue;
         }
-        if let Some(value) = state.get(setting.key(), None) {
-            if let Err(error) = copy(store, setting, Some(value)) {
-                failed.push((setting.key(), error));
-            }
+        if let Some(value) = state.get(setting.key(), None)
+            && let Err(error) = copy(store, setting, Some(value))
+        {
+            failed.push((setting.key(), error));
         }
     }
     failed

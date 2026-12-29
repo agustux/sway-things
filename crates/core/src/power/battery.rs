@@ -15,9 +15,9 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use futures_lite::{Stream, StreamExt};
+use zbus::OwnedObjectPath;
 use zbus::message::Type;
 use zbus::proxy::MethodFlags;
-use zbus::zvariant::OwnedObjectPath;
 use zbus::{Connection, MatchRule, MessageStream};
 
 use super::{Bus, Error, call_failure, connect};
@@ -314,7 +314,7 @@ impl Upower {
         proxy
             .call_with_flags::<_, _, ()>(
                 "EnableChargeThreshold",
-                MethodFlags::AllowInteractiveAuth.into(),
+                MethodFlags::ALLOW_INTERACTIVE_AUTH,
                 &(on,),
             )
             .await
@@ -332,24 +332,24 @@ impl Upower {
         let changed = MatchRule::builder()
             .msg_type(Type::Signal)
             .interface(PROPERTIES)
-            .and_then(|rule| rule.member("PropertiesChanged"))
-            .and_then(|rule| rule.path_namespace(DEVICES))
-            .map_err(failure)?
-            .build();
+            .member("PropertiesChanged")
+            .path_namespace(DEVICES)
+            .build()
+            .map_err(failure)?;
         let devices = MatchRule::builder()
             .msg_type(Type::Signal)
             .interface(SERVICE)
-            .and_then(|rule| rule.path(PATH))
-            .map_err(failure)?
-            .build();
+            .path(PATH)
+            .build()
+            .map_err(failure)?;
         let owner = MatchRule::builder()
             .msg_type(Type::Signal)
             .sender("org.freedesktop.DBus")
-            .and_then(|rule| rule.interface("org.freedesktop.DBus"))
-            .and_then(|rule| rule.member("NameOwnerChanged"))
-            .and_then(|rule| rule.add_arg(SERVICE))
-            .map_err(failure)?
-            .build();
+            .interface("org.freedesktop.DBus")
+            .member("NameOwnerChanged")
+            .add_arg(SERVICE)
+            .build()
+            .map_err(failure)?;
         let mut streams = Vec::with_capacity(3);
         for rule in [changed, devices, owner] {
             streams.push(
@@ -583,36 +583,36 @@ fn failure(error: impl Into<zbus::Error>) -> Error {
 
 #[cfg(test)]
 mod tests {
-    use zbus::zvariant::{OwnedValue, Value};
+    use zbus::{OwnedVariant, Variant};
 
     use super::*;
 
-    fn owned(value: Value<'_>) -> OwnedValue {
-        OwnedValue::try_from(value).unwrap()
+    fn owned(value: Variant<'_>) -> OwnedVariant {
+        OwnedVariant::try_from(value).unwrap()
     }
 
     /// A laptop's battery as UPower 1.91.5 reports it, plugged in and held at its limit.
     fn thinkpad() -> Properties {
         let mut properties = Properties::new();
         for (name, value) in [
-            ("Type", Value::from(2u32)),
-            ("PowerSupply", Value::from(true)),
-            ("IsPresent", Value::from(true)),
-            ("Vendor", Value::from("Sunwoda")),
-            ("Model", Value::from("5B11M90046\n")),
-            ("Percentage", Value::from(80.0)),
-            ("State", Value::from(5u32)),
-            ("TimeToEmpty", Value::from(0i64)),
-            ("TimeToFull", Value::from(0i64)),
-            ("EnergyFull", Value::from(65.52)),
-            ("EnergyFullDesign", Value::from(64.0)),
-            ("Capacity", Value::from(100.0)),
-            ("ChargeCycles", Value::from(44i32)),
-            ("Technology", Value::from(2u32)),
-            ("ChargeThresholdSupported", Value::from(true)),
-            ("ChargeThresholdEnabled", Value::from(false)),
-            ("ChargeStartThreshold", Value::from(75u32)),
-            ("ChargeEndThreshold", Value::from(80u32)),
+            ("Type", Variant::from(2u32)),
+            ("PowerSupply", Variant::from(true)),
+            ("IsPresent", Variant::from(true)),
+            ("Vendor", Variant::from("Sunwoda")),
+            ("Model", Variant::from("5B11M90046\n")),
+            ("Percentage", Variant::from(80.0)),
+            ("State", Variant::from(5u32)),
+            ("TimeToEmpty", Variant::from(0i64)),
+            ("TimeToFull", Variant::from(0i64)),
+            ("EnergyFull", Variant::from(65.52)),
+            ("EnergyFullDesign", Variant::from(64.0)),
+            ("Capacity", Variant::from(100.0)),
+            ("ChargeCycles", Variant::from(44i32)),
+            ("Technology", Variant::from(2u32)),
+            ("ChargeThresholdSupported", Variant::from(true)),
+            ("ChargeThresholdEnabled", Variant::from(false)),
+            ("ChargeStartThreshold", Variant::from(75u32)),
+            ("ChargeEndThreshold", Variant::from(80u32)),
         ] {
             properties.insert(name.to_owned(), owned(value));
         }
@@ -671,7 +671,7 @@ mod tests {
         let mut properties = thinkpad();
         properties.insert(
             "ChargeThresholdEnabled".to_owned(),
-            owned(Value::from(true)),
+            owned(Variant::from(true)),
         );
         let limit = read("/b", &properties, Some(kernel), &sources)
             .unwrap()
@@ -696,7 +696,7 @@ mod tests {
         let mut properties = thinkpad();
         properties.insert(
             "ChargeThresholdEnabled".to_owned(),
-            owned(Value::from(true)),
+            owned(Variant::from(true)),
         );
         let limit = read("/b", &properties, Some(kernel), &[])
             .unwrap()
@@ -714,7 +714,7 @@ mod tests {
         fs::write(supply.join("charge_control_start_threshold"), "40\n").unwrap();
         fs::write(supply.join("charge_control_end_threshold"), "50\n").unwrap();
         let mut properties = thinkpad();
-        properties.insert("NativePath".to_owned(), owned(Value::from("BAT0")));
+        properties.insert("NativePath".to_owned(), owned(Variant::from("BAT0")));
         assert_eq!(
             kernel(&dir.path().join("sys"), &properties),
             Some(Kernel {
@@ -722,7 +722,7 @@ mod tests {
                 end: Some(50),
             })
         );
-        properties.insert("NativePath".to_owned(), owned(Value::from("../BAT0")));
+        properties.insert("NativePath".to_owned(), owned(Variant::from("../BAT0")));
         assert_eq!(kernel(&dir.path().join("sys"), &properties), None);
 
         let etc = dir.path().join("etc");
@@ -750,12 +750,12 @@ mod tests {
     fn leaves_out_what_the_battery_doesnt_report() {
         let mut properties = thinkpad();
         for (name, value) in [
-            ("State", Value::from(2u32)),
-            ("TimeToEmpty", Value::from(5400i64)),
-            ("EnergyFull", Value::from(0.0)),
-            ("Capacity", Value::from(87.4)),
-            ("ChargeCycles", Value::from(-1i32)),
-            ("ChargeThresholdSupported", Value::from(false)),
+            ("State", Variant::from(2u32)),
+            ("TimeToEmpty", Variant::from(5400i64)),
+            ("EnergyFull", Variant::from(0.0)),
+            ("Capacity", Variant::from(87.4)),
+            ("ChargeCycles", Variant::from(-1i32)),
+            ("ChargeThresholdSupported", Variant::from(false)),
         ] {
             properties.insert(name.to_owned(), owned(value));
         }
@@ -770,13 +770,13 @@ mod tests {
     #[test]
     fn other_devices_are_no_batteries_of_the_computer() {
         let mut mouse = thinkpad();
-        mouse.insert("PowerSupply".to_owned(), owned(Value::from(false)));
+        mouse.insert("PowerSupply".to_owned(), owned(Variant::from(false)));
         assert_eq!(read("/m", &mouse, None, &[]), None);
         let mut ac = thinkpad();
-        ac.insert("Type".to_owned(), owned(Value::from(1u32)));
+        ac.insert("Type".to_owned(), owned(Variant::from(1u32)));
         assert_eq!(read("/ac", &ac, None, &[]), None);
         let mut bay = thinkpad();
-        bay.insert("IsPresent".to_owned(), owned(Value::from(false)));
+        bay.insert("IsPresent".to_owned(), owned(Variant::from(false)));
         assert_eq!(read("/bay", &bay, None, &[]), None);
     }
 }

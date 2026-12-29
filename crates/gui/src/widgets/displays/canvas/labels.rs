@@ -120,18 +120,19 @@ pub(super) fn fit_labels(
         && !details.text().is_empty();
     // The picked tile (the one with the grip) too small for both: its scale under the number
     // instead of its name, which the picker shows, so a change of the scale shows on it.
-    if grip && !show_details {
-        if let Some(compact) = &compact {
-            let (compact_width, _) = details.create_pango_layout(Some(compact)).pixel_size();
-            let fits = frame + number_height + gap + details_height <= height
-                && compact_width <= room - clear;
-            if fits {
-                if details.text() != *compact {
-                    details.set_text(compact);
-                }
-                show_name = false;
-                show_details = true;
+    if grip
+        && !show_details
+        && let Some(compact) = &compact
+    {
+        let (compact_width, _) = details.create_pango_layout(Some(compact)).pixel_size();
+        let fits =
+            frame + number_height + gap + details_height <= height && compact_width <= room - clear;
+        if fits {
+            if details.text() != *compact {
+                details.set_text(compact);
             }
+            show_name = false;
+            show_details = true;
         }
     }
     if name.is_visible() != show_name {

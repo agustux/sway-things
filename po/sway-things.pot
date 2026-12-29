@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-28 21:13+0100\n"
+"POT-Creation-Date: 2026-12-28 21:47+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1694,24 +1694,8 @@ msgid "Delete"
 msgstr ""
 
 #: crates/core/src/bluetooth/bluez.rs crates/core/src/network/nm.rs
-#, rust-format
-msgid "no system bus: {error}"
-msgstr ""
-
-#: crates/core/src/bluetooth/bluez.rs crates/core/src/network/nm.rs
-#, rust-format
-msgid "no session bus: {error}"
-msgstr ""
-
-#: crates/core/src/bluetooth/bluez.rs crates/core/src/network/nm.rs
 #: crates/core/src/printers/discovery.rs
 msgid "no bus"
-msgstr ""
-
-#: crates/core/src/bluetooth/bluez.rs crates/core/src/network/nm.rs
-#: crates/core/src/region/timedate.rs
-#, rust-format
-msgid "no bus at {address}: {error}"
 msgstr ""
 
 #: crates/core/src/bluetooth/bluez.rs crates/core/src/network/nm.rs
@@ -4411,6 +4395,11 @@ msgstr ""
 
 #: crates/core/src/region/timedate.rs
 msgid "systemd-timedated isn't available"
+msgstr ""
+
+#: crates/core/src/region/timedate.rs
+#, rust-format
+msgid "no bus at {address}: {error}"
 msgstr ""
 
 #: crates/core/src/region/timedate.rs

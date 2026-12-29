@@ -66,7 +66,7 @@ our own ([Backends](Backends.md), [Other tools](State-and-Generated-Files.md#oth
 | `crates/cli-docs` | – (dev only) | no | Writes the man pages and shell completions in `data/` from the clap definitions of the CLI and of the app's one argument |
 | `crates/architecture` | – (dev only) | no | The architecture tests: parses the sources of `core`, `ui`, `cli` and `gui` and checks the [layers](#layers-of-the-core) and cycles of their module graph ([Testing](Testing.md#architecture-tests)) |
 
-All crates share the package metadata and lints of the root `Cargo.toml`: edition 2024, MSRV 1.85, `unsafe_code`
+All crates share the package metadata and lints of the root `Cargo.toml`: edition 2024, MSRV 1.89, `unsafe_code`
 forbidden, clippy pedantic, and no `unwrap`, `expect`, `panic!`, `todo!` or `dbg!` outside tests. The core also denies
 `println!` and requires docs for its public API.
 
@@ -224,4 +224,4 @@ the package, and it downloads from the openSUSE Build Service. Its own row in th
 | sway | 1.10 | Debian 13 (trixie) ships 1.10.1 |
 | GTK | 4.18 | Debian 13 ships 4.18.6 |
 | gtk4-layer-shell | 1.0 | Debian 13 ships 1.0.4; the crate (0.7, for gtk4 0.10) is used without the features of 1.3 |
-| Rust (MSRV) | 1.85 | Debian 13 ships 1.85.1. Raised only on demand, at most to trixie-backports (currently 1.96) |
+| Rust (MSRV) | 1.89 | zbus 6 needs it. Raised only on demand, at most to the `rustc-web` of Debian 13 (currently 1.96) |

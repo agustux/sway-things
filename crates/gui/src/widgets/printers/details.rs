@@ -366,13 +366,12 @@ impl DetailsDialog {
                     .child()
                     .and_then(|viewport| viewport.first_child().or(Some(viewport)))
             });
-            if let (Some(scroller), Some(content)) = (scroller, content) {
-                if let Some(point) = parts
+            if let (Some(scroller), Some(content)) = (scroller, content)
+                && let Some(point) = parts
                     .jobs_line
                     .compute_point(&content, &gtk::graphene::Point::new(0.0, 0.0))
-                {
-                    scroller.vadjustment().set_value(f64::from(point.y()));
-                }
+            {
+                scroller.vadjustment().set_value(f64::from(point.y()));
             }
             if parts.cancel_all.is_sensitive() {
                 parts.cancel_all.grab_focus();

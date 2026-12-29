@@ -17,7 +17,7 @@ use sway_things_core::bluetooth::{
     Adapter, AgentEvent, Answer, Battery, Bluez, Charge, ChargeSource, Error as BtError, Level,
     Request, Snapshot,
 };
-use zbus::zvariant::Value;
+use zbus::Variant;
 
 type Result<T> = std::result::Result<T, Box<dyn Error + Send + Sync>>;
 
@@ -220,7 +220,7 @@ fn changes_are_reported_but_noise_is_not() -> Result<()> {
             .update(
                 &phone,
                 "org.bluez.Device1",
-                &[("RSSI", Value::from(-40i16))],
+                &[("RSSI", Variant::from(-40i16))],
             )
             .await?;
         let quiet = future::or(async { changes.next().await.is_some() }, async {
@@ -233,7 +233,7 @@ fn changes_are_reported_but_noise_is_not() -> Result<()> {
             .update(
                 &phone,
                 "org.bluez.Device1",
-                &[("Connected", Value::from(true))],
+                &[("Connected", Variant::from(true))],
             )
             .await?;
         changes.next().await.ok_or("the stream ended")?;
@@ -250,7 +250,7 @@ fn the_battery_level_is_read() -> Result<()> {
             .add_properties(
                 &phone,
                 "org.bluez.Battery1",
-                &[("Percentage", Value::from(42u8))],
+                &[("Percentage", Variant::from(42u8))],
             )
             .await?;
         let snapshot = bluez.snapshot().await?;
@@ -287,7 +287,7 @@ async fn with_batteries() -> Result<(StandIn, Bluez, [String; 2], [String; 4])> 
             .update(
                 device,
                 "org.bluez.Device1",
-                &[("Connected", Value::from(true))],
+                &[("Connected", Variant::from(true))],
             )
             .await?;
     }
@@ -296,7 +296,7 @@ async fn with_batteries() -> Result<(StandIn, Bluez, [String; 2], [String; 4])> 
             .add_properties(
                 device,
                 "org.bluez.Battery1",
-                &[("Percentage", Value::from(percent))],
+                &[("Percentage", Variant::from(percent))],
             )
             .await?;
     }
@@ -305,12 +305,12 @@ async fn with_batteries() -> Result<(StandIn, Bluez, [String; 2], [String; 4])> 
         .add_upower_device(
             "mouse_hidpp_battery_7",
             &[
-                ("NativePath", Value::from("hidpp_battery_7")),
-                ("Serial", Value::from(MOUSE.to_lowercase())),
-                ("Type", Value::from(5u32)),
-                ("State", Value::from(1u32)),
-                ("Percentage", Value::from(60.0f64)),
-                ("BatteryLevel", Value::from(1u32)),
+                ("NativePath", Variant::from("hidpp_battery_7")),
+                ("Serial", Variant::from(MOUSE.to_lowercase())),
+                ("Type", Variant::from(5u32)),
+                ("State", Variant::from(1u32)),
+                ("Percentage", Variant::from(60.0f64)),
+                ("BatteryLevel", Variant::from(1u32)),
             ],
         )
         .await?;
@@ -318,12 +318,12 @@ async fn with_batteries() -> Result<(StandIn, Bluez, [String; 2], [String; 4])> 
         .add_upower_device(
             "keyboard_dev_CA_5D_65_B1_7F_7A",
             &[
-                ("NativePath", Value::from(keyboard.as_str())),
-                ("Serial", Value::from(KEYBOARD)),
-                ("Type", Value::from(6u32)),
-                ("State", Value::from(4u32)),
-                ("Percentage", Value::from(100.0f64)),
-                ("BatteryLevel", Value::from(1u32)),
+                ("NativePath", Variant::from(keyboard.as_str())),
+                ("Serial", Variant::from(KEYBOARD)),
+                ("Type", Variant::from(6u32)),
+                ("State", Variant::from(4u32)),
+                ("Percentage", Variant::from(100.0f64)),
+                ("BatteryLevel", Variant::from(1u32)),
             ],
         )
         .await?;
@@ -331,12 +331,12 @@ async fn with_batteries() -> Result<(StandIn, Bluez, [String; 2], [String; 4])> 
         .add_upower_device(
             "headset_dev_AA_BB_CC_DD_EE_FF",
             &[
-                ("NativePath", Value::from(headset.as_str())),
-                ("Serial", Value::from(HEADSET)),
-                ("Type", Value::from(17u32)),
-                ("State", Value::from(2u32)),
-                ("Percentage", Value::from(40.4f64)),
-                ("BatteryLevel", Value::from(1u32)),
+                ("NativePath", Variant::from(headset.as_str())),
+                ("Serial", Variant::from(HEADSET)),
+                ("Type", Variant::from(17u32)),
+                ("State", Variant::from(2u32)),
+                ("Percentage", Variant::from(40.4f64)),
+                ("BatteryLevel", Variant::from(1u32)),
             ],
         )
         .await?;
@@ -345,12 +345,12 @@ async fn with_batteries() -> Result<(StandIn, Bluez, [String; 2], [String; 4])> 
         .add_upower_device(
             "battery_BAT0",
             &[
-                ("NativePath", Value::from("BAT0")),
-                ("Serial", Value::from(PHONE)),
-                ("Type", Value::from(2u32)),
-                ("State", Value::from(1u32)),
-                ("Percentage", Value::from(90.0f64)),
-                ("PowerSupply", Value::from(true)),
+                ("NativePath", Variant::from("BAT0")),
+                ("Serial", Variant::from(PHONE)),
+                ("Type", Variant::from(2u32)),
+                ("State", Variant::from(1u32)),
+                ("Percentage", Variant::from(90.0f64)),
+                ("PowerSupply", Variant::from(true)),
             ],
         )
         .await?;
@@ -387,7 +387,7 @@ fn upower_says_which_devices_charge() -> Result<()> {
             .update(
                 &mouse,
                 "org.bluez.Device1",
-                &[("Connected", Value::from(false))],
+                &[("Connected", Variant::from(false))],
             )
             .await?;
         let snapshot = until(&bluez, |snapshot| {
@@ -413,17 +413,17 @@ fn charging_changes_and_upower_going_away_are_reported() -> Result<()> {
         // A change UPower makes all the time, one of the laptop's battery, then one the page
         // shows.
         stand_in
-            .update_upower_device(&mouse_battery, &[("UpdateTime", Value::from(1u64))])
+            .update_upower_device(&mouse_battery, &[("UpdateTime", Variant::from(1u64))])
             .await?;
         stand_in
-            .update_upower_device(&laptop, &[("Percentage", Value::from(89.0f64))])
+            .update_upower_device(&laptop, &[("Percentage", Variant::from(89.0f64))])
             .await?;
         stand_in
             .update_upower_device(
                 &mouse_battery,
                 &[
-                    ("State", Value::from(2u32)),
-                    ("Percentage", Value::from(41.0f64)),
+                    ("State", Variant::from(2u32)),
+                    ("Percentage", Variant::from(41.0f64)),
                 ],
             )
             .await?;
@@ -617,7 +617,7 @@ fn the_agent_answers_only_bluez() -> Result<()> {
                 "/io/github/mowi12/SwayThings/agent",
                 Some("org.bluez.Agent1"),
                 "RequestAuthorization",
-                &(zbus::zvariant::ObjectPath::try_from(phone.as_str())?,),
+                &(zbus::ObjectPath::try_from(phone.as_str())?,),
             )
             .await;
         match reply {

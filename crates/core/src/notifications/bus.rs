@@ -18,11 +18,12 @@
 //!   (what `dunstctl set-paused`/`is-paused` use) and `ConfigReload`.
 
 use std::collections::HashMap;
+use std::num::NonZeroUsize;
 
 use futures_lite::{Stream, StreamExt};
+use zbus::OwnedVariant;
 use zbus::names::{BusName, OwnedUniqueName};
 use zbus::proxy::CacheProperties;
-use zbus::zvariant::OwnedValue;
 use zbus::{Connection, MatchRule, MessageStream};
 
 use super::Daemon;
@@ -131,9 +132,9 @@ impl Notifications {
         interface: &'static str,
     ) -> Result<zbus::Proxy<'static>, Error> {
         Ok(zbus::proxy::Builder::new(&self.connection)
-            .destination(BusName::from(server.owner.clone()))?
-            .path(path)?
-            .interface(interface)?
+            .destination(BusName::from(server.owner.clone()))
+            .path(path)
+            .interface(interface)
             .cache_properties(CacheProperties::No)
             .build()
             .await?)
@@ -147,7 +148,7 @@ impl Notifications {
     /// If the bus or the daemon doesn't answer.
     pub async fn server(&self) -> Result<Option<Server>, Error> {
         let dbus = zbus::fdo::DBusProxy::new(&self.connection).await?;
-        let name = BusName::from_static_str(NAME).map_err(zbus::Error::from)?;
+        let name = BusName::from_static_str(NAME)?;
         let owner = match dbus.get_name_owner(name.clone()).await {
             Ok(owner) => owner,
             Err(zbus::fdo::Error::NameHasNoOwner(_)) => return Ok(None),
@@ -273,7 +274,7 @@ impl Notifications {
     /// If the daemon refuses it.
     pub async fn notify(&self, server: &Server, summary: &str, body: &str) -> Result<u32, Error> {
         let proxy = self.proxy(server, PATH, NAME).await?;
-        let hints: HashMap<&str, zbus::zvariant::Value<'_>> =
+        let hints: HashMap<&str, zbus::Variant<'_>> =
             HashMap::from([("desktop-entry", "io.github.mowi12.SwayThings".into())]);
         Ok(proxy
             .call(
@@ -316,8 +317,8 @@ impl Notifications {
         id: u32,
     ) -> Result<Option<(String, String)>, Error> {
         let proxy = self.proxy(server, MAKO_PATH, MAKO).await?;
-        let list: Vec<HashMap<String, OwnedValue>> = proxy.call("ListNotifications", &()).await?;
-        let text = |entry: &HashMap<String, OwnedValue>, key: &str| {
+        let list: Vec<HashMap<String, OwnedVariant>> = proxy.call("ListNotifications", &()).await?;
+        let text = |entry: &HashMap<String, OwnedVariant>, key: &str| {
             entry
                 .get(key)
                 .and_then(|value| String::try_from(value.clone()).ok())
@@ -345,7 +346,7 @@ impl Notifications {
         proxy
             .call::<_, _, ()>("InvokeAction", &(id, "default"))
             .await?;
-        let dismiss: HashMap<&str, zbus::zvariant::Value<'_>> = HashMap::from([("id", id.into())]);
+        let dismiss: HashMap<&str, zbus::Variant<'_>> = HashMap::from([("id", id.into())]);
         // mako 1.10 and newer; 1.9 has `DismissNotification(ub)`.
         if proxy
             .call::<_, _, ()>("DismissNotifications", &(dismiss,))
@@ -369,24 +370,26 @@ impl Notifications {
     pub async fn changes(&self) -> Result<impl Stream<Item = ()> + Unpin + use<>, Error> {
         let owner = MatchRule::builder()
             .msg_type(zbus::message::Type::Signal)
-            .sender("org.freedesktop.DBus")?
-            .interface("org.freedesktop.DBus")?
-            .member("NameOwnerChanged")?
-            .arg(0, NAME)?
-            .build();
+            .sender("org.freedesktop.DBus")
+            .interface("org.freedesktop.DBus")
+            .member("NameOwnerChanged")
+            .arg(0, NAME)
+            .build()?;
         let properties = MatchRule::builder()
             .msg_type(zbus::message::Type::Signal)
-            .interface("org.freedesktop.DBus.Properties")?
-            .member("PropertiesChanged")?
-            .build();
+            .interface("org.freedesktop.DBus.Properties")
+            .member("PropertiesChanged")
+            .build()?;
         let swaync = MatchRule::builder()
             .msg_type(zbus::message::Type::Signal)
-            .interface(SWAYNC)?
-            .member("SubscribeV2")?
-            .build();
+            .interface(SWAYNC)
+            .member("SubscribeV2")
+            .build()?;
         let mut streams = Vec::new();
         for rule in [owner, properties, swaync] {
-            streams.push(MessageStream::for_match_rule(rule, &self.connection, Some(8)).await?);
+            streams.push(
+                MessageStream::for_match_rule(rule, &self.connection, NonZeroUsize::new(8)).await?,
+            );
         }
         let mut merged: std::pin::Pin<Box<dyn Stream<Item = ()>>> =
             Box::pin(futures_lite::stream::empty());
@@ -399,7 +402,7 @@ impl Notifications {
                     .member()
                     .is_some_and(|member| member == "PropertiesChanged")
                 {
-                    let (changed, _, _): (String, HashMap<String, OwnedValue>, Vec<String>) =
+                    let (changed, _, _): (String, HashMap<String, OwnedVariant>, Vec<String>) =
                         message.body().deserialize().ok()?;
                     if changed != MAKO && changed != DUNST {
                         return None;

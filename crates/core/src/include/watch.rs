@@ -235,12 +235,12 @@ fn reread(
     let mut status = detect(main, locations);
     let now = targets(main, &status);
     let mut watching = None;
-    if now != *watched {
-        if let Ok(watcher) = Watcher::with_directories(now.0.clone(), now.1.clone(), debounce) {
-            // What changed in the new files before they were watched.
-            status = detect(main, locations);
-            watching = Some((watcher, now));
-        }
+    if now != *watched
+        && let Ok(watcher) = Watcher::with_directories(now.0.clone(), now.1.clone(), debounce)
+    {
+        // What changed in the new files before they were watched.
+        status = detect(main, locations);
+        watching = Some((watcher, now));
     }
     Reread { status, watching }
 }

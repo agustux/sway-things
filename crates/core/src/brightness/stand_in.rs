@@ -54,14 +54,14 @@ impl StandIn {
     pub async fn start() -> Result<Self, Error> {
         let bus = crate::dbus::TestBus::start().await?;
         let calls = Arc::new(Mutex::new(Vec::new()));
-        let server = zbus::connection::Builder::address(bus.address.as_str())?
-            .name("org.freedesktop.login1")?
+        let server = zbus::connection::Builder::address(bus.address.as_str())
+            .name("org.freedesktop.login1")
             .serve_at(
                 SESSION,
                 Session {
                     calls: Arc::clone(&calls),
                 },
-            )?
+            )
             .build()
             .await?;
         Ok(Self {

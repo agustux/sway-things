@@ -174,32 +174,32 @@ impl SettingsFile {
                 self.problems.push(ProblemKind::OneAtATime { key });
                 return;
             }
-            if let Some((table, device)) = place {
-                if setting.device_table() != Some(table) {
-                    self.problems.push(match table {
-                        OUTPUT_TABLE => ProblemKind::NotPerOutput {
-                            key,
-                            output: device.to_owned(),
-                        },
-                        COLLECTION_TABLE => ProblemKind::NotPerCollection {
-                            key,
-                            collection: device.to_owned(),
-                        },
-                        WORKSPACE_TABLE => ProblemKind::NotPerWorkspace {
-                            key,
-                            workspace: device.to_owned(),
-                        },
-                        APP_TABLE => ProblemKind::NotPerApp {
-                            key,
-                            app: device.to_owned(),
-                        },
-                        _ => ProblemKind::NotPerDevice {
-                            key,
-                            device: device.to_owned(),
-                        },
-                    });
-                    return;
-                }
+            if let Some((table, device)) = place
+                && setting.device_table() != Some(table)
+            {
+                self.problems.push(match table {
+                    OUTPUT_TABLE => ProblemKind::NotPerOutput {
+                        key,
+                        output: device.to_owned(),
+                    },
+                    COLLECTION_TABLE => ProblemKind::NotPerCollection {
+                        key,
+                        collection: device.to_owned(),
+                    },
+                    WORKSPACE_TABLE => ProblemKind::NotPerWorkspace {
+                        key,
+                        workspace: device.to_owned(),
+                    },
+                    APP_TABLE => ProblemKind::NotPerApp {
+                        key,
+                        app: device.to_owned(),
+                    },
+                    _ => ProblemKind::NotPerDevice {
+                        key,
+                        device: device.to_owned(),
+                    },
+                });
+                return;
             }
             let value = from_toml(setting.kind(), item).and_then(|value| {
                 setting.check(&value).inspect_err(|_| {

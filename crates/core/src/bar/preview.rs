@@ -119,10 +119,10 @@ impl Scoped {
     /// confined last under `root` and `base`.
     pub fn scope(&mut self, css: &str, root: &str, base: Option<&Path>) -> String {
         let key = (root.to_owned(), base.map(Path::to_path_buf));
-        if let Some((text, done)) = self.last.get(&key) {
-            if text == css {
-                return done.clone();
-            }
+        if let Some((text, done)) = self.last.get(&key)
+            && text == css
+        {
+            return done.clone();
         }
         let done = scope(css, root, base);
         self.last.insert(key, (css.to_owned(), done.clone()));

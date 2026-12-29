@@ -171,12 +171,12 @@ pub(crate) async fn displays(
     // The file of ours for kanshi is there before anything else: kanshi rejects its whole config
     // over an include it can't find, and then sets up nothing at all. Where it was missing (or
     // emptied) and kanshi gave up over it, kanshi is started now that it can read its config.
-    if let Some(profiles) = env.profiles() {
-        if refresh_kanshi(env, &profiles).await {
+    if let Some(profiles) = env.profiles()
+        && refresh_kanshi(env, &profiles).await
+    {
+        async_io::Timer::after(Duration::from_millis(500)).await;
+        if kanshi::start(client).await {
             async_io::Timer::after(Duration::from_millis(500)).await;
-            if kanshi::start(client).await {
-                async_io::Timer::after(Duration::from_millis(500)).await;
-            }
         }
     }
     // Then, sway having just read its config: kanshi applies its profile again over whatever

@@ -267,17 +267,16 @@ impl Session {
         {
             return;
         }
-        if let Some(profile) = Profile::stored(&outputs, live.state) {
-            if profiles.remember(profile) {
-                if let Err(error) = profiles.save_unblocked().await {
-                    self.problem = Some(
-                        Text::new(msg!("the displays can't be remembered in {file}: {error}"))
-                            .arg("file", profiles.path().display())
-                            .arg("error", error),
-                    );
-                    return;
-                }
-            }
+        if let Some(profile) = Profile::stored(&outputs, live.state)
+            && profiles.remember(profile)
+            && let Err(error) = profiles.save_unblocked().await
+        {
+            self.problem = Some(
+                Text::new(msg!("the displays can't be remembered in {file}: {error}"))
+                    .arg("file", profiles.path().display())
+                    .arg("error", error),
+            );
+            return;
         }
         self.problem = Self::write_kanshi(
             self.kanshi_files.as_ref(),
@@ -412,15 +411,15 @@ impl Session {
         let Some(profile) = Profile::stored_for(names, live.state) else {
             return;
         };
-        if profiles.remember(profile) {
-            if let Err(error) = profiles.save_unblocked().await {
-                self.problem = Some(
-                    Text::new(msg!("the displays can't be remembered in {file}: {error}"))
-                        .arg("file", profiles.path().display())
-                        .arg("error", error),
-                );
-                return;
-            }
+        if profiles.remember(profile)
+            && let Err(error) = profiles.save_unblocked().await
+        {
+            self.problem = Some(
+                Text::new(msg!("the displays can't be remembered in {file}: {error}"))
+                    .arg("file", profiles.path().display())
+                    .arg("error", error),
+            );
+            return;
         }
         self.problem = Self::write_kanshi(
             self.kanshi_files.as_ref(),
@@ -530,10 +529,10 @@ impl Session {
             .map(|profile| profile.gathered(target, &session))
             .unwrap_or_default();
         if let Ok(mut fresh) = Profiles::load(profiles.path()) {
-            if fresh.of(&names).is_none() {
-                if let Some(profile) = profiles.of(&names) {
-                    fresh.remember(profile.clone());
-                }
+            if fresh.of(&names).is_none()
+                && let Some(profile) = profiles.of(&names)
+            {
+                fresh.remember(profile.clone());
             }
             if let Some(profile) = fresh.of_mut(&names) {
                 profile.set_mirror(target, mirror);

@@ -345,7 +345,7 @@ impl Picture {
             sums.fill([0; 4]);
             for pixels in rows.chunks_exact(row) {
                 for (sum, square) in sums.iter_mut().zip(pixels.chunks(factor * 3)) {
-                    for pixel in square.chunks_exact(3) {
+                    for pixel in square.as_chunks::<3>().0 {
                         for (sum, value) in sum.iter_mut().zip(pixel) {
                             *sum += u32::from(*value);
                         }
@@ -602,7 +602,13 @@ mod tests {
         assert_eq!(blurred[pixel(33, 40)], blurred[pixel(40, 33)]);
         assert_eq!(blurred[pixel(5, 5)], 0);
         // Only the red channel has anything.
-        assert!(blurred.chunks_exact(3).all(|rgb| rgb[1..] == [0, 0]));
+        assert!(
+            blurred
+                .as_chunks::<3>()
+                .0
+                .iter()
+                .all(|rgb| rgb[1..] == [0, 0])
+        );
         // Darker by a quarter.
         let dark = plain.with(Effect {
             blur: 0,

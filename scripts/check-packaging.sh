@@ -7,8 +7,8 @@
 # - The version of [workspace.package] in Cargo.toml is the Version of both RPM specs, the version in the header of
 #   the man page data/man/sway-things.1, the newest section of CHANGELOG.md and the newest <release> of the AppStream
 #   metainfo, once it has one.
-# - The MSRV, rust-version of [workspace.package], is the oldest toolchain the tests run on (ci.yml), the rustc that
-#   packaging/debian/control and the cargo that the openSUSE spec require, and the Rust the README asks for.
+# - The MSRV, rust-version of [workspace.package], is the oldest toolchain the tests run on (ci.yml), the rustc and
+#   cargo that packaging/debian/control and the cargo that the openSUSE spec require, and the Rust the README asks for.
 # - The License of both specs names exactly the license expressions of the crates linked into the binaries (cargo
 #   tree as Fedora's %cargo_license_summary runs it: no build, dev or proc-macro dependencies, every target) and
 #   CC0-1.0 of the metainfo. The SourceLicense of the Fedora spec names exactly those of every crate in the tarball's
@@ -83,7 +83,9 @@ check_msrv() {
   fi
 }
 check_msrv .github/workflows/ci.yml "$(sed -n 's/^ *toolchain: \["\([^"]*\)", stable\]$/\1/p' .github/workflows/ci.yml)"
-check_msrv packaging/debian/control "$(sed -n 's/^ *rustc (>= \([^)]*\)),$/\1/p' packaging/debian/control)"
+for package in rustc cargo; do
+  check_msrv packaging/debian/control "$(sed -n "s/^ *$package (>= \\([^)]*\\)),\$/\\1/p" packaging/debian/control)"
+done
 check_msrv "$opensuse" "$(sed -n 's/^BuildRequires: *cargo >= //p' "$opensuse")"
 check_msrv README.md "$(sed -n 's/^The build needs Rust \([0-9.]*\) or newer.*/\1/p' README.md)"
 

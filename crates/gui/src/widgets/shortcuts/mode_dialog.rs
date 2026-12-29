@@ -453,10 +453,10 @@ impl ModeDialog {
             return;
         };
         let model = self.state.borrow().model.clone();
-        if let Some(model) = model {
-            if new != items {
-                super::store(&model, |_, _| new);
-            }
+        if let Some(model) = model
+            && new != items
+        {
+            super::store(&model, |_, _| new);
         }
         self.window.close();
     }

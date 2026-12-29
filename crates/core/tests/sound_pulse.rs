@@ -41,10 +41,10 @@ fn with_devices() -> Result<(StandIn, Sound)> {
 /// Waits until the snapshot satisfies `done`.
 async fn until(sound: &Sound, done: impl Fn(&Snapshot) -> bool) -> Result<Snapshot> {
     for _ in 0..50 {
-        if let Ok(snapshot) = sound.snapshot().await {
-            if done(&snapshot) {
-                return Ok(snapshot);
-            }
+        if let Ok(snapshot) = sound.snapshot().await
+            && done(&snapshot)
+        {
+            return Ok(snapshot);
         }
         Timer::after(Duration::from_millis(100)).await;
     }

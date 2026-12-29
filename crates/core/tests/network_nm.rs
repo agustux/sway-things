@@ -23,7 +23,7 @@ use sway_things_core::network::{
     NetworkManager, Secret, SecretPrompt, Security, SignIn, SignInStep, Snapshot, VpnField,
     VpnPrompt,
 };
-use zbus::zvariant::{ObjectPath, OwnedValue, Value};
+use zbus::{ObjectPath, OwnedVariant, Variant};
 
 type Result<T> = std::result::Result<T, Box<dyn Error + Send + Sync>>;
 
@@ -209,7 +209,7 @@ async fn with_openconnect(
 
 /// The data of the `vpn` setting of the saved connection at `path`.
 async fn connection_data(stand_in: &StandIn, path: &str) -> Result<HashMap<String, String>> {
-    let settings: HashMap<String, HashMap<String, OwnedValue>> = stand_in
+    let settings: HashMap<String, HashMap<String, OwnedVariant>> = stand_in
         .connection()
         .call_method(
             Some("org.freedesktop.NetworkManager"),
@@ -327,7 +327,7 @@ async fn sent_settings(
     stand_in: &StandIn,
     method: &str,
     index: usize,
-) -> Result<HashMap<String, HashMap<String, OwnedValue>>> {
+) -> Result<HashMap<String, HashMap<String, OwnedVariant>>> {
     let calls = stand_in.calls(MANAGER, method).await?;
     let call = calls.get(index).ok_or("no such call")?;
     let settings = call.first().ok_or("no settings")?.try_clone()?;
@@ -447,14 +447,14 @@ fn a_new_network_is_saved_with_its_password_for_everyone() -> Result<()> {
 
         let settings = sent_settings(&stand_in, "AddAndActivateConnection", 0).await?;
         let security = &settings["802-11-wireless-security"];
-        assert_eq!(security["key-mgmt"], Value::from("wpa-psk").try_into()?);
-        assert_eq!(security["psk"], Value::from("password1").try_into()?);
-        assert_eq!(security["psk-flags"], Value::from(0u32).try_into()?);
+        assert_eq!(security["key-mgmt"], Variant::from("wpa-psk").try_into()?);
+        assert_eq!(security["psk"], Variant::from("password1").try_into()?);
+        assert_eq!(security["psk-flags"], Variant::from(0u32).try_into()?);
         assert!(!settings["connection"].contains_key("permissions"));
         let calls = stand_in.calls(MANAGER, "AddAndActivateConnection").await?;
         assert_eq!(
             calls[0][2],
-            Value::from(ObjectPath::try_from(home.access_point.as_str())?).try_into()?
+            Variant::from(ObjectPath::try_from(home.access_point.as_str())?).try_into()?
         );
 
         let snapshot = until(&nm, |s| {
@@ -520,18 +520,18 @@ fn an_enterprise_network_is_saved_for_the_user_and_asks_again() -> Result<()> {
         let user = gio::glib::user_name().to_string_lossy().into_owned();
         assert_eq!(
             settings["connection"]["permissions"],
-            Value::from(vec![format!("user:{user}:")]).try_into()?
+            Variant::from(vec![format!("user:{user}:")]).try_into()?
         );
         assert_eq!(
             settings["802-11-wireless-security"]["key-mgmt"],
-            Value::from("wpa-eap").try_into()?
+            Variant::from("wpa-eap").try_into()?
         );
         let eap = &settings["802-1x"];
-        assert_eq!(eap["eap"], Value::from(vec!["peap"]).try_into()?);
-        assert_eq!(eap["password-flags"], Value::from(0u32).try_into()?);
+        assert_eq!(eap["eap"], Variant::from(vec!["peap"]).try_into()?);
+        assert_eq!(eap["password-flags"], Variant::from(0u32).try_into()?);
         assert_eq!(
             eap["domain-suffix-match"],
-            Value::from("uni.example").try_into()?
+            Variant::from("uni.example").try_into()?
         );
 
         // A wrong or changed password: the agent asks for the account's.
@@ -570,7 +570,7 @@ fn a_saved_network_is_activated_disconnected_and_forgotten() -> Result<()> {
         let calls = stand_in.calls(MANAGER, "ActivateConnection").await?;
         assert_eq!(
             calls[0][0],
-            Value::from(ObjectPath::try_from(saved.as_str())?).try_into()?
+            Variant::from(ObjectPath::try_from(saved.as_str())?).try_into()?
         );
         assert_eq!(
             stand_in
@@ -612,20 +612,20 @@ fn a_hidden_network_is_added_by_its_name() -> Result<()> {
         let settings = sent_settings(&stand_in, "AddAndActivateConnection", 0).await?;
         assert_eq!(
             settings["802-11-wireless"]["hidden"],
-            Value::from(true).try_into()?
+            Variant::from(true).try_into()?
         );
         assert_eq!(
             settings["802-11-wireless"]["ssid"],
-            Value::from(b"Lab".to_vec()).try_into()?
+            Variant::from(b"Lab".to_vec()).try_into()?
         );
         assert_eq!(
             settings["802-11-wireless-security"]["key-mgmt"],
-            Value::from("sae").try_into()?
+            Variant::from("sae").try_into()?
         );
         let calls = stand_in.calls(MANAGER, "AddAndActivateConnection").await?;
         assert_eq!(
             calls[0][2],
-            Value::from(ObjectPath::try_from("/")?).try_into()?
+            Variant::from(ObjectPath::try_from("/")?).try_into()?
         );
         Ok(())
     })
@@ -803,7 +803,7 @@ fn a_wireguard_connection_is_added_switched_off_with_a_free_interface() -> Resul
         let (stand_in, nm, _) = with_wifi().await?;
         let mut taken = wireguard_settings("Old office");
         if let Some(connection) = taken.get_mut("connection") {
-            connection.insert("interface-name", Value::from("wg-office"));
+            connection.insert("interface-name", Variant::from("wg-office"));
         }
         stand_in.add_connection(&taken).await?;
         let mut wireguard = WireGuard {
@@ -829,7 +829,7 @@ fn a_wireguard_connection_is_added_switched_off_with_a_free_interface() -> Resul
         let calls = stand_in
             .calls("/org/freedesktop/NetworkManager/Settings", "AddConnection")
             .await?;
-        let sent: HashMap<String, HashMap<String, OwnedValue>> = calls
+        let sent: HashMap<String, HashMap<String, OwnedVariant>> = calls
             .last()
             .and_then(|c| c.first())
             .ok_or("no call")?
@@ -837,17 +837,20 @@ fn a_wireguard_connection_is_added_switched_off_with_a_free_interface() -> Resul
             .try_into()?;
         assert_eq!(
             sent["connection"]["interface-name"],
-            Value::from("wg-office-2").try_into()?
+            Variant::from("wg-office-2").try_into()?
         );
         assert_eq!(
             sent["connection"]["type"],
-            Value::from("wireguard").try_into()?
+            Variant::from("wireguard").try_into()?
         );
         assert_eq!(
             sent["connection"]["autoconnect"],
-            Value::from(false).try_into()?
+            Variant::from(false).try_into()?
         );
-        assert_eq!(sent["ipv6"]["method"], Value::from("disabled").try_into()?);
+        assert_eq!(
+            sent["ipv6"]["method"],
+            Variant::from("disabled").try_into()?
+        );
         let snapshot = until(&nm, |s| s.connection(&path).is_some()).await?;
         assert!(
             snapshot
@@ -1361,7 +1364,7 @@ fn the_change_stream_skips_the_noise() -> Result<()> {
         let mut changes = nm.changes().await?;
         let ap_interface = "org.freedesktop.NetworkManager.AccessPoint";
         stand_in
-            .update(&ap, ap_interface, &[("LastSeen", Value::from(42i32))])
+            .update(&ap, ap_interface, &[("LastSeen", Variant::from(42i32))])
             .await?;
         let quiet = future::or(async { changes.next().await.is_none() }, async {
             Timer::after(Duration::from_millis(500)).await;
@@ -1370,7 +1373,7 @@ fn the_change_stream_skips_the_noise() -> Result<()> {
         .await;
         assert!(quiet, "a change of LastSeen was reported");
         stand_in
-            .update(&ap, ap_interface, &[("Strength", Value::from(12u8))])
+            .update(&ap, ap_interface, &[("Strength", Variant::from(12u8))])
             .await?;
         changes.next().await.ok_or("the stream ended")?;
         let snapshot = nm.snapshot().await?;
@@ -1393,9 +1396,9 @@ fn the_agent_asks_for_a_new_password() -> Result<()> {
         assert_eq!(
             registered[0],
             [
-                Value::from("io.github.mowi12.SwayThings").try_into()?,
+                Variant::from("io.github.mowi12.SwayThings").try_into()?,
                 // NM_SECRET_AGENT_CAPABILITY_VPN_HINTS
-                Value::from(1_u32).try_into()?,
+                Variant::from(1_u32).try_into()?,
             ]
         );
         let agent = nm.unique_name().ok_or("no unique name")?;
@@ -1472,7 +1475,7 @@ fn the_agent_leaves_other_questions_to_others() -> Result<()> {
         assert!(nm.agent_events().is_empty());
 
         // Someone else than NetworkManager.
-        let settings: HashMap<&str, HashMap<&str, Value<'_>>> = HashMap::new();
+        let settings: HashMap<&str, HashMap<&str, Variant<'_>>> = HashMap::new();
         let hints: Vec<&str> = Vec::new();
         let result = stand_in
             .connection()
@@ -1503,12 +1506,12 @@ fn the_agent_leaves_other_questions_to_others() -> Result<()> {
 }
 
 /// The settings of a saved Ethernet connection called `name`.
-fn ethernet_settings(name: &str) -> HashMap<&'static str, HashMap<&'static str, Value<'static>>> {
+fn ethernet_settings(name: &str) -> HashMap<&'static str, HashMap<&'static str, Variant<'static>>> {
     HashMap::from([(
         "connection",
         HashMap::from([
-            ("id", Value::from(name.to_owned())),
-            ("type", Value::from("802-3-ethernet")),
+            ("id", Variant::from(name.to_owned())),
+            ("type", Variant::from("802-3-ethernet")),
         ]),
     )])
 }
@@ -1516,13 +1519,13 @@ fn ethernet_settings(name: &str) -> HashMap<&'static str, HashMap<&'static str, 
 /// The settings of a saved OpenConnect connection called `name` with Cisco's protocol.
 fn openconnect_settings(
     name: &str,
-) -> HashMap<&'static str, HashMap<&'static str, Value<'static>>> {
+) -> HashMap<&'static str, HashMap<&'static str, Variant<'static>>> {
     HashMap::from([
         (
             "connection",
             HashMap::from([
-                ("id", Value::from(name.to_owned())),
-                ("type", Value::from("vpn")),
+                ("id", Variant::from(name.to_owned())),
+                ("type", Variant::from("vpn")),
             ]),
         ),
         (
@@ -1530,11 +1533,11 @@ fn openconnect_settings(
             HashMap::from([
                 (
                     "service-type",
-                    Value::from("org.freedesktop.NetworkManager.openconnect"),
+                    Variant::from("org.freedesktop.NetworkManager.openconnect"),
                 ),
                 (
                     "data",
-                    Value::from(HashMap::from([
+                    Variant::from(HashMap::from([
                         ("gateway", "vpn.example.org"),
                         ("protocol", "anyconnect"),
                     ])),
@@ -1545,34 +1548,39 @@ fn openconnect_settings(
 }
 
 /// The settings of a saved WireGuard connection called `name`.
-fn wireguard_settings(name: &str) -> HashMap<&'static str, HashMap<&'static str, Value<'static>>> {
+fn wireguard_settings(
+    name: &str,
+) -> HashMap<&'static str, HashMap<&'static str, Variant<'static>>> {
     HashMap::from([(
         "connection",
         HashMap::from([
-            ("id", Value::from(name.to_owned())),
-            ("type", Value::from("wireguard")),
+            ("id", Variant::from(name.to_owned())),
+            ("type", Variant::from("wireguard")),
         ]),
     )])
 }
 
 /// The settings of a saved OpenVPN connection called `name`.
-fn vpn_settings(name: &str) -> HashMap<&'static str, HashMap<&'static str, Value<'static>>> {
+fn vpn_settings(name: &str) -> HashMap<&'static str, HashMap<&'static str, Variant<'static>>> {
     HashMap::from([
         (
             "connection",
             HashMap::from([
-                ("id", Value::from(name.to_owned())),
-                ("uuid", Value::from("2f6a1d8e-5c3b-4f0a-9e7d-1b2c3d4e5f60")),
-                ("type", Value::from("vpn")),
+                ("id", Variant::from(name.to_owned())),
+                (
+                    "uuid",
+                    Variant::from("2f6a1d8e-5c3b-4f0a-9e7d-1b2c3d4e5f60"),
+                ),
+                ("type", Variant::from("vpn")),
             ]),
         ),
         (
             "vpn",
             HashMap::from([
-                ("service-type", Value::from(stand_in::OPENVPN)),
+                ("service-type", Variant::from(stand_in::OPENVPN)),
                 (
                     "data",
-                    Value::from(HashMap::from([("remote", "vpn.example.org")])),
+                    Variant::from(HashMap::from([("remote", "vpn.example.org")])),
                 ),
             ]),
         ),

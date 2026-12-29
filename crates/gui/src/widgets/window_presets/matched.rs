@@ -181,10 +181,10 @@ impl Matched {
         let weak = Rc::downgrade(self);
         glib::spawn_future_local(async move {
             let colors = palette_of(picture, MOST).await;
-            if let Some(matched) = weak.upgrade() {
-                if matched.reading.get() == reading {
-                    matched.show(&colors);
-                }
+            if let Some(matched) = weak.upgrade()
+                && matched.reading.get() == reading
+            {
+                matched.show(&colors);
             }
         });
     }

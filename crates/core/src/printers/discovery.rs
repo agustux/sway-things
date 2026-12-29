@@ -11,14 +11,15 @@
 //! Everything Avahi reports comes from the network, so it is data.
 
 use std::collections::{HashMap, HashSet, VecDeque};
+use std::num::NonZeroUsize;
 use std::pin::Pin;
 use std::task::{Context, Poll};
 use std::time::Duration;
 
 use async_io::Timer;
 use futures_lite::{Stream, future};
+use zbus::OwnedObjectPath;
 use zbus::message::Type;
-use zbus::zvariant::OwnedObjectPath;
 use zbus::{Connection, MatchRule, MessageStream};
 
 use super::{Bus, Error, clean, percent_encode};
@@ -177,7 +178,6 @@ impl Discovery {
         let connection = bus
             .builder()
             .ok_or_else(|| Error::Unavailable(msg!("no bus").into()))?
-            .map_err(|error| unavailable(&error))?
             .build()
             .await
             .map_err(|error| unavailable(&error))?;
@@ -185,10 +185,10 @@ impl Discovery {
         let rule = MatchRule::builder()
             .msg_type(Type::Signal)
             .sender(SERVICE)
-            .and_then(|rule| rule.interface(BROWSER))
-            .map_err(|error| unavailable(&error))?
-            .build();
-        let stream = MessageStream::for_match_rule(rule, &connection, Some(64))
+            .interface(BROWSER)
+            .build()
+            .map_err(|error| unavailable(&error))?;
+        let stream = MessageStream::for_match_rule(rule, &connection, NonZeroUsize::new(64))
             .await
             .map_err(|error| unavailable(&error))?;
         let mut browsers = Vec::new();
@@ -239,11 +239,11 @@ impl Discovery {
     /// The next service resolved or signal of Avahi.
     fn poll_event(&mut self, cx: &mut Context<'_>) -> Poll<Event> {
         for i in 0..self.resolving.len() {
-            if let Some(resolving) = self.resolving.get_mut(i) {
-                if let Poll::Ready((key, resolved)) = resolving.as_mut().poll(cx) {
-                    drop(self.resolving.swap_remove(i));
-                    return Poll::Ready(Event::Resolved(key, resolved));
-                }
+            if let Some(resolving) = self.resolving.get_mut(i)
+                && let Poll::Ready((key, resolved)) = resolving.as_mut().poll(cx)
+            {
+                drop(self.resolving.swap_remove(i));
+                return Poll::Ready(Event::Resolved(key, resolved));
             }
         }
         loop {
@@ -291,14 +291,14 @@ impl Discovery {
         if let Some((announcements, _)) = self.announced.get_mut(&name) {
             announcements.insert(announcement);
             // The secure address wins.
-            if let Some(found) = self.found.get_mut(&name) {
-                if is_secure(&kind) && !found.secure {
-                    if let Some(uri) = service_uri(&name, &kind, &domain) {
-                        found.secure = true;
-                        found.uri = uri;
-                        self.pending.push_back(Discovered::Added(found.clone()));
-                    }
-                }
+            if let Some(found) = self.found.get_mut(&name)
+                && is_secure(&kind)
+                && !found.secure
+                && let Some(uri) = service_uri(&name, &kind, &domain)
+            {
+                found.secure = true;
+                found.uri = uri;
+                self.pending.push_back(Discovered::Added(found.clone()));
             }
             return;
         }

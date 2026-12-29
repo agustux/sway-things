@@ -278,10 +278,10 @@ impl LayoutList {
             widget.set_sensitive(sensitive);
             widget.set_tooltip_text(locked.as_deref());
         }
-        if let Some(index) = imp.focus.take() {
-            if let Some(item) = self.rows().get(index) {
-                item.grab_focus();
-            }
+        if let Some(index) = imp.focus.take()
+            && let Some(item) = self.rows().get(index)
+        {
+            item.grab_focus();
         }
     }
 
@@ -522,10 +522,11 @@ impl LayoutList {
     fn first_result(&self) -> Option<gtk::ListBoxRow> {
         let mut child = self.imp().results.first_child();
         while let Some(widget) = child {
-            if let Ok(result) = widget.clone().downcast::<gtk::ListBoxRow>() {
-                if result.is_child_visible() && self.is_result_shown(&result) {
-                    return Some(result);
-                }
+            if let Ok(result) = widget.clone().downcast::<gtk::ListBoxRow>()
+                && result.is_child_visible()
+                && self.is_result_shown(&result)
+            {
+                return Some(result);
             }
             child = widget.next_sibling();
         }

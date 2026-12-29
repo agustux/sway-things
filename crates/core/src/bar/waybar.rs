@@ -63,10 +63,10 @@ pub fn config(state: &State, modules: &Modules) -> Value {
     if height > 0 {
         bar.insert("height".to_owned(), Value::from(height));
     }
-    if let Setting::List(outputs) = value(state, keys::OUTPUTS) {
-        if !outputs.is_empty() {
-            bar.insert("output".to_owned(), Value::from(outputs));
-        }
+    if let Setting::List(outputs) = value(state, keys::OUTPUTS)
+        && !outputs.is_empty()
+    {
+        bar.insert("output".to_owned(), Value::from(outputs));
     }
     if let Setting::Bool(exclusive) = value(state, keys::EXCLUSIVE) {
         bar.insert("exclusive".to_owned(), Value::from(exclusive));
@@ -140,10 +140,10 @@ pub fn config_text(state: &State, modules: &Modules) -> String {
 pub fn style_text(state: &State) -> String {
     let mut text = format!("/* {HEADER}\n   {HEADER_HINT} */\n\n");
     text.push_str("@import url(\"theme.css\");\n");
-    if let Some(path) = style::extra_css_active(state) {
-        if let Some(url) = style::file_url(&path) {
-            pushln!(text, "@import url(\"{url}\");");
-        }
+    if let Some(path) = style::extra_css_active(state)
+        && let Some(url) = style::file_url(&path)
+    {
+        pushln!(text, "@import url(\"{url}\");");
     }
     text
 }

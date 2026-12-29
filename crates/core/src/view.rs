@@ -219,19 +219,18 @@ impl SettingView {
         // none of them: one line of theirs sets all of them.
         let mut users = BTreeMap::new();
         let mut user_line = None;
-        if !group_stored {
-            if let Some(line) = Report::check(status, setting, device, known)
+        if !group_stored
+            && let Some(line) = Report::check(status, setting, device, known)
                 .as_ref()
                 .and_then(Report::user_value)
-            {
-                for member in &group {
-                    if let Some(Ok(value)) = member.read(&line.directive) {
-                        users.insert(member.key().to_owned(), value);
-                    }
+        {
+            for member in &group {
+                if let Some(Ok(value)) = member.read(&line.directive) {
+                    users.insert(member.key().to_owned(), value);
                 }
-                if users.contains_key(key) {
-                    user_line = Some((line.file().to_owned(), line.line()));
-                }
+            }
+            if users.contains_key(key) {
+                user_line = Some((line.file().to_owned(), line.line()));
             }
         }
 
@@ -333,10 +332,10 @@ fn unmet_dependency(
     if dependency.when.holds(&value) {
         return None;
     }
-    if let (Some((id, first)), Value::Choice(choice)) = (other.first(), &value) {
-        if choice == id {
-            return Some(Locked::Needs(first.into()));
-        }
+    if let (Some((id, first)), Value::Choice(choice)) = (other.first(), &value)
+        && choice == id
+    {
+        return Some(Locked::Needs(first.into()));
     }
     let title = other.title();
     let text = match dependency.when {

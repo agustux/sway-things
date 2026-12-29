@@ -33,19 +33,19 @@ fn tls() -> Enterprise {
 #[test]
 fn peap_with_the_systems_certificates_checks_the_domain() {
     let setting = eduroam().setting();
-    assert_eq!(setting["eap"], Value::from(vec!["peap"]));
-    assert_eq!(setting["identity"], Value::from("jane@uni.example"));
+    assert_eq!(setting["eap"], Variant::from(vec!["peap"]));
+    assert_eq!(setting["identity"], Variant::from("jane@uni.example"));
     assert_eq!(
         setting["anonymous-identity"],
-        Value::from("anonymous@uni.example")
+        Variant::from("anonymous@uni.example")
     );
-    assert_eq!(setting["phase2-auth"], Value::from("mschapv2"));
-    assert_eq!(setting["password"], Value::from("secret"));
-    assert_eq!(setting["password-flags"], Value::from(0u32));
-    assert_eq!(setting["system-ca-certs"], Value::from(true));
+    assert_eq!(setting["phase2-auth"], Variant::from("mschapv2"));
+    assert_eq!(setting["password"], Variant::from("secret"));
+    assert_eq!(setting["password-flags"], Variant::from(0u32));
+    assert_eq!(setting["system-ca-certs"], Variant::from(true));
     assert_eq!(
         setting["domain-suffix-match"],
-        Value::from("radius.uni.example")
+        Variant::from("radius.uni.example")
     );
     assert!(!setting.contains_key("ca-cert"));
     assert!(!setting.contains_key("private-key"));
@@ -61,8 +61,8 @@ fn ttls_with_pap_and_no_check_sends_no_certificate() {
         ..eduroam()
     };
     let setting = enterprise.setting();
-    assert_eq!(setting["eap"], Value::from(vec!["ttls"]));
-    assert_eq!(setting["phase2-auth"], Value::from("pap"));
+    assert_eq!(setting["eap"], Variant::from(vec!["ttls"]));
+    assert_eq!(setting["phase2-auth"], Variant::from("pap"));
     for key in [
         "anonymous-identity",
         "system-ca-certs",
@@ -76,20 +76,20 @@ fn ttls_with_pap_and_no_check_sends_no_certificate() {
 #[test]
 fn tls_sends_its_files_as_file_paths_and_no_password() {
     let setting = tls().setting();
-    assert_eq!(setting["eap"], Value::from(vec!["tls"]));
+    assert_eq!(setting["eap"], Variant::from(vec!["tls"]));
     assert_eq!(
         setting["client-cert"],
-        Value::from(b"file:///home/jane/certs/jane.pem\0".to_vec())
+        Variant::from(b"file:///home/jane/certs/jane.pem\0".to_vec())
     );
     assert_eq!(
         setting["private-key"],
-        Value::from(b"file:///home/jane/certs/jane.key\0".to_vec())
+        Variant::from(b"file:///home/jane/certs/jane.key\0".to_vec())
     );
-    assert_eq!(setting["private-key-password"], Value::from("key secret"));
-    assert_eq!(setting["private-key-password-flags"], Value::from(0u32));
+    assert_eq!(setting["private-key-password"], Variant::from("key secret"));
+    assert_eq!(setting["private-key-password-flags"], Variant::from(0u32));
     assert_eq!(
         setting["ca-cert"],
-        Value::from(b"file:///home/jane/certs/ca.pem\0".to_vec())
+        Variant::from(b"file:///home/jane/certs/ca.pem\0".to_vec())
     );
     for key in ["password", "phase2-auth", "domain-suffix-match"] {
         assert!(!setting.contains_key(key), "{key}");

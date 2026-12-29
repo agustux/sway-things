@@ -27,10 +27,10 @@ pub(crate) fn watch() {
                 .iter()
                 .find(|field| field.key() == "MESSAGE")
                 .and_then(LogField::value_str);
-            if let Some(message) = message.filter(|message| message.starts_with(PREFIX)) {
-                if let Ok(mut warnings) = WARNINGS.lock() {
-                    warnings.push(message.to_owned());
-                }
+            if let Some(message) = message.filter(|message| message.starts_with(PREFIX))
+                && let Ok(mut warnings) = WARNINGS.lock()
+            {
+                warnings.push(message.to_owned());
             }
         }
         glib::log_writer_default(level, fields)

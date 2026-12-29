@@ -66,18 +66,18 @@ impl StandIn {
     pub async fn start(on_battery: Option<bool>) -> Result<Self, Error> {
         let bus = crate::dbus::TestBus::start().await?;
         let calls = Arc::new(Mutex::new(Vec::new()));
-        let mut builder = zbus::connection::Builder::address(bus.address.as_str())?
-            .name("org.freedesktop.login1")?
+        let mut builder = zbus::connection::Builder::address(bus.address.as_str())
+            .name("org.freedesktop.login1")
             .serve_at(
                 "/org/freedesktop/login1",
                 Manager {
                     calls: Arc::clone(&calls),
                 },
-            )?;
+            );
         if let Some(on_battery) = on_battery {
             builder = builder
-                .name("org.freedesktop.UPower")?
-                .serve_at("/org/freedesktop/UPower", Upower { on_battery })?;
+                .name("org.freedesktop.UPower")
+                .serve_at("/org/freedesktop/UPower", Upower { on_battery });
         }
         let server = builder.build().await?;
         Ok(Self {

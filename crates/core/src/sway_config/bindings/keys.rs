@@ -496,11 +496,11 @@ fn code_key(part: &str, first: bool, device: &mut Device) -> Key {
 /// A key of `bindsym`: on the first key, a button name (`button3`, `BTN_LEFT`) makes it a mouse
 /// binding.
 fn sym_key(part: &str, first: bool, device: &mut Device) -> Result<Key, KeyError> {
-    if first || *device == Device::Mouse {
-        if let Some(button) = mouse_button(part)? {
-            *device = Device::Mouse;
-            return Ok(button);
-        }
+    if (first || *device == Device::Mouse)
+        && let Some(button) = mouse_button(part)?
+    {
+        *device = Device::Mouse;
+        return Ok(button);
     }
     if !is_keysym_name(part) {
         return Err(KeyError::InvalidKey(part.to_owned()));

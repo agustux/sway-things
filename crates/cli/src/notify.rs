@@ -373,10 +373,10 @@ pub async fn notification_click(
             environment("SWAYNC_APP_NAME").unwrap_or_default(),
         ),
     };
-    if let (Some(bus), Some(server)) = (bus, &server) {
-        if let Err(error) = bus.close_panel(server).await {
-            say(&error.text().translated());
-        }
+    if let (Some(bus), Some(server)) = (bus, &server)
+        && let Err(error) = bus.close_panel(server).await
+    {
+        say(&error.text().translated());
     }
     let Some(socket) = socket else {
         say(&"no sway session of this session's notification daemon");
@@ -533,18 +533,19 @@ pub async fn notification_daemon(bus: Option<&Notifications>, err: &mut Stream<'
     let (Some(daemon), Some(files)) = (daemon, Files::from_env()) else {
         return Exit::Ok;
     };
-    if let Some(bus) = bus {
-        if matches!(bus.server().await, Ok(Some(_))) {
-            return Exit::Ok;
-        }
+    if let Some(bus) = bus
+        && matches!(bus.server().await, Ok(Some(_)))
+    {
+        return Exit::Ok;
     }
     let stored = Stored::new(&state);
     // Our files first: mako rejects a config whose include it can't find, and swaync falls back
     // to the user's own config when a file it is given is missing.
-    if daemon == Daemon::Mako && !files.mako_ours.is_file() {
-        if let Err(error) = files.write_mako(&mako::generate(&stored), true) {
-            say(&error.text().translated());
-        }
+    if daemon == Daemon::Mako
+        && !files.mako_ours.is_file()
+        && let Err(error) = files.write_mako(&mako::generate(&stored), true)
+    {
+        say(&error.text().translated());
     }
     let mut ours = true;
     if daemon == Daemon::Swaync {

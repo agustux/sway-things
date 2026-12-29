@@ -18,8 +18,8 @@ use futures_lite::future;
 use sway_things_core::outputs::new_display::{Answer, Asked, Decision, Question, ask_on, decide};
 use sway_things_core::outputs::profiles::{Profile, Profiles};
 use sway_things_core::sway_outputs::Outputs;
+use zbus::OwnedVariant;
 use zbus::object_server::SignalEmitter;
-use zbus::zvariant::OwnedValue;
 use zbus::{Connection, interface};
 
 type Result<T> = std::result::Result<T, Box<dyn Error + Send + Sync>>;
@@ -59,7 +59,7 @@ impl Server {
         summary: String,
         body: String,
         actions: Vec<String>,
-        hints: HashMap<String, OwnedValue>,
+        hints: HashMap<String, OwnedVariant>,
         expire_timeout: i32,
     ) -> u32 {
         let id = record(
@@ -101,7 +101,7 @@ impl Server {
 fn record(
     seen: &Mutex<Seen>,
     shown: (String, String, Vec<String>),
-    sender: (String, String, HashMap<String, OwnedValue>, i32),
+    sender: (String, String, HashMap<String, OwnedVariant>, i32),
 ) -> u32 {
     let Ok(mut seen) = seen.lock() else {
         return 0;
@@ -177,12 +177,12 @@ async fn serve(
         answer: answer.map(str::to_owned),
         seen: Arc::clone(&seen),
     };
-    let server_side = zbus::connection::Builder::address(bus.address.as_str())?
-        .name("org.freedesktop.Notifications")?
-        .serve_at("/org/freedesktop/Notifications", server)?
+    let server_side = zbus::connection::Builder::address(bus.address.as_str())
+        .name("org.freedesktop.Notifications")
+        .serve_at("/org/freedesktop/Notifications", server)
         .build()
         .await?;
-    let asking = zbus::connection::Builder::address(bus.address.as_str())?
+    let asking = zbus::connection::Builder::address(bus.address.as_str())
         .build()
         .await?;
     Ok((server_side, asking, seen))
@@ -282,7 +282,7 @@ fn dismissed_timed_out_or_without_actions_there_is_no_answer() -> Result<()> {
         assert_eq!(seen.lock().unwrap().notified.len(), 0);
         // Without a server, an error.
         let bus = private_bus()?;
-        let lonely = zbus::connection::Builder::address(bus.address.as_str())?
+        let lonely = zbus::connection::Builder::address(bus.address.as_str())
             .build()
             .await?;
         let alone = ask_on(&lonely, &question()?, Duration::from_secs(1)).await;

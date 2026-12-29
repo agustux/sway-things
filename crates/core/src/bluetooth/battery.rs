@@ -27,7 +27,7 @@ use std::time::Duration;
 use async_io::Timer;
 use futures_lite::future;
 use zbus::Connection;
-use zbus::zvariant::OwnedObjectPath;
+use zbus::OwnedObjectPath;
 
 use crate::dbus::{Properties, clean, number, text};
 
@@ -238,7 +238,7 @@ pub(super) async fn upower_version(connection: &Connection) -> Option<String> {
             )
             .await
             .ok()?;
-        let value: zbus::zvariant::OwnedValue = reply.body().deserialize().ok()?;
+        let value: zbus::OwnedVariant = reply.body().deserialize().ok()?;
         let version = clean(&String::try_from(value).ok()?);
         (!version.is_empty()).then_some(version)
     };
@@ -411,7 +411,7 @@ fn kernel_supply(dir: &Path, name: String) -> Option<Supply> {
 mod tests {
     use std::collections::HashMap;
 
-    use zbus::zvariant::{OwnedValue, Value};
+    use zbus::{OwnedVariant, Variant};
 
     use super::*;
 
@@ -550,21 +550,21 @@ mod tests {
 
     #[test]
     fn upower_properties_are_read() {
-        let value = |value: Value<'static>| OwnedValue::try_from(value).unwrap();
+        let value = |value: Variant<'static>| OwnedVariant::try_from(value).unwrap();
         let properties = HashMap::from([
             (
                 "NativePath".to_owned(),
-                value(Value::from("hidpp_battery_7")),
+                value(Variant::from("hidpp_battery_7")),
             ),
             (
                 "Serial".to_owned(),
-                value(Value::from("df:54:ee:3c:ac:81\n")),
+                value(Variant::from("df:54:ee:3c:ac:81\n")),
             ),
-            ("State".to_owned(), value(Value::from(1u32))),
-            ("Percentage".to_owned(), value(Value::from(55.0f64))),
-            ("BatteryLevel".to_owned(), value(Value::from(1u32))),
-            ("IsPresent".to_owned(), value(Value::from(true))),
-            ("PowerSupply".to_owned(), value(Value::from(false))),
+            ("State".to_owned(), value(Variant::from(1u32))),
+            ("Percentage".to_owned(), value(Variant::from(55.0f64))),
+            ("BatteryLevel".to_owned(), value(Variant::from(1u32))),
+            ("IsPresent".to_owned(), value(Variant::from(true))),
+            ("PowerSupply".to_owned(), value(Variant::from(false))),
         ]);
         let supply = upower_supply(&properties);
         assert_eq!(supply.serial, "df:54:ee:3c:ac:81");
@@ -578,11 +578,11 @@ mod tests {
             (5, Charge::Unknown),
         ] {
             let mut properties = properties.clone();
-            properties.insert("State".to_owned(), value(Value::from(state)));
+            properties.insert("State".to_owned(), value(Variant::from(state)));
             assert_eq!(upower_supply(&properties).charge, charge, "state {state}");
         }
         let mut coarse = properties.clone();
-        coarse.insert("BatteryLevel".to_owned(), value(Value::from(7u32)));
+        coarse.insert("BatteryLevel".to_owned(), value(Variant::from(7u32)));
         assert_eq!(upower_supply(&coarse).coarse, Some(Coarse::High));
     }
 

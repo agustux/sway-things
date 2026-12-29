@@ -242,10 +242,10 @@ fn table(lines: Vec<GestureBound>) -> Vec<Entry> {
     for bound in lines {
         let identity = bound.line.identity();
         if bound.line.unbind {
-            if let Some(index) = active.remove(&identity) {
-                if let Some(entry) = entries.get_mut(index) {
-                    entry.fate = Fate::Removed;
-                }
+            if let Some(index) = active.remove(&identity)
+                && let Some(entry) = entries.get_mut(index)
+            {
+                entry.fate = Fate::Removed;
             }
             continue;
         }
@@ -441,12 +441,11 @@ impl GestureListing {
 fn removed_by_item(entries: &[Entry]) -> HashMap<usize, usize> {
     let mut removed = HashMap::new();
     for (index, entry) in entries.iter().enumerate() {
-        if let Fate::Replaced(by) = entry.fate {
-            if let Some(Origin::Placeholder(item)) =
+        if let Fate::Replaced(by) = entry.fate
+            && let Some(Origin::Placeholder(item)) =
                 entries.get(by).map(|entry| entry.bound.source.origin)
-            {
-                removed.insert(item, index);
-            }
+        {
+            removed.insert(item, index);
         }
     }
     removed

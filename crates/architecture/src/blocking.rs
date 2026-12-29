@@ -460,38 +460,37 @@ fn collect(graph: &Graph, fields: &Fields, module: usize, items: &[Item], out: &
                     Origin::Function
                 };
                 for item in &implementation.items {
-                    if let ImplItem::Fn(function) = item {
-                        if !graph::test_only(&function.attrs) {
-                            out.push(node(
-                                (graph, fields),
-                                module,
-                                Some(&owner),
-                                &function.sig,
-                                &function.block,
-                                &function.attrs,
-                                origin,
-                            ));
-                        }
+                    if let ImplItem::Fn(function) = item
+                        && !graph::test_only(&function.attrs)
+                    {
+                        out.push(node(
+                            (graph, fields),
+                            module,
+                            Some(&owner),
+                            &function.sig,
+                            &function.block,
+                            &function.attrs,
+                            origin,
+                        ));
                     }
                 }
             }
             Item::Trait(definition) => {
                 let owner = (module, vec![definition.ident.to_string()]);
                 for item in &definition.items {
-                    if let TraitItem::Fn(function) = item {
-                        if let (Some(block), false) =
+                    if let TraitItem::Fn(function) = item
+                        && let (Some(block), false) =
                             (&function.default, graph::test_only(&function.attrs))
-                        {
-                            out.push(node(
-                                (graph, fields),
-                                module,
-                                Some(&owner),
-                                &function.sig,
-                                block,
-                                &function.attrs,
-                                Origin::Function,
-                            ));
-                        }
+                    {
+                        out.push(node(
+                            (graph, fields),
+                            module,
+                            Some(&owner),
+                            &function.sig,
+                            block,
+                            &function.attrs,
+                            Origin::Function,
+                        ));
                     }
                 }
             }
@@ -571,10 +570,9 @@ impl<'ast> Visit<'ast> for SignatureTypes<'_> {
             let segments = path_segments(&path.path);
             if let Some(Named::Item(module, item)) =
                 self.graph.resolve_named(self.module, &segments)
+                && let Some(name) = item.first()
             {
-                if let Some(name) = item.first() {
-                    self.named.insert((module, name.clone()));
-                }
+                self.named.insert((module, name.clone()));
             }
         }
         visit::visit_type_path(self, path);

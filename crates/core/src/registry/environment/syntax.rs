@@ -100,10 +100,10 @@ impl Reader {
 
     /// Ends the line: the variable is set if its name is valid and its value isn't empty.
     fn push(&mut self) {
-        if self.state == State::Value {
-            if let Some(at) = self.blanks.take() {
-                self.value.truncate(at);
-            }
+        if self.state == State::Value
+            && let Some(at) = self.blanks.take()
+        {
+            self.value.truncate(at);
         }
         let name = self.key.trim_end();
         let value = std::mem::take(&mut self.value);

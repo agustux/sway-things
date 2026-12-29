@@ -294,21 +294,23 @@ impl Line {
     pub fn identity(&self, keymap: Option<&dyn Keymap>) -> Identity {
         let mut combo = self.combo.clone();
         let mut code = self.code;
-        if self.flags.to_code && !self.code && combo.device == Device::Keyboard {
-            if let Some(keymap) = keymap {
-                let codes: Option<Vec<Key>> = combo
-                    .keys
-                    .iter()
-                    .map(|key| match key {
-                        Key::Sym(name) => keymap.keycode(name).map(Key::Code),
-                        other => Some(other.clone()),
-                    })
-                    .collect();
-                if let Some(mut codes) = codes {
-                    codes.sort();
-                    combo.keys = codes;
-                    code = true;
-                }
+        if self.flags.to_code
+            && !self.code
+            && combo.device == Device::Keyboard
+            && let Some(keymap) = keymap
+        {
+            let codes: Option<Vec<Key>> = combo
+                .keys
+                .iter()
+                .map(|key| match key {
+                    Key::Sym(name) => keymap.keycode(name).map(Key::Code),
+                    other => Some(other.clone()),
+                })
+                .collect();
+            if let Some(mut codes) = codes {
+                codes.sort();
+                combo.keys = codes;
+                code = true;
             }
         }
         let kind = match combo.device {

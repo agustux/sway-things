@@ -204,10 +204,10 @@ mod imp {
         }
 
         fn unroot(&self) {
-            if let Some((window, watch)) = self.watch.take() {
-                if let Some(window) = window.upgrade() {
-                    window.disconnect(watch);
-                }
+            if let Some((window, watch)) = self.watch.take()
+                && let Some(window) = window.upgrade()
+            {
+                window.disconnect(watch);
             }
             self.parent_unroot();
         }

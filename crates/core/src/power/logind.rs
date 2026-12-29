@@ -14,7 +14,7 @@
 use std::collections::HashMap;
 use std::path::Path;
 
-use zbus::zvariant::OwnedValue;
+use zbus::OwnedVariant;
 
 use super::{Bus, Error, call_failure, connect};
 use crate::i18n::Text;
@@ -253,7 +253,7 @@ impl Actions {
 
     /// Read from logind's `properties`; a missing or empty one is logind's default, an empty
     /// `HandleLidSwitchExternalPower` unset.
-    fn read(properties: &HashMap<String, OwnedValue>) -> Self {
+    fn read(properties: &HashMap<String, OwnedVariant>) -> Self {
         let value = |key: &str| {
             properties
                 .get(key)
@@ -308,7 +308,7 @@ impl Logind {
             )
             .await
             .map_err(failure)?;
-        let properties: HashMap<String, OwnedValue> =
+        let properties: HashMap<String, OwnedVariant> =
             reply.body().deserialize().map_err(failure)?;
         Ok(Actions::read(&properties))
     }
@@ -359,7 +359,7 @@ pub async fn lid_closed(bus: &Bus) -> Option<bool> {
         )
         .await
         .ok()?;
-    let value: OwnedValue = reply.body().deserialize().ok()?;
+    let value: OwnedVariant = reply.body().deserialize().ok()?;
     bool::try_from(value).ok()
 }
 
@@ -434,13 +434,13 @@ fn failure(error: impl Into<zbus::Error>) -> Error {
 mod tests {
     use super::*;
 
-    fn properties(pairs: &[(&str, &str)]) -> HashMap<String, OwnedValue> {
+    fn properties(pairs: &[(&str, &str)]) -> HashMap<String, OwnedVariant> {
         pairs
             .iter()
             .map(|(key, value)| {
                 (
                     (*key).to_owned(),
-                    OwnedValue::try_from(zbus::zvariant::Value::from(*value)).unwrap(),
+                    OwnedVariant::try_from(zbus::Variant::from(*value)).unwrap(),
                 )
             })
             .collect()

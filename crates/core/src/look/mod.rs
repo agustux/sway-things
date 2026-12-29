@@ -251,15 +251,14 @@ fn index_value(files: &impl Files, dir: &Path, group: &str, key: &str) -> Option
     for line in text.lines().map(str::trim) {
         if line.starts_with('[') {
             in_group = line == header || groups.contains(&line);
-        } else if in_group {
-            if let Some(value) = line
+        } else if in_group
+            && let Some(value) = line
                 .strip_prefix(key)
                 .and_then(|rest| rest.trim_start().strip_prefix('='))
-            {
-                let value = value.trim();
-                if !value.is_empty() && !value.chars().any(char::is_control) {
-                    return Some(value.to_owned());
-                }
+        {
+            let value = value.trim();
+            if !value.is_empty() && !value.chars().any(char::is_control) {
+                return Some(value.to_owned());
             }
         }
     }

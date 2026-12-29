@@ -420,10 +420,10 @@ impl SettingRow {
 
     /// Gives the focus to the control.
     fn focus_control(&self) {
-        if let Some(control) = self.controls().first() {
-            if !control.grab_focus() {
-                control.child_focus(gtk::DirectionType::TabForward);
-            }
+        if let Some(control) = self.controls().first()
+            && !control.grab_focus()
+        {
+            control.child_focus(gtk::DirectionType::TabForward);
         }
     }
 

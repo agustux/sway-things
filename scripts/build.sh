@@ -67,7 +67,7 @@ if $data_only; then
     exit 1
   fi
 else
-  require_hint cargo "Rust 1.85 or newer; README.md#from-source names the packages"
+  require_hint cargo "Rust 1.89 or newer; README.md#from-source names the packages"
   require_hint pkg-config "pkg-config or pkgconf; README.md#from-source names the packages"
   # The libraries the -sys crates link, checked first: a missing one would fail halfway through the build, in the
   # build script of a crate.

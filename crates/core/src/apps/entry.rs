@@ -85,10 +85,10 @@ impl DesktopEntry {
     pub fn localized(&self, key: &str, languages: &[String]) -> Option<String> {
         for language in languages {
             for variant in locale_variants(language) {
-                if let Some(value) = self.string(&format!("{key}[{variant}]")) {
-                    if !value.is_empty() {
-                        return Some(value);
-                    }
+                if let Some(value) = self.string(&format!("{key}[{variant}]"))
+                    && !value.is_empty()
+                {
+                    return Some(value);
                 }
             }
         }

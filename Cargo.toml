@@ -9,7 +9,7 @@ default-members = ["crates/core", "crates/cli", "crates/gui", "crates/ui"]
 [workspace.package]
 version = "0.14.0"
 edition = "2024"
-rust-version = "1.85"
+rust-version = "1.89"
 license = "GPL-3.0-or-later"
 homepage = "https://sway-things.org"
 repository = "https://github.com/mowi12/sway-things"
@@ -80,5 +80,5 @@ tempfile = "3"
 toml_edit = "0.25"
 # The public key of a WireGuard private key (X25519).
 x25519-dalek = "3"
-# 5.13 is the newest line that builds with the MSRV 1.85. Without tokio: async-io, no blocking API.
-zbus = { version = "5.13", default-features = false, features = ["async-io"] }
+# 6.9 fixes RUSTSEC-2026-0724. Without tokio: on its own runtime, which needs no setup.
+zbus = { version = "6.9", default-features = false, features = ["default-rt", "proxy", "service"] }

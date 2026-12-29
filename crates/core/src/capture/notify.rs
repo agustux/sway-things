@@ -14,8 +14,8 @@ use std::path::Path;
 use std::time::Duration;
 
 use futures_lite::StreamExt as _;
+use zbus::Variant;
 use zbus::message::Type;
-use zbus::zvariant::Value;
 use zbus::{Connection, MatchRule, MessageStream};
 
 /// The notification server's bus name, path and interface.
@@ -116,15 +116,15 @@ impl Notifier {
             .iter()
             .flat_map(|(id, label)| [id.as_str(), label.as_str()])
             .collect();
-        let mut hints: HashMap<&str, Value<'_>> = HashMap::new();
-        hints.insert("desktop-entry", Value::from(DESKTOP_ENTRY));
+        let mut hints: HashMap<&str, Variant<'_>> = HashMap::new();
+        hints.insert("desktop-entry", Variant::from(DESKTOP_ENTRY));
         let image = notification
             .image
             .as_deref()
             .and_then(Path::to_str)
             .map(str::to_owned);
         if let Some(image) = &image {
-            hints.insert("image-path", Value::from(image.as_str()));
+            hints.insert("image-path", Variant::from(image.as_str()));
         }
         let reply = self
             .connection
@@ -193,8 +193,8 @@ impl Notifier {
             MatchRule::builder()
                 .msg_type(Type::Signal)
                 .interface(SERVICE)
-                .and_then(|rule| rule.member(member))
-                .map(zbus::match_rule::Builder::build)
+                .member(member)
+                .build()
         };
         let mut invoked = MessageStream::for_match_rule(
             rule("ActionInvoked").map_err(error)?,
@@ -222,10 +222,10 @@ impl Notifier {
                     return None;
                 };
                 if action {
-                    if let Ok((of, key)) = message.body().deserialize::<(u32, String)>() {
-                        if of == id {
-                            return Some(key);
-                        }
+                    if let Ok((of, key)) = message.body().deserialize::<(u32, String)>()
+                        && of == id
+                    {
+                        return Some(key);
                     }
                 } else if message
                     .body()

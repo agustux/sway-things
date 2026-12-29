@@ -469,15 +469,14 @@ impl SwayCmd {
     }
 
     fn render_words(&self, rendering: Rendering) -> Result<Vec<String>, CommandError> {
-        if let Some(Part::Keyword(name)) = self.parts.first() {
-            if KEEPS_QUOTES.contains(name)
-                && self
-                    .parts
-                    .iter()
-                    .any(|part| matches!(part, Part::Text(_) | Part::EmptyText))
-            {
-                return Err(CommandError::TextKeepsQuotes { command: name });
-            }
+        if let Some(Part::Keyword(name)) = self.parts.first()
+            && KEEPS_QUOTES.contains(name)
+            && self
+                .parts
+                .iter()
+                .any(|part| matches!(part, Part::Text(_) | Part::EmptyText))
+        {
+            return Err(CommandError::TextKeepsQuotes { command: name });
         }
         let target = match rendering {
             Rendering::Ipc | Rendering::NestedIpc => Target::Ipc,

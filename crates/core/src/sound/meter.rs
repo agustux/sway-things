@@ -173,9 +173,10 @@ impl Swing {
     /// are a level.
     fn add(&mut self, data: &[u8]) -> Option<f64> {
         let samples = data
-            .chunks_exact(4)
-            .filter_map(|bytes| bytes.try_into().ok())
-            .map(|bytes: [u8; 4]| f64::from(f32::from_le_bytes(bytes)))
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .map(|bytes| f64::from(f32::from_le_bytes(*bytes)))
             .filter(|sample| sample.is_finite());
         for sample in samples {
             let (low, high) = self.ends.unwrap_or((sample, sample));

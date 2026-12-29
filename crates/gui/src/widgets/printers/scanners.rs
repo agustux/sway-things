@@ -225,11 +225,11 @@ impl PrintersPage {
     pub fn open_scan_dialog(&self, device: &str) {
         let imp = self.imp();
         let open = imp.scan.dialog.borrow().clone();
-        if let Some(open) = open {
-            if open.window.is_visible() {
-                open.window.present();
-                return;
-            }
+        if let Some(open) = open
+            && open.window.is_visible()
+        {
+            open.window.present();
+            return;
         }
         let scanner = imp.scan.found.borrow().as_ref().and_then(|found| {
             found

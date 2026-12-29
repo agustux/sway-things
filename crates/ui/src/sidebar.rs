@@ -709,10 +709,10 @@ impl Sidebar {
             return;
         }
         let before = imp.came_from.upgrade();
-        if !before.is_some_and(|before| before.is_mapped() && before.grab_focus()) {
-            if let Some(heading) = self.list().and_then(|list| list.heading(imp.from.get())) {
-                heading.grab_focus();
-            }
+        if !before.is_some_and(|before| before.is_mapped() && before.grab_focus())
+            && let Some(heading) = self.list().and_then(|list| list.heading(imp.from.get()))
+        {
+            heading.grab_focus();
         }
     }
 

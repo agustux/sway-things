@@ -201,11 +201,13 @@ pub fn css_font(description: &str) -> Option<CssFont> {
             Some(number) => (number, "px"),
             None => (*last, "pt"),
         };
-        if let Ok(number) = number.parse::<f64>() {
-            if number.is_finite() && number > 0.0 && number <= 1000.0 {
-                size = Some((number, unit));
-                words.pop();
-            }
+        if let Ok(number) = number.parse::<f64>()
+            && number.is_finite()
+            && number > 0.0
+            && number <= 1000.0
+        {
+            size = Some((number, unit));
+            words.pop();
         }
     }
     let mut weight = None;

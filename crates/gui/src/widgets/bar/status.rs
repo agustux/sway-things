@@ -270,11 +270,11 @@ impl Status {
             })
             .await
             .unwrap_or_default();
-            if let Some(model) = model.upgrade() {
-                if shown.turn.get() == started {
-                    shown.reads.replace(reads);
-                    shown.show(&model);
-                }
+            if let Some(model) = model.upgrade()
+                && shown.turn.get() == started
+            {
+                shown.reads.replace(reads);
+                shown.show(&model);
             }
         });
     }

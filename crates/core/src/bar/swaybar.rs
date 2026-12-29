@@ -68,12 +68,12 @@ pub fn lines(state: &State, sway: Option<&SwayConfig>) -> Vec<Line> {
         }
     }
     // The font has no value that means "sway's own": a font taken away applies after a reload.
-    if let Value::Text(font) = value(state, keys::FONT) {
-        if !font.is_empty() {
-            match bar::font(&font) {
-                Ok(command) => lines.push(Line::Command(keys::FONT, command)),
-                Err(error) => lines.push(Line::Skipped(keys::FONT, error.to_string())),
-            }
+    if let Value::Text(font) = value(state, keys::FONT)
+        && !font.is_empty()
+    {
+        match bar::font(&font) {
+            Ok(command) => lines.push(Line::Command(keys::FONT, command)),
+            Err(error) => lines.push(Line::Skipped(keys::FONT, error.to_string())),
         }
     }
     colors(state, sway, &mut lines);

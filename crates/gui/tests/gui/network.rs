@@ -26,7 +26,7 @@ pub(crate) fn network_stand_in() -> Result<(NmStandIn, String), String> {
                 .await?;
         }
         stand_in.add_wifi_connection(&wlan, "home", "Home").await?;
-        let value = |text: &str| zbus::zvariant::Value::from(text.to_owned());
+        let value = |text: &str| zbus::Variant::from(text.to_owned());
         let settings = |id: &str, kind: &str| {
             std::collections::HashMap::from([(
                 "connection",
@@ -36,10 +36,7 @@ pub(crate) fn network_stand_in() -> Result<(NmStandIn, String), String> {
         let mut attic = settings("Attic", "802-11-wireless");
         attic.insert(
             "802-11-wireless",
-            std::collections::HashMap::from([(
-                "ssid",
-                zbus::zvariant::Value::from(b"Attic".to_vec()),
-            )]),
+            std::collections::HashMap::from([("ssid", zbus::Variant::from(b"Attic".to_vec()))]),
         );
         stand_in.add_connection(&attic).await?;
         let eth = stand_in
@@ -180,10 +177,7 @@ pub(crate) fn check_network_wifi_off(page: &NetworkPage, stand_in: &NmStandIn) -
         async_io::block_on(stand_in.update(
             NM_MANAGER,
             "org.freedesktop.NetworkManager",
-            &[(
-                "WirelessHardwareEnabled",
-                zbus::zvariant::Value::from(enabled),
-            )],
+            &[("WirelessHardwareEnabled", zbus::Variant::from(enabled))],
         ))
         .map_err(|error| format!("  {error}"))
     };
@@ -595,7 +589,7 @@ pub(crate) fn check_network_wired_vpn(page: &NetworkPage, stand_in: &NmStandIn) 
     async_io::block_on(stand_in.update(
         "/org/freedesktop/NetworkManager/Devices/eth0",
         "org.freedesktop.NetworkManager.Device",
-        &[("State", zbus::zvariant::Value::from(20u32))],
+        &[("State", zbus::Variant::from(20u32))],
     ))
     .map_err(|error| format!("  {error}"))?;
     ensure(
@@ -621,7 +615,7 @@ pub(crate) fn check_network_wired_vpn(page: &NetworkPage, stand_in: &NmStandIn) 
                 "org.freedesktop.NetworkManager",
                 &[(
                     "ConnectivityCheckUri",
-                    zbus::zvariant::Value::from("http://check.invalid/"),
+                    zbus::Variant::from("http://check.invalid/"),
                 )],
             )
             .await?;
@@ -629,7 +623,7 @@ pub(crate) fn check_network_wired_vpn(page: &NetworkPage, stand_in: &NmStandIn) 
             .update(
                 NM_MANAGER,
                 "org.freedesktop.NetworkManager",
-                &[("Connectivity", zbus::zvariant::Value::from(2u32))],
+                &[("Connectivity", zbus::Variant::from(2u32))],
             )
             .await
     })
@@ -770,7 +764,7 @@ pub(crate) fn check_network_vpn_agent(page: &NetworkPage, stand_in: &NmStandIn) 
 async fn connection_named(stand_in: &NmStandIn, id: &str) -> Result<String, nm_stand_in::Error> {
     let bus = stand_in.connection();
     let service = Some("org.freedesktop.NetworkManager");
-    let paths: Vec<zbus::zvariant::OwnedObjectPath> = bus
+    let paths: Vec<zbus::OwnedObjectPath> = bus
         .call_method(
             service,
             "/org/freedesktop/NetworkManager/Settings",
@@ -784,7 +778,7 @@ async fn connection_named(stand_in: &NmStandIn, id: &str) -> Result<String, nm_s
     for path in paths {
         let settings: std::collections::HashMap<
             String,
-            std::collections::HashMap<String, zbus::zvariant::OwnedValue>,
+            std::collections::HashMap<String, zbus::OwnedVariant>,
         > = bus
             .call_method(
                 service,
@@ -928,9 +922,9 @@ fn openconnect_vpn(
     data: &[(&str, &str)],
 ) -> std::collections::HashMap<
     &'static str,
-    std::collections::HashMap<&'static str, zbus::zvariant::Value<'static>>,
+    std::collections::HashMap<&'static str, zbus::Variant<'static>>,
 > {
-    let value = |text: &str| zbus::zvariant::Value::from(text.to_owned());
+    let value = |text: &str| zbus::Variant::from(text.to_owned());
     let data: std::collections::HashMap<String, String> = data
         .iter()
         .map(|(key, value)| ((*key).to_owned(), (*value).to_owned()))
@@ -947,7 +941,7 @@ fn openconnect_vpn(
                     "service-type",
                     value("org.freedesktop.NetworkManager.openconnect"),
                 ),
-                ("data", zbus::zvariant::Value::from(data)),
+                ("data", zbus::Variant::from(data)),
             ]),
         ),
     ])

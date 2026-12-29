@@ -239,25 +239,25 @@ fn pick_row(ctx: &Ctx, modules: &Modules, pick: Pick) -> (gtk::ListBoxRow, Strin
     let mut badges: Vec<(String, bool)> = Vec::new();
     let mut available = true;
     let present = ctx.present();
-    if let Pick::Module(module) = pick {
-        if let Works::No(need) = present.works(module.need) {
-            match need {
-                Need::Battery | Need::Backlight | Need::Bluetooth | Need::Thermal => {
-                    available = false;
-                    badges.push((
-                        trf(
-                            msg!("Not available here: {reason}"),
-                            &[("reason", &tr(need.missing()))],
-                        ),
-                        true,
-                    ));
-                }
-                Need::Program(program) => badges.push((
-                    trf(msg!("Needs {programs}"), &[("programs", &program)]),
+    if let Pick::Module(module) = pick
+        && let Works::No(need) = present.works(module.need)
+    {
+        match need {
+            Need::Battery | Need::Backlight | Need::Bluetooth | Need::Thermal => {
+                available = false;
+                badges.push((
+                    trf(
+                        msg!("Not available here: {reason}"),
+                        &[("reason", &tr(need.missing()))],
+                    ),
                     true,
-                )),
-                _ => badges.push((tr(need.missing()).to_owned(), true)),
+                ));
             }
+            Need::Program(program) => badges.push((
+                trf(msg!("Needs {programs}"), &[("programs", &program)]),
+                true,
+            )),
+            _ => badges.push((tr(need.missing()).to_owned(), true)),
         }
     }
     if let Pick::Template(template) = pick {
@@ -358,13 +358,12 @@ fn add(ctx: &Rc<Ctx>, anchor: &gtk::Widget, key: &'static str, pick: Pick) {
         Pick::Module(module) => {
             let name = lanes::free_name(ctx, module.name);
             // Another instance starts from the definition of the item it copies.
-            if name != module.name {
-                if let Some(Ok(mut modules)) = ctx.model().bar().modules() {
-                    if let Some(definition) = modules.definition(module.name) {
-                        modules.set(&name, definition);
-                        ctx.model().bar().set_modules(modules);
-                    }
-                }
+            if name != module.name
+                && let Some(Ok(mut modules)) = ctx.model().bar().modules()
+                && let Some(definition) = modules.definition(module.name)
+            {
+                modules.set(&name, definition);
+                ctx.model().bar().set_modules(modules);
             }
             (name, tr(module.title).to_owned())
         }

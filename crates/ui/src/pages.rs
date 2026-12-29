@@ -413,10 +413,10 @@ mod imp {
 
         /// Ends the change at once.
         pub fn arrive(&self) {
-            if let Some(Old::Page(old)) = self.old.take() {
-                if let Some(page) = self.list.borrow().get(old) {
-                    page.set_child_visible(false);
-                }
+            if let Some(Old::Page(old)) = self.old.take()
+                && let Some(page) = self.list.borrow().get(old)
+            {
+                page.set_child_visible(false);
             }
             self.obj().set_overflow(gtk::Overflow::Visible);
             self.obj().queue_resize();

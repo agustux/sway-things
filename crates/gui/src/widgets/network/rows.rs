@@ -511,10 +511,10 @@ impl NetworkPage {
             Work::text,
         );
         let mut status = vec![vpn_kind(&vpn.kind).to_owned(), state.to_owned()];
-        if running.is_none() {
-            if let Some(address) = first_address(active.and_then(|a| a.ip4.as_ref())) {
-                status.push(address);
-            }
+        if running.is_none()
+            && let Some(address) = first_address(active.and_then(|a| a.ip4.as_ref()))
+        {
+            status.push(address);
         }
         row.status.set_text(&status.join(" \u{b7} "));
         match active.map(|a| a.state) {

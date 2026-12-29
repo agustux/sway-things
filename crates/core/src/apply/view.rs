@@ -64,19 +64,19 @@ pub fn in_effect(
             view.value = place.clone();
         }
     }
-    if let Some(outputs) = effect.kanshi {
-        if setting.sets_up_display() {
-            view.line = None;
-            if device.is_none() {
-                let mut each = outputs
-                    .iter()
-                    .filter(|output| output.is_connected() && output.is_enabled())
-                    .map(|output| state.get(setting.key(), Some(output.identifier())));
-                if let Some(Some(first)) = each.next() {
-                    if each.all(|value| value == Some(first)) {
-                        view.value = first.clone();
-                    }
-                }
+    if let Some(outputs) = effect.kanshi
+        && setting.sets_up_display()
+    {
+        view.line = None;
+        if device.is_none() {
+            let mut each = outputs
+                .iter()
+                .filter(|output| output.is_connected() && output.is_enabled())
+                .map(|output| state.get(setting.key(), Some(output.identifier())));
+            if let Some(Some(first)) = each.next()
+                && each.all(|value| value == Some(first))
+            {
+                view.value = first.clone();
             }
         }
     }

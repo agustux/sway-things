@@ -562,10 +562,10 @@ impl Model {
             .borrow()
             .as_ref()
             .is_some_and(|core| core.autosave);
-        if let Some(access) = access.as_ref().filter(|_| autosave) {
-            if applier.save_due().is_some() {
-                self.persist_now(applier, &[], access).await;
-            }
+        if let Some(access) = access.as_ref().filter(|_| autosave)
+            && applier.save_due().is_some()
+        {
+            self.persist_now(applier, &[], access).await;
         }
         let mut sessions = applier.sessions_mut();
         let mut autostart = sessions.autostart();
@@ -597,10 +597,10 @@ impl Model {
             self.emit_problem(&problem.translated());
         }
         let pending = applier.pending().cloned();
-        if let Some(countdown) = pending.as_ref().map(Pending::countdown) {
-            if was_pending != Some(countdown) {
-                self.revert_at(countdown);
-            }
+        if let Some(countdown) = pending.as_ref().map(Pending::countdown)
+            && was_pending != Some(countdown)
+        {
+            self.revert_at(countdown);
         }
         self.imp().queue.borrow_mut().done();
         let mut change = Changed::All;

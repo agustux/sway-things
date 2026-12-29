@@ -228,9 +228,9 @@ struct GeoManager;
 #[zbus::interface(name = "org.freedesktop.GeoClue2.Manager")]
 impl GeoManager {
     #[allow(clippy::unused_self, reason = "the method of geoclue's interface")]
-    fn get_client(&self) -> zbus::zvariant::OwnedObjectPath {
-        zbus::zvariant::OwnedObjectPath::try_from(GEO_CLIENT)
-            .unwrap_or_else(|_| zbus::zvariant::OwnedObjectPath::default())
+    fn get_client(&self) -> zbus::OwnedObjectPath {
+        zbus::OwnedObjectPath::try_from(GEO_CLIENT)
+            .unwrap_or_else(|_| zbus::OwnedObjectPath::default())
     }
 }
 
@@ -264,8 +264,8 @@ impl GeoClient {
                 "'{id}' disallowed, no agent for UID 1000"
             )));
         }
-        let none = zbus::zvariant::ObjectPath::from_static_str_unchecked("/");
-        let location = zbus::zvariant::ObjectPath::from_static_str_unchecked(GEO_LOCATION);
+        let none = zbus::ObjectPath::from_static_str_unchecked("/");
+        let location = zbus::ObjectPath::from_static_str_unchecked(GEO_LOCATION);
         crate::dbus::sent(Self::location_updated(&emitter, none, location).await);
         Ok(())
     }
@@ -277,8 +277,8 @@ impl GeoClient {
     #[zbus(signal)]
     async fn location_updated(
         emitter: &SignalEmitter<'_>,
-        old: zbus::zvariant::ObjectPath<'_>,
-        new: zbus::zvariant::ObjectPath<'_>,
+        old: zbus::ObjectPath<'_>,
+        new: zbus::ObjectPath<'_>,
     ) -> zbus::Result<()>;
 
     #[zbus(property)]
@@ -352,35 +352,35 @@ impl StandIn {
     pub async fn start() -> Result<Self, Error> {
         let bus = crate::dbus::TestBus::start().await?;
         let shared = Shared::default();
-        let server = zbus::connection::Builder::address(bus.address.as_str())?
+        let server = zbus::connection::Builder::address(bus.address.as_str())
             .serve_at(
                 PATH,
                 Timedated {
                     shared: shared.clone(),
                 },
-            )?
-            .serve_at(GEO_MANAGER, GeoManager)?
+            )
+            .serve_at(GEO_MANAGER, GeoManager)
             .serve_at(
                 GEO_CLIENT,
                 GeoClient {
                     shared: shared.clone(),
                 },
-            )?
+            )
             .serve_at(
                 GEO_LOCATION,
                 GeoLocation {
                     shared: shared.clone(),
                 },
-            )?
+            )
             .serve_at(
                 LOCALE_PATH,
                 Localed1 {
                     shared: shared.clone(),
                 },
-            )?
-            .name(SERVICE)?
-            .name(LOCALE_SERVICE)?
-            .name(GEO_SERVICE)?
+            )
+            .name(SERVICE)
+            .name(LOCALE_SERVICE)
+            .name(GEO_SERVICE)
             .build()
             .await?;
         Ok(Self {

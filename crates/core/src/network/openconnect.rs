@@ -117,10 +117,10 @@ pub(super) fn arguments(data: &[(String, String)]) -> Option<Vec<String>> {
     if get("pem_passphrase_fsid") == Some("yes") {
         args.push("--key-password-from-fsid".to_owned());
     }
-    if get("enable_csd_trojan") == Some("yes") {
-        if let Some(wrapper) = get("csd_wrapper") {
-            args.push(format!("--csd-wrapper={wrapper}"));
-        }
+    if get("enable_csd_trojan") == Some("yes")
+        && let Some(wrapper) = get("csd_wrapper")
+    {
+        args.push(format!("--csd-wrapper={wrapper}"));
     }
     if let Some(mode) = get("stoken_source") {
         let mut secret = get("stoken_string");

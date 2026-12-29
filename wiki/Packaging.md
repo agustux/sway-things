@@ -44,7 +44,7 @@
 
 - What packagers run: `PREFIX=/usr scripts/build.sh -- --frozen` (or `--offline`), then
   `PREFIX=/usr DESTDIR=<staging directory> scripts/install.sh`. With a cargo macro such as `%cargo_build`, the build
-  step is `PREFIX=/usr PROFILE=<the macro's profile> scripts/build.sh --data-only`. Build dependencies: Rust ≥ 1.85, the
+  step is `PREFIX=/usr PROFILE=<the macro's profile> scripts/build.sh --data-only`. Build dependencies: Rust ≥ 1.89, the
   GTK 4.18 development files and gettext (`msgfmt`, with the AppStream ITS rules of gettext or of the appstream
   package). The desktop entry is GPL-3.0-or-later; the metainfo is CC0-1.0, as AppStream asks of metadata.
 - What packagers adapt: Debian and Ubuntu's zsh doesn't search `/usr/share/zsh/site-functions`, so the Debian packaging
@@ -140,7 +140,9 @@ Two specs, each following its distribution's guidelines, from the same tarball:
   `/usr/share/zsh/vendor-completions/`.
 - **Maintainer:** `Sway Things Maintainers <packaging@sway-things.org>`. `Depends: sway (>= 1.10) | swayfx`,
   `Recommends: curl` (downloading the wallpaper photos) and `webp-pixbuf-loader` (WebP wallpapers).
-- Debian 13's rustc is exactly the MSRV (1.85), so raising the MSRV needs trixie-backports in the OBS repository.
+- **Rust on Debian 13:** its `rustc` is 1.85, older than the MSRV. Its `rustc-web` and `cargo-web`, which it keeps up to
+  date for its browsers, provide `rustc` and `cargo` in their own version, so `Build-Depends` names both with the MSRV.
+  No backports are needed.
 
 ## openSUSE Build Service
 
@@ -153,7 +155,7 @@ project's key.
 ### Which releases get packages
 
 - **The rule:** the project builds every release of a distribution that the distribution still supports, that meets the
-  requirements (GTK 4.18, gtk4-layer-shell, Rust 1.85, sway 1.10) and that OBS offers. Older supported releases that
+  requirements (GTK 4.18, gtk4-layer-shell, Rust 1.89, sway 1.10) and that OBS offers. Older supported releases that
   miss the requirements (Debian 12, Ubuntu 24.04) are left out. openSUSE Leap 16 and Mageia 10 have no gtk4-layer-shell.
 - **The check:** `scripts/check-obs-targets.sh` compares the project's repositories with OBS's distributions and the
   end-of-life dates of endoflife.date, for Fedora, Ubuntu and Debian. It fails for a release past its end of life and

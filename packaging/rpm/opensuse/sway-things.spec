@@ -27,7 +27,7 @@ License:        %{shrink:
 }
 URL:            https://sway-things.org
 Source0:        https://github.com/mowi12/sway-things/releases/download/v%{version}/%{name}-%{version}.tar.xz
-BuildRequires:  cargo >= 1.85
+BuildRequires:  cargo >= 1.89
 BuildRequires:  cargo-packaging
 BuildRequires:  pkgconfig(gtk4) >= 4.18
 BuildRequires:  pkgconfig(gtk4-layer-shell-0)

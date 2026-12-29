@@ -159,15 +159,15 @@ impl Session {
                 Err(error) => problem = Some(error.text()),
             }
         }
-        if let (Some(bus), Some(server), true) = (&daemon.bus, &server, written) {
-            if let Err(error) = bus.reload(server).await {
-                problem = Some(error.text());
-            }
+        if let (Some(bus), Some(server), true) = (&daemon.bus, &server, written)
+            && let Err(error) = bus.reload(server).await
+        {
+            problem = Some(error.text());
         }
-        if let (Some(bus), true) = (&daemon.bus, start) {
-            if let Some(refused) = switch_daemon(live, bus, server.as_ref(), chosen).await {
-                problem = Some(refused);
-            }
+        if let (Some(bus), true) = (&daemon.bus, start)
+            && let Some(refused) = switch_daemon(live, bus, server.as_ref(), chosen).await
+        {
+            problem = Some(refused);
         }
         self.problem = problem;
     }
@@ -215,10 +215,10 @@ async fn switch_daemon(
         }
     }
     // Nothing starts it before sway reloads: the page says why none runs.
-    if let Some(client) = live.client.as_deref_mut() {
-        if let Err(error) = client.run(&super::start_now()).await {
-            return Some(error.text());
-        }
+    if let Some(client) = live.client.as_deref_mut()
+        && let Err(error) = client.run(&super::start_now()).await
+    {
+        return Some(error.text());
     }
     None
 }

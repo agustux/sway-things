@@ -961,11 +961,11 @@ async fn run_in<V: Validate>(
     reason = "the app outlives sway-things, which ends right after starting it"
 )]
 pub fn open(link: Option<&str>, err: &mut Stream<'_>) -> Exit {
-    if let Some(text) = link {
-        if let Err(error) = Link::parse(text, Registry::builtin()) {
-            writeln!(err, "{}", error_line(&error.text().translated()));
-            return Exit::Usage;
-        }
+    if let Some(text) = link
+        && let Err(error) = Link::parse(text, Registry::builtin())
+    {
+        writeln!(err, "{}", error_line(&error.text().translated()));
+        return Exit::Usage;
     }
     let Some(gui) = find_gui() else {
         let text = trf(

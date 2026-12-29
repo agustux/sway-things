@@ -10,8 +10,8 @@
 //! answers calls from BlueZ itself: another program on the system bus can't make it show dialogs.
 
 use async_channel::{Receiver, Sender};
+use zbus::ObjectPath;
 use zbus::message::Header;
-use zbus::zvariant::ObjectPath;
 use zbus::{Connection, interface};
 
 use super::bluez::SERVICE;

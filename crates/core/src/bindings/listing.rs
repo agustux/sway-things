@@ -313,15 +313,14 @@ impl Listing {
     fn removed_by_item(&self) -> HashMap<usize, usize> {
         let mut removed = HashMap::new();
         for (index, entry) in self.table.entries.iter().enumerate() {
-            if let Fate::Replaced(by) = entry.fate {
-                if let Some(Origin::Placeholder(item)) = self
+            if let Fate::Replaced(by) = entry.fate
+                && let Some(Origin::Placeholder(item)) = self
                     .table
                     .entries
                     .get(by)
                     .map(|entry| entry.bound.source.origin)
-                {
-                    removed.insert(item, index);
-                }
+            {
+                removed.insert(item, index);
             }
         }
         removed

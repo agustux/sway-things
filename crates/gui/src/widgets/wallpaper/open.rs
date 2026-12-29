@@ -320,11 +320,11 @@ impl Ui {
             if let Some(ui) = weak.upgrade() {
                 let open = &ui.editor;
                 let over = open.tiles.child_at_pos(x, y).as_ref().and_then(index);
-                if let (Some((origin, now)), Some(over)) = (open.dragged.get(), over) {
-                    if now != over {
-                        open.shift(now, over);
-                        open.dragged.set(Some((origin, over)));
-                    }
+                if let (Some((origin, now)), Some(over)) = (open.dragged.get(), over)
+                    && now != over
+                {
+                    open.shift(now, over);
+                    open.dragged.set(Some((origin, over)));
                 }
             }
             gdk::DragAction::MOVE
@@ -334,10 +334,10 @@ impl Ui {
             let Some(ui) = weak.upgrade() else {
                 return false;
             };
-            if let Some((origin, now)) = ui.editor.dragged.take() {
-                if origin != now {
-                    ui.store_order();
-                }
+            if let Some((origin, now)) = ui.editor.dragged.take()
+                && origin != now
+            {
+                ui.store_order();
             }
             true
         });

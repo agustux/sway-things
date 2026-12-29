@@ -629,7 +629,7 @@ where
             return false;
         }
         looks = looks.wrapping_add(1);
-        if looks % 5 == 0 && failed().await {
+        if looks.is_multiple_of(5) && failed().await {
             return false;
         }
         async_io::Timer::after(Duration::from_millis(200)).await;

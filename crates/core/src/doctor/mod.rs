@@ -360,22 +360,22 @@ impl<V: Validate> Checkup<'_, V> {
                 installed
             }
         };
-        if let Installed::Version(compositor) = installed {
-            if let Err(unmet) = compositor.check_supported() {
-                findings.push(
-                    Finding::new(
-                        Code::InstalledUnsupported,
-                        Severity::Problem,
-                        Text::new(msg!(
-                            "The installed {compositor} is not supported: Sway Things \
+        if let Installed::Version(compositor) = installed
+            && let Err(unmet) = compositor.check_supported()
+        {
+            findings.push(
+                Finding::new(
+                    Code::InstalledUnsupported,
+                    Severity::Problem,
+                    Text::new(msg!(
+                        "The installed {compositor} is not supported: Sway Things \
                              {requirement}."
-                        ))
-                        .text("compositor", compositor.text())
-                        .text("requirement", unmet.text()),
-                    )
-                    .with_hint(supported),
-                );
-            }
+                    ))
+                    .text("compositor", compositor.text())
+                    .text("requirement", unmet.text()),
+                )
+                .with_hint(supported),
+            );
         }
     }
 

@@ -187,10 +187,10 @@ impl AutostartList {
                     .unwrap_or_default(),
                 None => Vec::new(),
             };
-            if let Some(model) = model.upgrade() {
-                if shown.turn.get() == started {
-                    shown.show(&model, &xdg);
-                }
+            if let Some(model) = model.upgrade()
+                && shown.turn.get() == started
+            {
+                shown.show(&model, &xdg);
             }
         });
     }
@@ -402,11 +402,11 @@ pub(super) fn change(model: &Model, key: &'static str, edit: impl FnOnce(&mut Ve
 fn our_line(index: usize, entry: &Entry, writable: bool) -> Line {
     let toggle: Toggle = Rc::new(move |model, on| {
         change(model, ENTRIES, |items| {
-            if let Some(item) = items.get_mut(index) {
-                if let Ok(mut entry) = Entry::parse(item) {
-                    entry.on = on;
-                    *item = entry.text();
-                }
+            if let Some(item) = items.get_mut(index)
+                && let Ok(mut entry) = Entry::parse(item)
+            {
+                entry.on = on;
+                *item = entry.text();
             }
         });
     });

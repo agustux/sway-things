@@ -351,10 +351,10 @@ impl Builder {
     }
 
     fn variant(&mut self, layout: usize, item: Item) {
-        if let Some(target) = self.rules.layouts.get_mut(layout) {
-            if self.variants.insert((layout, item.name.clone())) {
-                target.variants.push(item);
-            }
+        if let Some(target) = self.rules.layouts.get_mut(layout)
+            && self.variants.insert((layout, item.name.clone()))
+        {
+            target.variants.push(item);
         }
     }
 
@@ -373,10 +373,10 @@ impl Builder {
     }
 
     fn option(&mut self, group: usize, item: Item) {
-        if let Some(target) = self.rules.option_groups.get_mut(group) {
-            if self.options.insert((group, item.name.clone())) {
-                target.options.push(item);
-            }
+        if let Some(target) = self.rules.option_groups.get_mut(group)
+            && self.options.insert((group, item.name.clone()))
+        {
+            target.options.push(item);
         }
     }
 }

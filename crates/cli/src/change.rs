@@ -66,13 +66,14 @@ pub(super) fn get<V: Validate>(
         }
         return Exit::Ok;
     }
-    if let Some(device) = device {
-        if InputSelector::device(device).is_err() && OutputSelector::output(device).is_err() {
-            let error = StateError::InvalidDevice {
-                device: device.to_owned(),
-            };
-            return fail(io, &error.into());
-        }
+    if let Some(device) = device
+        && InputSelector::device(device).is_err()
+        && OutputSelector::output(device).is_err()
+    {
+        let error = StateError::InvalidDevice {
+            device: device.to_owned(),
+        };
+        return fail(io, &error.into());
     }
     let all: Vec<output::Shown> = state
         .entries()
@@ -158,17 +159,17 @@ pub(super) async fn set<V: Validate>(
     };
     // The file takes a binding of a command sway doesn't know, so one typo doesn't drop them all;
     // what is set here has to work.
-    if let Value::List(items) = &value {
-        if setting.key() == sway_things_core::bindings::ours::BINDINGS {
-            for item in items {
-                if let Err(error) = sway_things_core::bindings::ours::parse_strict(item) {
-                    io.error(format_args!(
-                        "{}: {item}: {}",
-                        setting.key(),
-                        error.text().translated()
-                    ));
-                    return Exit::Usage;
-                }
+    if let Value::List(items) = &value
+        && setting.key() == sway_things_core::bindings::ours::BINDINGS
+    {
+        for item in items {
+            if let Err(error) = sway_things_core::bindings::ours::parse_strict(item) {
+                io.error(format_args!(
+                    "{}: {item}: {}",
+                    setting.key(),
+                    error.text().translated()
+                ));
+                return Exit::Usage;
             }
         }
     }
@@ -194,10 +195,10 @@ pub(super) async fn set<V: Validate>(
         Ok(applied) => applied,
         Err(error) => return fail(io, &error),
     };
-    if let Some(layer) = change.layer {
-        if let Err(error) = session.applier.move_to(key, device, layer, &access) {
-            return fail(io, &error);
-        }
+    if let Some(layer) = change.layer
+        && let Err(error) = session.applier.move_to(key, device, layer, &access)
+    {
+        return fail(io, &error);
     }
     io.out(changed(setting, device, &value, &applied));
     warn_not_copied(&applied, io);

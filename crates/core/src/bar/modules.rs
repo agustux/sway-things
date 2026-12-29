@@ -179,10 +179,10 @@ impl Modules {
         let mut modules = Self::default();
         if let Some(Value::Object(definitions)) = file.remove("modules") {
             for (name, definition) in definitions {
-                if let Value::Object(definition) = definition {
-                    if super::is_module_name(&name) {
-                        modules.definitions.insert(name, definition);
-                    }
+                if let Value::Object(definition) = definition
+                    && super::is_module_name(&name)
+                {
+                    modules.definitions.insert(name, definition);
                 }
             }
         }

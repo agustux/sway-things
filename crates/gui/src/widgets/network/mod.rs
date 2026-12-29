@@ -272,16 +272,16 @@ mod imp {
                 dialog.destroy();
             }
             // NetworkManager also forgets the agent when our connection closes.
-            if self.agent.replace(false) {
-                if let Some(nm) = self.nm.borrow().clone() {
-                    glib::spawn_future_local(async move {
-                        #[allow(
-                            clippy::let_underscore_must_use,
-                            reason = "NetworkManager also forgets the agent when our connection closes"
-                        )]
-                        let _ = nm.unregister_agent().await;
-                    });
-                }
+            if self.agent.replace(false)
+                && let Some(nm) = self.nm.borrow().clone()
+            {
+                glib::spawn_future_local(async move {
+                    #[allow(
+                        clippy::let_underscore_must_use,
+                        reason = "NetworkManager also forgets the agent when our connection closes"
+                    )]
+                    let _ = nm.unregister_agent().await;
+                });
             }
             self.content.unparent();
         }
@@ -694,10 +694,10 @@ impl NetworkPage {
         imp.others.append(&imp.hidden_row);
         let weak = self.downgrade();
         imp.others.connect_row_activated(move |_, row| {
-            if let Some(page) = weak.upgrade() {
-                if row == &page.imp().hidden_row {
-                    page.hidden_clicked();
-                }
+            if let Some(page) = weak.upgrade()
+                && row == &page.imp().hidden_row
+            {
+                page.hidden_clicked();
             }
         });
     }
@@ -727,10 +727,10 @@ impl NetworkPage {
         imp.vpns.append(&imp.add_vpn_row);
         let weak = self.downgrade();
         imp.vpns.connect_row_activated(move |_, row| {
-            if let Some(page) = weak.upgrade() {
-                if row == &page.imp().add_vpn_row {
-                    page.ask_add_vpn();
-                }
+            if let Some(page) = weak.upgrade()
+                && row == &page.imp().add_vpn_row
+            {
+                page.ask_add_vpn();
             }
         });
     }

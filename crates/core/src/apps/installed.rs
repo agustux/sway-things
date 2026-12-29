@@ -156,10 +156,10 @@ pub fn installed(dirs: &Dirs) -> Vec<App> {
             if entry.boolean("Hidden") {
                 continue;
             }
-            if let Some(app) = App::of(&id, &path, entry, dirs) {
-                if !app.try_exec_missing {
-                    apps.push(app);
-                }
+            if let Some(app) = App::of(&id, &path, entry, dirs)
+                && !app.try_exec_missing
+            {
+                apps.push(app);
             }
         }
     }

@@ -264,10 +264,11 @@ mod imp {
 
         /// Takes the option at `index` away once it has no `room` left.
         fn leave(&self, index: usize, room: Spring) {
-            if room.at_rest() && room.target() <= 0.0 {
-                if let Some(button) = self.buttons.borrow().get(index) {
-                    button.set_visible(false);
-                }
+            if room.at_rest()
+                && room.target() <= 0.0
+                && let Some(button) = self.buttons.borrow().get(index)
+            {
+                button.set_visible(false);
             }
         }
 

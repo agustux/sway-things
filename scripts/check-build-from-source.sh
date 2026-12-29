@@ -68,9 +68,9 @@ readme_line() {
 declare -A comment=(
   [opensuse-tumbleweed]="openSUSE Tumbleweed and Slowroll"
   [fedora]="Fedora"
-  [debian-13]="Debian 13 and Ubuntu 26.04, 26.10"
-  [ubuntu-26.04]="Debian 13 and Ubuntu 26.04, 26.10"
-  [ubuntu-26.10]="Debian 13 and Ubuntu 26.04, 26.10"
+  [debian-13]="Debian 13"
+  [ubuntu-26.04]="Ubuntu 26.04 and 26.10"
+  [ubuntu-26.10]="Ubuntu 26.04 and 26.10"
   [archlinux]="Arch Linux"
 )
 

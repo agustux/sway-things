@@ -352,8 +352,8 @@ impl Logind {
             )
             .await
             .map(|_| ())
-            .map_err(|error| match &error {
-                zbus::Error::MethodError(name, _, _) if crate::dbus::is_gone(name.as_str()) => {
+            .map_err(|error| match crate::dbus::answered(&error) {
+                Some((name, _)) if crate::dbus::is_gone(name.as_str()) => {
                     BrightnessError::NoLogind(error.to_string())
                 }
                 _ => BrightnessError::Refused(error.to_string()),

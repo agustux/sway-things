@@ -1,11 +1,12 @@
 # SPDX-FileCopyrightText: 2026 Sway Things contributors
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-# The oldest supported sway: 1.10.1 from Debian 13, with the oldest supported GTK: 4.18.
+# The oldest supported sway: 1.10.1 from Debian 13, with the oldest supported GTK: 4.18. Debian's newer Rust is in
+# cargo-web, since its cargo is older than the minimum version.
 FROM debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0
 
 RUN apt-get update \
-  && apt-get install -y --no-install-recommends ca-certificates cargo sway kanshi swayidle foot wtype libgtk-4-dev libgtk4-layer-shell-dev libpulse-dev pkgconf fonts-dejavu-core dbus-daemon python3-dbusmock \
+  && apt-get install -y --no-install-recommends ca-certificates cargo-web sway kanshi swayidle foot wtype libgtk-4-dev libgtk4-layer-shell-dev libpulse-dev pkgconf fonts-dejavu-core dbus-daemon python3-dbusmock \
     pipewire pipewire-pulse wireplumber pulseaudio-utils cups-daemon cups-filters sane-utils \
   && rm -rf /var/lib/apt/lists/* \
   && useradd --create-home tester \

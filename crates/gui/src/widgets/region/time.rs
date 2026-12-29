@@ -270,10 +270,10 @@ impl TimeSection {
     /// Hides why the automatic time zone last set nothing, if the help still shows it.
     pub fn forget_detect(&self) {
         let inner = &self.inner;
-        if let Some(why) = inner.detect_help.take() {
-            if inner.help.text() == why {
-                inner.help.show(None, None);
-            }
+        if let Some(why) = inner.detect_help.take()
+            && inner.help.text() == why
+        {
+            inner.help.show(None, None);
         }
     }
 

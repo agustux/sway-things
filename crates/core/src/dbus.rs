@@ -8,7 +8,8 @@
 
 use std::collections::HashMap;
 
-use zbus::zvariant::OwnedValue;
+use zbus::names::ErrorName;
+use zbus::{DBusError, OwnedVariant};
 
 /// Where a D-Bus service is: on the system bus (most), on the session bus, on a private bus with a
 /// stand-in for it (tests), or nowhere.
@@ -26,12 +27,9 @@ pub enum Endpoint {
 }
 
 impl Endpoint {
-    /// A builder of a connection to the bus; `None` for [`Endpoint::Off`].
-    ///
-    /// # Errors
-    ///
-    /// The error of zbus for an address it can't read.
-    pub fn builder(&self) -> Option<zbus::Result<zbus::connection::Builder<'static>>> {
+    /// A builder of a connection to the bus; `None` for [`Endpoint::Off`]. An address zbus can't
+    /// read is an error of its `build`.
+    pub fn builder(&self) -> Option<zbus::connection::Builder<'static>> {
         Some(match self {
             Self::System => zbus::connection::Builder::system(),
             Self::Session => zbus::connection::Builder::session(),
@@ -46,16 +44,12 @@ impl Endpoint {
     ///
     /// The error of zbus if the bus can't be reached.
     pub async fn connect(&self) -> Option<zbus::Result<zbus::Connection>> {
-        let builder = match self.builder()? {
-            Ok(builder) => builder,
-            Err(error) => return Some(Err(error)),
-        };
-        Some(builder.build().await)
+        Some(self.builder()?.build().await)
     }
 }
 
 /// The properties of one interface of an object, by name.
-pub(crate) type Properties = HashMap<String, OwnedValue>;
+pub(crate) type Properties = HashMap<String, OwnedVariant>;
 
 /// `text` with control characters replaced by spaces and trimmed: names come from devices and
 /// networks, and are only ever shown as plain text.
@@ -88,6 +82,23 @@ pub(crate) fn flag(properties: &Properties, name: &str) -> bool {
         .get(name)
         .and_then(|value| bool::try_from(value).ok())
         .unwrap_or(false)
+}
+
+/// The name and the description (empty without one) of the D-Bus error a call was answered with;
+/// `None` for another problem, such as a lost connection. zbus turns the standard errors into
+/// [`zbus::Error::FDO`] and leaves only the others as [`zbus::Error::MethodError`], so code that
+/// matches one of the two misses half of them.
+pub(crate) fn answered(error: &zbus::Error) -> Option<(ErrorName<'_>, &str)> {
+    match error {
+        zbus::Error::MethodError(name, description, _) => {
+            Some((name.as_ref(), description.as_deref().unwrap_or_default()))
+        }
+        zbus::Error::FDO(error) if !matches!(**error, zbus::fdo::Error::ZBus(_)) => Some((
+            DBusError::name(&**error),
+            DBusError::description(&**error).unwrap_or_default(),
+        )),
+        _ => None,
+    }
 }
 
 /// Whether the D-Bus error `name` says the service isn't there: not running, or not installed.
@@ -154,7 +165,7 @@ impl TestBus {
             crate::child::end(&mut daemon);
             return Err("dbus-daemon printed no address".into());
         }
-        let connection = zbus::connection::Builder::address(address.as_str())?
+        let connection = zbus::connection::Builder::address(address.as_str())
             .build()
             .await?;
         Ok(Self {
@@ -163,5 +174,36 @@ impl TestBus {
             daemon,
             connection,
         })
+    }
+}
+
+/// The error zbus makes of a reply with the error `name` and its `message`.
+#[cfg(test)]
+pub(crate) fn reply_error(name: &'static str, message: &str) -> zbus::Error {
+    let call = zbus::Message::method_call("/", "Ping").build(&()).unwrap();
+    let reply = zbus::Message::error(&call.header(), name).build(&(message,));
+    zbus::Error::from(reply.unwrap())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn standard_and_other_errors_are_both_an_answer() {
+        for name in [
+            "org.freedesktop.DBus.Error.ServiceUnknown",
+            "org.freedesktop.DBus.Error.AccessDenied",
+            "org.freedesktop.DBus.Error.NoReply",
+            "org.freedesktop.DBus.Error.UnknownObject",
+            "org.freedesktop.DBus.Error.UnknownMethod",
+            "org.freedesktop.DBus.Error.InteractiveAuthorizationRequired",
+            "org.bluez.Error.Blocked",
+        ] {
+            let error = reply_error(name, "why");
+            let (answered, message) = answered(&error).unwrap();
+            assert_eq!((answered.as_str(), message), (name, "why"));
+        }
+        assert!(answered(&zbus::Error::InvalidReply).is_none());
     }
 }
