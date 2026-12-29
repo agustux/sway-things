@@ -41,6 +41,7 @@ body:
         - Region & Time
         - Accessibility
         - Environment
+        - Helper Programs
         - About & Maintenance
         - App-wide (shell, search, CLI, …)
         - A new page / not sure
