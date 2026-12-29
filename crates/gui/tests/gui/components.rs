@@ -1914,6 +1914,16 @@ fn check_offer() -> Outcome {
         !auto.is_visible() && long() == without,
         "  it is still there",
     )?;
+    // Shown, but without its place yet
+    let fresh = Segments::new(&["Off", "Auto", "1"]);
+    let place = steps.parent().and_downcast::<gtk::Box>();
+    place.ok_or("  no place")?.append(&fresh);
+    fresh.offer(1, false);
+    let auto = fresh.option(1).ok_or("  no option")?;
+    ensure(
+        run_until(ARRIVES, || !auto.is_visible()),
+        "  one that goes before it has a place stays",
+    )?;
     window.destroy();
     Ok(())
 }

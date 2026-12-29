@@ -289,7 +289,9 @@ mod imp {
                 return;
             };
             let to = if offered { 1.0 } else { 0.0 };
-            let moves = segments.is_mapped() && motion::enabled(&*segments);
+            // Before the options have their places there is nothing to move from.
+            let placed = self.edges.get().is_some();
+            let moves = placed && segments.is_mapped() && motion::enabled(&*segments);
             let room = {
                 let mut rooms = self.rooms.borrow_mut();
                 let count = self.buttons.borrow().len();
