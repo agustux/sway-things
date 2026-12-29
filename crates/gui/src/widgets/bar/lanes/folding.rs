@@ -68,7 +68,7 @@ pub(super) fn is_folded(ctx: &Ctx, id: &str) -> bool {
 /// Whether _Find an Item_ finds an item or group titled `title` for `query`: by the title shown,
 /// never by the name in the config (`group/…`, `custom/…`), which would find them all.
 fn finds(query: &str, title: &str) -> bool {
-    title.to_lowercase().contains(query)
+    sway_things_ui::search::finds(query, title)
 }
 
 /// _Find an Item_ and the menu that folds every group or unfolds everything, above the lanes.

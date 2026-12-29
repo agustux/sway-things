@@ -450,20 +450,21 @@ fn list(
 ) -> (gtk::ListView, gtk::SingleSelection, Ticks) {
     let names: Vec<_> = families.iter().map(FontFamilyExt::name).collect();
     let names: Vec<&str> = names.iter().map(glib::GString::as_str).collect();
-    let text = gtk::PropertyExpression::new(
-        gtk::StringObject::static_type(),
-        gtk::Expression::NONE,
-        "string",
-    );
-    let filter = gtk::StringFilter::builder()
-        .expression(&text)
-        .ignore_case(true)
-        .match_mode(gtk::StringFilterMatchMode::Substring)
-        .build();
-    search
-        .bind_property("text", &filter, "search")
-        .sync_create()
-        .build();
+    let filter = gtk::CustomFilter::new(glib::clone!(
+        #[weak]
+        search,
+        #[upgrade_or]
+        true,
+        move |name| {
+            let name = name.downcast_ref::<gtk::StringObject>();
+            name.is_none_or(|name| crate::search::finds(&search.text(), &name.string()))
+        }
+    ));
+    search.connect_text_notify(glib::clone!(
+        #[weak]
+        filter,
+        move |_| filter.changed(gtk::FilterChange::Different)
+    ));
     let found = gtk::FilterListModel::new(Some(gtk::StringList::new(&names)), Some(filter));
     let selection = gtk::SingleSelection::builder()
         .autoselect(false)

@@ -477,3 +477,24 @@ impl Search {
         &self.imp().entry
     }
 }
+
+/// Whether a search for `query` finds `text`: every word of it is somewhere in the text, in any
+/// order and case. Without words it finds everything.
+pub fn finds(query: &str, text: &str) -> bool {
+    let text = text.to_lowercase();
+    let query = query.to_lowercase();
+    query.split_whitespace().all(|word| text.contains(word))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::finds;
+
+    #[test]
+    fn every_word_is_found_in_any_order() {
+        for query in ["", "  ", "noto sans", "Sans NOTO", "mono", "ans"] {
+            assert!(finds(query, "Noto Sans Mono"), "{query}");
+        }
+        assert!(!finds("noto serif", "Noto Sans Mono"));
+    }
+}

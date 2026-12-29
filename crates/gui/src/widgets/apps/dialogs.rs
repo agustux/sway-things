@@ -385,11 +385,10 @@ pub(super) fn open_add(from: &gtk::Widget, model: &Model) {
         #[upgrade_or]
         true,
         move |row| {
-            let text = search.text().to_lowercase();
-            let text = text.trim();
+            let finds = |name: &String| sway_things_ui::search::finds(&search.text(), name);
             let index = usize::try_from(row.index()).unwrap_or_default();
             // The command stays, whatever the search.
-            index == 0 || names.get(index).is_none_or(|name| name.contains(text))
+            index == 0 || names.get(index).is_none_or(finds)
         }
     ));
     search.connect_search_changed(glib::clone!(
