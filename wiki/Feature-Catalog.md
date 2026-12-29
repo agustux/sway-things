@@ -531,6 +531,12 @@ One switch starts swayidle for every step, so suspending after a while is here t
       launcher installed, or always one display; our own `~/.config/xdg-desktop-portal-wlr/sway`, only where the user
       has no file there
 
+### Helper Programs
+
+- [x] 🟢 Every program Sway Things works with, by group of the sidebar: installed or not, what it is for, the pages that
+      use it, the command that installs a missing one to copy, and where one of several is enough
+- [x] 🟢 A setting that is on while its program is missing: reported by the checkup and `sway-things doctor`
+
 ### About & Maintenance
 
 - [x] 🟢 About: system details for bug reports (versions of Sway Things, sway / SwayFX, GTK, the distribution,

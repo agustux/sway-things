@@ -186,8 +186,11 @@ measurement's lines.
   logind, and once the light reads 1, _Auto_ hides again.
 - About: About & Maintenance shows the system details (Sway Things, the compositor with SwayFX's sway base, GTK, the
   distribution, NetworkManager, UPower and CUPS as not running, whether cups-pk-helper is installed, the kernel and the
-  delegated tools), _Copy System Details_ copies them as the block `doctor` starts with and says _Copied_ for a moment,
+  helper programs), _Copy System Details_ copies them as the block `doctor` starts with and says _Copied_ for a moment,
   and the links go to the website, the repository and its issues.
+- Helper Programs (with a search path of its own, `helper_programs.rs`): with nothing installed every program and job
+  says so, with some installed the others of a job are folded away, a link opens its page, and the checkup's _Go to
+  Setting_ leads to a setting whose program is missing.
 - Generated config: a footer's _Show_ opens the window at its file without writing it, a second one switches the same
   window, it follows a change, About & Maintenance opens it, it closes with the main window; a file changed outside has
   its banner, its content on disk on request and is replaced by Overwrite; a foreign file and, without the include line,

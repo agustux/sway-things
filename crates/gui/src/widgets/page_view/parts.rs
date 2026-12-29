@@ -117,7 +117,8 @@ pub(super) fn before_rows(
         | Page::ScreenshotsClipboard
         | Page::PowerBattery
         | Page::LockScreen
-        | Page::RegionTime => Before::default(),
+        | Page::RegionTime
+        | Page::HelperPrograms => Before::default(),
     }
 }
 
@@ -158,6 +159,7 @@ pub(super) fn after_rows(
         | Page::BrightnessNightLight
         | Page::RegionTime
         | Page::Environment
+        | Page::HelperPrograms
         | Page::About => {}
     }
 }

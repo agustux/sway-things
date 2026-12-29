@@ -14,7 +14,7 @@ The look, with its colors, sizes and components, is in `crates/ui`. The building
 | Corner radius | 6 px for small parts (tiles on a canvas, keycaps), 8 px for inner boxes and icon tiles, 10 px for every frame, card, list and note, a pill (`999px`) for badges and chips. Exceptions: the Identify overlay (18 px) and an inner radius derived from its frame (a 6 px tile with a 2 px border gets 4 px) |
 | Tint of a small box | 6 % of the text color (`alpha(currentColor, 0.06)`); canvases, stages and compact cards 4 % |
 | Secondary text | `style::DIM` (`.st-dim`, the token `--st-dim`) at full size, never a smaller font or GTK's `.caption` or `.dim-label` (too faint for 4.5:1). Only the monospace sway directive under a row's title is smaller (0.85 em) |
-| Signs | never colored text: a [message](#messages) puts its sign in the color of its kind, on the first line of the text, and the text in the normal color. |
+| Signs | never colored text: a [message](#messages) puts its sign in the color of its kind, on the first line of the text, and the text in the normal color. The one exception is “Not installed” at the end of a row of Helper Programs, which is amber (`--st-code-number`) |
 | Text that wraps | `text::wrapped`, `text::dim`, `text::styled`, or `text::wrap` and `text::wrap_centered` on a label of its own: aligned to the start (or centered), wrapping also within long words such as paths |
 | Heading above a list | `list::heading_label` (or `list::heading` with the space around it): bold, as written, never in capitals |
 | Title inside a card or tile | GTK's `.heading` |

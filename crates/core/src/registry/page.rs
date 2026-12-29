@@ -106,13 +106,15 @@ pub enum Page {
     Accessibility,
     /// Environment
     Environment,
+    /// Helper Programs: every program Sway Things works with
+    HelperPrograms,
     /// About & Maintenance, which holds the preferences of Sway Things itself
     About,
 }
 
 impl Page {
     /// Every page, in sidebar order: grouped as in [`Group::ALL`].
-    pub const ALL: [Self; 25] = [
+    pub const ALL: [Self; 26] = [
         Self::MouseTouchpad,
         Self::Keyboard,
         Self::CursorTablet,
@@ -137,6 +139,7 @@ impl Page {
         Self::RegionTime,
         Self::Accessibility,
         Self::Environment,
+        Self::HelperPrograms,
         Self::About,
     ];
 
@@ -176,6 +179,7 @@ impl Page {
             Self::RegionTime => "region-time",
             Self::Accessibility => "accessibility",
             Self::Environment => "environment",
+            Self::HelperPrograms => "helper-programs",
             Self::About => "about",
         }
     }
@@ -201,6 +205,7 @@ impl Page {
             | Self::RegionTime
             | Self::Accessibility
             | Self::Environment
+            | Self::HelperPrograms
             | Self::About => Group::System,
         }
     }
@@ -232,6 +237,7 @@ impl Page {
             Self::RegionTime => msg!("Region & Time"),
             Self::Accessibility => msg!("Accessibility"),
             Self::Environment => msg!("Environment"),
+            Self::HelperPrograms => msg!("Helper Programs"),
             Self::About => msg!("About & Maintenance"),
         }
     }
@@ -273,6 +279,7 @@ impl Page {
                 msg!("High contrast, animations, scrollbars and the text cursor")
             }
             Self::Environment => msg!("Environment variables and Wayland compatibility"),
+            Self::HelperPrograms => msg!("The programs that Sway Things works with"),
             Self::About => msg!("Versions, config check, history and Sway Things preferences"),
         }
     }
@@ -354,6 +361,13 @@ impl Page {
                 msg!("time"),
                 msg!("NTP"),
                 msg!("synchronize"),
+            ],
+            Self::HelperPrograms => &[
+                msg!("install"),
+                msg!("missing"),
+                msg!("package"),
+                msg!("dependencies"),
+                msg!("tools"),
             ],
             Self::About => &[
                 msg!("checkup"),

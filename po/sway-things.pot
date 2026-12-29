@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sway-things\n"
 "Report-Msgid-Bugs-To: https://github.com/mowi12/sway-things/issues\n"
-"POT-Creation-Date: 2026-12-29 12:39+0100\n"
+"POT-Creation-Date: 2026-12-29 12:26+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -9634,6 +9634,10 @@ msgid "Accessibility"
 msgstr ""
 
 #: crates/core/src/registry/page.rs
+msgid "Helper Programs"
+msgstr ""
+
+#: crates/core/src/registry/page.rs
 msgid "About & Maintenance"
 msgstr ""
 
@@ -9732,6 +9736,10 @@ msgstr ""
 
 #: crates/core/src/registry/page.rs
 msgid "Environment variables and Wayland compatibility"
+msgstr ""
+
+#: crates/core/src/registry/page.rs
+msgid "The programs that Sway Things works with"
 msgstr ""
 
 #: crates/core/src/registry/page.rs
@@ -9880,6 +9888,26 @@ msgstr ""
 
 #: crates/core/src/registry/page.rs
 msgid "synchronize"
+msgstr ""
+
+#: crates/core/src/registry/page.rs
+msgid "install"
+msgstr ""
+
+#: crates/core/src/registry/page.rs
+msgid "missing"
+msgstr ""
+
+#: crates/core/src/registry/page.rs
+msgid "package"
+msgstr ""
+
+#: crates/core/src/registry/page.rs
+msgid "dependencies"
+msgstr ""
+
+#: crates/core/src/registry/page.rs
+msgid "tools"
 msgstr ""
 
 #: crates/core/src/registry/page.rs
@@ -12300,6 +12328,7 @@ msgstr ""
 #: crates/core/src/system/mod.rs crates/gui/src/widgets/bar/backend.rs
 #: crates/gui/src/widgets/environment/portals.rs
 #: crates/gui/src/widgets/page_view/about.rs
+#: crates/gui/src/widgets/page_view/helper_programs.rs
 msgid "Installed"
 msgstr ""
 
@@ -12307,6 +12336,7 @@ msgstr ""
 #. TRANSLATORS: A value in the About section: a tool that isn't installed.
 #: crates/core/src/system/mod.rs crates/gui/src/widgets/look.rs
 #: crates/gui/src/widgets/page_view/about.rs
+#: crates/gui/src/widgets/page_view/helper_programs.rs
 msgid "Not installed"
 msgstr ""
 
@@ -17088,6 +17118,42 @@ msgstr ""
 #: crates/gui/src/widgets/page_view/checkup.rs
 #, rust-format
 msgid "Show all checks ({count})"
+msgstr ""
+
+#: crates/gui/src/widgets/page_view/helper_programs.rs
+#, rust-format
+msgid "{programs} installed"
+msgstr ""
+
+#: crates/gui/src/widgets/page_view/helper_programs.rs
+msgid "One of these is enough"
+msgstr ""
+
+#: crates/gui/src/widgets/page_view/helper_programs.rs
+#, rust-format
+msgid "Also works with {programs}"
+msgstr ""
+
+#. TRANSLATORS: {setting} is the title of a switch, and a link to it.
+#: crates/gui/src/widgets/page_view/helper_programs.rs
+#, rust-format
+msgid "Started by Sway Things while “{setting}” is on"
+msgstr ""
+
+#: crates/gui/src/widgets/page_view/helper_programs.rs
+#, rust-format
+msgid "{program} isn't in the repositories of your distribution"
+msgstr ""
+
+#: crates/gui/src/widgets/page_view/helper_programs.rs
+#, rust-format
+msgid "Install {program} with your package manager"
+msgstr ""
+
+#. TRANSLATORS: Names of programs of which one is enough: “wofi, rofi or tofi”.
+#: crates/gui/src/widgets/page_view/helper_programs.rs
+#, rust-format
+msgid "{names} or {last}"
 msgstr ""
 
 #: crates/gui/src/widgets/page_view/reset.rs

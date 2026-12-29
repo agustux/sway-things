@@ -108,6 +108,10 @@ pub fn build_page(page: Page, model: Option<&Model>, services: &Services) -> Pag
             }
             _ => settings_page(page, model, services),
         },
+        // What is installed, and the links to the pages: nothing of it is a setting.
+        Page::HelperPrograms => {
+            model.map_or_else(|| PageView::unbuilt(page), PageView::helper_programs)
+        }
         Page::MouseTouchpad
         | Page::Keyboard
         | Page::CursorTablet

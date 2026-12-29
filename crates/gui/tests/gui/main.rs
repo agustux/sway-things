@@ -17,7 +17,7 @@
 //! - `generated`, `about`, `welcome`: the Generated Config window, About & Maintenance, the welcome
 //!   screen and the read-only banner.
 //! - `keyboard`, `shortcuts`, `displays` (with the Workspaces map), `look`, `bar`, `bluetooth`,
-//!   `sound`, `network`, `printers`, `region`, `environment`: the pages with parts of their own,
+//!   `sound`, `network`, `printers`, `region`, `environment`, `helper programs`: the pages with parts of their own,
 //!   the live ones against their stand-ins.
 //! - `common`: the fixtures and helpers they share.
 //! - `measured`: GTK's warnings that a layout gave a widget less than its minimum size; each group
@@ -54,6 +54,7 @@ mod environment;
 mod gallery;
 mod generated;
 mod gestures;
+mod helper_programs;
 mod indicators;
 mod keyboard;
 mod look;
@@ -135,6 +136,7 @@ use self::editor::*;
 use self::environment::*;
 use self::generated::*;
 use self::gestures::*;
+use self::helper_programs::*;
 use self::indicators::*;
 use self::keyboard::*;
 use self::look::*;
@@ -479,6 +481,7 @@ fn groups_without_settings() -> Vec<Group<'static>> {
         group("swayosd", check_swayosd),
         group("apps", check_apps),
         group("environment", check_environment),
+        group("helper programs", check_helper_programs),
         group("notifications", check_notifications),
         group("bar", check_bar_pages),
     ]
