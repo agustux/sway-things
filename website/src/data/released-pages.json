@@ -23,5 +23,6 @@
   { "id": "region-time", "name": "Region & Time" },
   { "id": "accessibility", "name": "Accessibility" },
   { "id": "environment", "name": "Environment" },
+  { "id": "helper-programs", "name": "Helper Programs" },
   { "id": "about", "name": "About & Maintenance" }
 ]
