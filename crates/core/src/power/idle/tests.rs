@@ -176,3 +176,19 @@ fn kept_awake_only_the_lock_before_sleep_stays() {
     // The lock of `loginctl lock-session` stays too.
     assert!(args.iter().any(|arg| arg == "lock"), "{args:?}");
 }
+
+#[test]
+fn a_battery_alone_counts_only_while_it_discharges() {
+    let source = |status: &str| {
+        let dir = tempfile::tempdir().unwrap();
+        let battery = dir.path().join("BAT0");
+        std::fs::create_dir(&battery).unwrap();
+        std::fs::write(battery.join("type"), "Battery\n").unwrap();
+        std::fs::write(battery.join("status"), format!("{status}\n")).unwrap();
+        kernel_source(dir.path())
+    };
+    // Without a charger the kernel lists, only the battery tells.
+    assert_eq!(source("Charging"), PowerSource::Ac);
+    assert_eq!(source("Full"), PowerSource::Ac);
+    assert_eq!(source("Discharging"), PowerSource::Battery);
+}

@@ -141,6 +141,19 @@ mod tests {
             ),
             Error::Denied("Not allowed".to_owned())
         );
+        // Without a message, the end of the error's name says what is known.
+        for (name, short) in [
+            (
+                "org.freedesktop.DBus.Error.InteractiveAuthorizationRequired",
+                "InteractiveAuthorizationRequired",
+            ),
+            ("org.freedesktop.PolicyKit1.Error.Failed", "Failed"),
+        ] {
+            assert_eq!(
+                call_failure(reply_error(name, ""), gone, failed),
+                Error::Denied(short.to_owned())
+            );
+        }
         assert_eq!(
             call_failure(
                 reply_error("org.freedesktop.UPower.PowerProfiles.Error", ""),
